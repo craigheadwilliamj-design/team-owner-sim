@@ -2130,7 +2130,7 @@ const NEW_CITY_MOOD=75,REBRAND_MOOD=8;
 const BUILD_SEASONS=2;        // full seasons played somewhere else while the new stadium goes up
 const BUILD_DELAY=.15;        // chance, each new league year, that construction slips a season (once at most)
 const LAME_DUCK_MOOD=20;      // the most the city being left behind can feel for a club that is going
-const LAME_DUCK_FILL=.1;      // crowds a lame duck loses on top of the mood
+const LIMBO_DEMAND=.6;        // demand for tickets between the vote and the new stadium, in either city, at .500 or worse
 const TEMP_MOOD=55;           // the new city's welcome while the club plays in a borrowed stadium
 const OPENING_MOOD=15;        // lift when the new stadium finally opens
 // Where a club can play while its stadium is built: what each city really has that could take a pro football
@@ -2410,7 +2410,6 @@ function moveClub(S,r,entry,expireBase,lease){
 //   moved      whether the club already plays in the new city
 // ---------------------------------------------------------------------------
 const buildOf=(S,clubId=S.club)=>(S.builds??[]).find(b=>b.club===clubId)??null;
-const lameDuck=(S,clubId)=>{const b=buildOf(S,clubId);return !!b&&!b.moved;};
 function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null}){
   const s=cur(S),site=siteById(S,A.siteId),dest=A.destination;
   const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
@@ -3150,10 +3149,16 @@ function winPct(S,id){
 function gate(S,clubId){
   const lease=S.world.leases[clubId],metro=localMetro(byId.get(clubId)),owned=clubId===S.club;
   const upgraded=owned&&effectActive(S,'upgrade'),suites=owned&&effectActive(S,'suites'),plaza=owned&&effectActive(S,'plaza'),mood=owned?S.stadium.homeMood:60;
-  const fill=Math.max(.55,Math.min(1,.8+(winPct(S,clubId)-.5)*.3+(mood-60)/300+(upgraded?.02:0)+(plaza?.015:0)+({Modern:.03,Worn:-.03}[lease.condition]??0)-(lameDuck(S,clubId)?LAME_DUCK_FILL:0)));
-  const attendance=lease.capacity*fill,price=90+12*Math.sqrt(metro);
+  const win=winPct(S,clubId);
+  const fill=Math.max(.55,Math.min(1,.8+(win-.5)*.3+(mood-60)/300+(upgraded?.02:0)+(plaza?.015:0)+({Modern:.03,Worn:-.03}[lease.condition]??0)));
+  // A market only wants so many seats, whatever the building holds: a 100,000-seat college bowl does not sell out
+  // for the pros. A club between the vote and its new stadium has a harder sell still, in the city it is leaving
+  // and in the one it is borrowing a stadium in, unless it wins big.
+  const limbo=buildOf(S,clubId)?Math.min(.9,LIMBO_DEMAND+Math.max(0,win-.6)):1;
+  const demand=(66000+2500*Math.sqrt(metro))*Math.max(.5,Math.min(1.12,1+(win-.5)*.4+(mood-60)/200))*limbo;
+  const attendance=Math.min(lease.capacity*fill,demand),price=90+12*Math.sqrt(metro);
   return {attendance,tickets:attendance*price/1e6,
-    premium:lease.capacity/1000*.09*({Modern:1.15,Worn:.85,Temporary:.5}[lease.condition]??1)*(upgraded?1.12:1)*(suites?1.25:1),
+    premium:Math.min(lease.capacity,72000)/1000*.09*({Modern:1.15,Worn:.85,Temporary:.5}[lease.condition]??1)*(upgraded?1.12:1)*(suites?1.25:1),
     concessions:(attendance*32/1e6*(upgraded?1.12:1)+(lease.parking??0)/8.5)*(plaza?1.08:1)}; // a new stadium's parking share, spread over the home games
 }
 const salaryRaw=p=>.9+playerValue(p)*.06;

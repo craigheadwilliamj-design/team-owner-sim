@@ -2512,6 +2512,22 @@ test('a borrowed home is what the city really has: every relocation city has one
   assert.deepEqual(api.tempHome(r, { ...cincy }), { stadium: old.stadium, capacity: old.capacity });
 });
 
+test('big borrowed stadiums do not sell out: a market wants so many seats, and fewer between the vote and the new stadium', () => {
+  const { api, S } = ready();
+  api.fileRelocation(S, siteIn(S, 'austin').id);
+  for (const t of api.clubs) S.league.meeting.lobby[t.id] = 3;
+  assert(runVote(api, S).passed);
+  moveNow(api, S);
+  const L = S.world.leases['club-06'];
+  assert.deepEqual([L.stadium, L.capacity], ['Austin university stadium', 100000]);
+  const limbo = api.gate(S, 'club-06');
+  assert(limbo.attendance < 0.55 * L.capacity, 'a club in limbo in a 100,000-seat bowl draws ' + Math.round(limbo.attendance));
+  const B = S.builds.splice(0, 1)[0];
+  const settled = api.gate(S, 'club-06');
+  S.builds.push(B);
+  assert(settled.attendance > limbo.attendance && settled.attendance < 0.8 * L.capacity, 'even settled, the bowl never fills: ' + Math.round(settled.attendance));
+});
+
 test('construction can slip a season, once, and a borrowed lease runs longer with it', () => {
   const { api, S } = ready();
   api.fileRelocation(S, siteIn(S, 'toronto').id);

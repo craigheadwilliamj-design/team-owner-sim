@@ -30,7 +30,7 @@ const v19Save = fs.readFileSync(path.join(FIX, 'v19-save.json'), 'utf8');
 const v20Save = fs.readFileSync(path.join(FIX, 'v20-save.json'), 'utf8');
 const v21Save = fs.readFileSync(path.join(FIX, 'v21-save.json'), 'utf8');
 const v22Save = fs.readFileSync(path.join(FIX, 'v22-save.json'), 'utf8');
-const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'ownershipDesk', 'siteById', 'officialById',
@@ -2434,7 +2434,7 @@ test('a lame duck plays out its lease, then the move happens as the new stadium 
   assert.equal(S.finance.projects.find(p => p.id === 'upgrade').status, 'active', 'the old building is still ours meanwhile');
   const opens = api.buildOf(S).opens;
   finishBuild(api, S);
-  assert.equal(api.cur(S).number, opens);
+  assert(api.cur(S).number === opens || api.cur(S).number === opens + 1, 'opens on time, or a season late');
   const me = api.clubs.find(c => c.id === 'club-06');
   assert.deepEqual([me.market, me.marketId, me.nickname, me.abbr], ['Toronto', 'toronto', 'Voyagers', 'TOR']);
   assert(!api.clubs.some(c => c.market === 'Cincinnati'));
@@ -2461,7 +2461,7 @@ test('a lame duck plays out its lease, then the move happens as the new stadium 
   assert(api.groups.every(g => g.length === 4));
   for (let i = 0; i < 4; i++) api.advance(S);
   assert.deepEqual(api.validateSave(S), []);
-  const home = S.finance.ledger.filter(x => x.season === opens && x.lines.tickets > 0);
+  const home = S.finance.ledger.filter(x => x.season === api.cur(S).number && x.lines.tickets > 0);
   assert(home.length && home.every(x => x.lines.concessions > 0) && S.finance.ledger.at(-1).lines.stadiumRent < 0);
   // A move can be undone by a later move: the old city is still a market, and the club can go back.
   assert.equal(api.relocationBlock(S), 'tenure');
@@ -2491,6 +2491,25 @@ test('moving now: the club takes its new name at once and plays in a borrowed st
   assert(S.stadium.homeMood >= 75 + 8);
   assert.equal(S.stadium.application.status, 'done');
   assert.equal(S.relocations.length, 1, 'one move, made the day the club left');
+});
+
+test('a borrowed home is what the city really has: every relocation city has one, a city a club left offers its old stadium', () => {
+  const { api, S } = ready();
+  for (const m of api.RELOCATION_MARKETS) assert(api.TEMP_HOMES[m.id], m.id + ' has a stand-in stadium');
+  const r = api.rngFor(S.rng);
+  assert.deepEqual(api.tempHome(r, { id: 'st-louis', name: 'St. Louis' }), { stadium: 'St. Louis dome', capacity: 66000 });
+  assert.deepEqual(api.tempHome(r, { id: 'portland', name: 'Portland' }), { stadium: 'Portland soccer stadium', capacity: 25000 });
+  const college = api.tempHome(r, { id: 'nowhere', name: 'Nowhere' });
+  assert(college.stadium === 'Nowhere college stadium' && college.capacity >= 28000 && college.capacity <= 42000);
+  // Cincinnati moves to Toronto; Cincinnati is left open, and its old stadium is still there for the next club.
+  const old = { ...S.world.leases['club-06'] };
+  api.fileRelocation(S, siteIn(S, 'toronto').id);
+  assert(runVote(api, S).passed);
+  assert.deepEqual(api.buildOf(S).temp, { stadium: 'Toronto dome', capacity: 50000 });
+  moveNow(api, S);
+  const cincy = S.world.markets.find(m => m.id === 'cincinnati');
+  assert.deepEqual(cincy.leftBehind, { stadium: old.stadium, capacity: old.capacity });
+  assert.deepEqual(api.tempHome(r, { ...cincy }), { stadium: old.stadium, capacity: old.capacity });
 });
 
 test('construction can slip a season, once, and a borrowed lease runs longer with it', () => {

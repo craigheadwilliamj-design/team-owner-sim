@@ -2133,7 +2133,34 @@ const LAME_DUCK_MOOD=20;      // the most the city being left behind can feel fo
 const LAME_DUCK_FILL=.1;      // crowds a lame duck loses on top of the mood
 const TEMP_MOOD=55;           // the new city's welcome while the club plays in a borrowed stadium
 const OPENING_MOOD=15;        // lift when the new stadium finally opens
-const TEMP_VENUES=[['University Stadium',[45000,62000]],['Soccer Stadium',[24000,30000]],['Memorial Coliseum',[60000,77000]]];
+// Where a club can play while its stadium is built: what each city really has that could take a pro football
+// club for a few seasons, at football capacity. A city a club has left offers the stadium it left behind; anywhere
+// else falls back to a college stadium.
+const TEMP_HOMES={
+  'san-antonio':['San Antonio Dome',64000],        // a domed arena that has hosted the pros before
+  columbus:['Columbus university stadium',102000],  // a Big Ten horseshoe
+  'oklahoma-city':['Norman university stadium',80000], // twenty miles south, and it has housed a displaced pro club
+  'mexico-city':['Mexico City national stadium',83000],
+  toronto:['Toronto dome',50000],                   // a baseball dome in its football layout
+  portland:['Portland soccer stadium',25000],
+  'st-louis':['St. Louis dome',66000],              // built for the pros, and still standing
+  'san-diego':['San Diego university stadium',35000],
+  montreal:['Montreal Olympic Stadium',56000],
+  monterrey:['Monterrey soccer stadium',53000],
+  guadalajara:['Guadalajara soccer stadium',48000],
+  vancouver:['Vancouver dome',54000],               // home of the city's Canadian football club
+  orlando:['Orlando bowl stadium',65000],
+  austin:['Austin university stadium',100000],
+  sacramento:['Sacramento college stadium',21000],
+  'salt-lake-city':['Salt Lake City university stadium',51000],
+  calgary:['Calgary football stadium',35000],        // the Canadian football club's ground
+};
+function tempHome(r,dest){
+  const known=TEMP_HOMES[dest.id];
+  if(known)return {stadium:known[0],capacity:known[1]};
+  if(dest.leftBehind)return {...dest.leftBehind};
+  return {stadium:dest.name+' college stadium',capacity:Math.round(between(r,[28000,42000])/500)*500};
+}
 const NICKNAMES=['Aviators','Voyagers','Wranglers','Stampede','Ironclads','Harvesters','Thunderbirds','Lancers','Mariners','Prospectors',
   'Gunslingers','Trailblazers','Sentinels','Condors','Monarchs','Pioneers','Rattlers','Mavericks'];
 // What a vacated home market looks like as an open market.
@@ -2343,7 +2370,9 @@ function vacatedMarket(from){
 // (its new one, or a temporary home while that is built). Offers that
 // the move creates expire expireBase+6 to +19 weeks out, on the current calendar.
 function moveClub(S,r,entry,expireBase,lease){
-  const L=S.league,dest=entry.destination;
+  const L=S.league,dest=entry.destination,left=S.world.leases[entry.club];
+  // The building the club leaves stays standing: the next club to come to that city can play there while it builds.
+  if(entry.vacated&&!left.temporary)entry.vacated.leftBehind={stadium:left.stadium,capacity:left.capacity};
   S.relocations.push(entry);
   applyIdentity(S);
   // The city leaves the open pool, with its offers and its broadcast deal.
@@ -2360,7 +2389,7 @@ function moveClub(S,r,entry,expireBase,lease){
     Object.assign(M,{renewal:entry.season});M.fans[entry.club]=22;
     L.markets[entry.vacated.id]=M;
   }
-  const oldStadium=S.world.leases[entry.club].stadium;
+  const oldStadium=left.stadium;
   S.world.leases[entry.club]=lease;
   return {holder,oldStadium};
 }
@@ -2383,11 +2412,11 @@ function moveClub(S,r,entry,expireBase,lease){
 const buildOf=(S,clubId=S.club)=>(S.builds??[]).find(b=>b.club===clubId)??null;
 const lameDuck=(S,clubId)=>{const b=buildOf(S,clubId);return !!b&&!b.moved;};
 function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null}){
-  const s=cur(S),site=siteById(S,A.siteId),dest=A.destination,[kind,range]=TEMP_VENUES[randInt(r,TEMP_VENUES.length)];
+  const s=cur(S),site=siteById(S,A.siteId),dest=A.destination;
   const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
     approved:s.number,opens:s.number+1+BUILD_SEASONS,delayed:false,bridge,moved:false,
     stadium:dest.name+' '+['Stadium','Field','Coliseum'][randInt(r,3)],seats:site.maxSeats,
-    temp:{stadium:dest.name+' '+kind,capacity:Math.round(between(r,range)/500)*500}};
+    temp:tempHome(r,dest)};
   // The city is spoken for from the vote on: nobody else can file for it.
   for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
   S.builds.push(b);

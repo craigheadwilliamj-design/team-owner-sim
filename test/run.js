@@ -3310,6 +3310,17 @@ test('owner: a hometown club starts warmer; moving it away hurts more; an open-m
   assert.equal(back.r.S.stadium.homeMood, 75 + 8);
 });
 
+test('settings: Start new save is offered and asks before replacing an owned season', () => {
+  const { api, S } = owned(31);
+  const { html } = load();
+  assert(html.includes('id="newSave"'));
+  const dialog = api.confirmHtml(S, { kind: 'newSave' });
+  assert(dialog.includes('Start a new save?') && dialog.includes('confirmGo') && dialog.includes('confirmBack'));
+  const fresh = api.newSave(32);
+  assert.notEqual(fresh.saveId, S.saveId);
+  assert.equal(fresh.club, null);
+});
+
 (async () => {
 const only = process.env.ONLY; // ONLY=relocation npm test runs the tests whose names contain it
 for (const [name, fn] of tests) {

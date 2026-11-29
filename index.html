@@ -748,7 +748,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=23;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=24;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -1802,7 +1802,7 @@ function makeWorld(r,completed){
   }));
   return {markets,sites,leases};
 }
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'}});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const siteById=(S,id)=>S.world.sites.find(s=>s.id===id);
@@ -1851,6 +1851,113 @@ function commissionStudy(S,siteId){
   return 'ok';
 }
 
+// ---------------------------------------------------------------------------
+// Land
+//
+// On a site sold for purchase, the owner can assemble the land ahead of any
+// application, a quarter of the acres at a time, one closing a week, through a
+// holding company. Quietly it costs less than the city's price; once word is
+// out, sellers ask more, the city knows it has you, and the folks at home know
+// you are looking. Each closing can leak, likelier the more of the same site
+// you hold. Land you hold comes off the bill when you file, and the site cannot
+// lapse or be taken by another club while you hold any of it. Sold back, it
+// fetches LAND_RESALE of what you paid.
+//
+// stadium.land     [{siteId, share (.25 steps), paid, leaked}]
+// stadium.landBuy  this week's closing, or null: {siteId, price, factId}
+// ---------------------------------------------------------------------------
+const LAND_PRICE=.8;          // $M an acre at the city's price, what an application pays
+const LAND_QUIET=.75,LAND_LEAKED=1.25; // what sellers ask, as a share of that, before and after a leak
+const LAND_LEAK=.06;          // chance a closing leaks, plus this again for each quarter already held there
+const LAND_RESALE=.85;
+const LAND_OFFER_HIT=.05;     // the city trims its public money when it learns you are buying
+const HOLDOUT_PREMIUM=30;     // the last parcels cost this much more where landowners have been holding out
+const landHeld=(S,siteId)=>S.stadium.land?.find(x=>x.siteId===siteId)??null;
+const landShare=(S,siteId)=>landHeld(S,siteId)?.share??0;
+const holdouts=site=>!!site.issue&&/landowners/.test(site.issue.text);
+// Why the owner cannot buy at this site now, or null.
+function landBlock(S,site){
+  if(!S.club)return 'closed';
+  if(!site||site.status!=='open')return 'unavailable';
+  if(site.landTerms!=='purchase')return 'public';
+  if(buildOf(S)||pendingApplication(S))return 'moving';
+  if(S.stadium.landBuy)return 'busy';
+  if(landShare(S,site.id)>=1)return 'done';
+  return null;
+}
+// The price of the next quarter of a site's land.
+function landPrice(S,site){
+  const held=landHeld(S,site.id),share=held?.share??0;
+  const base=site.acres*LAND_PRICE*.25*(held?.leaked?LAND_LEAKED:LAND_QUIET);
+  return round1(base+(share>=.75&&holdouts(site)?HOLDOUT_PREMIUM:0));
+}
+const landLeakChance=(S,site)=>LAND_LEAK*(1+landShare(S,site.id)*4);
+function buyLand(S,siteId){
+  const site=siteById(S,siteId),block=landBlock(S,site);
+  if(block)return block;
+  const price=landPrice(S,site),F=S.finance;
+  if(F.ownerCash<price)return 'short';
+  F.ownerCash=round2(F.ownerCash-price);
+  const f=learn(S,{kind:'land',siteId},['owner','president']);
+  S.stadium.landBuy={siteId,price,factId:f.id};
+  return 'ok';
+}
+function cancelLand(S){
+  const B=S.stadium.landBuy;if(!B)return;
+  S.finance.ownerCash=round2(S.finance.ownerCash+B.price);
+  S.stadium.knowledge=S.stadium.knowledge.filter(f=>f.id!==B.factId);
+  S.stadium.landBuy=null;
+}
+// The week's closing goes through as the week plays.
+function closeLand(S,r){
+  const B=S.stadium.landBuy;if(!B)return;
+  S.stadium.landBuy=null;
+  const site=siteById(S,B.siteId),m=marketById(S,site.marketId),f=S.stadium.knowledge.find(x=>x.id===B.factId);
+  let held=landHeld(S,site.id);
+  const leaked=!held?.leaked&&r()<landLeakChance(S,site);
+  if(!held)S.stadium.land.push(held={siteId:site.id,share:0,paid:0,leaked:false});
+  held.share=Math.min(1,held.share+.25);held.paid=round2(held.paid+B.price);
+  S.finance.contributions.capital=round2(S.finance.contributions.capital+B.price);
+  S.finance.capitalLog.push({season:cur(S).number,week:cur(S).tick,project:'land',amount:B.price,funding:'owner'});
+  let cleared=false;
+  if(held.share>=1&&holdouts(site)){site.infraTrue=Math.max(0,site.infraTrue-site.issue.cost);site.issue=null;site.issueKnown=true;cleared=true;}
+  if(leaked){
+    held.leaked=true;
+    if(f)leak(S,f);
+    site.publicOffer=round5(site.publicOffer*(1-LAND_OFFER_HIT));
+    news(S,'A '+byId.get(S.club).market+' owner’s holding company is buying land at the '+site.name+' in '+m.name+', records show');
+  }
+  record(S,'landBought',{siteId:site.id,siteName:site.name,marketName:m.name,price:B.price,share:held.share,leaked,cleared,homeMarket:byId.get(S.club).market});
+}
+function sellLand(S,siteId){
+  const held=landHeld(S,siteId),filed=pendingApplication(S)?.siteId??buildOf(S)?.siteId;
+  if(!held||siteId===filed)return 'unavailable';
+  const back=round2(held.paid*LAND_RESALE);
+  S.finance.ownerCash=round2(S.finance.ownerCash+back);
+  S.stadium.land=S.stadium.land.filter(x=>x!==held);
+  const site=siteById(S,siteId);
+  record(S,'landSold',{siteName:site.name,marketName:marketById(S,site.marketId).name,amount:back,paid:held.paid,forced:false});
+  return 'ok';
+}
+// Another club takes the city: whatever the owner held there is bought out.
+function strandLand(S,marketId,except=null){
+  for(const held of [...(S.stadium.land??[])]){
+    const site=siteById(S,held.siteId);
+    if(site.marketId!==marketId||held.siteId===except)continue;
+    const back=round2(held.paid*LAND_RESALE);
+    S.finance.ownerCash=round2(S.finance.ownerCash+back);
+    S.stadium.land=S.stadium.land.filter(x=>x!==held);
+    record(S,'landSold',{siteName:site.name,marketName:marketById(S,marketId).name,amount:back,paid:held.paid,forced:true});
+  }
+}
+function landEventText(e){
+  if(e.type==='landSold')return (e.forced?'Another club has '+e.marketName+' now. Our land at the '+e.siteName+' was bought out':'We sold our land at the '+e.siteName+' in '+e.marketName)+' for $'+e.amount+'M; we had paid $'+e.paid+'M.';
+  const pct=Math.round(e.share*100)+'%';
+  return 'Our holding company closed on more land at the '+e.siteName+' in '+e.marketName+' for $'+e.price+'M. We control '+pct+' of the site'+(e.share>=1?', all of it':'')+'.'+
+    (e.cleared?' The last holdouts have sold, and the problem with the site is gone.':'')+
+    (e.leaked?' Someone traced the company to us: it is in the '+e.homeMarket+' papers, the rest of the land costs more, and the city knows it has us.':'');
+}
+
 // Runs after each played week.
 function processStadium(S,r){
   if(!S.club)return;
@@ -1858,6 +1965,7 @@ function processStadium(S,r){
   processCity(S,r);
   const v=plannedVisit(S);
   if(v)resolveVisit(S,v,r);
+  closeLand(S,r);
   for(const study of S.stadium.studies.filter(x=>x.status==='underway'&&x.due<=s.tick)){
     const site=siteById(S,study.siteId),f=S.stadium.knowledge.find(x=>x.id===study.factId);
     site.infraKnown=true;site.issueKnown=true;study.status='done';
@@ -1867,7 +1975,7 @@ function processStadium(S,r){
       estimate:site.infraEstimate,infra:site.infraTrue,issue:site.issue?.text??null,leaked,homeMarket:byId.get(S.club).market});
   }
   const filedSite=pendingApplication(S)?.siteId; // a site with an application in does not lapse
-  for(const site of S.world.sites.filter(x=>x.status==='open'&&x.expiresWeek<=s.tick&&x.id!==filedSite)){
+  for(const site of S.world.sites.filter(x=>x.status==='open'&&x.expiresWeek<=s.tick&&x.id!==filedSite&&!landHeld(S,x.id))){ // nor one you hold land at
     site.status='expired';
     if(S.stadium.knowledge.some(f=>f.siteId===site.id))record(S,'siteExpired',{siteId:site.id,siteName:site.name,marketName:marketById(S,site.marketId).name});
   }
@@ -1884,7 +1992,7 @@ function resolveVisit(S,v,r){
   if(v.ask==='publicMoney'&&!suspicious)site.publicOffer=round5(site.publicOffer*(1+.02+w/100*.08+(v.signal==='serious'?.03:0)));
   if(v.ask==='landTerms'){
     const i=LAND_TERMS.indexOf(site.landTerms);
-    if(w>=45&&i<LAND_TERMS.length-1)site.landTerms=LAND_TERMS[i+1];
+    if(w>=45&&i<LAND_TERMS.length-1&&!landHeld(S,site.id))site.landTerms=LAND_TERMS[i+1]; // land you have bought is bought
     site.parking+=w>=45?2+randInt(r,3):1;
   }
   if(v.ask==='deadline')site.expiresWeek+=w>=45?2+(v.signal==='serious'?2:0)+(v.who!=='president'?1:0)+randInt(r,2):1;
@@ -1944,6 +2052,7 @@ function factText(S,f){
     return (v?.status==='planned'?'Planned private visit to ':'Private visit to ')+where;
   }
   if(f.kind==='study')return 'Feasibility study of '+where;
+  if(f.kind==='land')return 'Land bought through a holding company at '+where;
   if(f.kind==='relocation')return 'Your application to relocate to '+where;
   if(f.kind==='ownerFunding')return 'You paid personally for the '+projectDef(f.project).name.toLowerCase();
   if(f.kind==='namingTalks')return 'Naming-rights talks for your stadium';
@@ -2016,7 +2125,7 @@ function stadiumView(){
     return '<li><div><strong>'+esc(d.name)+'</strong><small>'+esc(why||{building:'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left',active:'In service',declined:'Declined'}[p.status]||'Proposed · '+money(projectCost(S,d))+' up front')+'</small></div></li>';
   }).join('');
   const improve='<h2>Improvements</h2><p>Work on the building you play in now. Funding decisions are on the Finances page.</p><ul>'+works+'</ul><div class="controls"><button data-tab="finances">Finances</button></div>'+cityPanel(S);
-  return heading('STADIUM AND RELOCATION',lease.stadium)+summary+improve+compare+visit+relocationPanel(S)+knows;
+  return heading('STADIUM AND RELOCATION',lease.stadium)+summary+improve+compare+visit+landPanel(S)+relocationPanel(S)+knows;
 }
 // The Stadium page panel for asking the city to pay for a renovation.
 function cityPanel(S){
@@ -2043,6 +2152,29 @@ function cityPanel(S){
     '<button id="askCity">Send '+esc(president)+' to City Hall</button></div>'+
     '<p>'+esc({compare:'Comparing cities costs a little goodwill at home.',threat:'A threat goes public and costs real goodwill at home. It only works if the city believes it.',partner:'Asking as partners costs nothing, but gives the city no reason to stretch.'}[u.approach])+'</p>'+
     (u.notice?'<p><b>'+esc(u.notice)+'</b></p>':'');
+}
+// Buying land ahead of a move, on the Stadium tab.
+function landPanel(S){
+  const u=stadiumUi.land,st=S.stadium,money=n=>'$'+round2(n)+'M',pct=x=>Math.round(x*100)+'%';
+  let html='<h2>Land</h2>';
+  const held=st.land.map(h=>{const site=siteById(S,h.siteId),m=marketById(S,site.marketId),locked=h.siteId===(pendingApplication(S)?.siteId??buildOf(S)?.siteId);
+    return '<li><div><strong>'+esc(site.name+', '+m.name+' · '+pct(h.share))+'</strong><small>'+esc('Paid '+money(h.paid)+(h.leaked?' · word is out':' · nobody has traced it to us')+(locked?' · part of your application':' · sells back for '+money(h.paid*LAND_RESALE)))+'</small></div>'+
+      (locked?'':'<button data-sellland="'+esc(h.siteId)+'">Sell</button>')+'</li>';}).join('');
+  if(held)html+='<ul>'+held+'</ul>';
+  if(st.landBuy){const site=siteById(S,st.landBuy.siteId);
+    return html+'<p>'+esc('Closing this week: the next quarter of the '+site.name+' in '+marketById(S,site.marketId).name+' for '+money(st.landBuy.price)+'.')+'</p><button id="cancelLand">Cancel the closing</button>';}
+  if(buildOf(S)||pendingApplication(S))return held?html:'';
+  const buyable=S.world.sites.filter(x=>x.status==='open'&&x.landTerms==='purchase'&&landShare(S,x.id)<1);
+  html+='<p>'+esc('Where a site is sold rather than leased, '+S.staff.president.name+' can buy it up a quarter at a time through a holding company, one closing a week, years before you file. Quietly, sellers ask less than the city’s price. If a closing is traced to us, the rest costs more, the city trims its offer, and '+byId.get(S.club).market+' knows we are looking. Land you hold comes off the bill when you file, and the site cannot lapse or go to another club while you hold any of it.')+'</p>';
+  if(!buyable.length)return html+'<p>No open site is for sale right now; the rest are on public land and come on a lease.</p>';
+  if(!buyable.some(x=>x.id===u.site))u.site=buyable[0].id;
+  const site=siteById(S,u.site),price=landPrice(S,site);
+  const opts=S.world.markets.map(m=>{const list=buyable.filter(x=>x.marketId===m.id);return list.length?'<optgroup label="'+esc(m.name)+'">'+list.map(x=>option(x.id,x.name+' ('+pct(landShare(S,x.id))+' held)',x.id===u.site)).join('')+'</optgroup>':'';}).join('');
+  html+='<div class="controls"><label>Site <select id="landSite">'+opts+'</select></label><button id="buyLand">'+esc('Buy the next quarter · '+money(price))+'</button></div>'+
+    '<p><small>'+esc(site.acres+' acres. The city’s price for the whole site is '+money(site.acres*LAND_PRICE)+'. '+(landHeld(S,site.id)?.leaked?'Word is out here, so sellers ask more. ':'Chance this closing is traced to us: '+pct(landLeakChance(S,site))+'. ')+
+      (holdouts(site)&&site.issueKnown?'Landowners here have been holding out: the last quarter costs '+money(HOLDOUT_PREMIUM)+' more, and buying them out removes the problem.':''))+'</small></p>'+
+    (u.notice?'<p><b>'+esc(u.notice)+'</b></p>':'');
+  return html;
 }
 // The relocation panel on the Stadium tab.
 function relocationPanel(S){
@@ -2087,7 +2219,7 @@ function relocationPanel(S){
     '<label>Nickname <select id="relocNickname">'+option('keep','Keep the '+byId.get(S.club).nickname,u.nickname==='keep')+freeNicknames().map(n=>option(n,'Rename to the '+n+' ('+money(REBRAND_COST)+')',u.nickname===n)).join('')+'</select></label></div>'+
     '<div class="wide"><table class="compare"><tbody>'+
     line('New stadium',money(c.build),site.maxSeats.toLocaleString('en-US')+' seats')+
-    (c.land?line('Land',money(c.land),'Purchase, '+site.acres+' acres'):'')+
+    (site.landTerms==='purchase'?line('Land',money(c.land),landShare(S,site.id)?'You already hold '+Math.round(landShare(S,site.id)*100)+'% of the '+site.acres+' acres':'Purchase, '+site.acres+' acres'):'')+
     line('Infrastructure',money(c.infra),site.infraKnown?'Verified':'The city’s estimate. A feasibility study finds the true figure, and you pay the true figure.')+
     line('Public money',money(-c.publicMoney),'Their offer for this site')+
     line('Your share of the building',money(c.stadium))+
@@ -2102,7 +2234,7 @@ function relocationPanel(S){
   return html;
 }
 const stadiumUi={a:null,b:null,notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'publicMoney',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',notice:''},city:{ask:.5,approach:'partner',notice:''}};
+  reloc:{site:'',funding:'mix',nickname:'keep',notice:''},land:{site:'',notice:''},city:{ask:.5,approach:'partner',notice:''}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -2232,7 +2364,8 @@ const stadiumCost=site=>round5(650+(site.maxSeats-60000)/1000*12);
 function relocationCosts(S,site,estimate=false,clubId=S.club){
   const m=marketById(S,site.marketId),lease=S.world.leases[clubId],here=homeMetro(byId.get(clubId).marketId);
   const infra=estimate&&!site.infraKnown?site.infraEstimate:site.infraTrue;
-  const land=site.landTerms==='purchase'?round5(site.acres*.8):0,build=stadiumCost(site);
+  const owned=clubId===S.club?landShare(S,site.id):0;
+  const land=site.landTerms==='purchase'?round5(site.acres*LAND_PRICE*(1-owned)):0,build=stadiumCost(site);
   const fee=round5(80+14*Math.sqrt(m.metro)+(m.metro>here?6*Math.sqrt(m.metro-here):0));
   const exit=round5(leaseRent(lease)*lease.yearsLeft*.75);
   const stadium=Math.max(0,build+land+infra-site.publicOffer);
@@ -2342,6 +2475,7 @@ function resolveRelocationVote(S){
   if(passed){
     A.status='approved';
     b=startBuild(S,rngFor(S.rng),A,{club:S.club,nickname:A.nickname});
+    S.stadium.land=S.stadium.land.filter(x=>x.siteId!==A.siteId); // the land goes into the stadium
     S.stadium.homeMood=Math.min(S.stadium.homeMood,LAME_DUCK_MOOD);
     F.contributions.capital=round2(F.contributions.capital+A.paid.owner);
     if(A.paid.owner)F.capitalLog.push({season:s.number,week:s.tick,project:'relocation',amount:A.paid.owner,funding:'owner'});
@@ -2418,6 +2552,7 @@ function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null})
     temp:tempHome(r,dest)};
   // The city is spoken for from the vote on: nobody else can file for it.
   for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
+  strandLand(S,dest.id,club===S.club?A.siteId:null);
   S.builds.push(b);
   return b;
 }
@@ -3006,7 +3141,7 @@ function aiMoveCandidates(S){
     if(t.id===S.club||buildOf(S,t.id)||s.number-clubSince(S,t.id)<AI_MOVE_TENURE)continue;
     const here=localMetro(t),lease=S.world.leases[t.id],from=marketCoords(t.marketId);
     for(const site of S.world.sites){
-      if(site.status!=='open')continue;
+      if(site.status!=='open'||landHeld(S,site.id))continue;
       const m=marketById(S,site.marketId);
       if(milesBetween(from,[m.lat,m.lon])<AI_MOVE_MILES)continue;
       const cost=stadiumCost(site),net=site.publicOffer-site.infraTrue;
@@ -4525,6 +4660,9 @@ function relocationWorks(S){
   if(v){const site=siteById(S,v.siteId);
     out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
       route:'stadium',deadline:t+1,when:'Report when you advance',actions:[['Stadium page','tab','stadium']]});}
+  if(st.landBuy){const site=siteById(S,st.landBuy.siteId);
+    out.push({id:'land',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
+      route:'stadium',deadline:t+1,when:'Closes when you advance',actions:[['Stadium page','tab','stadium']]});}
   for(const x of st.studies.filter(x=>x.status==='underway')){const site=siteById(S,x.siteId);
     out.push({id:'study-'+x.siteId,title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
       route:'stadium',deadline:x.due,when:soon(x.due,'Report'),actions:[['Stadium page','tab','stadium']]});}
@@ -4558,6 +4696,8 @@ const DECIDED={
   relocationVote:e=>[e.passed?'Approved':'Turned down','Your move to '+e.marketName,e.passed,'owners','See the vote'],
   relocated:e=>['Moved','You are the '+e.to,true,'stadium',e.temp?'Stadium page':'Your new stadium'],
   stadiumOpened:e=>['Opened',e.stadium,true,'stadium','Your new stadium'],
+  landBought:e=>e.leaked?['Leaked','Our land buying at the '+e.siteName,false,'stadium','Stadium page']:e.share>=1?['Assembled','The whole '+e.siteName+' site in '+e.marketName,true,'stadium','Stadium page']:null,
+  landSold:e=>e.forced?['Bought out','Our land in '+e.marketName,false,'stadium','Stadium page']:null,
   buildDelayed:e=>['Delayed',e.stadium,false,'stadium','Stadium page'],
   clubRelocated:e=>['League','The '+e.from+' are moving',!(e.swapMine||e.lostRights),'news','League news'],
 };
@@ -4566,7 +4706,7 @@ function justDecided(S){
   const s=cur(S);
   // A move is recorded as the old season closes, so it shows on the first desk of the new one.
   const last=e=>e.season===s.number&&e.week===s.tick||s.tick===0&&e.season===s.number-1&&e.week===SEASON_TICKS;
-  return S.events.filter(e=>Object.hasOwn(DECIDED,e.type)&&last(e));
+  return S.events.filter(e=>Object.hasOwn(DECIDED,e.type)&&last(e)&&DECIDED[e.type](e));
 }
 function decidedHtml(S,list){
   return '<ul class="inbox">'+list.map(e=>{const [tag,title,good,route,btn]=DECIDED[e.type](e);
@@ -6472,6 +6612,7 @@ function describeEvent(e,S=save){
     case 'rosterMoves':case 'practicePoached':case 'coachUnhappy':return esc(depthEventText(S,e));
     case 'tradeAway':case 'autoHired':case 'tradeExpired':return esc(tradeEventText(S,e));
     case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':return esc(relocationEventText(e));
+    case 'landBought':case 'landSold':return esc(landEventText(e));
     case 'rebranded':return esc(brandEventText(e));
     case 'rivalryEnded':case 'rivalOutreach':case 'healthScare':case 'succession':return esc(ownerEventText(S,e));
     case 'cityOffer':case 'cityRefused':case 'cityAgreed':case 'cityDeclined':case 'cityLapsed':return esc(cityEventText(e));
@@ -6527,7 +6668,15 @@ const migrations={
   20:migrateV20,
   21:migrateV21,
   22:migrateV22,
+  23:migrateV23,
 };
+// v23 -> v24: land. Nobody holds any yet.
+function migrateV23(old){
+  old.stadium.land=[];old.stadium.landBuy=null;
+  old.schemaVersion=24;
+  (old.migrations??=[]).push({from:23,to:24,at:new Date().toISOString()});
+  return old;
+}
 // v22 -> v23: moves take seasons. An approved move from v22 keeps its date: the club stays home and its new
 // stadium opens when that season does, as it would have.
 function migrateV22(old){
@@ -6894,6 +7043,8 @@ function validateSave(S){
     const A=st.application;
     if(A!==null&&(!A||!['pending','approved','denied','withdrawn','done'].includes(A.status)||!siteById(S,A.siteId)||!A.destination||!A.paid||!A.costs))fail('The relocation application is invalid.');
     if(!isInt(st.coolingUntil,0))fail('The relocation waiting period is invalid.');
+    if(!Array.isArray(st.land)||st.land.some(h=>!h||!siteById(S,h.siteId)||![.25,.5,.75,1].includes(h.share)||!Number.isFinite(h.paid)||typeof h.leaked!=='boolean')||new Set(st.land.map(h=>h.siteId)).size!==st.land.length)fail('The land record is invalid.');
+    if(st.landBuy!==null&&(!st.landBuy||!siteById(S,st.landBuy.siteId)||!Number.isFinite(st.landBuy.price)))fail('This week’s land closing is invalid.');
     if(st.knowledge.some(f=>!f||!isInt(f.id,1)||!Array.isArray(f.knownBy)||f.id>=st.nextFactId))fail('A record of who knows what is invalid.');
   }
   const buildOk=b=>b&&byId.has(b.club)&&siteById(S,b.siteId)&&b.destination&&b.from&&isInt(b.approved,1)&&isInt(b.opens,b.approved+1)&&[null,'stay','temp'].includes(b.bridge)&&
@@ -7878,6 +8029,11 @@ document.addEventListener('click',e=>{
     if(typeof T!=='string'){ui.confirm={kind:'relocate'};draw();$('#confirmGo')?.focus?.();}else draw();
   }
   if(b.id==='withdrawRelocation'){withdrawRelocation(save);commit();}
+  if(b.id==='buyLand'){const u=stadiumUi.land,res=buyLand(save,u.site);
+    u.notice={short:'You do not have the cash for that closing.',busy:'One closing a week.',public:'That site is public land; it comes on a lease.',moving:'You are already moving.',done:'You hold all of it.',unavailable:'That offer is no longer open.'}[res]??'';
+    res==='ok'?commit():draw();}
+  if(b.id==='cancelLand'){cancelLand(save);commit();}
+  if(b.dataset.sellland&&save.club){if(sellLand(save,b.dataset.sellland)==='ok')commit();}
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}
   if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');Object.assign(brandDraft(save),{primary:p1,secondary:p2});brandUi.notice='';draw();}
   if(b.id==='reachOut'){const res=reachOutRival(save);ownerUi.ownerNotice=res==='ok'?'':ownerText(res);commit();}
@@ -8043,6 +8199,7 @@ app.onchange=e=>{
     return;
   }
   if(e.target.id==='relocSite'){stadiumUi.reloc.site=e.target.value;stadiumUi.reloc.notice='';}
+  if(e.target.id==='landSite'){stadiumUi.land.site=e.target.value;stadiumUi.land.notice='';}
   if(e.target.id==='relocFunding'){stadiumUi.reloc.funding=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='relocNickname'){stadiumUi.reloc.nickname=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='compareA')stadiumUi.a=e.target.value;

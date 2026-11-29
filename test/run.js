@@ -29,7 +29,8 @@ const v18Save = fs.readFileSync(path.join(FIX, 'v18-save.json'), 'utf8');
 const v19Save = fs.readFileSync(path.join(FIX, 'v19-save.json'), 'utf8');
 const v20Save = fs.readFileSync(path.join(FIX, 'v20-save.json'), 'utf8');
 const v21Save = fs.readFileSync(path.join(FIX, 'v21-save.json'), 'utf8');
-const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const v22Save = fs.readFileSync(path.join(FIX, 'v22-save.json'), 'utf8');
+const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'ownershipDesk', 'siteById', 'officialById',
@@ -2302,6 +2303,9 @@ const readyLive = (club = 'club-06') => {
 const siteIn = (S, marketId, kind = 'downtown') => S.world.sites.find(x => x.marketId === marketId && x.kind === kind);
 const runVote = (api, S) => { while (S.league.meeting.status === 'scheduled') api.advance(S); return S.league.meeting; };
 const openSeason = (api, S) => { api.jumpTo(S, api.SEASON_TICKS + 1); };
+// Move into the borrowed stadium as the next season opens, or play on until the new stadium opens.
+const moveNow = (api, S) => { assert.equal(api.setBridge(S, 'temp'), 'ok'); openSeason(api, S); };
+const finishBuild = (api, S) => { for (let i = 0; i < 5 && api.buildOf(S); i++) openSeason(api, S); assert(!api.buildOf(S)); };
 
 test('v16 save upgrades to v17: no moves yet, no application, nothing else changes', () => {
   const { api } = load();
@@ -2381,7 +2385,10 @@ test('the vote: a big new market passes, a weak move fails, the deposit comes ba
   const V = runVote(good.api, good.S);
   assert(V.passed && V.yes >= 24);
   assert.equal(good.S.stadium.application.status, 'approved');
-  assert.equal(good.S.stadium.application.moveSeason, good.api.cur(good.S).number + 1);
+  const B = good.api.buildOf(good.S);
+  assert.equal(B.opens, good.api.cur(good.S).number + 1 + good.api.BUILD_SEASONS, 'the stadium takes seasons to build');
+  assert(good.S.world.sites.filter(x => x.marketId === 'mexico-city').every(x => x.status === 'taken'), 'the city is spoken for from the vote');
+  assert(good.S.stadium.homeMood <= 20, 'the home fans know the club is going');
   assert(good.S.events.some(e => e.type === 'relocationVote'));
 
   const { api, S } = ready();
@@ -2411,16 +2418,23 @@ test('calls move owners toward a move, and a bigger market raises their lean', (
   assert(mean(big.api, big.S) > mean(api, S) + .2);
 });
 
-test('the move happens as the new season opens: market, nickname, stadium, markets, books and schedule all follow', () => {
+test('a lame duck plays out its lease, then the move happens as the new stadium opens: market, nickname, stadium, markets, books and schedule all follow', () => {
   const { api, S } = ready();
   S.finance.projects.find(p => p.id === 'upgrade').status = 'active';
   S.finance.naming = { status: 'signed', deal: { annual: 9, years: 5, newName: 'X Field', company: 'X', week: 3 } };
   const site = siteIn(S, 'toronto');
   assert.equal(api.fileRelocation(S, site.id, { nickname: 'Voyagers' }), 'ok');
   assert(runVote(api, S).passed);
-  api.jumpTo(S, 36);
-  assert.equal(api.clubs.find(c => c.id === 'club-06').market, 'Cincinnati', 'still in Cincinnati until the season opens');
-  openSeason(api, S);
+  assert(api.pendingItems(S).some(x => x.id === 'bridge'), 'where to play meanwhile is a decision');
+  openSeason(api, S); // nobody chose: the club stays
+  assert.equal(api.clubs.find(c => c.id === 'club-06').market, 'Cincinnati', 'still in Cincinnati while the stadium is built');
+  assert.equal(api.buildOf(S).bridge, 'stay');
+  assert(!api.pendingItems(S).some(x => x.id === 'bridge'));
+  assert(S.stadium.homeMood <= 20 && api.gate(S, 'club-06').attendance < 0.75 * S.world.leases['club-06'].capacity, 'a lame duck draws thin crowds');
+  assert.equal(S.finance.projects.find(p => p.id === 'upgrade').status, 'active', 'the old building is still ours meanwhile');
+  const opens = api.buildOf(S).opens;
+  finishBuild(api, S);
+  assert.equal(api.cur(S).number, opens);
   const me = api.clubs.find(c => c.id === 'club-06');
   assert.deepEqual([me.market, me.marketId, me.nickname, me.abbr], ['Toronto', 'toronto', 'Voyagers', 'TOR']);
   assert(!api.clubs.some(c => c.market === 'Cincinnati'));
@@ -2447,10 +2461,51 @@ test('the move happens as the new season opens: market, nickname, stadium, marke
   assert(api.groups.every(g => g.length === 4));
   for (let i = 0; i < 4; i++) api.advance(S);
   assert.deepEqual(api.validateSave(S), []);
-  const home = S.finance.ledger.filter(x => x.season === 4 && x.lines.tickets > 0);
+  const home = S.finance.ledger.filter(x => x.season === opens && x.lines.tickets > 0);
   assert(home.length && home.every(x => x.lines.concessions > 0) && S.finance.ledger.at(-1).lines.stadiumRent < 0);
   // A move can be undone by a later move: the old city is still a market, and the club can go back.
   assert.equal(api.relocationBlock(S), 'tenure');
+});
+
+test('moving now: the club takes its new name at once and plays in a borrowed stadium until the new one opens', () => {
+  const { api, S } = ready();
+  const site = siteIn(S, 'toronto');
+  assert.equal(api.fileRelocation(S, site.id, { nickname: 'Voyagers' }), 'ok');
+  assert(runVote(api, S).passed);
+  const B = api.buildOf(S), temp = { ...B.temp };
+  moveNow(api, S);
+  const me = () => api.clubs.find(c => c.id === 'club-06');
+  assert.deepEqual([me().market, me().nickname], ['Toronto', 'Voyagers']);
+  let L = S.world.leases['club-06'];
+  assert.deepEqual([L.stadium, L.capacity, L.condition, L.temporary], [temp.stadium, temp.capacity, 'Temporary', true]);
+  assert.equal(S.stadium.homeMood, 55 + 8);
+  assert(api.justDecided(S).some(e => e.type === 'relocated' && e.temp));
+  assert.equal(api.setBridge(S, 'stay'), 'unavailable', 'no going back once moved');
+  assert.deepEqual(api.validateSave(S), []);
+  for (let i = 0; i < 3; i++) api.advance(S);
+  assert.deepEqual(api.validateSave(S), []);
+  finishBuild(api, S);
+  L = S.world.leases['club-06'];
+  assert.deepEqual([L.stadium, L.capacity, L.condition, L.yearsLeft], [B.stadium, site.maxSeats, 'Modern', 30]);
+  assert(api.justDecided(S).some(e => e.type === 'stadiumOpened'));
+  assert(S.stadium.homeMood >= 75 + 8);
+  assert.equal(S.stadium.application.status, 'done');
+  assert.equal(S.relocations.length, 1, 'one move, made the day the club left');
+});
+
+test('construction can slip a season, once, and a borrowed lease runs longer with it', () => {
+  const { api, S } = ready();
+  api.fileRelocation(S, siteIn(S, 'toronto').id);
+  assert(runVote(api, S).passed);
+  moveNow(api, S);
+  const B = api.buildOf(S), opens = B.opens;
+  for (let i = 0; i < 200 && !B.delayed; i++) { S.rng.state = i * 7919 + 1; api.delayBuilds(S, api.rngFor(S.rng)); }
+  assert(B.delayed && B.opens === opens + 1);
+  assert.equal(S.world.leases['club-06'].yearsLeft, B.opens - api.cur(S).number);
+  assert(S.events.some(e => e.type === 'buildDelayed'));
+  for (let i = 0; i < 50; i++) api.delayBuilds(S, api.rngFor(S.rng));
+  assert.equal(B.opens, opens + 1, 'only once');
+  assert(api.waitingItems(S).find(x => x.id === 'build').detail.includes('a season late'));
 });
 
 test('realignment: a club that moves next to a new division swaps places with one of its clubs, and the schedule still works', () => {
@@ -2464,7 +2519,7 @@ test('realignment: a club that moves next to a new division swaps places with on
   assert(runVote(api, S).passed);
   assert.equal(api.relocationLean(S, plan.swap) > 0, true);
   const old = api.clubs.find(c => c.id === 'club-01'), from = { conference: old.conference, division: old.division };
-  openSeason(api, S);
+  moveNow(api, S);
   const me = api.clubs.find(c => c.id === 'club-01'), other = api.clubs.find(c => c.id === plan.swap);
   assert.deepEqual([me.conference, me.division], [plan.to.conference, plan.to.division]);
   assert.deepEqual([other.conference, other.division], [from.conference, from.division]);
@@ -2482,7 +2537,7 @@ test('realignment: a club that moves next to a new division swaps places with on
 test('a moved club is replayed from the save: reload, JSON round trip, and a new league starts from the original map', () => {
   const { api, S } = ready();
   api.fileRelocation(S, siteIn(S, 'toronto').id, { nickname: 'Voyagers' });
-  runVote(api, S); openSeason(api, S);
+  runVote(api, S); moveNow(api, S);
   const again = load().api, T = again.upgrade(JSON.parse(JSON.stringify(S))).save;
   again.applyIdentity(T);
   assert.deepEqual(again.clubs, api.clubs);
@@ -2508,9 +2563,9 @@ test('relocation pages render in every state, and names are escaped', () => {
   const league = api.leagueView();
   assert(league.includes('You have asked the owners') && league.includes('Promise support') && !league.includes('Your vote'));
   runVote(api, S);
-  assert(api.stadiumView().includes('approved the move'));
+  assert(api.stadiumView().includes('approved the move') && api.stadiumView().includes('data-bridge="temp"'));
   assert(api.leagueView().includes('Result'));
-  openSeason(api, S);
+  finishBuild(api, S);
   html = api.stadiumView();
   assert(html.includes('Moves so far') && html.includes('Toronto'));
   assert(api.leagueView().includes('Cincinnati') && api.ownershipDesk().length > 0);
@@ -2546,15 +2601,16 @@ test('relocation never lights up the desk: the work shows under In the works, an
   const vote = api.justDecided(S).find(e => e.type === 'relocationVote');
   assert(vote, 'the vote lands as a result');
   assert(api.ownershipDesk().includes('Approved') && api.ownershipDesk().includes('the move is final'));
-  const moving = api.waitingItems(S).find(x => x.id === 'relocation');
-  assert(moving.title === 'Moving to Toronto' && moving.detail.includes('Nothing more to do'));
+  const moving = api.waitingItems(S).find(x => x.id === 'build');
+  assert(moving.title.endsWith('under construction') && moving.detail.includes('Approved and final'));
+  assert(api.pendingItems(S).some(x => x.id === 'bridge'), 'where to play meanwhile is the one decision left');
   api.advance(S);
   assert(!api.justDecided(S).some(e => e.type === 'relocationVote'), 'the result leaves the desk after the next advance');
-  openSeason(api, S);
+  finishBuild(api, S);
   const moved = api.justDecided(S).find(e => e.type === 'relocated');
   assert(moved, 'the move itself lands on the first desk of the new season');
   assert(api.ownershipDesk().includes('You are the Toronto'));
-  assert(!api.waitingItems(S).some(x => x.id === 'relocation'));
+  assert(!api.waitingItems(S).some(x => x.id === 'relocation' || x.id === 'build'));
 });
 
 test('a relocation that cannot be filed says why instead of asking to confirm', () => {
@@ -2568,8 +2624,8 @@ test('a relocation that cannot be filed says why instead of asking to confirm', 
 // ---- AI relocation -----------------------------------------------------------
 const aiYear = (api, seed, season = 10) => { const S = api.newSave(seed); S.club = 'club-06'; api.cur(S).number = season; return S; };
 const tryMove = (api, S, tries = 80) => {
-  for (let i = 0; i < tries && !S.relocations.length; i++) { S.rng.state = (i * 7919 + 13) >>> 0; api.aiRelocations(S, api.rngFor(S.rng)); }
-  return S.relocations[0];
+  for (let i = 0; i < tries && !S.builds.length; i++) { S.rng.state = (i * 7919 + 13) >>> 0; api.aiRelocations(S, api.rngFor(S.rng)); }
+  return S.builds[0];
 };
 
 test('AI clubs relocate rarely, and only for a market twice the size with the lease nearly up, or nearly free public money', () => {
@@ -2579,9 +2635,9 @@ test('AI clubs relocate rarely, and only for a market twice the size with the le
     const S = aiYear(api, seed); years++;
     const cands = api.aiMoveCandidates(S);
     api.aiRelocations(S, api.rngFor(S.rng));
-    if (!S.relocations.length) continue;
+    if (!S.builds.length) continue;
     moves++;
-    const m = S.relocations[0], site = S.world.sites.find(x => x.id === m.siteId), c = cands.find(x => x.club === m.club && x.site.id === m.siteId);
+    const m = S.builds[0], site = S.world.sites.find(x => x.id === m.siteId), c = cands.find(x => x.club === m.club && x.site.id === m.siteId);
     assert(c, 'the move was one of the qualifying cases');
     assert(m.ai && m.club !== 'club-06');
     assert(m.reason === 'free' ? site.publicOffer - site.infraTrue >= 0.85 * (650 + (site.maxSeats - 60000) / 1000 * 12) : c.ratio >= 2);
@@ -2591,17 +2647,20 @@ test('AI clubs relocate rarely, and only for a market twice the size with the le
 
 test('no AI moves early, none within six seasons of another move, and none while the owner has an application in', () => {
   const { api } = load();
-  const never = S => { for (let i = 0; i < 60; i++) { S.rng.state = i * 104729; api.aiRelocations(S, api.rngFor(S.rng)); } return S.relocations.length; };
+  const never = S => { for (let i = 0; i < 60; i++) { S.rng.state = i * 104729; api.aiRelocations(S, api.rngFor(S.rng)); } return S.builds.length; };
   assert.equal(never(aiYear(api, 4, 5)), 0, 'season 5 is too early');
   const gap = aiYear(api, 4, 10);
   gap.relocations.push({ season: 8, club: 'club-02', from: {}, to: { market: 'X', marketId: 'x', nickname: 'Y', abbr: 'XX', conference: 'Charter', division: 'East' }, destination: { id: 'nowhere' } });
-  assert.equal(never(gap), 1, 'a move two seasons ago blocks another');
+  assert.equal(never(gap), 0, 'a move two seasons ago blocks another');
+  const building = aiYear(api, 4, 10);
+  building.builds.push({ club: 'club-02' });
+  assert.equal(never(building), 1, 'a stadium still going up somewhere blocks another');
   const busy = aiYear(api, 4, 10);
   busy.stadium.application = { status: 'pending' };
   assert.equal(never(busy), 0, 'the owner’s own application comes first');
 });
 
-test('an AI club that moves takes its new identity at once; the old city opens up, the new one closes, and the owners’ vote shows in the inbox', () => {
+test('an AI club that moves builds first: the new city closes at once, the club moves when it chooses, and the vote shows in the inbox', () => {
   const { api } = load();
   const S = aiYear(api, 21);
   for (const l of Object.values(S.world.leases)) l.yearsLeft = 10; // no upgrade cases, only the free stadium
@@ -2609,20 +2668,31 @@ test('an AI club that moves takes its new identity at once; the old city opens u
   target.publicOffer = 3000; // outrageous free public money
   for (const o of Object.values(S.league.owners)) { o.tradition = -.5; o.sponsorAffinity = .3; }
   const m = tryMove(api, S);
-  assert(m, 'the club moved'); assert.equal(m.reason, 'free');
-  const t = api.clubs.find(c => c.id === m.club);
-  assert.deepEqual([t.market, t.marketId, t.abbr], ['Toronto', 'toronto', m.to.abbr]);
-  assert(!api.OPEN_MARKETS.some(x => x.id === 'toronto'));
-  assert.equal(api.OPEN_MARKETS.some(x => x.id === m.from.marketId), !!m.vacated);
+  assert(m, 'the move was approved'); assert.equal(m.reason, 'free');
+  assert(m.ai && m.opens === api.cur(S).number + 1 + api.BUILD_SEASONS && ['stay', 'temp'].includes(m.bridge));
+  const t = () => api.clubs.find(c => c.id === m.club);
+  assert.equal(t().market, m.from.market, 'nobody moves on the day of the vote');
   assert(S.world.sites.filter(x => x.marketId === 'toronto').every(x => x.status === 'taken'));
+  assert(!api.aiMoveCandidates(S).some(c => c.club === m.club));
+  const e = S.events.find(x => x.type === 'clubRelocated');
+  const text = api.describeEvent(e, S);
+  assert(/voted \d+–\d+ to let the/.test(text) && /public offer/.test(text) && /opens for season/.test(text) && /You voted (yes|no)/.test(text));
+  assert(S.league.news.some(n => n.text.includes('will move to Toronto')));
+  assert.deepEqual(api.validateSave(S), []);
+  m.bridge = 'temp';
+  api.processBuilds(S, api.rngFor(S.rng));
+  assert.deepEqual([t().market, t().marketId], ['Toronto', 'toronto']);
+  assert(S.world.leases[m.club].temporary);
+  assert(!api.OPEN_MARKETS.some(x => x.id === 'toronto'));
+  assert.equal(api.OPEN_MARKETS.some(x => x.id === m.from.marketId), m.vacates);
   assert.deepEqual(Object.keys(S.league.markets).sort(), api.OPEN_MARKETS.map(x => x.id).sort());
   assert.equal(api.clubs.find(c => c.id === 'club-06').market, 'Cincinnati', 'the owner’s club stays put');
   assert.equal(new Set(api.clubs.map(c => c.abbr)).size, 32);
   assert(api.groups.every(g => g.length === 4));
-  const e = S.events.find(x => x.type === 'clubRelocated');
-  const text = api.describeEvent(e, S);
-  assert(/voted \d+–\d+ to let the/.test(text) && /public offer/.test(text) && /You voted (yes|no)/.test(text));
-  assert(S.league.news.some(n => n.text.includes('will become the')));
+  api.cur(S).number = m.opens - 1;
+  api.processBuilds(S, api.rngFor(S.rng));
+  assert.equal(S.builds.length, 0);
+  assert.deepEqual([S.world.leases[t().id].condition, S.world.leases[t().id].capacity], ['Modern', target.maxSeats]);
   assert.deepEqual(api.validateSave(S), []);
   // The owner's own tenure is counted from the owner's club, not the league's last move.
   assert.equal(api.relocationBlock(S), null, 'another club’s move does not reset the owner’s tenure');
@@ -2638,7 +2708,7 @@ test('AI clubs are turned down when the owners do not want it', () => {
   S.world.sites.find(x => x.marketId === 'salt-lake-city' && x.kind === 'edge').publicOffer = 3000;
   for (const o of Object.values(S.league.owners)) { o.tradition = .5; o.sponsorAffinity = -.3; }
   for (let i = 0; i < 80; i++) { S.rng.state = i * 7919 + 13; api.aiRelocations(S, api.rngFor(S.rng)); }
-  assert.equal(S.relocations.length, 0);
+  assert.equal(S.builds.length, 0);
   assert(S.league.news.some(n => /turn down/.test(n.text)));
 });
 
@@ -2900,7 +2970,7 @@ test('v18 save upgrades to v19: no club has a new look yet, nothing else changes
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual(S.brands, []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.brands; delete y.logos; delete y.owner; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.brands; delete y.logos; delete y.owner; delete y.builds; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v18Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -2988,7 +3058,7 @@ test('rebrand then move: the club keeps its new name and colors in the new city'
   assert.equal(api.fileRelocation(S, siteIn(S, 'toronto').id), 'ok');
   const vote = runVote(api, S);
   assert(vote.passed);
-  openSeason(api, S);
+  finishBuild(api, S);
   const me = () => api.clubs.find(c => c.id === 'club-06');
   assert.deepEqual([me().market, me().nickname, me().abbr, me().primary], ['Toronto', 'Steamboats', 'TOR', '#0f5257']);
   // The next offseason it can change again, and the replay puts each change in order.
@@ -3020,7 +3090,7 @@ test('v19 save upgrades to v20: no logos yet, nothing else changes', () => {
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual(S.logos, {});
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.logos; delete y.owner; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.logos; delete y.owner; delete y.builds; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v19Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -3147,7 +3217,7 @@ test('v20 save upgrades to v21: an owner from before profiles has none, and keep
   assert.equal(S.owner, null);
   assert.equal(S.finance.ownerCash, old.finance.ownerCash);
   assert.equal(api.fortuneOf(S), null);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v20Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -3216,10 +3286,28 @@ test('v21 save upgrades to v22: the owner gets an age, a stance and no rival; no
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual([S.owner.name, S.owner.fortune, S.owner.hometown], ['Pat Morgan', 'finance', 'cincinnati']);
   assert.deepEqual([S.owner.age, S.owner.reputation, S.owner.stance, S.owner.rival, S.owner.succession], [52, 'clean', 'public', null, null]);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v21Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
+});
+
+test('v22 save upgrades to v23: an approved move keeps its date, staying home until its stadium opens', () => {
+  const { api } = load();
+  const old = JSON.parse(v22Save);
+  assert.equal(old.stadium.application.status, 'approved');
+  const S = api.upgrade(old).save;
+  api.applyIdentity(S);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  const B = api.buildOf(S);
+  assert.deepEqual([B.opens, B.bridge, B.moved, B.destination.name], [old.stadium.application.moveSeason, 'stay', false, 'Toronto']);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const k of ['builds', 'schemaVersion', 'migrations', 'world', 'stadium']) delete y[k]; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  assert.deepEqual(api.validateSave(S), []);
+  openSeason(api, S);
+  assert.equal(api.clubs.find(c => c.id === 'club-06').market, 'Toronto', 'it moves when it always would have');
+  assert.equal(S.world.leases['club-06'].condition, 'Modern');
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 test('owner: age, reputation and stance are set at the start, and reputations pay off as described', () => {
@@ -3354,7 +3442,7 @@ test('owner: a hometown club starts warmer; moving it away hurts more; an open-m
   // Moving to your hometown: the new city starts 8 warmer.
   const back = leave('toronto');
   assert(runVote(back.r.api, back.r.S).passed);
-  openSeason(back.r.api, back.r.S);
+  finishBuild(back.r.api, back.r.S);
   assert.equal(back.r.S.stadium.homeMood, 75 + 8);
 });
 

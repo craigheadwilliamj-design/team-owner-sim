@@ -2224,17 +2224,24 @@ function realignmentPlan(S,dest,clubId=S.club){
   return {to:{conference:best.d.conference,division:best.d.division},swap:swap.id,ownMean:Math.round(ownMean),newMean:Math.round(best.mean)};
 }
 
-// Owner actions. Each returns a short status code; the page turns it into words.
-function fileRelocation(S,siteId,opts={}){
-  const s=cur(S),F=S.finance,site=siteById(S,siteId),block=relocationBlock(S);
+// What filing would commit the owner to, or a status code saying why it cannot be filed. Changes nothing.
+function relocationTerms(S,siteId,opts={}){
+  const site=siteById(S,siteId),block=relocationBlock(S);
   if(block)return block;
   if(!site||site.status!=='open')return 'unavailable';
   const nickname=opts.nickname&&opts.nickname!=='keep'?opts.nickname:null,funding=opts.funding==='owner'?'owner':'mix';
   if(nickname&&!freeNicknames().includes(nickname))return 'invalid';
-  const home=byId.get(S.club),dest={...marketById(S,site.marketId)};delete dest.officials;
   const costs=relocationCosts(S,site),rebrand=nickname?REBRAND_COST:0,total=round2(costs.total+rebrand);
   const paid=relocationPay(S,total,funding);
   if(!paid)return 'short';
+  return {site,nickname,funding,costs,rebrand,total,paid,voteWeek:cur(S).tick+RELOCATION_WAIT};
+}
+// Owner actions. Each returns a short status code; the page turns it into words.
+function fileRelocation(S,siteId,opts={}){
+  const T=relocationTerms(S,siteId,opts);
+  if(typeof T==='string')return T;
+  const s=cur(S),F=S.finance,{site,nickname,funding,costs,rebrand,total,paid}=T;
+  const home=byId.get(S.club),dest={...marketById(S,site.marketId)};delete dest.officials;
   F.ownerCash=round2(F.ownerCash-paid.owner-RELOCATION_FILING);F.debt=round2(F.debt+paid.debt);
   F.contributions.capital=round2(F.contributions.capital+RELOCATION_FILING);
   F.capitalLog.push({season:s.number,week:s.tick,project:'relocation',amount:RELOCATION_FILING,funding:'owner'});
@@ -2362,7 +2369,7 @@ function relocationEventText(e){
   switch(e.type){
     case 'relocationFiled':return 'We have filed to move the club from '+e.homeMarket+' to the '+e.siteName+' in '+e.marketName+'. The owners vote after '+weekLabel(e.week)+'. The news is out in '+e.homeMarket+', and the fans there are furious.';
     case 'relocationVote':return 'The owners voted '+e.yes+'–'+e.no+' on our move to '+e.marketName+'. It needed '+VOTE_THRESHOLD+'. '+
-      (e.passed?'It passed. The club moves when season '+e.moveSeason+' opens.':'It failed. Your deposits are back in your accounts, and the owners will not hear another application before season '+e.coolingUntil+'.');
+      (e.passed?'It passed, and the move is final. We play out this season here and open season '+e.moveSeason+' in '+e.marketName+'.':'It failed. Your deposits are back in your accounts, and the owners will not hear another application before season '+e.coolingUntil+'.');
     case 'relocated':return 'The move is done. The '+e.from+' are now the '+e.to+', and play at '+e.stadium+'.'+(e.realigned?' We now play in the '+e.division+' division.':'');
   }
   return '';
@@ -4308,10 +4315,8 @@ function pendingItems(S){
   const CD=S.stadium.city;
   if(CD?.status==='offer')add({id:'city',title:'City offer: $'+CD.offer.amount+'M toward the renovation',detail:'Mayor '+CD.mayor+' wants an answer'+(CD.offer.extraYears?', and '+CD.offer.extraYears+' more lease years in return.':'.'),
     route:'stadium',deadline:CD.offer.expiresWeek,fate:'The offer lapses.',actions:[['Stadium page','tab','stadium']]});
-  const tracked=new Set(S.stadium.knowledge.map(f=>f.siteId)),filed=pendingApplication(S)?.siteId;
-  for(const x of S.world.sites)if(x.status==='open'&&tracked.has(x.id)&&x.id!==filed)
-    add({id:'site-'+x.id,title:marketById(S,x.marketId).name+' '+x.name.toLowerCase(),detail:'A stadium site you have looked into. The offer is open until it expires.',
-      route:'stadium',deadline:x.expiresWeek,fate:'The site offer expires.',actions:[['Stadium page','tab','stadium']]});
+  // Stadium sites, studies, visits and your own relocation application are not decisions: they run on their own and
+  // show under In the works (see worksItems). The decision is filing, and that is made on the Stadium page.
   // TV rights: a market you hold needs an offer; the rest of this season's open markets are one optional item.
   // A market you have already bid on is waiting, not pending (see waitingItems).
   const openRights=L.contests.filter(C=>C.status==='open');
@@ -4326,7 +4331,7 @@ function pendingItems(S){
       route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets']]});
   }
   const V=L.meeting;
-  if(V?.status==='scheduled')add({id:'vote',title:V.kind==='relocation'?'League vote on your relocation':'League vote on first refusal',
+  if(V?.status==='scheduled'&&V.kind!=='relocation')add({id:'vote',title:'League vote on first refusal',
     detail:V.callsLeft>0?V.callsLeft+' call'+(V.callsLeft===1?'':'s')+' left before the meeting.':'No calls left before the meeting.',
     route:'owners',deadline:V.week,fate:'The owners vote.',actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners']]});
   const gameNext=s.completed<s.weeks.length||(t>=REGULAR_WEEKS&&t<22&&!!s.postseason&&playoffStatus(S,S.club).alive);
@@ -4348,26 +4353,67 @@ function rightsContext(S,C){
   const rivals=Object.keys(M.fans).filter(id=>id!==S.club&&byId.has(id)&&(id===M.holder||M.fans[id]>=10)).map(id=>byId.get(id).abbr);
   return 'Station range $'+lo+'–'+hi+'M a year · '+(rivals.length?'likely rivals '+rivals.join(', '):'no rival has a following there')+'.';
 }
-// Things the owner has already acted on, waiting for someone else to decide. Shown on the desk; no badge, no Advance count.
+// Work under way that resolves on its own over the coming weeks: offers you have made, studies and visits you have
+// sent people on, your relocation application. Shown on the desk under In the works; no badge, no Advance count.
+// Each item: {id, title, detail, route, deadline, actions}, and optionally when (the label, if not 'Decided ...').
 function waitingItems(S){
   if(!S.club)return [];
-  return S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
+  return [...S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
     detail:'Your offer: $'+C.bid.annual+'M a year for '+C.bid.years+' years'+(C.lobbied?', and you visited the station':'')+'. '+rightsContext(S,C),
-    route:'markets',deadline:C.deadlineWeek,actions:[['Revise offer','rights',C.marketId]]}));
+    route:'markets',deadline:C.deadlineWeek,actions:[['Revise offer','rights',C.marketId]]})),...relocationWorks(S)];
 }
-// Results that came in on the last advance, for the top of the desk.
-const DECIDED_TITLES={rightsWon:'Won',rightsLost:'Lost',rightsKept:'Kept',rightsLapsed:'Lost'};
+// The relocation file, as work in progress: the visit this week, studies out, the application and an approved move.
+function relocationWorks(S){
+  const st=S.stadium,A=pendingApplication(S),V=S.league.meeting,t=now(S),out=[],where=site=>site.name+' in '+marketById(S,site.marketId).name;
+  const soon=(d,what)=>d<=t+1?what+' when you advance':what+' after '+weekLabel(d);
+  const v=plannedVisit(S);
+  if(v){const site=siteById(S,v.siteId);
+    out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
+      route:'stadium',deadline:t+1,when:'Report when you advance',actions:[['Stadium page','tab','stadium']]});}
+  for(const x of st.studies.filter(x=>x.status==='underway')){const site=siteById(S,x.siteId);
+    out.push({id:'study-'+x.siteId,title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
+      route:'stadium',deadline:x.due,when:soon(x.due,'Report'),actions:[['Stadium page','tab','stadium']]});}
+  if(A?.status==='pending'&&V?.kind==='relocation'&&V.status==='scheduled'){
+    const read=Object.keys(V.revealed).length,leaning=Object.values(V.revealed).filter(x=>x>.15).length;
+    out.push({id:'relocation',title:'Your move to '+A.destination.name,
+      detail:'Filed. The owners vote and it takes '+VOTE_THRESHOLD+' of 32. '+(read?'Of the '+read+' owner'+(read===1?'':'s')+' you have called, '+leaning+' lean'+(leaning===1?'s':'')+' yes. ':'')+
+        (V.callsLeft>0?'You can call '+V.callsLeft+' more owner'+(V.callsLeft===1?'':'s')+' if you want to; the vote happens either way.':'You have made all your calls.'),
+      route:'owners',deadline:V.week,when:soon(V.week,'Owners vote'),actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners'],['Stadium page','tab','stadium']]});
+  }
+  if(A?.status==='approved'){
+    const nick=A.nickname??byId.get(S.club).nickname;
+    out.push({id:'relocation',title:'Moving to '+A.destination.name,
+      detail:'Approved and final. You become the '+A.destination.name+' '+nick+' when season '+A.moveSeason+' opens'+(A.realign?', in the '+A.realign.to.division+' division':'')+
+        '. Until then you play on in '+S.world.leases[S.club].stadium+'. Nothing more to do.',
+      route:'stadium',deadline:SEASON_TICKS+1,when:'Season '+A.moveSeason+' opener',actions:[['Stadium page','tab','stadium']]});
+  }
+  return out;
+}
+// Results that came in on the last advance, for the top of the desk. Each event type gives its tag, title,
+// whether it went our way, and where to look.
+const DECIDED={
+  rightsWon:e=>['Won','Broadcast rights in '+e.marketName,true,'markets','Broadcast rights'],
+  rightsKept:e=>['Kept','Broadcast rights in '+e.marketName,true,'markets','Broadcast rights'],
+  rightsLost:e=>['Lost','Broadcast rights in '+e.marketName,false,'markets','Broadcast rights'],
+  rightsLapsed:e=>['Lost','Broadcast rights in '+e.marketName,false,'markets','Broadcast rights'],
+  relocationVote:e=>[e.passed?'Approved':'Turned down','Your move to '+e.marketName,e.passed,'owners','See the vote'],
+  relocated:e=>['Moved','You are the '+e.to,true,'stadium','Your new stadium'],
+  clubRelocated:e=>['League','The '+e.from+' are moving',!(e.swapMine||e.lostRights),'news','League news'],
+};
 function justDecided(S){
   if(!S.club)return [];
   const s=cur(S);
-  return S.events.filter(e=>Object.hasOwn(DECIDED_TITLES,e.type)&&e.season===s.number&&e.week===s.tick);
+  // A move is recorded as the old season closes, so it shows on the first desk of the new one.
+  const last=e=>e.season===s.number&&e.week===s.tick||s.tick===0&&e.season===s.number-1&&e.week===SEASON_TICKS;
+  return S.events.filter(e=>Object.hasOwn(DECIDED,e.type)&&last(e));
 }
 function decidedHtml(S,list){
-  return '<ul class="inbox">'+list.map(e=>'<li class="item done '+(e.type==='rightsWon'||e.type==='rightsKept'?'good':'bad')+'"><div class="what"><span class="when">'+esc(DECIDED_TITLES[e.type])+'</span>'+
-    '<strong>'+esc('Broadcast rights in '+e.marketName)+'</strong><small>'+describeEvent(e)+'</small></div><div class="acts"><button data-tab="markets">Broadcast rights</button></div></li>').join('')+'</ul>';
+  return '<ul class="inbox">'+list.map(e=>{const [tag,title,good,route,btn]=DECIDED[e.type](e);
+    return '<li class="item done '+(good?'good':'bad')+'"><div class="what"><span class="when">'+esc(tag)+'</span>'+
+    '<strong>'+esc(title)+'</strong><small>'+describeEvent(e)+'</small></div><div class="acts"><button data-tab="'+esc(route)+'">'+esc(btn)+'</button></div></li>';}).join('')+'</ul>';
 }
 function waitingHtml(S,list){
-  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.deadline<=now(S)+1?'Decided when you advance':'Decided after '+weekLabel(x.deadline))+'</span>'+
+  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Decided when you advance':'Decided after '+weekLabel(x.deadline)))+'</span>'+
     '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small></div><div class="acts">'+
     x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
 }
@@ -7031,6 +7077,9 @@ function negotiationView(S){
 function comingDue(S){
   const v=plannedVisit(S);
   if(v){const site=siteById(S,v.siteId);return '<div><small>Stadium</small>'+esc('Visit to '+marketById(S,site.marketId).name+' this week')+'</div>';}
+  // Once a move is filed, no site deadline matters: the filed site is held, and no other can be filed.
+  const A=pendingApplication(S);
+  if(A)return '<div><small>Relocation</small>'+esc(A.status==='approved'?'Moving to '+A.destination.name+' when season '+A.moveSeason+' opens':'Owners vote on '+A.destination.name+' after '+weekLabel(S.league.meeting.week))+'</div>';
   const tracked=new Set(S.stadium.knowledge.map(f=>f.siteId));
   const open=S.world.sites.filter(x=>x.status==='open').sort((a,b)=>Number(tracked.has(b.id))-Number(tracked.has(a.id))||a.expiresWeek-b.expiresWeek);
   if(!open.length)return '';
@@ -7087,7 +7136,7 @@ function ownershipDesk(){
     (ownerSetupOpen(S)?'<p class="setup-note">'+esc('Make the club yours: until you play Week 1 you can rename it, recolor it and give it a logo, free, once.')+' <button id="teamsMine">Set up your club</button></p>':'')+
     '<div class="desk"><section>'+(decided.length?'<h2>Just decided</h2>'+decidedHtml(S,decided):'')+
     '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<p>Nothing is waiting on you. Advance when you’re ready.</p>')+
-    (waiting.length?'<h2>Waiting on others</h2><p><small>You have done your part. These are decided without you doing anything more.</small></p>'+waitingHtml(S,waiting):'')+'</section>'+
+    (waiting.length?'<h2>In the works</h2><p><small>Under way over the coming weeks. You have done your part; these finish on their own.</small></p>'+waitingHtml(S,waiting):'')+'</section>'+
     '<aside><h2>Around your club</h2><ul>'+reports+'</ul><div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
@@ -7501,6 +7550,7 @@ function scoreboardCells(S){
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){
+  if(c.kind==='relocate')return relocationConfirmHtml(S);
   if(c.kind==='newSave')return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Start a new save?</h2><p>'+esc('This replaces your current season ('+describeSave(S)+') with a brand-new league. Use Save a copy first if you want to keep it.')+'</p><div class="controls"><button id="confirmBack">Keep this season</button><button id="confirmGo" class="primary">Start new save</button></div></div>';
   const jump=c.kind==='jump',horizon=jump?Math.min(c.target,SEASON_TICKS+1):now(S)+1,items=dueBy(S,horizon);
   const label=jump?jumpTargets(S).find(([t])=>t===c.target)?.[1]??'':'';
@@ -7511,6 +7561,23 @@ function confirmHtml(S,c){
     (items.length?'<ul>'+items.map(x=>'<li><strong>'+esc(x.title)+'</strong><small>'+esc(x.fate)+'</small></li>').join('')+'</ul>':'')+
     '<div class="controls"><button id="confirmBack">Review first</button><button id="confirmGo" class="primary">'+esc(jump?'Jump ahead':'Advance anyway')+'</button></div></div>';
 }
+// The last look before filing to move: what happens today, what is spent for good, and what becomes final.
+function relocationConfirmHtml(S){
+  const u=stadiumUi.reloc,T=relocationTerms(S,u.site,u);
+  if(typeof T==='string')return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Cannot file</h2><p>'+esc(relocationNotice(S,T))+'</p><div class="controls"><button id="confirmBack" class="primary">Back</button></div></div>';
+  const home=byId.get(S.club),dest=marketById(S,T.site.marketId),money=n=>'$'+round2(n)+'M',next=cur(S).number+1;
+  const lines=[
+    ['Today','The news breaks in '+home.market+'. Fans there turn on the club, and withdrawing later will not win them back.'],
+    ['Spent for good',money(RELOCATION_FILING)+' in filing and lobbying costs.'],
+    ['Set aside',money(T.total)+' ('+money(T.paid.owner)+' of your cash'+(T.paid.debt?', '+money(T.paid.debt)+' borrowed':'')+'). It comes back if the owners say no or you withdraw before the vote.'],
+    ['The vote','The owners vote after '+weekLabel(T.voteWeek)+' and it takes '+VOTE_THRESHOLD+' of 32. Lobbying them is optional.'],
+    ['If they say yes','It is final. You open season '+next+' as the '+dest.name+' '+(T.nickname??home.nickname)+' at the '+T.site.name+'.'],
+  ];
+  return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">'+esc('Move the '+home.nickname+' to '+dest.name+'?')+'</h2>'+
+    '<ul>'+lines.map(([k,v])=>'<li><strong>'+esc(k)+'</strong><small>'+esc(v)+'</small></li>').join('')+'</ul>'+
+    '<div class="controls"><button id="confirmBack">Not yet</button><button id="confirmGo" class="primary">File the application</button></div></div>';
+}
+const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
 function drawHeader(){
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
   $('#brandSmall').textContent=t?t.market:'Continental Gridiron League';
@@ -7622,9 +7689,9 @@ document.addEventListener('click',e=>{
   if(b.id==='acceptCity'){acceptCity(save);commit();}
   if(b.id==='declineCity'){declineCity(save);commit();}
   if(b.id==='fileRelocation'){
-    const u=stadiumUi.reloc,result=fileRelocation(save,u.site,u);
-    u.notice={short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.'}[result]??(result==='ok'?'':relocationBlockText(save,result));
-    if(result==='ok')commit();else draw();
+    const u=stadiumUi.reloc,T=relocationTerms(save,u.site,u);
+    u.notice=typeof T==='string'?relocationNotice(save,T):'';
+    if(typeof T!=='string'){ui.confirm={kind:'relocate'};draw();$('#confirmGo')?.focus?.();}else draw();
   }
   if(b.id==='withdrawRelocation'){withdrawRelocation(save);commit();}
   if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');Object.assign(brandDraft(save),{primary:p1,secondary:p2});brandUi.notice='';draw();}
@@ -7678,8 +7745,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.bcspeed){bc.speed=Number(b.dataset.bcspeed);drawBroadcast();scheduleBroadcast();}
   if(b.id==='bcBack')navigate('desk');
   if(b.id==='advance'&&save.club){if(dueBy(save,now()+1).length){ui.confirm={kind:'advance'};draw();$('#confirmGo')?.focus?.();}else doAdvance();}
-  if(b.id==='confirmGo'&&ui.confirm){const c=ui.confirm;ui.confirm=null;if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
-  if(b.id==='confirmBack'){ui.confirm=null;navigate('desk');}
+  if(b.id==='confirmGo'&&ui.confirm){const c=ui.confirm;ui.confirm=null;
+    if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
+    else if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
+  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;k==='relocate'?draw():navigate('desk');}
   if(b.closest?.('#settingsMenu')&&ui.settingsOpen){ui.settingsOpen=false;draw();}
   if(b.id==='newSave'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'newSave'};draw();$('#confirmGo')?.focus?.();}else applyImport(newSave());}
   if(b.id==='jumpOpen'){ui.jumpOpen=!ui.jumpOpen;ui.settingsOpen=false;draw();}

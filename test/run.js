@@ -29,7 +29,7 @@ const v18Save = fs.readFileSync(path.join(FIX, 'v18-save.json'), 'utf8');
 const v19Save = fs.readFileSync(path.join(FIX, 'v19-save.json'), 'utf8');
 const v20Save = fs.readFileSync(path.join(FIX, 'v20-save.json'), 'utf8');
 const v21Save = fs.readFileSync(path.join(FIX, 'v21-save.json'), 'utf8');
-const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'ownershipDesk', 'siteById', 'officialById',
@@ -2517,6 +2517,54 @@ test('relocation pages render in every state, and names are escaped', () => {
   assert(api.mapPoints(S).some(p => p.id === 'toronto' && !p.open) && api.mapPoints(S).some(p => p.id === 'cincinnati' && p.open));
 });
 
+test('relocation never lights up the desk: the work shows under In the works, and each outcome lands as a result', () => {
+  const { api, S } = readyLive();
+  const stadiumItems = () => api.pendingItems(S).filter(x => x.route === 'stadium' || x.id === 'vote');
+  const site = siteIn(S, 'toronto');
+  assert.equal(api.commissionStudy(S, site.id), 'ok');
+  assert.deepEqual(stadiumItems(), [], 'a study is not a decision');
+  assert(api.waitingItems(S).some(x => x.id === 'study-' + site.id && /^Report/.test(x.when)));
+  api.advance(S); api.advance(S); api.advance(S);
+  assert(S.stadium.knowledge.some(f => f.siteId === site.id));
+  assert.deepEqual(stadiumItems(), [], 'a site you looked into does not sit in the inbox until it expires');
+  // Filing goes through a confirmation that spells out what is final.
+  api.stadiumUi().reloc.site = site.id;
+  const terms = api.relocationTerms(S, site.id, api.stadiumUi().reloc);
+  assert.equal(typeof terms, 'object');
+  const dialog = api.confirmHtml(S, { kind: 'relocate' });
+  assert(dialog.includes('Toronto') && dialog.includes('It is final') && dialog.includes('File the application'));
+  assert.equal(S.stadium.application, null, 'the confirmation changes nothing');
+  assert.equal(api.fileRelocation(S, site.id), 'ok');
+  assert.deepEqual(stadiumItems(), [], 'your own application is not waiting on you');
+  assert(!api.dueBy(S, api.now(S) + 10).some(x => x.route === 'owners'), 'Advance does not warn about your own vote');
+  const filed = api.waitingItems(S).find(x => x.id === 'relocation');
+  assert(filed && filed.title.includes('Toronto') && filed.detail.includes('the vote happens either way'));
+  assert(api.ownershipDesk().includes('In the works'));
+  assert(!api.ownershipDesk().includes('offer expires after'), 'no site deadline once the move is filed');
+  const V = runVote(api, S);
+  assert(V.passed);
+  const vote = api.justDecided(S).find(e => e.type === 'relocationVote');
+  assert(vote, 'the vote lands as a result');
+  assert(api.ownershipDesk().includes('Approved') && api.ownershipDesk().includes('the move is final'));
+  const moving = api.waitingItems(S).find(x => x.id === 'relocation');
+  assert(moving.title === 'Moving to Toronto' && moving.detail.includes('Nothing more to do'));
+  api.advance(S);
+  assert(!api.justDecided(S).some(e => e.type === 'relocationVote'), 'the result leaves the desk after the next advance');
+  openSeason(api, S);
+  const moved = api.justDecided(S).find(e => e.type === 'relocated');
+  assert(moved, 'the move itself lands on the first desk of the new season');
+  assert(api.ownershipDesk().includes('You are the Toronto'));
+  assert(!api.waitingItems(S).some(x => x.id === 'relocation'));
+});
+
+test('a relocation that cannot be filed says why instead of asking to confirm', () => {
+  const { api, S } = readyLive();
+  S.finance.ownerCash = 0; S.finance.debt = 10000;
+  api.stadiumUi().reloc.site = siteIn(S, 'toronto').id;
+  assert.equal(api.relocationTerms(S, siteIn(S, 'toronto').id), 'short');
+  assert(api.confirmHtml(S, { kind: 'relocate' }).includes('Cannot file'));
+});
+
 // ---- AI relocation -----------------------------------------------------------
 const aiYear = (api, seed, season = 10) => { const S = api.newSave(seed); S.club = 'club-06'; api.cur(S).number = season; return S; };
 const tryMove = (api, S, tries = 80) => {
@@ -2819,7 +2867,7 @@ test('TV rights on the desk: open markets are one optional item, a bid waits on 
   assert.match(waiting[0].detail, /Your offer: \$12M a year for 7 years, and you visited the station\. Station range \$[\d.]+–[\d.]+M a year · likely rivals .*CLE/);
   assert.deepEqual(waiting[0].actions, [['Revise offer', 'rights', 'columbus']]);
   let desk = api.ownershipDesk();
-  assert(desk.includes('Waiting on others') && desk.includes('data-rights="columbus"'));
+  assert(desk.includes('In the works') && desk.includes('data-rights="columbus"'));
   assert(!desk.includes('Just decided'));
   while (C.status === 'open') api.advance(S);
   const decided = api.justDecided(S);
@@ -2827,7 +2875,7 @@ test('TV rights on the desk: open markets are one optional item, a bid waits on 
   assert.equal(decided[0].marketName, 'Columbus');
   desk = api.ownershipDesk();
   assert(desk.includes('Just decided') && desk.includes('Broadcast rights in Columbus'));
-  assert(!desk.includes('Waiting on others'));
+  assert(!desk.includes('In the works'));
   api.advance(S);
   assert.deepEqual(api.justDecided(S), [], 'the result moves off the desk after the next advance');
 });

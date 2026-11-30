@@ -37,7 +37,7 @@ const v26Save = fs.readFileSync(path.join(FIX, 'v26-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
-  'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'ownershipDesk', 'siteById', 'officialById',
+  'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'setLossPolicy', 'injuryFactor', 'payroll',
   'ensureContest', 'submitBid', 'withdrawBid', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
@@ -352,7 +352,7 @@ test('stadium pages render, with hostile official names escaped', () => {
   const S = api.save; S.club = 'club-06';
   S.world.markets[0].officials[0].name = '<b>Boss</b> "Hogg"';
   api.authorizeVisit(S, S.world.sites[0].id, plan());
-  const html = api.stadiumView() + api.ownershipDesk();
+  const html = api.relocationView() + api.ownershipDesk();
   assert(!html.includes('<b>Boss'));
   assert(html.includes('Compare sites') && html.includes('Who knows') && html.includes('Visit to San Antonio this week'));
 });
@@ -2902,20 +2902,27 @@ test('a moved club is replayed from the save: reload, JSON round trip, and a new
 test('relocation pages render in every state, and names are escaped', () => {
   const { api, S } = readyLive();
   S.world.sites.find(x => x.marketId === 'toronto').name = '<img src=x onerror=1>';
-  let html = api.stadiumView();
+  let html = api.relocationView();
   assert(html.includes('Relocation') && html.includes('File the application') && html.includes('Public money'));
   assert(!html.includes('<img src=x'));
   api.fileRelocation(S, siteIn(S, 'toronto').id);
-  html = api.stadiumView();
+  html = api.relocationView();
   assert(html.includes('Withdraw the application') && html.includes('set aside'));
+  assert(!html.includes('Compare sites') && !html.includes('Authorize visit') && !html.includes('Open talks'), 'no scouting once the club is going');
+  assert(api.stadiumView().includes('We have applied to move'));
   assert(!html.includes('<img src=x'));
   const league = api.leagueView();
   assert(league.includes('You have asked the owners') && league.includes('Promise support') && !league.includes('Your vote'));
   runVote(api, S);
-  assert(api.stadiumView().includes('approved the move') && api.stadiumView().includes('data-bridge="temp"'));
+  assert(api.relocationView().includes('approved the move') && api.relocationView().includes('data-bridge="temp"'));
+  assert(!api.relocationView().includes('Compare sites'));
+  const home = api.stadiumView();
+  assert(home.includes('We are leaving') && !home.includes('Compare sites') && !home.includes('Improvements') && !home.includes('of your search'));
+  assert.equal(api.authorizeVisit(S, S.world.sites.find(x => x.status === 'open').id, plan()), 'moving');
+  assert(api.waitingItems(S).find(x => x.id === 'build').route === 'relocation');
   assert(api.leagueView().includes('Result'));
   finishBuild(api, S);
-  html = api.stadiumView();
+  html = api.relocationView();
   assert(html.includes('Moves so far') && html.includes('Toronto'));
   assert(api.leagueView().includes('Cincinnati') && api.ownershipDesk().length > 0);
   assert(api.mapPoints(S).some(p => p.id === 'toronto' && !p.open) && api.mapPoints(S).some(p => p.id === 'cincinnati' && p.open));
@@ -3223,7 +3230,7 @@ test('one list of pending items drives the desk inbox, the nav badges and the Ad
   assert(!desk.includes('<b>Bank'), 'item text is escaped');
   const nav = api.navHtml('desk', items);
   assert.match(nav.top, new RegExp('data-section="desk".*?<span class="full">Desk</span><span class="badge"[^>]*>' + items.length + '<'));
-  const biz = items.filter(x => x.route === 'finances' || x.route === 'stadium').length;
+  const biz = items.filter(x => ['finances', 'stadium', 'relocation', 'brand'].includes(x.route)).length;
   assert.match(nav.top, new RegExp('<span class="full">Business</span>' + (biz ? '<span class="badge"[^>]*>' + biz + '<' : '</button>')));
   const expiring = items.filter(x => api.urgency(S, x) === 'expire').map(x => x.id).sort();
   assert.deepEqual(api.dueBy(S, api.now(S) + 1).map(x => x.id).sort(), expiring, 'Advance counts exactly the items decided this week');

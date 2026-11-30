@@ -1827,6 +1827,7 @@ function leak(S,f){
 function authorizeVisit(S,siteId,plan){
   const s=cur(S),site=siteById(S,siteId);
   if(!S.club)return 'closed';
+  if(buildOf(S)||pendingApplication(S))return 'moving';
   if(!site||site.status!=='open')return 'unavailable';
   if(plannedVisit(S))return 'busy';
   for(const key of Object.keys(VISIT_OPTIONS))if(!(plan?.[key] in VISIT_OPTIONS[key]))return 'invalid';
@@ -1844,6 +1845,7 @@ function cancelVisit(S){
 function commissionStudy(S,siteId){
   const s=cur(S),site=siteById(S,siteId);
   if(!S.club)return 'closed';
+  if(buildOf(S)||pendingApplication(S))return 'moving';
   if(!site||site.status!=='open')return 'unavailable';
   if(site.infraKnown&&site.issueKnown||S.stadium.studies.some(x=>x.siteId===siteId))return 'done';
   const f=learn(S,{kind:'study',siteId},['owner','president','consultants']);
@@ -2190,10 +2192,26 @@ function factText(S,f){
   if(f.kind==='stationVisit')return 'Your visit to the '+openMarket(f.marketId).name+' TV station';
   return 'Note about '+where;
 }
+// The Stadium page: the building the club plays in now. The Relocation page: everything about leaving it.
 function stadiumView(){
-  const S=save,id=S.club;
-  if(!id)return heading('STADIUM AND RELOCATION','Choose a club first')+'<p>Take ownership on the Owner desk to open your stadium file.</p>';
-  const s=cur(),lease=S.world.leases[id],st=S.stadium,open=true;
+  const S=save;
+  if(!S.club)return heading('STADIUM','Choose a club first')+'<p>Take ownership on the Owner desk to open your stadium file.</p>';
+  const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S),lease=S.world.leases[S.club];
+  const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
+    A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
+  return heading('STADIUM',lease.stadium)+P.summary+leaving+(B?'':P.improve); // improvements are on hold in a building we are leaving
+}
+function relocationView(){
+  const S=save;
+  if(!S.club)return heading('RELOCATION','Choose a club first')+'<p>Take ownership on the Owner desk to open your relocation file.</p>';
+  const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S);
+  // Once the club is going, the scouting is over: the page is the move itself.
+  if(B||A)return heading('RELOCATION',B?'Moving to '+B.destination.name:'Applied to move to '+A.destination.name)+relocationPanel(S)+landPanel(S)+P.knows;
+  return heading('RELOCATION','Looking elsewhere')+P.compare+P.visit+talksPanel(S)+landPanel(S)+relocationPanel(S)+P.knows;
+}
+function stadiumParts(S){
+  const id=S.club;
+  const s=cur(S),lease=S.world.leases[id],st=S.stadium,open=true;
   const sites=S.world.sites;
   if(!siteById(S,stadiumUi.a))stadiumUi.a=sites[0].id;
   if(!siteById(S,stadiumUi.b)||stadiumUi.b===stadiumUi.a)stadiumUi.b=sites.find(x=>x.id!==stadiumUi.a).id;
@@ -2207,7 +2225,8 @@ function stadiumView(){
   const summary='<div class="units">'+
     '<div><small>Capacity</small><b>'+lease.capacity.toLocaleString('en-US')+'</b>Opened '+lease.opened+' · '+esc(lease.condition)+'</div>'+
     '<div><small>Lease</small><b>'+lease.yearsLeft+'</b>years remaining</div>'+
-    '<div><small>'+esc(byId.get(id).market)+'</small><b>'+(st.homeAware?'Aware':'Unaware')+'</b>of your search · mood '+st.homeMood+'</div></div>';
+    (buildOf(S)?'<div><small>'+esc(byId.get(id).market)+' fans</small><b>'+st.homeMood+'</b>'+(buildOf(S).moved?'mood, waiting on the new stadium':'mood, with the club leaving')+'</div></div>':
+      '<div><small>'+esc(byId.get(id).market)+'</small><b>'+(st.homeAware?'Aware':'Unaware')+'</b>of your search · mood '+st.homeMood+'</div></div>');
 
   const pair=[siteById(S,stadiumUi.a),siteById(S,stadiumUi.b)];
   const cell=(site,fn)=>'<td>'+fn(site)+'</td>';
@@ -2254,7 +2273,7 @@ function stadiumView(){
     return '<li><div><strong>'+esc(d.name)+'</strong><small>'+esc(why||{building:'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left',active:'In service',declined:'Declined'}[p.status]||'Proposed · '+money(projectCost(S,d))+' up front')+'</small></div></li>';
   }).join('');
   const improve='<h2>Improvements</h2><p>Work on the building you play in now. Funding decisions are on the Finances page.</p><ul>'+works+'</ul><div class="controls"><button data-tab="finances">Finances</button></div>'+cityPanel(S);
-  return heading('STADIUM AND RELOCATION',lease.stadium)+summary+improve+compare+visit+talksPanel(S)+landPanel(S)+relocationPanel(S)+knows;
+  return {summary,improve,compare,visit,knows};
 }
 // The Stadium page panel for asking the city to pay for a renovation.
 function cityPanel(S){
@@ -2338,7 +2357,7 @@ function landPanel(S){
 // The relocation panel on the Stadium tab.
 function relocationPanel(S){
   const A=S.stadium.application,u=stadiumUi.reloc,s=cur(S);
-  let html='<h2>Relocation</h2>';
+  let html='<h2>The move</h2>';
   const money=n=>'$'+round2(n)+'M';
   if(A?.status==='pending'){
     const V=S.league.meeting;
@@ -4843,13 +4862,13 @@ function pendingItems(S){
   if(TK?.status==='offer'){const site=siteById(S,TK.siteId),o=officialById(S,site.sponsor);
     add({id:'talks',title:'$'+TK.offer.amount+'M more for the '+marketById(S,site.marketId).name+' '+site.name.toLowerCase(),
       detail:o.title+' '+o.name+' offers it'+(TK.offer.leaseYears||TK.offer.fund?' for '+[TK.offer.leaseYears?'a '+TK.offer.leaseYears+'-year lease':'',TK.offer.fund?'a $'+TK.offer.fund+'M community fund':''].filter(Boolean).join(' and '):', no strings')+'.',
-      route:'stadium',deadline:TK.offer.expiresWeek,fate:'The offer lapses.',actions:[['Accept','talks','accept'],['Decline','talks','decline']]});}
+      route:'relocation',deadline:TK.offer.expiresWeek,fate:'The offer lapses.',actions:[['Accept','talks','accept'],['Decline','talks','decline']]});}
   const B=buildOf(S);
   if(B&&B.bridge===null)add({id:'bridge',title:'Where we play until '+B.stadium+' opens',
     detail:'It opens for season '+B.opens+'. Stay in '+B.from.market+' as a lame duck (the fans know we are leaving, and crowds thin), or move now and play at '+B.temp.stadium+' ('+B.temp.capacity.toLocaleString('en-US')+' seats) as the '+B.destination.name+' '+(B.nickname??byId.get(S.club).nickname)+'.',
-    route:'stadium',deadline:SEASON_TICKS,fate:'We stay in '+B.from.market+' until the stadium opens.',actions:[['Stay in '+B.from.market,'bridge','stay'],['Move to '+B.destination.name+' now','bridge','temp']]});
+    route:'relocation',deadline:SEASON_TICKS,fate:'We stay in '+B.from.market+' until the stadium opens.',actions:[['Stay in '+B.from.market,'bridge','stay'],['Move to '+B.destination.name+' now','bridge','temp']]});
   // Stadium sites, studies, visits and your own relocation application are not decisions: they run on their own and
-  // show under In the works (see worksItems). The decision is filing, and that is made on the Stadium page.
+  // show under In the works (see worksItems). The decision is filing, and that is made on the Relocation page.
   // TV rights: a market you hold needs an offer; the rest of this season's open markets are one optional item.
   // A market you have already bid on is waiting, not pending (see waitingItems).
   const openRights=L.contests.filter(C=>C.status==='open');
@@ -4909,22 +4928,22 @@ function relocationWorks(S){
   const v=plannedVisit(S);
   if(v){const site=siteById(S,v.siteId);
     out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
-      route:'stadium',deadline:t+1,when:'Report when you advance',actions:[['Stadium page','tab','stadium']]});}
+      route:'relocation',deadline:t+1,when:'Report when you advance',actions:[['Relocation','tab','relocation']]});}
   if(st.talks?.status==='talks'){const site=siteById(S,st.talks.siteId),o=officialById(S,site.sponsor);
     out.push({id:'talks',title:'Talks over the '+where(site),detail:'Asking '+o.title+' '+o.name+' for '+Math.round(st.talks.ask*100)+'% more public money.',
-      route:'stadium',deadline:st.talks.dueWeek,when:soon(st.talks.dueWeek,'Answer'),actions:[['Stadium page','tab','stadium']]});}
+      route:'relocation',deadline:st.talks.dueWeek,when:soon(st.talks.dueWeek,'Answer'),actions:[['Relocation','tab','relocation']]});}
   if(st.landBuy){const site=siteById(S,st.landBuy.siteId);
     out.push({id:'land',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
-      route:'stadium',deadline:t+1,when:'Closes when you advance',actions:[['Stadium page','tab','stadium']]});}
+      route:'relocation',deadline:t+1,when:'Closes when you advance',actions:[['Relocation','tab','relocation']]});}
   for(const x of st.studies.filter(x=>x.status==='underway')){const site=siteById(S,x.siteId);
     out.push({id:'study-'+x.siteId,title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
-      route:'stadium',deadline:x.due,when:soon(x.due,'Report'),actions:[['Stadium page','tab','stadium']]});}
+      route:'relocation',deadline:x.due,when:soon(x.due,'Report'),actions:[['Relocation','tab','relocation']]});}
   if(A?.status==='pending'&&V?.kind==='relocation'&&V.status==='scheduled'){
     const read=Object.keys(V.revealed).length,leaning=Object.values(V.revealed).filter(x=>x>.15).length;
     out.push({id:'relocation',title:'Your move to '+A.destination.name,
       detail:'Filed. The owners vote and it takes '+VOTE_THRESHOLD+' of 32. '+(read?'Of the '+read+' owner'+(read===1?'':'s')+' you have called, '+leaning+' lean'+(leaning===1?'s':'')+' yes. ':'')+
         (V.callsLeft>0?'You can call '+V.callsLeft+' more owner'+(V.callsLeft===1?'':'s')+' if you want to; the vote happens either way.':'You have made all your calls.'),
-      route:'owners',deadline:V.week,when:soon(V.week,'Owners vote'),actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners'],['Stadium page','tab','stadium']]});
+      route:'owners',deadline:V.week,when:soon(V.week,'Owners vote'),actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners'],['Relocation','tab','relocation']]});
   }
   const B=buildOf(S);
   if(B){
@@ -4935,7 +4954,7 @@ function relocationWorks(S){
     out.push({id:'build',title:B.stadium+' under construction',
       detail:'Approved and final. It opens for season '+B.opens+(B.delayed?', a season late':'')+(B.moved?'':', and we become the '+B.destination.name+' '+nick+(B.bridge==='temp'?' when we move':' that day'))+
         (B.realign&&!B.moved?', in the '+B.realign.to.division+' division':'')+'. '+now_,
-      route:'stadium',deadline:null,when:'Opens season '+B.opens,actions:[['Stadium page','tab','stadium']]});
+      route:'relocation',deadline:null,when:'Opens season '+B.opens,actions:[['Relocation','tab','relocation']]});
   }
   return out;
 }
@@ -4947,13 +4966,13 @@ const DECIDED={
   rightsLost:e=>['Lost','Broadcast rights in '+e.marketName,false,'markets','Broadcast rights'],
   rightsLapsed:e=>['Lost','Broadcast rights in '+e.marketName,false,'markets','Broadcast rights'],
   relocationVote:e=>[e.passed?'Approved':'Turned down','Your move to '+e.marketName,e.passed,'owners','See the vote'],
-  relocated:e=>['Moved','You are the '+e.to,true,'stadium',e.temp?'Stadium page':'Your new stadium'],
+  relocated:e=>['Moved','You are the '+e.to,true,e.temp?'relocation':'stadium',e.temp?'Relocation':'Your new stadium'],
   stadiumOpened:e=>['Opened',e.stadium,true,'stadium','Your new stadium'],
-  talksRefused:e=>['Refused',e.official+' on the '+e.siteName,false,'stadium','Stadium page'],
+  talksRefused:e=>['Refused',e.official+' on the '+e.siteName,false,'relocation','Relocation'],
   cityStay:e=>['Staying','The club stays in '+e.market,true,'stadium','Stadium page'],
-  landBought:e=>e.leaked?['Leaked','Our land buying at the '+e.siteName,false,'stadium','Stadium page']:e.share>=1?['Assembled','The whole '+e.siteName+' site in '+e.marketName,true,'stadium','Stadium page']:null,
-  landSold:e=>e.forced?['Bought out','Our land in '+e.marketName,false,'stadium','Stadium page']:null,
-  buildDelayed:e=>['Delayed',e.stadium,false,'stadium','Stadium page'],
+  landBought:e=>e.leaked?['Leaked','Our land buying at the '+e.siteName,false,'relocation','Relocation']:e.share>=1?['Assembled','The whole '+e.siteName+' site in '+e.marketName,true,'relocation','Relocation']:null,
+  landSold:e=>e.forced?['Bought out','Our land in '+e.marketName,false,'relocation','Relocation']:null,
+  buildDelayed:e=>['Delayed',e.stadium,false,'relocation','Relocation'],
   clubRelocated:e=>['League','The '+e.from+' are moving',!(e.swapMine||e.lostRights),'owners','See the vote'],
   moveRejected:e=>['League','The '+e.from+' stay put',true,'owners','See the vote'],
 };
@@ -8118,14 +8137,14 @@ function playerView(){
 const SECTIONS=[
   {id:'desk',label:'Desk',views:[['desk','Owner desk'],['owner','You']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
-  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['brand','Brand']]},
+  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
   {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
-  finances:()=>financesView(),stadium:()=>stadiumView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
+  finances:()=>financesView(),stadium:()=>stadiumView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),standings:()=>standingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.

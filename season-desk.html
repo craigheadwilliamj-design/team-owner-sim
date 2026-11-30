@@ -740,7 +740,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=26;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=27;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2805,10 +2805,12 @@ function relocationEventText(e){
   if(e.type==='clubRelocated'){
     const opens=e.opens??e.season,where=e.bridge==='temp'?' They move now and play at '+e.temp+' until it opens.':e.bridge==='stay'?' They play out their lease at home until then.':'';
     return 'The owners voted '+e.yes+'–'+e.no+' to let the '+e.from+' move to '+e.dest+' '+(e.reason==='free'?'on a public offer that pays for nearly the whole stadium':'for a market '+e.ratio+' times the size')+'. '+
-      (e.opens?'Their new stadium opens for season '+opens+', when they become the '+e.to+'.'+where:'They play there from season '+opens+' as the '+e.to+'.')+' You voted '+e.mine+'.'+
+      (e.opens?'Their new stadium opens for season '+opens+', when they become the '+e.to+'.'+where:'They play there from season '+opens+' as the '+e.to+'.')+(e.mine?(e.auto?' Our staff voted '+e.mine+' for us.':' You voted '+e.mine+'.'):'')+
       (e.swapMine?' The league moves us to the '+e.division+' division to make room.':'')+(e.lostRights?' We lose our broadcast rights in '+e.dest+'.':'');
   }
   switch(e.type){
+    case 'moveProposed':return e.owner+' asks the league to let the '+e.from+' move to '+e.dest+', '+(e.reason==='free'?'where the public offer pays for nearly the whole stadium':'a market '+e.ratio+' times the size')+'. The owners vote after '+weekLabel(e.voteWeek)+'; our vote is on the desk.';
+    case 'moveRejected':return 'The owners turned down the '+e.from+' move to '+e.dest+', '+e.yes+'–'+e.no+'.'+(e.mine?(e.auto?' Our staff voted '+e.mine+' for us.':' You voted '+e.mine+'.'):'');
     case 'relocationFiled':return 'We have filed to move the club from '+e.homeMarket+' to the '+e.siteName+' in '+e.marketName+'. The owners vote after '+weekLabel(e.week)+'. The news is out in '+e.homeMarket+', and the fans there are furious.';
     case 'relocationVote':return 'The owners voted '+e.yes+'–'+e.no+' on our move to '+e.marketName+'. It needed '+VOTE_THRESHOLD+'. '+
       (!e.passed?'It failed. Your deposits are back in your accounts, and the owners will not hear another application before season '+e.coolingUntil+'.':
@@ -3302,6 +3304,7 @@ const AI_MOVE_GAP=6;          // seasons between moves anywhere in the league
 const AI_MOVE_CHANCE=.1;      // chance the best case is taken up in a given year
 const AI_MOVE_RATIO=2;        // a genuine upgrade is at least this many times the market
 const AI_MOVE_MILES=150;      // a move to the next suburb is not a relocation
+const AI_MOVE_NOTICE=3;       // weeks from an AI club's request to the owners' vote
 const AI_FREE_SHARE=.85;      // public money, net of infrastructure, as a share of the stadium
 function aiMoveCandidates(S){
   const s=cur(S),out=[];
@@ -3332,26 +3335,60 @@ function playerAiVote(S,A){
   return milesBetween([d.lat,d.lon],marketCoords(byId.get(S.club).marketId))<350||A.realign?.swap===S.club||S.league.markets[d.id]?.holder===S.club?'no':'yes';
 }
 function aiRelocations(S,r){
-  const s=cur(S);
-  // One move in the works at a time across the league, and none while the owner's application waits on a vote.
-  if(s.number<AI_MOVE_FROM||S.stadium.application?.status==='pending'||S.builds.length||S.relocations.some(m=>s.number-m.season<AI_MOVE_GAP))return;
+  const s=cur(S),L=S.league;
+  // One move in the works at a time across the league, none while the owner's application waits on a vote, and none
+  // while the owners have another meeting on the calendar.
+  if(s.number<AI_MOVE_FROM||S.stadium.application?.status==='pending'||L.meeting?.status==='scheduled'||S.builds.length||S.relocations.some(m=>s.number-m.season<AI_MOVE_GAP))return;
   const best=aiMoveCandidates(S)[0];
   if(!best||r()>=AI_MOVE_CHANCE)return;
   const t=byId.get(best.club),A=moveProposal(S,best.club,best.site),dest=A.destination;
-  const votes=Object.fromEntries(clubs.map(c=>[c.id,c.id===best.club?'yes':c.id===S.club?playerAiVote(S,A):relocationLean(S,c.id,A)>0?'yes':'no']));
-  const yes=Object.values(votes).filter(v=>v==='yes').length;
-  if(yes<VOTE_THRESHOLD){news(S,'Owners turn down the '+t.market+' '+t.nickname+' bid to move to '+dest.name+', '+yes+'–'+(32-yes));return;}
   const names=freeNicknames(),nickname=r()<.3&&names.length?names[randInt(r,names.length)]:null;
   // A club with its lease run out has to go now; otherwise it is a coin toss.
   const bridge=S.world.leases[best.club].yearsLeft<=1||r()<.5?'temp':'stay';
+  const week=s.tick+AI_MOVE_NOTICE;
+  L.meeting={kind:'move',season:s.number,week,sponsor:best.club,marketId:dest.id,status:'scheduled',callsLeft:MEETING_CALLS,lobby:{},revealed:{},playerVote:null,reversal:false,
+    proposal:{...A,reason:best.reason,ratio:round1(best.ratio),nickname,bridge}};
+  record(S,'moveProposed',{from:A.from.market+' '+A.from.nickname,dest:dest.name,voteWeek:week,reason:best.reason,ratio:round1(best.ratio),owner:L.owners[best.club].name});
+  news(S,t.market+' '+t.nickname+' ask the league to let them move to '+dest.name+'; the owners vote after '+weekLabel(week));
+}
+// The owners vote on an AI club's move. The owner's vote is theirs to cast; unanswered, the staff votes by the plain rule.
+function resolveMoveVote(S){
+  const L=S.league,V=L.meeting,P=V.proposal,t=byId.get(V.sponsor),dest=P.destination,r=rngFor(S.rng);
+  const mine=S.club?V.playerVote??playerAiVote(S,P):null;
+  const votes=Object.fromEntries(clubs.map(c=>[c.id,c.id===V.sponsor?'yes':c.id===S.club?mine:ownerLean(S,c.id)>0?'yes':'no']));
+  const yes=Object.values(votes).filter(v=>v==='yes').length,passed=yes>=VOTE_THRESHOLD;
+  Object.assign(V,{status:'decided',votes,yes,passed,autoVote:S.club?V.playerVote===null:false});
+  if(S.club){
+    for(const c of clubs)if(c.id!==S.club&&c.id!==V.sponsor&&votes[c.id]===mine&&V.lobby[c.id])remember(S,c.id,'Voted with you on the '+t.market+' move after your call.',2);
+    if(mine==='no'&&!passed)remember(S,V.sponsor,'You helped block their move to '+dest.name+'.',-12);
+    if(mine==='yes'&&passed)remember(S,V.sponsor,'You backed their move to '+dest.name+'.',4);
+  }
+  if(!passed){
+    record(S,'moveRejected',{from:P.from.market+' '+P.from.nickname,dest:dest.name,yes,no:32-yes,mine,auto:V.autoVote});
+    news(S,'Owners turn down the '+t.market+' '+t.nickname+' bid to move to '+dest.name+', '+yes+'–'+(32-yes));
+    return;
+  }
   const v=plannedVisit(S);
   if(v&&siteById(S,v.siteId).marketId===dest.id)cancelVisit(S);
-  const b=startBuild(S,r,A,{club:best.club,ai:true,nickname,reason:best.reason,bridge});
-  const realign=A.realign,holder=S.league.markets[dest.id]?.holder??null;
-  record(S,'clubRelocated',{from:A.from.market+' '+A.from.nickname,to:dest.name+' '+(nickname??t.nickname),dest:dest.name,yes,no:32-yes,reason:best.reason,ratio:round1(best.ratio),opens:b.opens,bridge,temp:b.temp.stadium,
-    mine:S.club?votes[S.club]:null,realigned:!!realign,division:(realign?.to.conference??t.conference)+' '+(realign?.to.division??t.division),swapMine:!!S.club&&realign?.swap===S.club,lostRights:!!S.club&&holder===S.club});
-  news(S,A.from.market+' '+A.from.nickname+' will move to '+dest.name+'; '+b.stadium+' opens for season '+b.opens+', '+yes+'–'+(32-yes));
+  const b=startBuild(S,r,P,{club:V.sponsor,ai:true,nickname:P.nickname,reason:P.reason,bridge:P.bridge});
+  const realign=P.realign,holder=L.markets[dest.id]?.holder??null;
+  record(S,'clubRelocated',{from:P.from.market+' '+P.from.nickname,to:dest.name+' '+(P.nickname??t.nickname),dest:dest.name,yes,no:32-yes,reason:P.reason,ratio:P.ratio,opens:b.opens,bridge:P.bridge,temp:b.temp.stadium,
+    mine,auto:V.autoVote,realigned:!!realign,division:(realign?.to.conference??t.conference)+' '+(realign?.to.division??t.division),swapMine:!!S.club&&realign?.swap===S.club,lostRights:!!S.club&&holder===S.club});
+  news(S,P.from.market+' '+P.from.nickname+' will move to '+dest.name+'; '+b.stadium+' opens for season '+b.opens+', '+yes+'–'+(32-yes));
 }
+// What an AI club's move would do to the owner's club, for the desk and the League office.
+function moveImpact(S,P){
+  const me=byId.get(S.club),dest=P.destination,out=[];
+  const miles=Math.round(milesBetween([dest.lat,dest.lon],marketCoords(me.marketId)));
+  if(miles<350)out.push('It puts them '+miles+' miles from '+me.market+', in our backyard.');
+  if(P.realign?.swap===S.club)out.push('The league would move us out of our division to make room.');
+  else if(P.realign&&P.realign.to.conference===me.conference&&P.realign.to.division===me.division)out.push('They would join our division.');
+  if(S.league.markets[dest.id]?.holder===S.club)out.push('We would lose our broadcast rights in '+dest.name+'.');
+  else if((S.league.markets[dest.id]?.fans[S.club]??0)>=10)out.push('We have a following in '+dest.name+' that a home club would eat into.');
+  if(P.vacates)out.push(P.from.market+' would be left without a club: a market we could claim on TV, or move to.');
+  return out.length?out:['It does not touch our club directly.'];
+}
+const autoVoteReason=(S,P)=>playerAiVote(S,P)==='no'?'it hurts us':'it does not hurt us';
 
 
 // ---------------------------------------------------------------------------
@@ -4040,11 +4077,17 @@ function scheduleMeeting(S,C,reversal){
   record(S,'meetingCalled',{sponsor:C.holder,owner:o.name,marketName:name,week,reversal});
   news(S,byId.get(C.holder).market+' owner '+o.name+' asks the league for a first-refusal rule on broadcast markets');
 }
-const playerOpposes=S=>!!S.league.meeting&&S.league.meeting.kind!=='relocation'; // rule meetings are called against the owner; a relocation vote is the owner's own
+// Which way the owner pulls: rule meetings are called against the owner, a relocation vote is the owner's own, and on
+// another club's move the owner pulls the way they voted.
+const playerOpposes=S=>{const V=S.league.meeting;return !!V&&(V.kind==='move'?V.playerVote==='no':V.kind!=='relocation');};
 function ownerLean(S,clubId){
   const L=S.league,V=L.meeting,o=L.owners[clubId];
   if(V.kind==='relocation')return relocationLean(S,clubId);
   if(clubId===V.sponsor)return 9;
+  if(V.kind==='move'){
+    const pull=V.playerVote?(V.playerVote==='yes'?1:-1)*o.relation/100*.5:0; // owners who like you lean your way once you have said
+    return round2(relocationLean(S,clubId,V.proposal)+pull+(V.lobby[clubId]??0));
+  }
   let x=.2+o.tradition*.6+o.sponsorAffinity+(holdsOpenMarket(S,clubId)?.5:0);
   x+=(playerOpposes(S)?-1:1)*o.relation/100*.9;
   if(clubId===S.owner?.rival)x+=(playerOpposes(S)?1:-1)*RIVAL_VOTE;
@@ -4054,6 +4097,7 @@ const leanLabel=x=>x>.15?'Leaning yes':x<-.15?'Leaning no':'Undecided';
 function callOwner(S,clubId,promise){
   const L=S.league,V=L.meeting,o=L.owners[clubId];
   if(!V||V.status!=='scheduled'||!o||clubId===S.club||clubId===V.sponsor)return 'unavailable';
+  if(V.kind==='move'&&!V.playerVote)return 'noVote'; // say how you vote before asking others to join you
   if(V.callsLeft<=0)return 'noCalls';
   V.callsLeft--;
   const toward=playerOpposes(S)?-1:1;
@@ -4070,6 +4114,7 @@ function callOwner(S,clubId,promise){
 function setPlayerVote(S,vote){const V=S.league.meeting;if(V?.status==='scheduled'&&['yes','no'].includes(vote))V.playerVote=vote;}
 function resolveVote(S){
   if(S.league.meeting.kind==='relocation')return resolveRelocationVote(S);
+  if(S.league.meeting.kind==='move')return resolveMoveVote(S);
   const L=S.league,V=L.meeting,name=KNOWN_MARKETS.get(V.marketId).name,sponsor=V.sponsor,o=L.owners[sponsor];
   const mine=V.playerVote??(playerOpposes(S)?'no':'yes');
   const votes=Object.fromEntries(clubs.map(t=>[t.id,t.id===S.club?mine:ownerLean(S,t.id)>0?'yes':'no']));
@@ -4259,13 +4304,16 @@ function ownersView(){
   let html=heading('LEAGUE OFFICE','Owners and votes');
   if(!S.club)return html+'<p>Take ownership on the Owner desk to join the league’s business.</p>';
   if(V){
-    const sponsor=L.owners[V.sponsor],name=KNOWN_MARKETS.get(V.marketId).name,reloc=V.kind==='relocation',A=S.stadium.application;
-    if(reloc)html+='<h2>League meeting</h2><p>'+esc('You have asked the owners to let your club move from '+A.from.market+' to '+name+'. Passing needs '+VOTE_THRESHOLD+' of 32 votes.')+'</p>'+
+    const sponsor=L.owners[V.sponsor],name=KNOWN_MARKETS.get(V.marketId).name,reloc=V.kind==='relocation',A=S.stadium.application,P=V.proposal;
+    if(V.kind==='move')html+='<h2>League meeting</h2><p>'+esc(sponsor.name+' asks the owners to let the '+P.from.market+' '+P.from.nickname+' move to '+name+', '+(P.reason==='free'?'on a public offer that pays for nearly the whole stadium':'a market '+P.ratio+' times the size')+'. Passing needs '+VOTE_THRESHOLD+' of 32 votes.')+'</p>'+
+      '<p><b>Effect on your club:</b> '+esc(moveImpact(S,P).join(' '))+'</p>'+
+      (V.status==='scheduled'&&!V.playerVote?'<p>'+esc('If you do not vote, your staff votes '+playerAiVote(S,P)+', because '+autoVoteReason(S,P)+'. Vote before calling other owners.')+'</p>':'');
+    else if(reloc)html+='<h2>League meeting</h2><p>'+esc('You have asked the owners to let your club move from '+A.from.market+' to '+name+'. Passing needs '+VOTE_THRESHOLD+' of 32 votes.')+'</p>'+
       '<p><b>What owners weigh:</b> '+esc('Most start against a move. A bigger market, the '+money(A.costs.fee)+' relocation fee and good relations help. Owners near '+name+', whoever holds its broadcast rights'+(A.realign?', and '+teamName(A.realign.swap)+', whom the league would shift out of your division,':'')+' will resist. Owners near '+A.from.market+' may welcome the room.')+'</p>';
     else html+='<h2>League meeting</h2><p>'+esc(sponsor.name+' ('+teamName(V.sponsor)+') proposes a first-refusal rule: at renewal, a club holding a market’s broadcast rights may keep them by matching a rival’s offer, if it is no more than a quarter above its own. Passing needs '+VOTE_THRESHOLD+' of 32 votes.')+'</p>'+
       '<p><b>Effect on your club:</b> '+esc((V.reversal?name+' would go back to '+byId.get(V.sponsor).market+'. You would lose preferred coverage there and about $'+round1(adValue(V.marketId,L.markets[V.marketId].fans[S.club]??0)-(L.markets[V.marketId].fee??0))+'M a year net. ':'')+'From then on, a club holding a market could keep it at renewal by matching any offer up to a quarter above its own, which protects the markets you hold and makes the others harder to take.')+'</p>';
     if(V.status==='scheduled'){
-      const mine=V.playerVote??(playerOpposes(S)?'no':'yes');
+      const mine=V.playerVote??(V.kind==='move'?playerAiVote(S,P):playerOpposes(S)?'no':'yes');
       html+='<p>'+esc('The vote is after '+weekLabel(V.week)+'. Calls left before the meeting: '+V.callsLeft+'. A call tells you where an owner stands and nudges them your way; a promise moves them further and is recorded.')+'</p>'+
         (reloc?'':'<div class="controls"><label>Your vote <select id="playerVote">'+option('no','No',mine==='no')+option('yes','Yes',mine==='yes')+'</select></label></div>');
     }else html+='<p>'+esc('Result: '+V.yes+'–'+(32-V.yes)+', '+(V.passed?'passed':'failed')+'.')+'</p>';
@@ -4273,7 +4321,7 @@ function ownersView(){
       clubs.filter(t=>t.id!==S.club).map(t=>{
         const o=L.owners[t.id],m=o.memory.at(-1);
         const stand=V.status==='decided'?(V.votes[t.id]==='yes'?'Yes':'No'):t.id===V.sponsor?'Sponsor':t.id in V.revealed?leanLabel(V.revealed[t.id]):'Unknown';
-        const calls=V.status==='scheduled'&&t.id!==V.sponsor&&V.callsLeft>0?'<button data-call="'+t.id+'">Call</button><button data-promise="'+t.id+'">Promise support</button>':'';
+        const calls=V.status==='scheduled'&&t.id!==V.sponsor&&V.callsLeft>0&&(V.kind!=='move'||V.playerVote)?'<button data-call="'+t.id+'">Call</button><button data-promise="'+t.id+'">Promise support</button>':'';
         return '<tr><td>'+club(t.id)+'</td><td>'+esc(o.name)+'<small>'+esc(o.style)+'</small></td><td>'+relationLabel(o.relation)+'</td><td>'+esc(stand)+'</td><td>'+(m?esc(m.text):'<small>Nothing in particular</small>')+'</td><td class="calls">'+calls+'</td></tr>';
       }).join('')+'</tbody></table></div>';
   }else{
@@ -4808,7 +4856,11 @@ function pendingItems(S){
       route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets']]});
   }
   const V=L.meeting;
-  if(V?.status==='scheduled'&&V.kind!=='relocation')add({id:'vote',title:'League vote on first refusal',
+  if(V?.status==='scheduled'&&V.kind==='move'&&!V.playerVote){const P=V.proposal,auto=playerAiVote(S,P);
+    add({id:'vote',title:'Vote: should the '+P.from.market+' '+P.from.nickname+' move to '+P.destination.name+'?',
+      detail:moveImpact(S,P).join(' ')+' Passing needs '+VOTE_THRESHOLD+' of 32.',
+      route:'owners',deadline:V.week,fate:'Your staff votes '+auto+', because '+autoVoteReason(S,P)+'.',actions:[['Vote yes','movevote','yes'],['Vote no','movevote','no']]});}
+  if(V?.status==='scheduled'&&!V.kind)add({id:'vote',title:'League vote on first refusal',
     detail:V.callsLeft>0?V.callsLeft+' call'+(V.callsLeft===1?'':'s')+' left before the meeting.':'No calls left before the meeting.',
     route:'owners',deadline:V.week,fate:'The owners vote.',actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners']]});
   const gameNext=s.completed<s.weeks.length||(t>=REGULAR_WEEKS&&t<22&&!!s.postseason&&playoffStatus(S,S.club).alive);
@@ -4835,7 +4887,10 @@ function rightsContext(S,C){
 // Each item: {id, title, detail, route, deadline, actions}, and optionally when (the label, if not 'Decided ...').
 function waitingItems(S){
   if(!S.club)return [];
-  return [...S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
+  const V=S.league.meeting,vote=V?.status==='scheduled'&&V.kind==='move'&&V.playerVote?[{id:'vote',title:'League vote on the '+V.proposal.from.market+' move to '+V.proposal.destination.name,
+    detail:'You vote '+V.playerVote+'. '+(V.callsLeft>0?'You can call '+V.callsLeft+' owner'+(V.callsLeft===1?'':'s')+' to bring them with you, if you want.':'You have made all your calls.'),
+    route:'owners',deadline:V.week,when:V.week<=now(S)+1?'Owners vote when you advance':'Owners vote after '+weekLabel(V.week),actions:[['Lobby owners','tab','owners']]}]:[];
+  return [...vote,...S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
     detail:'Your offer: $'+C.bid.annual+'M a year for '+C.bid.years+' years'+(C.lobbied?', and you visited the station':'')+'. '+rightsContext(S,C),
     route:'markets',deadline:C.deadlineWeek,actions:[['Revise offer','rights',C.marketId]]})),...relocationWorks(S)];
 }
@@ -4891,7 +4946,8 @@ const DECIDED={
   landBought:e=>e.leaked?['Leaked','Our land buying at the '+e.siteName,false,'stadium','Stadium page']:e.share>=1?['Assembled','The whole '+e.siteName+' site in '+e.marketName,true,'stadium','Stadium page']:null,
   landSold:e=>e.forced?['Bought out','Our land in '+e.marketName,false,'stadium','Stadium page']:null,
   buildDelayed:e=>['Delayed',e.stadium,false,'stadium','Stadium page'],
-  clubRelocated:e=>['League','The '+e.from+' are moving',!(e.swapMine||e.lostRights),'news','League news'],
+  clubRelocated:e=>['League','The '+e.from+' are moving',!(e.swapMine||e.lostRights),'owners','See the vote'],
+  moveRejected:e=>['League','The '+e.from+' stay put',true,'owners','See the vote'],
 };
 function justDecided(S){
   if(!S.club)return [];
@@ -6803,7 +6859,7 @@ function describeEvent(e,S=save){
     case 'staffFired':case 'staffHired':case 'candidateLost':case 'staffReview':case 'proposalExpired':return esc(staffEventText(S,e));
     case 'rosterMoves':case 'practicePoached':case 'coachUnhappy':return esc(depthEventText(S,e));
     case 'tradeAway':case 'autoHired':case 'tradeExpired':return esc(tradeEventText(S,e));
-    case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':return esc(relocationEventText(e));
+    case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':case 'moveProposed':case 'moveRejected':return esc(relocationEventText(e));
     case 'landBought':case 'landSold':return esc(landEventText(e));
     case 'talksOffer':case 'talksRefused':case 'talksAgreed':case 'talksDeclined':case 'talksLapsed':return esc(talksEventText(e));
     case 'rebranded':return esc(brandEventText(e));
@@ -6864,7 +6920,15 @@ const migrations={
   23:migrateV23,
   24:migrateV24,
   25:migrateV25,
+  26:migrateV26,
 };
+// v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
+// was taken on the spot, so nothing is pending.
+function migrateV26(old){
+  old.schemaVersion=27;
+  (old.migrations??=[]).push({from:26,to:27,at:new Date().toISOString()});
+  return old;
+}
 // v25 -> v26: stadium designs. Everything built or being built before them is the standard design.
 function migrateV25(old){
   for(const b of old.builds??[])b.design='standard';
@@ -7297,7 +7361,7 @@ function validateSave(S){
     if(!OPEN_MARKETS.every(m=>isInt(Lg.markets[m.id]?.renewal,0)))fail('A broadcast deal has no renewal season.');
     if(!Array.isArray(Lg.contests)||!Lg.contests.every(c=>openMarket(c?.marketId)&&isInt(c.season,1)&&(c.holder===null||byId.has(c.holder))&&['open','decided'].includes(c.status)&&isInt(c.deadlineWeek,0)))fail('A broadcast rights renewal is invalid.');
     if(!Lg.rules||typeof Lg.rules.firstRefusal!=='boolean')fail('League rules are missing.');
-    if(Lg.meeting&&(!byId.has(Lg.meeting.sponsor)||(Lg.meeting.kind!==undefined&&Lg.meeting.kind!=='relocation')||!['scheduled','decided'].includes(Lg.meeting.status)||!isInt(Lg.meeting.callsLeft,0)))fail('The league meeting record is invalid.');
+    if(Lg.meeting&&(!byId.has(Lg.meeting.sponsor)||(Lg.meeting.kind!==undefined&&Lg.meeting.kind!=='relocation'&&Lg.meeting.kind!=='move')||(Lg.meeting.kind==='move'&&(!Lg.meeting.proposal?.destination||!Lg.meeting.proposal?.from||!siteById(S,Lg.meeting.proposal.siteId)))||!['scheduled','decided'].includes(Lg.meeting.status)||!isInt(Lg.meeting.callsLeft,0)))fail('The league meeting record is invalid.');
   }
   return errors;
 }
@@ -8251,6 +8315,7 @@ document.addEventListener('click',e=>{
   if(b.id==='openTalks'){const u=stadiumUi.talks,res=openTalks(save,u.site,u);
     u.notice={busy:'One set of talks at a time.',rounds:'They will not talk again this season.',moving:'You are already moving.',unavailable:'That offer is no longer open.',invalid:'Choose an ask, an offer and a pitch.'}[res]??'';
     res==='ok'?commit():draw();}
+  if(b.dataset.movevote&&save.club){setPlayerVote(save,b.dataset.movevote);commit();}
   if(b.dataset.talks&&save.club){if(answerTalks(save,b.dataset.talks==='accept')==='ok')commit();}
   if(b.dataset.sellland&&save.club){if(sellLand(save,b.dataset.sellland)==='ok')commit();}
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}

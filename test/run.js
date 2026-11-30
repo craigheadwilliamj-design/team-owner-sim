@@ -1078,7 +1078,7 @@ test('season 2 opens with a new schedule, and deadlines carry over', () => {
   assert.equal(site.expiresWeek, 5);
   assert.equal(site.status, 'open');
   assert.equal(S.draft.season, 2);
-  assert.equal(api.advanceLabel(S), 'Advance week 1 →');
+  assert.equal(api.advanceLabel(S), 'Advance to Week 1 →');
   api.advance(S);
   assert.equal(api.cur(S).completed, 1);
   assert(S.seasons[0].postseason.champion, 'season 1 is preserved');

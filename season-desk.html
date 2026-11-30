@@ -740,7 +740,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=27;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=28;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3943,7 +3943,7 @@ function openRenewals(S){
   for(const m of OPEN_MARKETS){
     const M=L.markets[m.id];
     if((M.holder&&M.renewal>s.number)||contestFor(S,m.id))continue;
-    L.contests.push({marketId:m.id,season:s.number,holder:M.holder,deadlineWeek:s.tick+RENEWAL_WINDOW,status:'open',bid:null,lobbied:false});
+    L.contests.push({marketId:m.id,season:s.number,holder:M.holder,deadlineWeek:s.tick+RENEWAL_WINDOW,status:'open',bid:null,lobbied:false,locked:false});
   }
 }
 function submitBid(S,marketId,annual,years,lobby){
@@ -3958,6 +3958,15 @@ function submitBid(S,marketId,annual,years,lobby){
   return 'ok';
 }
 function withdrawBid(S,marketId){const C=contestFor(S,marketId);if(C?.status==='open')C.bid=null;}
+// Locking in takes this season's TV offers off the owner's desk: the offers stand, the rest are passed on, and it all
+// waits under In the works until the stations decide. A market you hold with no offer in is not swept up by locking
+// everything; letting it go is its own choice (pass its id). Offers can still be revised, and unlocking puts it back.
+const lockable=(S,C)=>C.status==='open'&&now(S)<C.deadlineWeek;
+function lockRights(S,marketId=null){
+  for(const C of S.league.contests.filter(C=>lockable(S,C)))
+    if(marketId?C.marketId===marketId:!(C.holder===S.club&&!C.bid))C.locked=true;
+}
+function unlockRights(S){for(const C of S.league.contests.filter(C=>lockable(S,C)))C.locked=false;}
 
 // Kickoff windows decide whether two clubs' games compete for the same audience.
 function slotFor(weekIndex,g){
@@ -4301,7 +4310,7 @@ function marketsView(){
       '<label>Term <select id="bidYears">'+[3,5,7].map(v=>option(v,v+' years',v===b.years)).join('')+'</select></label>'+
       (C.lobbied?'':'<label><input type="checkbox" id="bidLobby"'+(leagueUi.lobby?' checked':'')+'> Visit the station yourself</label>')+
       '<button id="submitBid">'+(C.bid?'Revise offer':'Make offer')+'</button>'+(C.bid?'<button id="withdrawBid">Withdraw</button>':'')+'</div>':'')+
-      (leagueUi.notice?'<p>'+esc(leagueUi.notice)+'</p>':'');
+      (leagueUi.notice?'<p>'+esc(leagueUi.notice)+'</p>':'')+lockHtml(S,open);
   }
   if(decided.length){
     html+='<h2>Renewals decided this season</h2><ul>'+decided.map(C=>{
@@ -4317,6 +4326,18 @@ function marketsView(){
   if(mineHeld.length&&s.completed<s.weeks.length)html+='<h2>Your markets</h2><ul>'+mineHeld.map(m=>{const M=L.markets[m.id];
     return '<li><strong>'+esc(m.name)+'</strong> '+esc(Math.round(M.fans[S.club]??0)+'% of fans · $'+M.fee+'M a year · '+dealLabel(S,M).toLowerCase()+'. This week: '+coverageText(S,m.id,s.completed))+'</li>';}).join('')+'</ul>';
   return html;
+}
+// Lock in, or reopen, this season's TV offers. Locking clears them off the desk until the stations decide.
+function lockHtml(S,open){
+  const live=open.filter(C=>lockable(S,C));
+  if(!live.length)return '';
+  const keep=live.filter(C=>C.holder===S.club&&!C.bid&&!C.locked).map(C=>openMarket(C.marketId).name);
+  const todo=live.filter(C=>!C.locked&&!(C.holder===S.club&&!C.bid)),bids=live.filter(C=>C.bid).length;
+  const warn=keep.length?' You still have no offer in for '+keep.join(', ')+', which you hold; that stays on your desk.':'';
+  if(todo.length)return '<h2>Done bidding?</h2><p>'+esc('Locking in keeps '+(bids?'your '+bids+' offer'+(bids===1?'':'s'):'no offers')+' and passes on the rest. It all moves off your desk to In the works until the stations sign their deals. You can still revise an offer here.'+warn)+'</p>'+
+    '<div class="controls"><button id="lockRights" class="primary" data-lockrights="all">Lock in my offers</button></div>';
+  return '<h2>Offers locked in</h2><p>'+esc('This season’s TV offers are off your desk. The stations sign their deals on their own.'+warn)+'</p>'+
+    '<div class="controls"><button data-lockrights="open">Reopen</button></div>';
 }
 function ownersView(){
   const S=save,L=S.league,V=L.meeting;
@@ -4864,15 +4885,16 @@ function pendingItems(S){
   // TV rights: a market you hold needs an offer; the rest of this season's open markets are one optional item.
   // A market you have already bid on is waiting, not pending (see waitingItems).
   const openRights=L.contests.filter(C=>C.status==='open');
-  for(const C of openRights)if(C.holder===S.club&&!C.bid)
+  // Locked contests are done as far as the desk is concerned (see lockRights).
+  for(const C of openRights)if(C.holder===S.club&&!C.bid&&!C.locked)
     add({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,detail:'You hold these rights and have not made an offer to keep them. '+rightsContext(S,C),
-      route:'markets',deadline:C.deadlineWeek,fate:'The station decides, and you have made no offer for rights you hold.',actions:[['Make an offer','rights',C.marketId]]});
-  const unbid=openRights.filter(C=>C.holder!==S.club&&!C.bid);
+      route:'markets',deadline:C.deadlineWeek,fate:'The station decides, and you have made no offer for rights you hold.',actions:[['Make an offer','rights',C.marketId],['Let them go','lockrights',C.marketId]]});
+  const unbid=openRights.filter(C=>C.holder!==S.club&&!C.bid&&!C.locked);
   if(unbid.length){
     const names=unbid.map(C=>openMarket(C.marketId).name),following=unbid.filter(C=>(L.markets[C.marketId].fans[S.club]??0)>=10).map(C=>openMarket(C.marketId).name);
     add({id:'rights-open',title:unbid.length+(unbid.length===1?' market is':' markets are')+' taking TV offers',
       detail:'Optional. '+names.join(', ')+'. '+(following.length?'You already have a following in '+following.join(', ')+'. ':'')+'Holding a market’s rights puts your games on its station every week and grows your fans there.',
-      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets']]});
+      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets'],['Lock in my offers','lockrights','all']]});
   }
   const V=L.meeting;
   if(V?.status==='scheduled'&&V.kind==='move'&&!V.playerVote){const P=V.proposal,auto=playerAiVote(S,P);
@@ -4911,7 +4933,16 @@ function waitingItems(S){
     route:'owners',deadline:V.week,when:V.week<=now(S)+1?'Owners vote when you advance':'Owners vote after '+weekLabel(V.week),actions:[['Lobby owners','tab','owners']]}]:[];
   return [...vote,...S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
     detail:'Your offer: $'+C.bid.annual+'M a year for '+C.bid.years+' years'+(C.lobbied?', and you visited the station':'')+'. '+rightsContext(S,C),
-    route:'markets',deadline:C.deadlineWeek,actions:[['Revise offer','rights',C.marketId]]})),...relocationWorks(S)];
+    route:'markets',deadline:C.deadlineWeek,actions:[['Revise offer','rights',C.marketId]]})),...passedRights(S),...relocationWorks(S)];
+}
+// Markets the owner locked in without an offer, as one line: the stations decide without us.
+function passedRights(S){
+  const xs=S.league.contests.filter(C=>C.status==='open'&&C.locked&&!C.bid);
+  if(!xs.length)return [];
+  const names=xs.map(C=>openMarket(C.marketId).name),held=xs.filter(C=>C.holder===S.club).map(C=>openMarket(C.marketId).name);
+  return [{id:'rights-passed',title:'Passing on '+(xs.length===1?names[0]+' TV rights':xs.length+' TV markets'),
+    detail:'Your offers are locked in. '+(xs.length>1?names.join(', ')+'. ':'')+(held.length?'You let '+held.join(', ')+' go. ':'')+'The stations sign their deals without an offer from you.',
+    route:'markets',deadline:Math.min(...xs.map(C=>C.deadlineWeek)),actions:[['See the markets','tab','markets']]}];
 }
 // The relocation file, as work in progress: the visit this week, studies out, the application and an approved move.
 function relocationWorks(S){
@@ -6940,9 +6971,17 @@ const migrations={
   24:migrateV24,
   25:migrateV25,
   26:migrateV26,
+  27:migrateV27,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
+// v27 -> v28: TV offers can be locked in, which takes them off the desk. Nothing is locked yet.
+function migrateV27(old){
+  for(const C of old.league?.contests??[])C.locked=false;
+  old.schemaVersion=28;
+  (old.migrations??=[]).push({from:27,to:28,at:new Date().toISOString()});
+  return old;
+}
 function migrateV26(old){
   old.schemaVersion=27;
   (old.migrations??=[]).push({from:26,to:27,at:new Date().toISOString()});
@@ -7378,7 +7417,7 @@ function validateSave(S){
     if(!clubs.every(t=>{const o=Lg.owners[t.id];return o&&typeof o.name==='string'&&Number.isFinite(o.relation)&&Array.isArray(o.memory);}))fail('An owner record is invalid.');
     if(!OPEN_MARKETS.every(m=>{const M=Lg.markets[m.id];return M&&(M.holder===null||byId.has(M.holder))&&M.fans&&Object.entries(M.fans).every(([id,v])=>byId.has(id)&&Number.isFinite(v));}))fail('A broadcast market record is invalid.');
     if(!OPEN_MARKETS.every(m=>isInt(Lg.markets[m.id]?.renewal,0)))fail('A broadcast deal has no renewal season.');
-    if(!Array.isArray(Lg.contests)||!Lg.contests.every(c=>openMarket(c?.marketId)&&isInt(c.season,1)&&(c.holder===null||byId.has(c.holder))&&['open','decided'].includes(c.status)&&isInt(c.deadlineWeek,0)))fail('A broadcast rights renewal is invalid.');
+    if(!Array.isArray(Lg.contests)||!Lg.contests.every(c=>openMarket(c?.marketId)&&isInt(c.season,1)&&(c.holder===null||byId.has(c.holder))&&['open','decided'].includes(c.status)&&isInt(c.deadlineWeek,0)&&typeof c.locked==='boolean'))fail('A broadcast rights renewal is invalid.');
     if(!Lg.rules||typeof Lg.rules.firstRefusal!=='boolean')fail('League rules are missing.');
     if(Lg.meeting&&(!byId.has(Lg.meeting.sponsor)||(Lg.meeting.kind!==undefined&&Lg.meeting.kind!=='relocation'&&Lg.meeting.kind!=='move')||(Lg.meeting.kind==='move'&&(!Lg.meeting.proposal?.destination||!Lg.meeting.proposal?.from||!siteById(S,Lg.meeting.proposal.siteId)))||!['scheduled','decided'].includes(Lg.meeting.status)||!isInt(Lg.meeting.callsLeft,0)))fail('The league meeting record is invalid.');
   }
@@ -8374,6 +8413,7 @@ document.addEventListener('click',e=>{
   }
   if(b.dataset.rights&&openMarket(b.dataset.rights)){Object.assign(leagueUi,{market:b.dataset.rights,bid:null,lobby:false,notice:''});navigate('markets');}
   if(b.id==='withdrawBid'){withdrawBid(save,leagueUi.market);commit();}
+  if(b.dataset.lockrights){const v=b.dataset.lockrights;if(v==='open')unlockRights(save);else lockRights(save,v==='all'?null:v);commit();}
   if(b.dataset.call||b.dataset.promise){callOwner(save,b.dataset.call??b.dataset.promise,!!b.dataset.promise);commit();}
   if(b.id==='importNo'){pendingImport=null;draw();}
   if(b.id==='watchLive'&&save.club&&canWatch(save)){

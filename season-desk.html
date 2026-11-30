@@ -4839,7 +4839,7 @@ function jumpTargets(S){
 }
 function advanceLabel(S){
   const s=cur(S),t=s.tick;
-  if(s.completed<s.weeks.length)return 'Advance week '+(s.completed+1)+' →';
+  if(s.completed<s.weeks.length)return 'Advance to Week '+(s.completed+1)+' →';
   if(t<22)return 'Play the '+ROUND_NAMES[t-18]+' →';
   if(t<SEASON_TICKS)return 'Advance to '+weekLabel(t+1)+' →';
   return 'Open season '+(s.number+1)+' →';

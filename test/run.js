@@ -331,6 +331,66 @@ test('a feasibility study reports true costs after two weeks', () => {
   if (site.issue) assert.match(api.describeEvent(e), new RegExp(site.issue.text));
 });
 
+test('a site you worked on reaches the desk before it lapses; untouched and held ones do not', () => {
+  const { api, S } = owned(8);
+  const sl = S.world.sites.find(x => x.marketId === 'st-louis' && x.kind === 'downtown');
+  const other = S.world.sites.find(x => x.marketId === 'austin');
+  api.commissionStudy(S, sl.id);
+  const t = api.now(S);
+  sl.expiresWeek = t + 5; other.expiresWeek = t + 1;
+  assert(!api.pendingItems(S).some(x => x.id === 'site-' + sl.id), 'not yet: more than three weeks out');
+  assert(!api.pendingItems(S).some(x => x.id === 'site-' + other.id), 'never: we have not touched it');
+  const works = api.waitingItems(S).find(x => x.id === 'sites');
+  assert(works && works.detail.includes('St. Louis') && works.detail.includes(api.weekLabel(t + 5)));
+  sl.expiresWeek = t + 1;
+  const card = api.pendingItems(S).find(x => x.id === 'site-' + sl.id);
+  assert(card && card.route === 'relocation' && card.deadline === t + 1);
+  assert(card.actions.some(([, attr, val]) => attr === 'sitetime' && val === sl.id));
+  assert(api.dueBy(S, t + 1).some(x => x.id === card.id), 'Advance asks before letting it lapse');
+  // Talks hold it while they run, so it is not a lapse to warn about; the talks show in the works instead.
+  S.stadium.talks = { siteId: sl.id, ask: .2, give: 'none', approach: 'partner', credible: false, dueWeek: t + 2, status: 'talks', round: 1 };
+  assert(!api.pendingItems(S).some(x => x.id === 'site-' + sl.id));
+  assert(api.waitingItems(S).find(x => x.id === 'sites').detail.includes('held while talks run'));
+  // A talks offer past the site's own deadline says that turning it down loses the site.
+  sl.expiresWeek = t;
+  Object.assign(S.stadium.talks, { status: 'offer', offer: { amount: 40, share: .1, leaseYears: null, fund: 0, expiresWeek: t + 3 } });
+  const talks = api.pendingItems(S).find(x => x.id === 'talks');
+  assert(talks.detail.includes('the site goes with it') && talks.fate.includes('site'));
+});
+
+test('a lapsed site says when it comes back, and the desk reports it when it does', () => {
+  const { api, S } = owned(8);
+  const site = S.world.sites.slice().sort((a, b) => a.expiresWeek - b.expiresWeek)[0];
+  api.commissionStudy(S, site.id);
+  while (api.cur(S).completed < site.expiresWeek) api.playWeek(S);
+  assert.equal(site.status, 'expired');
+  const e = S.events.find(x => x.type === 'siteExpired' && x.siteId === site.id);
+  assert(api.describeEvent(e).includes(api.weekLabel(api.MILESTONES.leagueYear)));
+  assert(api.justDecided(S).some(x => x.type === 'siteExpired' && x.siteId === site.id), 'on the desk the week it lapses');
+  api.jumpTo(S, api.MILESTONES.leagueYear);
+  assert.equal(site.status, 'open', 'back at the league year');
+  const year = S.events.findLast(x => x.type === 'leagueYear');
+  assert(year.revived.some(x => x.startsWith(site.name)));
+});
+
+test('the relocation page acts on one site, picked under Working on; Compare is only for comparing', () => {
+  const { api, S } = readyLive();
+  const ui = api.stadiumUi();
+  const open = S.world.sites.filter(x => x.status === 'open');
+  const pick = open[open.length - 1];
+  ui.focus = pick.id;
+  const html = api.relocationView();
+  assert(html.includes('id="focusSite"') && html.includes('Working on'));
+  for (const old of ['visitSite', 'talkSite', 'landSite', 'relocSite']) assert(!html.includes('id="' + old + '"'), old + ' is gone');
+  assert.equal(ui.plan.site, pick.id); assert.equal(ui.talks.site, pick.id); assert.equal(ui.reloc.site, pick.id); assert.equal(ui.land.site, pick.id);
+  assert(html.includes('Filing for the') && html.includes('only for comparing') && html.includes('data-focus='));
+  assert(html.indexOf('Working on') < html.indexOf('Compare sites'));
+  // A site that has gone falls back to an open one.
+  ui.focus = 'nowhere';
+  api.relocationView();
+  assert(open.some(x => x.id === ui.focus) && ui.reloc.site === ui.focus);
+});
+
 test('offers expire on schedule, and the owner hears about ones they touched', () => {
   const { api, S } = owned(8);
   const site = S.world.sites.slice().sort((a, b) => a.expiresWeek - b.expiresWeek)[0];

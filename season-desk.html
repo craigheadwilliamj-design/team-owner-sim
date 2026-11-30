@@ -740,7 +740,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=29;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=30;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -4750,6 +4750,7 @@ function expireProposals(S){
   S.staff.proposals=S.staff.proposals.filter(P=>{
     if(P.kind==='trade'||P.kind==='offer'){
       if(P.week>=now(S))return true;
+      if(P.kind==='trade')notePassed(S,P.trade.targetId); // ignoring the call is a pass too
       record(S,'tradeExpired',{text:P.kind==='trade'?'The chance to trade for '+P.pos+' '+P.name+' passed before you answered.':possessive(teamName(P.club))+' offer for '+P.pos+' '+P.name+' expired.'});
       return false;
     }
@@ -5859,7 +5860,7 @@ function makeStaffAll(S,r){
     hc.hired=gm.hired={season:Math.max(1,cur(S).number-randInt(r,4))};
     return [t.id,{hc,gm}];
   }));
-  Object.assign(S.staff,{directives:{focus:'none',approach:'gm',approvalOver:null,tradeAuthority:'all'},proposals:[],market:{hc:[],gm:[]},openings:[],
+  Object.assign(S.staff,{directives:{focus:'none',approach:'gm',approvalOver:null,tradeAuthority:'all'},proposals:[],passed:[],market:{hc:[],gm:[]},openings:[],
     track:{season:cur(S).number,games:0,starts:{}},nextProposalId:1});
 }
 const hcOf=(S,id)=>S.staff.clubs[id].hc;
@@ -6046,7 +6047,11 @@ function approveProposal(S,id){
   if(P.kind==='fa')return makeOffer(S,P.playerId,'club',P.terms);
   return extendPlayer(S,P.playerId,'club',P.terms);
 }
-function declineProposal(S,id){S.staff.proposals=S.staff.proposals.filter(x=>x.id!==id);}
+function declineProposal(S,id){
+  const P=S.staff.proposals.find(x=>x.id===id);
+  if(P?.kind==='trade')notePassed(S,P.trade.targetId);
+  S.staff.proposals=S.staff.proposals.filter(x=>x!==P);
+}
 function staffBuyout(person){return round2(person.interim?0:person.contract.salary*person.contract.years);}
 function fireStaff(S,role){
   const C=S.staff.clubs[S.club],person=C[role];
@@ -6492,6 +6497,14 @@ function needsCall(S,T){
 }
 
 // ---- The GM looks for upgrades ------------------------------------------------------
+// Players the owner passed on (or let expire) stay off the GM's list for the rest of that trade window.
+const tradeWindowKey=S=>cur(S).number+(now(S)<=TRADE_DEADLINE?'f':'s');
+function notePassed(S,targetId){
+  const key=tradeWindowKey(S);
+  S.staff.passed=(S.staff.passed??[]).filter(x=>x.window===key&&x.targetId!==targetId);
+  S.staff.passed.push({targetId,window:key});
+}
+const passedOn=(S,targetId)=>(S.staff.passed??[]).some(x=>x.targetId===targetId&&x.window===tradeWindowKey(S));
 function gmTradeIdea(S){
   const id=S.club,u=clubUnits(S,id),focus=focusFor(S,id),approach=approachFor(S,id),mine=picksOf(S,id);
   const ideas=[];
@@ -6509,7 +6522,7 @@ function gmTradeIdea(S){
   }
   ideas.sort((a,b)=>b.gain-a.gain);
   for(const {p,seller,weakest} of ideas.slice(0,25)){
-    if(S.staff.proposals.some(x=>x.trade?.targetId===p.id))continue;
+    if(S.staff.proposals.some(x=>x.trade?.targetId===p.id)||passedOn(S,p.id))continue;
     const usable=mine.filter(k=>!(approach==='rebuild'&&k.round<=2));
     for(const out of [null,weakest&&weakest.pos===p.pos&&!weakest.out?weakest:null]){
       if(sellerShort(S,seller,p,out))continue;
@@ -7034,9 +7047,17 @@ const migrations={
   26:migrateV26,
   27:migrateV27,
   28:migrateV28,
+  29:migrateV29,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
+// v29 -> v30: the GM remembers trades the owner passed on, so he stops pitching them every week. None yet.
+function migrateV29(old){
+  if(old.staff)old.staff.passed=[];
+  old.schemaVersion=30;
+  (old.migrations??=[]).push({from:29,to:30,at:new Date().toISOString()});
+  return old;
+}
 // v28 -> v29: you can stay with an interim coach or GM, which takes the job off the desk. Nobody has yet.
 function migrateV28(old){
   for(const C of Object.values(old.staff?.clubs??{}))for(const p of [C.hc,C.gm])if(p?.interim)p.settled=false;

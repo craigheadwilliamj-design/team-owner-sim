@@ -4135,12 +4135,14 @@ test('owner profile: each fortune works through the game, and a hometown club st
   const rel = (S, id) => S.league.owners[id].relation;
   { const { api, S, base } = claim('tech');
     const plain = fresh(52); plain.S.club = 'club-06';
+    plain.S.finance.projects = JSON.parse(JSON.stringify(S.finance.projects)); // the same facilities, analytics included
     assert.equal(api.pointsPerWeek(S), plain.api.pointsPerWeek(plain.S) + 1);
     assert.equal(rel(S, 'club-01'), base.league.owners['club-01'].relation - 6); }
   { const { api, S, base } = claim('family');
     assert.equal(rel(S, 'club-01'), base.league.owners['club-01'].relation + 10); }
   { const { api, S } = claim('realestate');
     const plain = fresh(52); plain.S.club = 'club-06';
+    plain.S.finance.projects = JSON.parse(JSON.stringify(S.finance.projects)); // the same tiers: a bought club keeps what it had
     for (const d of api.PROJECTS) assert.equal(api.projectCost(S, d), Math.round(plain.api.projectCost(plain.S, d) * .9)); }
   { const { api, S } = claim('media');
     const plain = fresh(52); plain.S.club = 'club-06';

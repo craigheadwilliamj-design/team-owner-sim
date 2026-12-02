@@ -3552,7 +3552,7 @@ function tierOf(S,id){
 const projectCost=(S,def,refresh=false)=>{
   const t=tierFor(S,def,refresh);if(!t)return 0;
   const c=(typeof t.cost==='function'?t.cost(S,S.world.leases[S.club]):t.cost)*(refresh?def.ages.refresh:1)*(fortuneOf(S)?.projects??1);
-  return c>=20?Math.round(c):round1(c);
+  return refresh?round1(c):Math.round(c); // tier costs are whole millions; a refresh is a share of one
 };
 const recurringOf=(S,def)=>{const lv=levelOf(S,def.id);return lv?(def.tiers?def.tiers[lv-1].recurring:def.recurring):0;};
 const projectBlock=(S,def)=>def.group==='stadium'&&buildOf(S)?'The club is leaving this building for '+buildOf(S).stadium+'.':def.block?.(S,S.world.leases[S.club])??null;

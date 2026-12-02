@@ -64,7 +64,10 @@ buy a franchise, hire the people who run it, and choose when to interfere.
   development center and family center, plus training equipment that dates
   and needs replacing. Set the cafeteria's food and what players pay for it.
   Together they make up club appeal, which free agents weigh against the
-  money and your own players price into what they ask to stay.
+  money and your own players price into what they ask to stay. Buildings
+  wear and need renovating, an analytics department adds scouting, and a
+  sponsor can name the training facility. Every other club builds too,
+  each league year, so your appeal is measured against the league's.
 - Broadcast markets on a map: rights deals renew, and fan bases shift with
   coverage.
 

@@ -755,7 +755,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=31;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=32;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -1422,6 +1422,7 @@ function newSave(seed=newSeed()){
     rosters:generateRosters(r,season.ratings),picks:defaultPicks(),offer:null,events:[],nextEventId:1,revision:0,
     world:makeWorld(r,0),staff:makeStaff(r),stadium:newStadiumState(),finance:makeFinance(r),league:makeLeague(r),
     draft:makeDraft(r,1),history:[],draftHistory:[]};
+  S.facilities=makeClubFacilities(steadyRng(S,'facilities'));
   makeCap(S,r);
   makeStaffAll(S,r);
   initDepth(S,r);
@@ -3103,6 +3104,7 @@ function claimClub(S,clubId,profile={}){
   if(!Object.hasOwn(STANCES,stance))return 'stance';
   const f=FORTUNES[fortune],R=REPUTATIONS[reputation],F=S.finance,L=S.league,s=cur(S);
   S.club=clubId;
+  inheritFacilities(S,clubId);
   S.owner={name,fortune,hometown,age,ageSeason:s.number,since:s.number,reputation,stance,rival:null,outreach:0,succession:null,past:[]};
   F.ownerCash=f.cash+(R.cash??0);
   if(f.rate)F.rate=f.rate;
@@ -3478,6 +3480,9 @@ const HOME_METRO={buffalo:1.2,miami:6.1,'new-england':4.9,'new-york':19.6,baltim
 // building (a renovation costs more the older it is); block says why a project
 // cannot be funded now; opens runs once, the week construction finishes.
 const SEAT_EXPANSION=6000,SEAT_CEILING=82000,RENOVATION_LEASE_YEARS=10,PLAZA_MOOD=4;
+// Team facilities wear: so many seasons after one was built or last refreshed it works a tier lower, then two, until
+// the owner pays a share of the tier's cost to renovate or replace it. Equipment dates fast; buildings last.
+const WEAR={building:{dated:[8,12],refresh:.4,weeks:6,verb:'Renovate',worn:'worn'},equipment:{dated:[3,5],refresh:.6,weeks:2,verb:'Replace',worn:'dated'}};
 const PROJECTS=[
   {id:'upgrade',group:'stadium',name:'Video boards and concourses',cost:60,recurring:1,build:6,
     effect:'Raises suite and concession revenue about 12% and helps attendance.'},
@@ -3498,27 +3503,31 @@ const PROJECTS=[
     opens:(S,lease)=>{const C=S.stadium.city;lease.condition='Modern';lease.yearsLeft+=RENOVATION_LEASE_YEARS+(C?.status==='committed'?C.offer.extraYears:0);if(C)S.stadium.city={status:'none',mayor:C.mayor};}},
   // Tiered facilities are built one tier at a time; the tier in service keeps working while the next one is built.
   // A tier's recurring cost is the whole running cost at that tier, not the increase.
-  {id:'facility',group:'team',name:'Training facility',tiers:[
+  {id:'facility',group:'team',name:'Training facility',ages:WEAR.building,tiers:[
     {name:'Training facility rebuild',cost:140,recurring:3,build:10,effect:'Cuts injuries about 20% and shortens some absences once it opens.'},
     {name:'Indoor field house and hydrotherapy pools',cost:90,recurring:5,build:12,effect:'Injuries down about 27% in all, and more absences cut short.'},
     {name:'Performance campus',cost:120,recurring:7,build:16,effect:'The best in the league: injuries down about a third, and players notice where they train.'}]},
-  {id:'equipment',group:'team',name:'Training equipment',ages:true,tiers:[
+  {id:'equipment',group:'team',name:'Training equipment',ages:WEAR.equipment,tiers:[
     {name:'Modern weight room and GPS tracking',cost:8,recurring:.5,build:2,effect:'Injuries down about 3%, young players grow a little faster.'},
     {name:'Force plates and recovery tech',cost:18,recurring:1,build:3,effect:'Injuries down about 6%, young players grow about 5% faster.'},
     {name:'Cryo chambers, biomechanics lab and VR film room',cost:35,recurring:2,build:4,effect:'Injuries down about 9%, young players grow about 8% faster.'}],
     note:'Equipment dates fast. After three seasons it works a tier lower, after five two tiers lower, until you replace it.'},
-  {id:'rehab',group:'team',name:'Rehab and recovery center',tiers:[
+  {id:'rehab',group:'team',name:'Rehab and recovery center',ages:WEAR.building,tiers:[
     {name:'Rehab and recovery center',cost:45,recurring:2,build:8,effect:'Injured players come back sooner: about a third of multi-week absences lose a week.'},
     {name:'Cryotherapy and hyperbaric recovery suite',cost:35,recurring:3,build:6,effect:'About 45% of multi-week absences lose a week.'},
     {name:'In-house imaging and surgical wing',cost:60,recurring:4,build:10,effect:'More than half of multi-week absences lose a week.'}]},
-  {id:'devcenter',group:'team',name:'Player development center',tiers:[
+  {id:'devcenter',group:'team',name:'Player development center',ages:WEAR.building,tiers:[
     {name:'Player development center',cost:70,recurring:4,build:12,effect:'Young players grow about 10% faster, in camp and over the offseason.'},
     {name:'Position-specific coaching labs',cost:50,recurring:5,build:8,effect:'Young players grow about 15% faster.'},
     {name:'Development academy',cost:80,recurring:6,build:14,effect:'Young players grow about 19% faster.'}]},
-  {id:'family',group:'team',name:'Family center',tiers:[
+  {id:'family',group:'team',name:'Family center',ages:WEAR.building,tiers:[
     {name:'Family lounge and game-day childcare',cost:10,recurring:1,build:4,effect:'Players with young families take a little less to sign and re-sign here.'},
     {name:'Year-round childcare center',cost:25,recurring:2,build:10,effect:'Family men weigh it like a few percent more salary.'},
     {name:'Family campus: school partnership, relocation and housing help',cost:30,recurring:3,build:12,effect:'Family men weigh it like about 7% more salary, and everyone else notices too.'}]},
+  {id:'analytics',group:'team',name:'Analytics department',tiers:[
+    {name:'Analytics staff',cost:4,recurring:2,build:2,effect:'One more scouting point a week through the college season.'},
+    {name:'Film and data department',cost:10,recurring:4,build:4,effect:'Two more scouting points a week.'},
+    {name:'Research lab with player-tracking data',cost:20,recurring:6,build:6,effect:'Three more scouting points a week.'}]},
   {id:'plane',group:'team',name:'Team plane',cost:85,recurring:5,build:4,
     effect:'Replaces $8M a season of charter flights with $3M of travel, and trims injuries about 10%.',
     note:'Some owners treat a personally funded plane as an ordinary perk. Others ask why their own players still fly charter.'},
@@ -3532,19 +3541,18 @@ const maxLevel=def=>def.tiers?.length??1;
 const levelOf=(S,id)=>{const p=projectOf(S,id);return p?Math.max(p.level??0,p.status==='active'?1:0):0;};
 // The tier a funding decision is about: the next one up, or the one in service when replacing equipment.
 const tierFor=(S,def,refresh=false)=>def.tiers?def.tiers[levelOf(S,def.id)-(refresh?1:0)]??null:def;
-const EQUIP_REFRESH=.6,EQUIP_REFRESH_WEEKS=2;
-const equipmentAge=(S,p)=>cur(S).number-(p?.installed??cur(S).number);
-// The tier that is actually working: dated equipment works below the tier it was bought at.
+const ageOf=(S,p)=>cur(S).number-(p?.installed??cur(S).number);
+const wearSteps=(W,age)=>W.dated.filter(n=>age>=n).length;
+// The tier that is actually working: worn buildings and dated equipment work below the tier they were built at.
 function tierOf(S,id){
-  const lv=levelOf(S,id);
-  if(!projectDef(id).ages||!lv)return lv;
-  const a=equipmentAge(S,projectOf(S,id));
-  return Math.max(0,lv-(a>=5?2:a>=3?1:0));
+  const lv=levelOf(S,id),W=projectDef(id).ages;
+  if(!W||!lv)return lv;
+  return Math.max(0,lv-wearSteps(W,ageOf(S,projectOf(S,id))));
 }
 const projectCost=(S,def,refresh=false)=>{
   const t=tierFor(S,def,refresh);if(!t)return 0;
-  const c=(typeof t.cost==='function'?t.cost(S,S.world.leases[S.club]):t.cost)*(refresh?EQUIP_REFRESH:1)*(fortuneOf(S)?.projects??1);
-  return c>=20?Math.round(c):round1(c);
+  const c=(typeof t.cost==='function'?t.cost(S,S.world.leases[S.club]):t.cost)*(refresh?def.ages.refresh:1)*(fortuneOf(S)?.projects??1);
+  return refresh?round1(c):Math.round(c); // tier costs are whole millions; a refresh is a share of one
 };
 const recurringOf=(S,def)=>{const lv=levelOf(S,def.id);return lv?(def.tiers?def.tiers[lv-1].recurring:def.recurring):0;};
 const projectBlock=(S,def)=>def.group==='stadium'&&buildOf(S)?'The club is leaving this building for '+buildOf(S).stadium+'.':def.block?.(S,S.world.leases[S.club])??null;
@@ -3555,17 +3563,17 @@ const NAMING_SPONSORS={
 const CATEGORY_LABEL={bank:'Bank',insurance:'Insurance',airline:'Airline',telecom:'Telecom',sportsbook:'Sportsbook',crypto:'Crypto exchange',energy:'Energy',grocery:'Grocery'};
 const NAMING_ROUNDS=3;
 const LINE_LABELS={
-  nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',
+  nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions and parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
-const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','tickets','premium','concessions','visitorShare'];
+const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','tickets','premium','concessions','visitorShare'];
 const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
     lossPolicy:'borrow',projects:PROJECTS.map(p=>({id:p.id,status:'proposed',level:0})),ledger:[],capitalLog:[],
-    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'}};
+    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'},facilityNaming:{status:'none'}};
 }
 // The players' cafeteria. The club sets what it spends on food and what it charges players for it. Players think food
 // at work should be free, so any charge annoys them; better food makes up for it, and the best keeps them healthier.
@@ -3587,19 +3595,65 @@ function setCafeteria(S,quality,price){
 const FACILITY_APPEAL=[0,0,.005,.015],EQUIP_APPEAL=[0,0,.003,.006],FAMILY_APPEAL={family:[0,.03,.05,.07],single:[0,.005,.01,.015]};
 const APPEAL_RANGE=[-.06,.12];
 function hasFamily(p){let h=0;for(const ch of p.id)h=(h*37+ch.charCodeAt(0))%1009;return p.age>=27&&h%5<3;}
-function appealParts(S,family){
-  const C=S.finance.cafeteria,price=CAFETERIA_PRICES[C.price];
-  return [
-    {label:'Cafeteria food: '+CAFETERIA_QUALITY[C.quality].name.toLowerCase(),v:FOOD_APPEAL[C.quality]},
-    {label:'Paying for lunch: '+price.label.toLowerCase(),v:-price.annoy},
-    {label:'Family center',v:FAMILY_APPEAL[family?'family':'single'][tierOf(S,'family')]},
-    {label:'Training facility',v:FACILITY_APPEAL[tierOf(S,'facility')]},
-    {label:'Training equipment',v:EQUIP_APPEAL[tierOf(S,'equipment')]}].filter(x=>x.v);
+// A stream of random numbers fixed by the save and a label, for draws that must not disturb the game's own stream
+// (and come out the same however often they are asked for, such as an offer shown on a page).
+function steadyRng(S,label){let h=2166136261;for(const ch of String(S.saveId??'')+':'+label)h=Math.imul(h^ch.charCodeAt(0),16777619);return rngFor({state:h>>>0});}
+// Every other club's facilities: tiers (they do not wear) and cafeteria settings. They invest each league year,
+// more in big markets and more when they trail the league, and what they build counts in free agency. The owner's
+// own club is read from the Finances projects instead; its entry here is what it had when the owner bought it.
+const CLUB_FACILITIES=['facility','rehab','devcenter','equipment','family','analytics'];
+function makeClubFacilities(r){
+  const tier=()=>{const x=r();return x<.4?0:x<.8?1:x<.95?2:3;};
+  return Object.fromEntries(clubs.map(t=>[t.id,{...Object.fromEntries(CLUB_FACILITIES.map(k=>[k,tier()])),food:randInt(r,3),price:r()<.6?'free':r()<.9?'even':'profit'}]));
 }
-function clubAppeal(S,p,clubId=S.club){
-  if(!S.club||clubId!==S.club||!S.finance?.cafeteria)return 0;
-  const v=appealParts(S,hasFamily(p)).reduce((a,x)=>a+x.v,0);
-  return Math.round(Math.max(APPEAL_RANGE[0],Math.min(APPEAL_RANGE[1],v))*1000)/1000;
+function clubTiers(S,clubId){
+  if(S.club&&clubId===S.club&&S.finance?.cafeteria){const C=S.finance.cafeteria;return {...Object.fromEntries(CLUB_FACILITIES.map(k=>[k,tierOf(S,k)])),food:C.quality,price:C.price};}
+  return S.facilities?.[clubId]??null;
+}
+function appealParts(S,family,clubId=S.club){
+  const X=clubTiers(S,clubId);if(!X)return [];
+  const price=CAFETERIA_PRICES[X.price];
+  return [
+    {label:'Cafeteria food: '+CAFETERIA_QUALITY[X.food].name.toLowerCase(),v:FOOD_APPEAL[X.food]},
+    {label:'Paying for lunch: '+price.label.toLowerCase(),v:-price.annoy},
+    {label:'Family center',v:FAMILY_APPEAL[family?'family':'single'][X.family]},
+    {label:'Training facility',v:FACILITY_APPEAL[X.facility]},
+    {label:'Training equipment',v:EQUIP_APPEAL[X.equipment]}].filter(x=>x.v);
+}
+const appealTotal=(S,family,clubId)=>{const v=appealParts(S,family,clubId).reduce((a,x)=>a+x.v,0);return Math.round(Math.max(APPEAL_RANGE[0],Math.min(APPEAL_RANGE[1],v))*1000)/1000;};
+const clubAppeal=(S,p,clubId=S.club)=>clubId?appealTotal(S,hasFamily(p),clubId):0;
+const leagueAppeal=(S,family)=>clubs.reduce((a,t)=>a+appealTotal(S,family,t.id),0)/clubs.length;
+// Where the owner's club ranks among the 32 for one kind of player, and who leads.
+function appealStanding(S,family){
+  const list=clubs.map(t=>({id:t.id,v:appealTotal(S,family,t.id)})).sort((a,b)=>b.v-a.v||a.id.localeCompare(b.id));
+  return {rank:list.findIndex(x=>x.id===S.club)+1,leader:list[0],avg:leagueAppeal(S,family)};
+}
+// League year: the other clubs decide what to build. Equipment and buildings never go backward for them.
+function investFacilities(S){
+  if(!S.facilities)return;
+  const r=steadyRng(S,'facilities-'+cur(S).number),avg={true:leagueAppeal(S,true),false:leagueAppeal(S,false)};
+  for(const t of clubs){
+    if(t.id===S.club)continue;
+    const X=S.facilities[t.id],behind=appealTotal(S,false,t.id)<avg.false?.05:0,metro=Math.sqrt(localMetro(t));
+    for(const k of CLUB_FACILITIES){
+      if(X[k]>=3||r()>=.06+.03*metro-.03*X[k]+behind)continue;
+      X[k]++;
+      if(X[k]===3&&(k==='facility'||k==='family'))news(S,teamName(t.id)+' open their '+projectDef(k).tiers[2].name.replace(/:.*/,'').toLowerCase());
+    }
+    if(X.food<3&&r()<.08+behind)X.food++;
+    if(X.price!=='free'&&r()<.15+behind)X.price=X.price==='profit'?'even':'free';
+  }
+}
+// A club the owner buys comes with what it already has. The buildings and equipment are some seasons old.
+function inheritFacilities(S,clubId){
+  const X=S.facilities?.[clubId];if(!X)return;
+  const r=steadyRng(S,'inherit-'+clubId),season=cur(S).number;
+  for(const k of CLUB_FACILITIES){
+    const p=projectOf(S,k),def=projectDef(k);
+    if(!p||!X[k]||levelOf(S,k))continue;
+    Object.assign(p,{status:'active',level:X[k],funding:'club'});
+    if(def.ages)p.installed=season-randInt(r,def.ages.dated[0]);
+  }
 }
 const perWeek=annual=>annual/REGULAR_WEEKS;
 const round2=n=>Math.round(n*100)/100;
@@ -3649,7 +3703,7 @@ function payroll(S,id){
 function weekLines(S,g){
   const id=S.club,team=byId.get(id),lease=S.world.leases[id],F=S.finance,metro=localMetro(team);
   const L={nationalTV:perWeek(300),localMedia:perWeek((40+18*Math.sqrt(metro))*(1+(fortuneOf(S)?.localMedia??0))),sponsorship:perWeek((25+10*Math.sqrt(metro))*(1+brandLift(S)+(fortuneOf(S)?.sponsorship??0))),
-    namingRights:F.naming.status==='signed'?perWeek(F.naming.deal.annual):0,
+    namingRights:F.naming.status==='signed'?perWeek(F.naming.deal.annual):0,facilityNaming:F.facilityNaming?.status==='signed'?perWeek(F.facilityNaming.deal.annual):0,
     marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,visitorShare:0,
     payroll:-perWeek(payroll(S,id)),footballOps:-perWeek(54+(S.staff?.clubs?(hcOf(S,id).contract.salary+gmOf(S,id).contract.salary):16)),businessOps:-perWeek(45),travel:-perWeek(effectActive(S,'plane')?3:8),
     stadiumRent:-perWeek(leaseRent(lease)),gameDay:0,
@@ -3719,7 +3773,7 @@ function fundProject(S,id,funding,mode){
   }
   p.funding=cost>0?funding:'club';
   p.level=levelOf(S,id);
-  const build=refresh?EQUIP_REFRESH_WEEKS:tier.build;
+  const build=refresh?def.ages.weeks:tier.build;
   if(build>0){p.status='building';p.weeksLeft=build;if(refresh)p.refresh=true;}
   else{p.status='active';p.level=Math.min(maxLevel(def),p.level+1);}
   return 'ok';
@@ -3822,6 +3876,25 @@ function cityEventText(e){
 }
 
 // Naming rights: the president negotiates on the owner's mandate.
+// Naming rights on the training facility. Once it is built a sponsor comes calling each league year; the offer
+// grows with the facility's tier and the market. A sponsor already on the stadium is not asked twice.
+const FACILITY_NAMING_YEARS=8;
+function facilityNamingOffer(S){
+  const F=S.finance,N=F.facilityNaming,season=cur(S).number,tier=tierOf(S,'facility');
+  if(!S.club||!N||N.status!=='none'||N.declinedSeason===season||tier<1)return null;
+  const r=steadyRng(S,'facility-naming-'+season),taken=F.naming.status==='signed'?F.naming.deal.company:null;
+  const pool=Object.entries(NAMING_SPONSORS).flatMap(([category,names])=>names.filter(n=>n!==taken).map(company=>({company,category})));
+  const pick=pool[randInt(r,pool.length)];
+  return {...pick,annual:round1((.8+.7*tier)*(.8+.2*Math.sqrt(localMetro(byId.get(S.club))))*between(r,[.9,1.1])),years:FACILITY_NAMING_YEARS,
+    newName:pick.company+' Performance Center'};
+}
+function signFacilityNaming(S){
+  const o=facilityNamingOffer(S);if(!o)return 'unavailable';
+  S.finance.facilityNaming={status:'signed',deal:{...o,season:cur(S).number}};
+  record(S,'facilityNamed',{deal:o});
+  return 'ok';
+}
+function declineFacilityNaming(S){if(facilityNamingOffer(S))S.finance.facilityNaming={status:'none',declinedSeason:cur(S).number};}
 function namingValue(S){
   const lease=S.world.leases[S.club];
   return round1((6+4*Math.sqrt(localMetro(byId.get(S.club))))*({Modern:1.15,Worn:.8}[lease.condition]??1)*designOf(lease.design).naming);
@@ -3896,7 +3969,8 @@ function declineNaming(S){
 function financeEventText(e){
   const def=e.project&&projectDef(e.project);
   switch(e.type){
-    case 'projectDone':return {plane:'The team plane is in service.',science:'The sports science department is running.',
+    case 'projectDone':if(e.refresh&&def.ages===WEAR.building)return 'The renovation of the '+def.name.toLowerCase()+' is finished. It works like new.';
+      return {plane:'The team plane is in service.',science:'The sports science department is running.',
       seats:'The upper deck is open: '+SEAT_EXPANSION.toLocaleString('en-US')+' more seats on sale from the next home game.',
       renovation:'The renovation is finished. The stadium is modern again, and the city has added '+RENOVATION_LEASE_YEARS+' years to our lease.',
       plaza:'The fan plaza and tailgate lots are open.'}[e.project]??(e.refresh?'The new '+def.name.toLowerCase()+' is installed.':
@@ -3906,6 +3980,8 @@ function financeEventText(e){
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Finances page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
       o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Finances page through '+weekLabel(e.expiresWeek)+'.';}
     case 'namingLapsed':return possessive(e.company)+' naming offer lapsed without an answer.';
+    case 'facilityNamed':return 'Signed: the training facility is now the '+e.deal.newName+', for $'+e.deal.annual+'M a year over '+e.deal.years+' years.';
+    case 'facilityNamingEnded':return possessive(e.company)+' naming deal for the training facility has run out. Another sponsor will call.';
     case 'namingDeclined':return 'I told '+e.company+' we are passing on their naming offer.';
   }
   return '';
@@ -3967,10 +4043,12 @@ function financesView(){
     if(lv){
       const t=d.tiers[lv-1];
       body+='<p><b>'+esc('In service: '+t.name+'.')+'</b> '+esc(d.tiers[works-1]?.effect??'Worn out: it no longer does much.')+'</p>';
-      if(d.ages){const age=equipmentAge(S,p);body+='<small>'+esc((age?'Installed '+age+' season'+(age===1?'':'s')+' ago':'Installed this season')+(works<lv?'. It is dated and works like tier '+works+' now.':'.'))+'</small>';}
+      if(d.ages){const W=d.ages,age=ageOf(S,p),soon=W.dated.find(n=>age<n),what=W===WEAR.equipment?'Installed':'Built or renovated';
+        body+='<small>'+esc((age?what+' '+age+' season'+(age===1?'':'s')+' ago':what+' this season')+
+        (works<lv?'. It is '+W.worn+' and works like tier '+works+' now.':soon?'. It starts to show its age in '+(soon-age)+' season'+(soon-age===1?'':'s')+'.':'.'))+'</small>';}
       body+='<p class="terms">'+m1(t.recurring)+' a season</p>';
     }
-    if(building)body+='<small>'+esc((p.refresh?'Replacing the equipment':'Building tier '+(lv+1)+': '+d.tiers[lv].name)+' · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left. What is in service keeps working.')+'</small>';
+    if(building)body+='<small>'+esc((p.refresh?(d.ages===WEAR.equipment?'Replacing the equipment':'Renovating'):'Building tier '+(lv+1)+': '+d.tiers[lv].name)+' · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left. What is in service keeps working.')+'</small>';
     else if(p.status==='declined')body+='<p>'+esc(next.effect)+'</p><small>Declined</small><div class="controls"><button data-reopen="'+d.id+'">Reconsider</button></div>';
     else{
       if(next){
@@ -3979,9 +4057,18 @@ function financesView(){
           '<p class="terms">'+esc(m1(cost)+' up front · '+m1(next.recurring)+' a season in all · '+next.build+' weeks to build')+'</p>'+
           '<div class="controls">'+fundButtons(d,cost)+(lv?'':'<button data-decline="'+d.id+'">Decline</button>')+'</div>';
       }else body+='<small>Top tier.</small>';
-      if(d.ages&&lv){const cost=projectCost(S,d,true);body+='<p class="terms">'+esc('Replace at tier '+lv+': '+m1(cost)+' · '+EQUIP_REFRESH_WEEKS+' weeks')+'</p><div class="controls">'+fundButtons(d,cost,'refresh')+'</div>';}
+      // Equipment can be replaced any time; a building is offered for renovation when it is close to wearing.
+      if(d.ages&&lv&&(d.ages===WEAR.equipment||ageOf(S,p)>=d.ages.dated[0]-2)){const cost=projectCost(S,d,true);body+='<p class="terms">'+esc(d.ages.verb+' at tier '+lv+': '+m1(cost)+' · '+d.ages.weeks+' weeks')+'</p><div class="controls">'+fundButtons(d,cost,'refresh')+'</div>';}
     }
+    if(d.id==='facility')body+=facilityNaming();
     return '<article><h3>'+esc(d.name)+' '+pips+'</h3><div class="project">'+body+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</div></article>';
+  };
+  const facilityNaming=()=>{
+    const FN=F.facilityNaming,o=facilityNamingOffer(S);
+    if(FN?.status==='signed'){const d=FN.deal;return '<p><b>'+esc('Named the '+d.newName)+'.</b> '+esc(m1(d.annual)+' a year, '+d.years+' year'+(d.years===1?'':'s')+' left.')+'</p>';}
+    if(!o)return FN?.declinedSeason===s.number?'<small>You passed on naming rights this year. Another sponsor will call next league year.</small>':'';
+    return '<p>'+esc(o.company+' offers '+m1(o.annual)+' a year for '+o.years+' years to call it the '+o.newName+'.')+'</p>'+
+      '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div>';
   };
   const group=g=>'<div class="projects">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
   const C=F.cafeteria,net=cafeteriaNet(C);
@@ -3992,8 +4079,12 @@ function financesView(){
     '<label>Players pay <select id="cafPrice">'+Object.entries(CAFETERIA_PRICES).map(([k,v])=>option(k,v.label,k===C.price)).join('')+'</select></label></div>'+
     '<p class="terms">'+esc(net<0?'Costs the club '+m1(-net)+' a season.':net>0?'Makes the club '+m1(net)+' a season.':'Costs the club nothing: players cover the food bill.')+'</p>'+
     (C.price!=='free'?'<p>'+esc(C.price==='gouge'?'The players are openly angry about lunch prices.':C.price==='profit'?'Players grumble that the club makes money off their lunch.':'Players grumble about paying for lunch at work.')+'</p>':'');
-  const appeal='<h3>Club appeal</h3><p>How players weigh your club beyond the money, as a share of salary. Free agents count it when they compare offers; your own players build it into what they ask to stay.</p>'+
-    '<div class="wide"><table class="appeal"><tbody>'+appealRow(true)+appealRow(false)+'</tbody></table></div>';
+  const pct=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
+  const standing=family=>{const A=appealStanding(S,family);return (family?'With family men':'With everyone else')+' you rank '+ordinal(A.rank)+' of '+clubs.length+
+    ' (league average '+pct(A.avg)+'; '+teamName(A.leader.id)+' lead at '+pct(A.leader.v)+').';};
+  const appeal='<h3>Club appeal</h3><p>How players weigh a club beyond the money, as a share of salary. Every club has it. Free agents add it to each offer when they compare them; your own players ask more to stay when your appeal trails the league average, and less when it leads. The other clubs build every league year.</p>'+
+    '<div class="wide"><table class="appeal"><tbody>'+appealRow(true)+appealRow(false)+'</tbody></table></div>'+
+    '<p>'+esc(standing(true))+' '+esc(standing(false))+'</p>';
   const projects='<h2>Funding decisions</h2>'+(financeUi.notice?'<p><b>'+esc(financeUi.notice)+'</b></p>':'')+
     '<h3>Stadium improvements</h3><p>'+esc('Work on '+lease.stadium+' ('+lease.capacity.toLocaleString('en-US')+' seats, '+lease.condition.toLowerCase()+'). It belongs to the building: if the club moves, it stays behind.')+'</p>'+group('stadium')+
     '<h3>Team facilities</h3><p>Where the players train, heal, eat and travel, and where their families spend game day. These go with the club wherever it plays.</p>'+group('team')+cafeteria+appeal;
@@ -4947,6 +5038,8 @@ function newLeagueYear(S,r){
   for(const p of S.fa.pool)p.age++;
   for(const lease of Object.values(S.world.leases))lease.yearsLeft=Math.max(0,lease.yearsLeft-1);
   if(S.finance.naming.status==='signed')S.finance.naming.deal.years=Math.max(0,S.finance.naming.deal.years-1);
+  const FN=S.finance.facilityNaming;
+  if(FN?.status==='signed'&&--FN.deal.years<=0){if(S.club)record(S,'facilityNamingEnded',{company:FN.deal.company});S.finance.facilityNaming={status:'none'};}
   // Lapsed stadium offers come back with fresh terms.
   const revived=[];
   for(const site of S.world.sites.filter(x=>x.status==='expired')){
@@ -4956,6 +5049,7 @@ function newLeagueYear(S,r){
   }
   delayBuilds(S,r);
   aiRelocations(S,r);
+  investFacilities(S);
   if(S.club)record(S,'leagueYear',{retired,risers,revived,leaseYears:S.world.leases[S.club].yearsLeft});
   news(S,'The new league year opens; '+Object.values(S.rosters).flat().filter(p=>p.age===22).length+' second-year players report');
 }
@@ -5568,8 +5662,8 @@ function restructure(S,playerId,funding){
   return 'ok';
 }
 function extensionTerms(S,p,clubId=S.club){
-  // The club's own players price its appeal into what they ask to stay.
-  const ask=askFor(S,p),k=askFactor(S,clubId)*(1-clubAppeal(S,p,clubId));
+  // The owner's own players price the club's appeal, against the league's, into what they ask to stay.
+  const ask=askFor(S,p),k=askFactor(S,clubId)*(S.club&&clubId===S.club?1-(clubAppeal(S,p,clubId)-leagueAppeal(S,hasFamily(p))):1);
   return {...ask,salary:round2(Math.max(S.cap.minSalary,ask.salary*k)),bonus:round2(ask.bonus*k),years:Math.max(2,ask.years)};
 }
 // How a player weighs an offer against his ask: 1.0 means it matches. A free agent's ask is to the whole market, so
@@ -7056,7 +7150,8 @@ function processCollege(S,r){
 }
 
 // ---- Scouting -------------------------------------------------------------------------
-const pointsPerWeek=S=>S.club?Math.min(4,2+Math.floor(gmOf(S,S.club).ratings.scouting/30))+(fortuneOf(S)?.scouting??0):3;
+// The analytics department adds points on top of what the GM's scouts manage.
+const pointsPerWeek=S=>S.club?Math.min(4,2+Math.floor(gmOf(S,S.club).ratings.scouting/30))+(fortuneOf(S)?.scouting??0)+tierOf(S,'analytics'):3;
 function projectedSlot(S){
   const table=standings(S).flat().map(r=>({id:r.id,pct:(r.w+.5*r.t)/(r.w+r.l+r.t||1)})).sort((a,b)=>a.pct-b.pct);
   return Math.max(1,table.findIndex(x=>x.id===S.club)+1);
@@ -7124,7 +7219,7 @@ function describeEvent(e,S=save){
     case 'termsGone':return esc('The terms are no longer available.');
     case 'visitReport':return esc(visitReportText(e));
     case 'studyReport':return esc(studyReportText(e));
-    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':return esc(financeEventText(e));
+    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
     case 'rightsWon':case 'rightsLost':case 'rightsKept':case 'rightsLapsed':case 'rightsRenewed':case 'meetingCalled':case 'voteResult':return esc(leagueEventText(e));
     case 'playoffResult':case 'seasonReview':case 'leagueYear':case 'draftOpen':case 'draftUnattended':case 'draftDone':case 'calendarNote':case 'finalCuts':return esc(calendarEventText(S,e));
     case 'playerReleased':case 'contractRestructured':case 'contractExtended':case 'resignings':case 'capYear':case 'capWarning':case 'capCompliance':case 'faSigned':case 'faLost':case 'playerTagged':case 'optionExercised':case 'floorShortfall':case 'salaryPrepaid':case 'floorWarning':return esc(contractEventText(S,e));
@@ -7197,9 +7292,25 @@ const migrations={
   28:migrateV28,
   29:migrateV29,
   30:migrateV30,
+  31:migrateV31,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
+// v31 -> v32: the other clubs get facilities of their own, buildings wear, the analytics department joins as a
+// proposal, and the training facility can be named. The owner's built facilities start their wear clock now
+// (equipment already has one), and nothing is named yet.
+function migrateV31(old){
+  const F=old.finance,season=old.seasons[old.seasonIndex].number;
+  old.facilities=makeClubFacilities(steadyRng(old,'facilities'));
+  if(F){
+    for(const p of F.projects)if(projectDef(p.id).ages&&p.level>0&&p.installed===undefined)p.installed=season;
+    if(!F.projects.some(p=>p.id==='analytics'))F.projects.push({id:'analytics',status:'proposed',level:0});
+    F.facilityNaming={status:'none'};
+  }
+  old.schemaVersion=32;
+  (old.migrations??=[]).push({from:31,to:32,at:new Date().toISOString()});
+  return old;
+}
 // v30 -> v31: tiered team facilities, training equipment, the family center and the cafeteria. Whatever the owner
 // built is tier 1; anything under construction becomes tier 1 when it opens. The two new facilities join as
 // proposals, and the cafeteria starts on catered basics with players paying what the food costs.
@@ -7655,10 +7766,13 @@ function validateSave(S){
     if(F.projects.some(p=>!projectDef(p?.id)||!['proposed','declined','building','active'].includes(p.status)||(p.status==='building'&&!isInt(p.weeksLeft,1))||
       !isInt(p.level,0,maxLevel(projectDef(p.id)))||(p.status==='active'&&p.level<1)))fail('A funding project is invalid.');
     if(!F.cafeteria||!isInt(F.cafeteria.quality,0,CAFETERIA_QUALITY.length-1)||!Object.hasOwn(CAFETERIA_PRICES,F.cafeteria.price))fail('The cafeteria settings are invalid.');
+    const FN=F.facilityNaming;
+    if(!FN||!['none','signed'].includes(FN.status)||(FN.status==='signed'&&!(Number.isFinite(FN.deal?.annual)&&isInt(FN.deal.years,1)&&typeof FN.deal.newName==='string')))fail('The training facility naming deal is invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');
   }
+  if(!S.facilities||!clubs.every(t=>{const X=S.facilities[t.id];return X&&CLUB_FACILITIES.every(k=>isInt(X[k],0,3))&&isInt(X.food,0,CAFETERIA_QUALITY.length-1)&&Object.hasOwn(CAFETERIA_PRICES,X.price);}))fail('The league’s club facilities are invalid.');
   if(!S.cap||![S.cap.limit,S.cap.scale,S.cap.minSalary].every(Number.isFinite)||!S.cap.dead||!S.cap.deadNext||!S.cap.carry||!S.cap.tags||!S.fa||!Array.isArray(S.fa.pool)||!S.fa.offers)fail('Salary cap records are missing.');
   else if(Object.values(S.rosters??{}).flat().some(p=>!p?.contract||![p.contract.salary,p.contract.prorated].every(Number.isFinite)||!isInt(p.contract.yearsLeft,1,10)))fail('A player contract is invalid.');
   if(!S.staff?.clubs||!clubs.every(t=>S.staff.clubs[t.id]?.hc?.ratings&&S.staff.clubs[t.id]?.gm?.ratings)||!S.staff.directives||!Array.isArray(S.staff.proposals)||!S.staff.market||!Array.isArray(S.staff.openings))fail('Coach and front-office records are missing.');
@@ -8659,6 +8773,7 @@ document.addEventListener('click',e=>{
     if(result==='ok')commit();else draw();
   }
   if(b.dataset.decline){declineProject(save,b.dataset.decline);financeUi.notice='';commit();}
+  if(b.dataset.fname){if(b.dataset.fname==='sign')signFacilityNaming(save);else declineFacilityNaming(save);commit();}
   if(b.dataset.reopen){reopenProject(save,b.dataset.reopen);financeUi.notice='';commit();}
   if(b.id==='delegateNaming'){const result=startNaming(save,financeUi.mandate);financeUi.notice='';if(result==='ok')commit();else draw();}
   if(b.id==='endNaming'||b.id==='declineNaming'){declineNaming(save);commit();}

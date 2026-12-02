@@ -60,6 +60,11 @@ buy a franchise, hire the people who run it, and choose when to interfere.
   Logos are shrunk to 128×128 and kept in the save, so they travel with
   Save a copy.
 - Club finances, naming rights, and league votes.
+- Team facilities built up in tiers: the training facility, rehab center,
+  development center and family center, plus training equipment that dates
+  and needs replacing. Set the cafeteria's food and what players pay for it.
+  Together they make up club appeal, which free agents weigh against the
+  money and your own players price into what they ask to stay.
 - Broadcast markets on a map: rights deals renew, and fan bases shift with
   coverage.
 

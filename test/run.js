@@ -256,6 +256,13 @@ test('ordinary depth trades still go through', () => {
 
 // ---- Stadium talks ---------------------------------------------------------
 const owned = (seed = 11, club = 'club-06') => { const { api } = load(); const S = api.newSave(seed); S.club = club; return { api, S }; };
+// The same seeded save, made the page's live save so views (stadiumView, financesView) render it.
+const ownedLive = (seed = 11, club = 'club-06') => {
+  const { api, S } = owned(seed, club);
+  for (const k of Object.keys(api.save)) delete api.save[k];
+  Object.assign(api.save, S);
+  return { api, S: api.save };
+};
 const plan = (o = {}) => ({ who: 'president', discretion: 'quiet', ask: 'landTerms', signal: 'serious', ...o });
 
 test('v2 save upgrades with markets, sites and leases, and nothing else changes', () => {
@@ -567,8 +574,7 @@ test('a renovation costs more for a worn stadium, modernizes it and extends the 
 });
 
 test('the city pays part of a renovation: leverage gets money, strings come attached, and the owner funds the rest', () => {
-  const { api } = load();
-  const S = api.save; S.club = 'club-06';
+  const { api, S } = ownedLive(11);
   const L = S.world.leases['club-06'];
   Object.assign(L, { condition: 'Worn', yearsLeft: 2 });
   S.stadium.homeAware = true; S.stadium.homeMood = 70; // a credible threat, and goodwill to spend
@@ -605,15 +611,28 @@ test('the city pays part of a renovation: leverage gets money, strings come atta
 });
 
 test('the city calls a bluff: a threat with nowhere to go and no reason to pay gets nothing, once a season', () => {
-  const { api } = load();
-  const S = api.save; S.club = 'club-06';
-  Object.assign(S.world.leases['club-06'], { condition: 'Serviceable', yearsLeft: 14 });
-  S.stadium.homeMood = 55;
-  assert(!api.cityLeverage(S).credible);
-  assert.equal(api.askCity(S, { ask: .75, approach: 'threat' }), 'ok');
-  api.advance(S); api.advance(S);
-  const e = S.events.find(x => x.type === 'cityRefused');
-  assert(e && e.bluff);
+  const bluff = (api, S) => {
+    Object.assign(S.world.leases['club-06'], { condition: 'Serviceable', yearsLeft: 14 });
+    S.stadium.homeMood = 55;
+    assert(!api.cityLeverage(S).credible);
+    assert.equal(api.askCity(S, { ask: .75, approach: 'threat' }), 'ok');
+    api.advance(S); api.advance(S);
+  };
+  // Not luck: with no lease pressure, a sour city and a threat that backfires, the most the city will put up
+  // is well short of half the 75% asked, whatever the dice say. The threat does make the city aware, so in
+  // some leagues it comes back the same week with a retention offer of its own; that is not an answer to the ask.
+  for (let seed = 1; seed <= 30; seed++) {
+    const { api, S } = owned(seed);
+    bluff(api, S);
+    const e = S.events.find(x => x.type === 'cityRefused');
+    assert(e && e.bluff, 'seed ' + seed + ': the bluff is called');
+    assert(!S.events.some(x => x.type === 'cityOffer'), 'seed ' + seed + ': no offer for the ask');
+    const C = S.stadium.city;
+    assert(C.status === 'none' || (C.status === 'offer' && C.offer.retention && S.events.some(x => x.type === 'cityRetention')), 'seed ' + seed + ': ' + C.status);
+  }
+  const { api, S } = ownedLive(11); // a league where the city does not follow up with a retention offer
+  bluff(api, S);
+  assert(S.events.find(x => x.type === 'cityRefused')?.bluff);
   assert.equal(S.stadium.city.status, 'none');
   assert.equal(api.askCity(S, { ask: .25, approach: 'partner' }), 'season');
   assert(api.stadiumView().includes('next season'));
@@ -622,8 +641,7 @@ test('the city calls a bluff: a threat with nowhere to go and no reason to pay g
 
 test('a city offer lapses, or can be turned down, and nothing changes hands', () => {
   for (const how of ['lapse', 'decline']) {
-    const { api } = load();
-    const S = api.save; S.club = 'club-06';
+    const { api, S } = owned(11);
     Object.assign(S.world.leases['club-06'], { condition: 'Worn', yearsLeft: 4 });
     assert.equal(api.askCity(S, { ask: .25, approach: 'partner' }), 'ok');
     api.advance(S); api.advance(S);

@@ -296,6 +296,13 @@ thead th{font:800 .9rem var(--display);letter-spacing:.06em;text-transform:upper
 .project p{margin:0}
 .project .controls{margin:6px 0 0;gap:8px}
 .terms{font-weight:600;font-variant-numeric:tabular-nums}
+.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.pips i{width:10px;height:10px;border-radius:50%;border:2px solid currentColor;display:inline-block;opacity:.55}
+.pips i.on{background:currentColor;opacity:1}
+.pips i.dim{background:currentColor;opacity:.55}
+.appeal th{width:13rem;font-weight:600;vertical-align:top}
+@media (max-width:560px){.appeal th{width:7.5rem}}
+.appeal td:last-child{text-align:right;white-space:nowrap;font-weight:700}
 .ledger td:not(:first-child),.ledger th:not(:first-child){text-align:right;white-space:nowrap}
 .ledger .sum th{border-bottom:2px solid var(--rule-strong)}
 fieldset.exclude{border:1px solid var(--rule);border-radius:6px;display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 16px;padding:10px 12px;color:var(--muted)}
@@ -748,7 +755,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=30;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=31;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -1467,8 +1474,8 @@ function finishMedicalWeek(S,units,r,games){
       const healthy=S.rosters[t.id].filter(other=>other.pos===p.pos&&!other.out);
       if(healthy.length<=starters)continue;
       p.out=r()<.12?IR_THRESHOLD+randInt(r,11):1+randInt(r,5);
-      if(t.id===S.club&&effectActive(S,'facility')&&p.out>1&&r()<.4)p.out--;
-      if(t.id===S.club&&effectActive(S,'rehab')&&p.out>1&&r()<.35)p.out--;
+      if(t.id===S.club&&tierOf(S,'facility')&&p.out>1&&r()<FACILITY_SHORTEN[tierOf(S,'facility')])p.out--;
+      if(t.id===S.club&&tierOf(S,'rehab')&&p.out>1&&r()<REHAB_SHORTEN[tierOf(S,'rehab')])p.out--;
       if(t.id===S.club&&starter){
         const backup=personnel(S.rosters[t.id]).chart[p.pos][starters-1];
         record(S,'injury',{player:snap(p),weeks:p.out,backup:snap(backup)});
@@ -2806,7 +2813,7 @@ function moveIdentity(S,r,b,season,lease){
 function leaveBuilding(S){
   const F=S.finance;
   F.naming={status:'none'};
-  for(const p of F.projects)if(projectDef(p.id).group==='stadium'&&p.status!=='proposed'&&p.status!=='declined'){p.status='proposed';delete p.weeksLeft;delete p.funding;}
+  for(const p of F.projects)if(projectDef(p.id).group==='stadium'&&p.status!=='proposed'&&p.status!=='declined'){p.status='proposed';p.level=0;delete p.weeksLeft;delete p.funding;}
   cancelVisit(S);
   S.stadium.homeAware=false;
   S.stadium.city={status:'none'};
@@ -3489,12 +3496,29 @@ const PROJECTS=[
     note:'A modern stadium pays more rent. The cost depends on the building’s condition, and the city can be asked to pay part of it.',
     block:(S,lease)=>lease.condition==='Modern'?'The stadium is already modern.':S.stadium.city?.status==='talks'?'Wait for the city’s answer before you fund it.':S.stadium.city?.status==='offer'?'Answer the city’s offer on the Stadium page first.':null,
     opens:(S,lease)=>{const C=S.stadium.city;lease.condition='Modern';lease.yearsLeft+=RENOVATION_LEASE_YEARS+(C?.status==='committed'?C.offer.extraYears:0);if(C)S.stadium.city={status:'none',mayor:C.mayor};}},
-  {id:'facility',group:'team',name:'Training facility rebuild',cost:140,recurring:3,build:10,
-    effect:'Cuts injuries about 20% and shortens some absences once it opens.'},
-  {id:'rehab',group:'team',name:'Rehab and recovery center',cost:45,recurring:2,build:8,
-    effect:'Injured players come back sooner: about a third of multi-week absences lose a week.'},
-  {id:'devcenter',group:'team',name:'Player development center',cost:70,recurring:4,build:12,
-    effect:'Young players grow about 10% faster, in camp and over the offseason.'},
+  // Tiered facilities are built one tier at a time; the tier in service keeps working while the next one is built.
+  // A tier's recurring cost is the whole running cost at that tier, not the increase.
+  {id:'facility',group:'team',name:'Training facility',tiers:[
+    {name:'Training facility rebuild',cost:140,recurring:3,build:10,effect:'Cuts injuries about 20% and shortens some absences once it opens.'},
+    {name:'Indoor field house and hydrotherapy pools',cost:90,recurring:5,build:12,effect:'Injuries down about 27% in all, and more absences cut short.'},
+    {name:'Performance campus',cost:120,recurring:7,build:16,effect:'The best in the league: injuries down about a third, and players notice where they train.'}]},
+  {id:'equipment',group:'team',name:'Training equipment',ages:true,tiers:[
+    {name:'Modern weight room and GPS tracking',cost:8,recurring:.5,build:2,effect:'Injuries down about 3%, young players grow a little faster.'},
+    {name:'Force plates and recovery tech',cost:18,recurring:1,build:3,effect:'Injuries down about 6%, young players grow about 5% faster.'},
+    {name:'Cryo chambers, biomechanics lab and VR film room',cost:35,recurring:2,build:4,effect:'Injuries down about 9%, young players grow about 8% faster.'}],
+    note:'Equipment dates fast. After three seasons it works a tier lower, after five two tiers lower, until you replace it.'},
+  {id:'rehab',group:'team',name:'Rehab and recovery center',tiers:[
+    {name:'Rehab and recovery center',cost:45,recurring:2,build:8,effect:'Injured players come back sooner: about a third of multi-week absences lose a week.'},
+    {name:'Cryotherapy and hyperbaric recovery suite',cost:35,recurring:3,build:6,effect:'About 45% of multi-week absences lose a week.'},
+    {name:'In-house imaging and surgical wing',cost:60,recurring:4,build:10,effect:'More than half of multi-week absences lose a week.'}]},
+  {id:'devcenter',group:'team',name:'Player development center',tiers:[
+    {name:'Player development center',cost:70,recurring:4,build:12,effect:'Young players grow about 10% faster, in camp and over the offseason.'},
+    {name:'Position-specific coaching labs',cost:50,recurring:5,build:8,effect:'Young players grow about 15% faster.'},
+    {name:'Development academy',cost:80,recurring:6,build:14,effect:'Young players grow about 19% faster.'}]},
+  {id:'family',group:'team',name:'Family center',tiers:[
+    {name:'Family lounge and game-day childcare',cost:10,recurring:1,build:4,effect:'Players with young families take a little less to sign and re-sign here.'},
+    {name:'Year-round childcare center',cost:25,recurring:2,build:10,effect:'Family men weigh it like a few percent more salary.'},
+    {name:'Family campus: school partnership, relocation and housing help',cost:30,recurring:3,build:12,effect:'Family men weigh it like about 7% more salary, and everyone else notices too.'}]},
   {id:'plane',group:'team',name:'Team plane',cost:85,recurring:5,build:4,
     effect:'Replaces $8M a season of charter flights with $3M of travel, and trims injuries about 10%.',
     note:'Some owners treat a personally funded plane as an ordinary perk. Others ask why their own players still fly charter.'},
@@ -3502,7 +3526,27 @@ const PROJECTS=[
     effect:'Cuts injuries about 10%. Nothing to build: it costs $8M a season from the day you approve it.'},
 ];
 const projectDef=id=>PROJECTS.find(p=>p.id===id);
-const projectCost=(S,def)=>{const c=typeof def.cost==='function'?def.cost(S,S.world.leases[S.club]):def.cost,k=fortuneOf(S)?.projects;return k?Math.round(c*k):c;};
+const projectOf=(S,id)=>S.finance.projects.find(p=>p.id===id);
+const maxLevel=def=>def.tiers?.length??1;
+// Tiers built and in service. A project marked active counts as at least tier 1.
+const levelOf=(S,id)=>{const p=projectOf(S,id);return p?Math.max(p.level??0,p.status==='active'?1:0):0;};
+// The tier a funding decision is about: the next one up, or the one in service when replacing equipment.
+const tierFor=(S,def,refresh=false)=>def.tiers?def.tiers[levelOf(S,def.id)-(refresh?1:0)]??null:def;
+const EQUIP_REFRESH=.6,EQUIP_REFRESH_WEEKS=2;
+const equipmentAge=(S,p)=>cur(S).number-(p?.installed??cur(S).number);
+// The tier that is actually working: dated equipment works below the tier it was bought at.
+function tierOf(S,id){
+  const lv=levelOf(S,id);
+  if(!projectDef(id).ages||!lv)return lv;
+  const a=equipmentAge(S,projectOf(S,id));
+  return Math.max(0,lv-(a>=5?2:a>=3?1:0));
+}
+const projectCost=(S,def,refresh=false)=>{
+  const t=tierFor(S,def,refresh);if(!t)return 0;
+  const c=(typeof t.cost==='function'?t.cost(S,S.world.leases[S.club]):t.cost)*(refresh?EQUIP_REFRESH:1)*(fortuneOf(S)?.projects??1);
+  return c>=20?Math.round(c):round1(c);
+};
+const recurringOf=(S,def)=>{const lv=levelOf(S,def.id);return lv?(def.tiers?def.tiers[lv-1].recurring:def.recurring):0;};
 const projectBlock=(S,def)=>def.group==='stadium'&&buildOf(S)?'The club is leaving this building for '+buildOf(S).stadium+'.':def.block?.(S,S.world.leases[S.club])??null;
 const NAMING_SPONSORS={
   bank:['Riverline Bank','Keystone Federal','First Meridian Bank'],insurance:['Summit Mutual','Harborview Insurance','Granite Life'],
@@ -3514,14 +3558,48 @@ const LINE_LABELS={
   nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions and parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
-  stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',debtService:'Debt payments'};
+  stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
 const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','tickets','premium','concessions','visitorShare'];
-const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','debtService'];
+const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
-    lossPolicy:'borrow',projects:PROJECTS.map(p=>({id:p.id,status:'proposed'})),ledger:[],capitalLog:[],
-    contributions:{capital:0,operating:0},naming:{status:'none'}};
+    lossPolicy:'borrow',projects:PROJECTS.map(p=>({id:p.id,status:'proposed',level:0})),ledger:[],capitalLog:[],
+    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'}};
+}
+// The players' cafeteria. The club sets what it spends on food and what it charges players for it. Players think food
+// at work should be free, so any charge annoys them; better food makes up for it, and the best keeps them healthier.
+const CAFETERIA_QUALITY=[{name:'Catered basics',cost:1.5},{name:'Full-service kitchen',cost:2.5},{name:'Chef-run kitchen',cost:4},{name:'Chef and team nutritionist',cost:6}];
+const CAFETERIA_PRICES={
+  free:{label:'Free to players',share:0,annoy:0},even:{label:'Break even',share:1,annoy:.01},
+  profit:{label:'Turn a profit',share:1.3,annoy:.02},gouge:{label:'Overcharge',share:1.7,annoy:.035}};
+const FOOD_APPEAL=[0,.005,.01,.015],FOOD_INJURY=[1,1,.98,.96];
+// A season's food bill less what players pay for it; positive when the club makes money on lunch.
+const cafeteriaNet=C=>round2(CAFETERIA_QUALITY[C.quality].cost*(CAFETERIA_PRICES[C.price].share-1));
+function setCafeteria(S,quality,price){
+  const C=S.finance.cafeteria;
+  if(quality!==undefined&&isInt(quality,0,CAFETERIA_QUALITY.length-1))C.quality=quality;
+  if(price!==undefined&&Object.hasOwn(CAFETERIA_PRICES,price))C.price=price;
+}
+// Club appeal: how players weigh the owner's club beyond the money, as a share of salary (.01 is worth 1% more pay).
+// It moves free agents' read of an offer and the asks of the club's own players. Players 27 and older often have
+// young families, and they weigh the family center much more.
+const FACILITY_APPEAL=[0,0,.005,.015],EQUIP_APPEAL=[0,0,.003,.006],FAMILY_APPEAL={family:[0,.03,.05,.07],single:[0,.005,.01,.015]};
+const APPEAL_RANGE=[-.06,.12];
+function hasFamily(p){let h=0;for(const ch of p.id)h=(h*37+ch.charCodeAt(0))%1009;return p.age>=27&&h%5<3;}
+function appealParts(S,family){
+  const C=S.finance.cafeteria,price=CAFETERIA_PRICES[C.price];
+  return [
+    {label:'Cafeteria food: '+CAFETERIA_QUALITY[C.quality].name.toLowerCase(),v:FOOD_APPEAL[C.quality]},
+    {label:'Paying for lunch: '+price.label.toLowerCase(),v:-price.annoy},
+    {label:'Family center',v:FAMILY_APPEAL[family?'family':'single'][tierOf(S,'family')]},
+    {label:'Training facility',v:FACILITY_APPEAL[tierOf(S,'facility')]},
+    {label:'Training equipment',v:EQUIP_APPEAL[tierOf(S,'equipment')]}].filter(x=>x.v);
+}
+function clubAppeal(S,p,clubId=S.club){
+  if(!S.club||clubId!==S.club||!S.finance?.cafeteria)return 0;
+  const v=appealParts(S,hasFamily(p)).reduce((a,x)=>a+x.v,0);
+  return Math.round(Math.max(APPEAL_RANGE[0],Math.min(APPEAL_RANGE[1],v))*1000)/1000;
 }
 const perWeek=annual=>annual/REGULAR_WEEKS;
 const round2=n=>Math.round(n*100)/100;
@@ -3531,9 +3609,13 @@ function localMetro(team){
   return homeMetro(team.marketId)/sharing;
 }
 const leaseRent=lease=>lease.temporary?3:round1(4+(lease.capacity-61000)/1000*.3+({Modern:6,Serviceable:3}[lease.condition]??1));
-const effectActive=(S,id)=>S.finance.projects.some(p=>p.id===id&&p.status==='active');
+const effectActive=(S,id)=>levelOf(S,id)>0;
+const FACILITY_INJURY=[1,.8,.73,.67],EQUIP_INJURY=[1,.97,.94,.91];
+const FACILITY_SHORTEN=[0,.4,.5,.55],REHAB_SHORTEN=[0,.35,.45,.55];
+const DEV_GROWTH=[1,1.1,1.15,1.19],EQUIP_GROWTH=[1,1.03,1.05,1.08];
 function injuryFactor(S){
-  return (effectActive(S,'plane')?.9:1)*(effectActive(S,'facility')?.8:1)*(effectActive(S,'science')?.9:1);
+  return (effectActive(S,'plane')?.9:1)*FACILITY_INJURY[tierOf(S,'facility')]*(effectActive(S,'science')?.9:1)*
+    EQUIP_INJURY[tierOf(S,'equipment')]*FOOD_INJURY[S.finance.cafeteria?.quality??0];
 }
 function winPct(S,id){
   const s=cur(S);let w=0,n=0;
@@ -3571,7 +3653,7 @@ function weekLines(S,g){
     marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,visitorShare:0,
     payroll:-perWeek(payroll(S,id)),footballOps:-perWeek(54+(S.staff?.clubs?(hcOf(S,id).contract.salary+gmOf(S,id).contract.salary):16)),businessOps:-perWeek(45),travel:-perWeek(effectActive(S,'plane')?3:8),
     stadiumRent:-perWeek(leaseRent(lease)),gameDay:0,
-    projects:-perWeek(F.projects.filter(p=>p.status==='active').reduce((sum,p)=>sum+projectDef(p.id).recurring,0)),
+    projects:-perWeek(PROJECTS.reduce((sum,d)=>sum+recurringOf(S,d),0)),cafeteria:F.cafeteria?perWeek(cafeteriaNet(F.cafeteria)):0,
     debtService:-perWeek(F.debt*F.rate+(F.debt>0?12:0))};
   if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,gameDay:-2.5,visitorShare:-.34*G.tickets});}
   else if(g)L.visitorShare=.34*gate(S,g.home).tickets;
@@ -3599,15 +3681,29 @@ function processFinance(S){
 // Construction runs on the calendar, offseason included.
 function processProjects(S){
   for(const p of S.finance.projects.filter(x=>x.status==='building')){
-    if(--p.weeksLeft<=0){p.status='active';delete p.weeksLeft;if(S.club)projectDef(p.id).opens?.(S,S.world.leases[S.club]);record(S,'projectDone',{project:p.id});}
+    if(--p.weeksLeft>0)continue;
+    const def=projectDef(p.id),refresh=!!p.refresh;
+    p.status='active';delete p.weeksLeft;delete p.refresh;
+    if(!refresh)p.level=Math.min(maxLevel(def),(p.level??0)+1);
+    if(def.ages)p.installed=cur(S).number;
+    if(S.club&&!refresh)def.opens?.(S,S.world.leases[S.club]);
+    record(S,'projectDone',{project:p.id,...(def.tiers?{tier:p.level}:{}),...(refresh?{refresh}:{})});
   }
 }
 
 // Owner decisions. Each returns a status code the page turns into words.
-function fundProject(S,id,funding){
-  const F=S.finance,p=F.projects.find(x=>x.id===id),def=projectDef(id),s=cur(S);
-  if(!S.club||!p||p.status!=='proposed'||projectBlock(S,def))return 'unavailable';
-  const cost=projectCost(S,def);
+// A proposed project starts at tier 1. A tiered one in service can be raised a tier, and equipment in service can be
+// replaced at the tier it has (mode 'refresh'), which makes it new again.
+function canFund(S,id,refresh=false){
+  const p=projectOf(S,id),def=projectDef(id);
+  if(!S.club||!p||projectBlock(S,def))return false;
+  if(refresh)return !!def.ages&&p.status==='active'&&levelOf(S,id)>0;
+  return p.status==='proposed'||(!!def.tiers&&p.status==='active'&&levelOf(S,id)<maxLevel(def));
+}
+function fundProject(S,id,funding,mode){
+  const F=S.finance,p=F.projects.find(x=>x.id===id),def=projectDef(id),s=cur(S),refresh=mode==='refresh';
+  if(!canFund(S,id,refresh))return 'unavailable';
+  const cost=projectCost(S,def,refresh),tier=tierFor(S,def,refresh);
   if(!['club','debt','owner'].includes(funding))return 'invalid';
   if(cost>0){
     if(funding==='club'&&F.clubCash<cost)return 'clubShort';
@@ -3617,12 +3713,15 @@ function fundProject(S,id,funding){
     if(funding==='debt')F.debt=round2(F.debt+cost);
     if(funding==='owner'){F.ownerCash=round2(F.ownerCash-cost);F.contributions.capital=round2(F.contributions.capital+cost);}
     const C=S.stadium.city,city=id==='renovation'&&C?.status==='agreed'?C.offer.amount:0;
-    F.capitalLog.push({season:s.number,week:s.tick,project:id,amount:cost,funding,...(city?{city}:{})});
+    F.capitalLog.push({season:s.number,week:s.tick,project:id,amount:cost,funding,...(city?{city}:{}),...(def.tiers?{tier:levelOf(S,id)+(refresh?0:1)}:{})});
     if(city)C.status='committed';
     if(funding==='owner')learn(S,{kind:'ownerFunding',project:id},['owner','president','league']);
   }
   p.funding=cost>0?funding:'club';
-  if(def.build>0){p.status='building';p.weeksLeft=def.build;}else p.status='active';
+  p.level=levelOf(S,id);
+  const build=refresh?EQUIP_REFRESH_WEEKS:tier.build;
+  if(build>0){p.status='building';p.weeksLeft=build;if(refresh)p.refresh=true;}
+  else{p.status='active';p.level=Math.min(maxLevel(def),p.level+1);}
   return 'ok';
 }
 function declineProject(S,id){const p=S.finance.projects.find(x=>x.id===id);if(p?.status==='proposed')p.status='declined';}
@@ -3800,7 +3899,8 @@ function financeEventText(e){
     case 'projectDone':return {plane:'The team plane is in service.',science:'The sports science department is running.',
       seats:'The upper deck is open: '+SEAT_EXPANSION.toLocaleString('en-US')+' more seats on sale from the next home game.',
       renovation:'The renovation is finished. The stadium is modern again, and the city has added '+RENOVATION_LEASE_YEARS+' years to our lease.',
-      plaza:'The fan plaza and tailgate lots are open.'}[e.project]??def.name+' is finished.';
+      plaza:'The fan plaza and tailgate lots are open.'}[e.project]??(e.refresh?'The new '+def.name.toLowerCase()+' is installed.':
+      e.tier?def.tiers[e.tier-1].name+' is open: the '+def.name.toLowerCase()+' is now tier '+e.tier+' of '+def.tiers.length+'.':def.name+' is finished.');
     case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.';}
     case 'namingAwaiting':{const o=e.offer;return e.outside?
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Finances page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
@@ -3846,20 +3946,57 @@ function financesView(){
 
   const statusText=p=>({building:'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left',active:'In service',declined:'Declined'}[p.status]??'Awaiting your decision')+
     (p.funding&&projectDef(p.id).cost!==0?' · paid by '+{club:'the club',debt:'borrowing',owner:'you'}[p.funding]:'');
+  const fundButtons=(d,cost,mode='')=>{const k=d.id+':',m=mode?':'+mode:'';return cost>0?
+    '<button data-fund="'+k+'club'+m+'"'+(F.clubCash<cost?' disabled':'')+'>Club pays</button><button data-fund="'+k+'debt'+m+'"'+(F.debt+cost>DEBT_LIMIT?' disabled':'')+'>Borrow</button><button data-fund="'+k+'owner'+m+'"'+(F.ownerCash<cost?' disabled':'')+'>Pay personally</button>':
+    '<button data-fund="'+k+'club'+m+'">Approve</button>';};
   const card=p=>{
-    const d=projectDef(p.id),cost=projectCost(S,d),blocked=p.status==='proposed'&&projectBlock(S,d);
-    const buttons=blocked?'':p.status==='proposed'?(cost>0?
-      '<button data-fund="'+d.id+':club"'+(F.clubCash<cost?' disabled':'')+'>Club pays</button><button data-fund="'+d.id+':debt"'+(F.debt+cost>DEBT_LIMIT?' disabled':'')+'>Borrow</button><button data-fund="'+d.id+':owner"'+(F.ownerCash<cost?' disabled':'')+'>Pay personally</button>':
-      '<button data-fund="'+d.id+':club">Approve</button>')+'<button data-decline="'+d.id+'">Decline</button>':p.status==='declined'?'<button data-reopen="'+d.id+'">Reconsider</button>':'';
+    const d=projectDef(p.id);
+    if(d.tiers)return tierCard(p,d);
+    const cost=projectCost(S,d),blocked=p.status==='proposed'&&projectBlock(S,d);
+    const buttons=blocked?'':p.status==='proposed'?fundButtons(d,cost)+'<button data-decline="'+d.id+'">Decline</button>':p.status==='declined'?'<button data-reopen="'+d.id+'">Reconsider</button>':'';
     return '<article><h3>'+esc(d.name)+'</h3><div class="project"><p>'+esc(d.effect)+'</p>'+(d.note?'<small>'+esc(d.note)+'</small>':'')+
       (d.id==='renovation'&&S.stadium.city.status==='agreed'?'<small>'+esc('After the city’s $'+S.stadium.city.offer.amount+'M share.')+'</small>':d.id==='renovation'&&!blocked&&p.status==='proposed'&&!cityBlock(S)?'<small>The city might pay part of this. <button class="link" data-tab="stadium">Ask the city</button></small>':'')+
       '<p class="terms">'+(cost?m1(cost)+' up front · ':'')+(d.recurring?m1(d.recurring)+' a season':'No running cost')+(d.build?' · '+d.build+' weeks to build':'')+'</p>'+
       '<small>'+esc(blocked||statusText(p))+'</small><div class="controls">'+buttons+'</div></div></article>';
   };
+  // A tiered facility: what is in service, and the next tier up.
+  const tierCard=(p,d)=>{
+    const lv=levelOf(S,d.id),works=tierOf(S,d.id),max=d.tiers.length,next=lv<max?d.tiers[lv]:null,building=p.status==='building';
+    const pips='<span class="pips" aria-label="'+esc('Tier '+lv+' of '+max)+'">'+d.tiers.map((_,i)=>'<i class="'+(i<works?'on':i<lv?'dim':'')+'"></i>').join('')+'</span>';
+    let body='';
+    if(lv){
+      const t=d.tiers[lv-1];
+      body+='<p><b>'+esc('In service: '+t.name+'.')+'</b> '+esc(d.tiers[works-1]?.effect??'Worn out: it no longer does much.')+'</p>';
+      if(d.ages){const age=equipmentAge(S,p);body+='<small>'+esc((age?'Installed '+age+' season'+(age===1?'':'s')+' ago':'Installed this season')+(works<lv?'. It is dated and works like tier '+works+' now.':'.'))+'</small>';}
+      body+='<p class="terms">'+m1(t.recurring)+' a season</p>';
+    }
+    if(building)body+='<small>'+esc((p.refresh?'Replacing the equipment':'Building tier '+(lv+1)+': '+d.tiers[lv].name)+' · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left. What is in service keeps working.')+'</small>';
+    else if(p.status==='declined')body+='<p>'+esc(next.effect)+'</p><small>Declined</small><div class="controls"><button data-reopen="'+d.id+'">Reconsider</button></div>';
+    else{
+      if(next){
+        const cost=projectCost(S,d);
+        body+='<p>'+esc((lv?'Next: ':'')+(next.name===d.name?'':next.name+'. ')+next.effect)+'</p>'+
+          '<p class="terms">'+esc(m1(cost)+' up front · '+m1(next.recurring)+' a season in all · '+next.build+' weeks to build')+'</p>'+
+          '<div class="controls">'+fundButtons(d,cost)+(lv?'':'<button data-decline="'+d.id+'">Decline</button>')+'</div>';
+      }else body+='<small>Top tier.</small>';
+      if(d.ages&&lv){const cost=projectCost(S,d,true);body+='<p class="terms">'+esc('Replace at tier '+lv+': '+m1(cost)+' · '+EQUIP_REFRESH_WEEKS+' weeks')+'</p><div class="controls">'+fundButtons(d,cost,'refresh')+'</div>';}
+    }
+    return '<article><h3>'+esc(d.name)+' '+pips+'</h3><div class="project">'+body+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</div></article>';
+  };
   const group=g=>'<div class="projects">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
+  const C=F.cafeteria,net=cafeteriaNet(C);
+  const appealRow=family=>{const parts=appealParts(S,family),total=parts.reduce((a,x)=>a+x.v,0);
+    return '<tr><th>'+(family?'Players with young families':'Everyone else')+'</th><td>'+esc(parts.map(x=>x.label+' '+(x.v>0?'+':'−')+Math.abs(x.v*100).toFixed(1)).join(' · ')||'Nothing either way')+'</td><td>'+(total>=0?'+':'−')+Math.abs(total*100).toFixed(1)+'%</td></tr>';};
+  const cafeteria='<h3>Player cafeteria</h3><p>'+esc('Players eat at the facility every day. Charging them anything for it annoys them; better food softens that, and the top two kitchens keep them a little healthier.')+'</p>'+
+    '<div class="controls"><label>Food <select id="cafQuality">'+CAFETERIA_QUALITY.map((q,i)=>option(i,q.name+' ('+m1(q.cost)+' a season)',i===C.quality)).join('')+'</select></label>'+
+    '<label>Players pay <select id="cafPrice">'+Object.entries(CAFETERIA_PRICES).map(([k,v])=>option(k,v.label,k===C.price)).join('')+'</select></label></div>'+
+    '<p class="terms">'+esc(net<0?'Costs the club '+m1(-net)+' a season.':net>0?'Makes the club '+m1(net)+' a season.':'Costs the club nothing: players cover the food bill.')+'</p>'+
+    (C.price!=='free'?'<p>'+esc(C.price==='gouge'?'The players are openly angry about lunch prices.':C.price==='profit'?'Players grumble that the club makes money off their lunch.':'Players grumble about paying for lunch at work.')+'</p>':'');
+  const appeal='<h3>Club appeal</h3><p>How players weigh your club beyond the money, as a share of salary. Free agents count it when they compare offers; your own players build it into what they ask to stay.</p>'+
+    '<div class="wide"><table class="appeal"><tbody>'+appealRow(true)+appealRow(false)+'</tbody></table></div>';
   const projects='<h2>Funding decisions</h2>'+(financeUi.notice?'<p><b>'+esc(financeUi.notice)+'</b></p>':'')+
     '<h3>Stadium improvements</h3><p>'+esc('Work on '+lease.stadium+' ('+lease.capacity.toLocaleString('en-US')+' seats, '+lease.condition.toLowerCase()+'). It belongs to the building: if the club moves, it stays behind.')+'</p>'+group('stadium')+
-    '<h3>Team facilities</h3><p>Where the players train, heal and travel. These go with the club wherever it plays.</p>'+group('team');
+    '<h3>Team facilities</h3><p>Where the players train, heal, eat and travel, and where their families spend game day. These go with the club wherever it plays.</p>'+group('team')+cafeteria+appeal;
 
   const N=F.naming,president=S.staff.president.name;
   let naming='<h2>Naming rights</h2>';
@@ -5431,30 +5568,33 @@ function restructure(S,playerId,funding){
   return 'ok';
 }
 function extensionTerms(S,p,clubId=S.club){
-  const ask=askFor(S,p),k=askFactor(S,clubId);
+  // The club's own players price its appeal into what they ask to stay.
+  const ask=askFor(S,p),k=askFactor(S,clubId)*(1-clubAppeal(S,p,clubId));
   return {...ask,salary:round2(Math.max(S.cap.minSalary,ask.salary*k)),bonus:round2(ask.bonus*k),years:Math.max(2,ask.years)};
 }
-// How a player weighs an offer against his ask: 1.0 means it matches.
-function utility(S,p,t,clubId,ask){
+// How a player weighs an offer against his ask: 1.0 means it matches. A free agent's ask is to the whole market, so
+// he also weighs the club's appeal (fa); a player's ask to stay already has his own club's appeal in it.
+function utility(S,p,t,clubId,ask,fa=false){
   const share=x=>(x.bonus+x.salary*Math.min(x.gYears??0,x.years))/(termsHit(x)*x.years);
   const pr=priorityFor(p),money=termsHit(t)/termsHit(ask);
   let u=money+(pr==='money'?(money-1)*.3:0);
   u+=(share(t)-share(ask))*(pr==='security'?.6:.25);
   u-=Math.abs(t.years-ask.years)*(pr==='security'&&t.years<ask.years?.07:.04);
   u+=(winPct(S,clubId)-.5)*(pr==='winning'?.3:.08);
+  if(fa)u+=clubAppeal(S,p,clubId);
   return Math.round(u*1000)/1000;
 }
-function agentRead(S,p,t,clubId,ask){
-  const u=utility(S,p,t,clubId,ask);
+function agentRead(S,p,t,clubId,ask,fa=false){
+  const u=utility(S,p,t,clubId,ask,fa);
   if(u>=1)return {u,verdict:'yes',text:'His agent says this gets it done.'};
   if(u>=.9)return {u,verdict:'close',text:'Close. He wants about $'+round1(Math.max(.1,(1.01-u)*termsHit(ask)))+'M more a year, or more of it guaranteed.'};
   return {u,verdict:'no',text:'Not close. His agent is looking for something near the asking terms.'};
 }
 // The agent's counter: the same shape, with salary raised until it works for him.
-function counterTerms(S,p,t,clubId,ask){
+function counterTerms(S,p,t,clubId,ask,fa=false){
   for(let k=1.02;k<=1.8;k+=.02){
     const c={...t,salary:round2(t.salary*k)};
-    if(utility(S,p,c,clubId,ask)>=1.01)return c;
+    if(utility(S,p,c,clubId,ask,fa)>=1.01)return c;
   }
   return {...ask};
 }
@@ -5686,7 +5826,7 @@ function processFreeAgency(S,r){
   const threshold=Math.max(.78,.97-.02*weeksOpen);
   for(const [pid,list] of Object.entries(bids)){
     const p=FA.pool.find(x=>x.id===pid);if(!p)continue;
-    const scored=list.filter(b=>termsHit(b.terms)<=capRoom(S,b.club)).map(b=>({...b,u:utility(S,p,b.terms,b.club,p.ask)})).sort((a,b)=>b.u-a.u);
+    const scored=list.filter(b=>termsHit(b.terms)<=capRoom(S,b.club)).map(b=>({...b,u:utility(S,p,b.terms,b.club,p.ask,true)})).sort((a,b)=>b.u-a.u);
     const best=scored[0],owner=list.find(b=>b.owner);
     if(!best||best.u<threshold)continue;
     signPlayer(S,best.club,p,best.terms,'veteran',best.funding??'club');
@@ -5761,13 +5901,13 @@ function negotiationPanel(S){
   const N=contractsUi.neg;if(!N)return '';
   const p=N.kind==='fa'?S.fa.pool.find(x=>x.id===N.playerId):S.rosters[S.club].find(x=>x.id===N.playerId);
   if(!p){contractsUi.neg=null;return '';}
-  const ask=N.kind==='fa'?p.ask:extensionTerms(S,p),t=N.terms,read=agentRead(S,p,t,S.club,ask);
+  const ask=N.kind==='fa'?p.ask:extensionTerms(S,p),t=N.terms,read=agentRead(S,p,t,S.club,ask,N.kind==='fa');
   const steps=(lo,hi,step)=>{const out=[];for(let v=lo;v<=hi+1e-9;v+=step)out.push(round1(v));return out;};
   const salaries=[...new Set([...steps(Math.max(S.cap.minSalary,ask.salary*.6),ask.salary*1.6,Math.max(.1,ask.salary*.05)),round1(t.salary)])].sort((a,b)=>a-b);
   const bonuses=[...new Set([...steps(0,Math.max(ask.bonus*2,termsHit(ask)*t.years*.5),Math.max(.5,round1(Math.max(ask.bonus,termsHit(ask))*.1))),round1(t.bonus)])].sort((a,b)=>a-b);
   const total=round2(t.salary*t.years+t.bonus),guaranteed=round2(t.bonus+t.salary*Math.min(t.gYears,t.years));
   return '<div class="confirm negotiation"><div><strong>'+esc((N.kind==='fa'?'Free-agent offer: ':'Extension: ')+p.pos+' '+p.name+', age '+p.age+', rating '+p.rating)+'</strong>'+
-    '<small>'+esc('Asking '+ask.years+' yrs · '+m1(ask.salary)+' salary'+(ask.bonus?' · '+m1(ask.bonus)+' bonus':'')+(ask.gYears?' · '+ask.gYears+' yr guaranteed':'')+'. He cares most about '+PRIORITY_LABEL[priorityFor(p)]+'.')+'</small></div>'+
+    '<small>'+esc('Asking '+ask.years+' yrs · '+m1(ask.salary)+' salary'+(ask.bonus?' · '+m1(ask.bonus)+' bonus':'')+(ask.gYears?' · '+ask.gYears+' yr guaranteed':'')+'. He cares most about '+PRIORITY_LABEL[priorityFor(p)]+'.'+(hasFamily(p)?' He has a young family.':''))+'</small></div>'+
     '<div class="controls"><label>Years <select id="negYears">'+[1,2,3,4,5,6].map(v=>option(v,v,v===t.years)).join('')+'</select></label>'+
     '<label>Salary <select id="negSalary">'+salaries.map(v=>option(v,'$'+v.toFixed(1)+'M',v===round1(t.salary))).join('')+'</select></label>'+
     '<label>Signing bonus <select id="negBonus">'+bonuses.map(v=>option(v,'$'+v.toFixed(1)+'M',v===round1(t.bonus))).join('')+'</select></label>'+
@@ -5809,7 +5949,7 @@ function contractsView(){
       const actions='<button data-negotiate="extend:'+esc(p.id)+'">Negotiate</button><button data-extend="'+esc(p.id)+'">Extend at ask</button>'+
         (p.contract.option?'<button data-option="'+esc(p.id)+'" title="'+m1(optionAmount(S,p))+' next season">Pick up option</button>':'')+
         (tagged?'<button data-untag="1">Remove tag</button>':tagWindow(S)&&!tag?'<button data-tag="'+esc(p.id)+'" title="'+m1(tagAmount(S,p.pos))+' for one year">Franchise tag</button>':'');
-      return '<tr><td>'+plink(p,p.pos+' '+p.name)+'<small>'+(tagged?'Franchise tag · '+m1(tag.amount):gm)+' · wants '+PRIORITY_LABEL[priorityFor(p)]+esc(askNote(S,p))+'</small></td><td>'+p.age+'</td><td>'+p.rating+'</td><td>'+m1(capHit(p))+'</td><td>'+esc(t.years+' yrs · '+m1(termsHit(t))+'/yr'+(t.bonus?' · '+m1(t.bonus)+' bonus':''))+'</td><td class="calls">'+actions+'</td></tr>';}).join('')+'</tbody></table></div>':'<p>No contracts expire this year.</p>');
+      return '<tr><td>'+plink(p,p.pos+' '+p.name)+'<small>'+(tagged?'Franchise tag · '+m1(tag.amount):gm)+' · wants '+PRIORITY_LABEL[priorityFor(p)]+(hasFamily(p)?' · young family':'')+esc(askNote(S,p))+'</small></td><td>'+p.age+'</td><td>'+p.rating+'</td><td>'+m1(capHit(p))+'</td><td>'+esc(t.years+' yrs · '+m1(termsHit(t))+'/yr'+(t.bonus?' · '+m1(t.bonus)+' bonus':''))+'</td><td class="calls">'+actions+'</td></tr>';}).join('')+'</tbody></table></div>':'<p>No contracts expire this year.</p>');
   html+='<h2>Cap sheet</h2><div class="wide"><table class="capsheet"><thead><tr><th>Player</th><th>Rating</th><th>Cap hit</th><th>Salary</th><th>Years</th><th>Gtd</th><th>Dead if cut</th><th></th></tr></thead><tbody>'+
     [...roster].sort((a,b)=>capHit(b)-capHit(a)).map(p=>{const rs=restructureSavings(S,p);
       return '<tr><td>'+plink(p,p.pos+' '+p.name)+'<small>Age '+p.age+({rookie:' · rookie deal',tag:' · franchise tag'}[p.contract.kind]??'')+(p.contract.nextSalary?' · option year '+m1(p.contract.nextSalary):'')+'</small></td><td>'+p.rating+'</td><td>'+m1(capHit(p))+'</td><td>'+m1(p.contract.salary)+'</td><td>'+p.contract.yearsLeft+'</td><td>'+(p.contract.gYears??0)+'</td><td>'+m1(deadIfCut(p,S))+'</td><td class="calls">'+
@@ -5818,7 +5958,7 @@ function contractsView(){
   html+='<h2>Free agents</h2>'+(pool.length?'<p>'+esc('Players weigh every offer the week it arrives: money, guarantees, years, and how good your team is, depending on what they care about. Early in free agency they hold out for their ask; later they settle.'+(S.cap.gmHandles?' The GM also signs free agents to fill holes; switch to “I decide” to run it yourself.':''))+'</p>'+
     '<div class="wide"><table><thead><tr><th>Player</th><th>Age</th><th>Rating</th><th>Asking</th><th>Cap hit</th><th></th></tr></thead><tbody>'+
     pool.map(p=>{const o=S.fa.offers[p.id];
-      return '<tr><td>'+plink(p,p.pos+' '+p.name)+'<small>Wants '+PRIORITY_LABEL[priorityFor(p)]+esc(askNote(S,p))+'</small></td><td>'+p.age+'</td><td>'+p.rating+'</td><td>'+esc(p.ask.years+' yrs · '+m1(p.ask.salary)+(p.ask.bonus?' + '+m1(p.ask.bonus)+' bonus':'')+(p.ask.gYears?' · '+p.ask.gYears+' gtd':''))+'</td><td>'+m1(termsHit(p.ask))+'</td><td class="calls">'+
+      return '<tr><td>'+plink(p,p.pos+' '+p.name)+'<small>Wants '+PRIORITY_LABEL[priorityFor(p)]+(hasFamily(p)?' · young family':'')+esc(askNote(S,p))+'</small></td><td>'+p.age+'</td><td>'+p.rating+'</td><td>'+esc(p.ask.years+' yrs · '+m1(p.ask.salary)+(p.ask.bonus?' + '+m1(p.ask.bonus)+' bonus':'')+(p.ask.gYears?' · '+p.ask.gYears+' gtd':''))+'</td><td>'+m1(termsHit(p.ask))+'</td><td class="calls">'+
         (o?'<small>'+esc('Offer in: '+o.years+' yrs, '+m1(termsHit(o))+'/yr')+'</small><button data-withdraw="'+esc(p.id)+'">Withdraw</button>':'<button data-negotiate="fa:'+esc(p.id)+'">Negotiate</button><button data-offer="'+esc(p.id)+'">Offer asking terms</button>')+'</td></tr>';}).join('')+'</tbody></table></div>':
     '<p>'+esc('Free agency opens at the new league year, '+weekLabel(MILESTONES.leagueYear)+', when expired contracts hit the market.')+'</p>');
   return html;
@@ -5906,7 +6046,7 @@ function clubUnits(S,id){
   return u;
 }
 // An average development coach (about 70) leaves growth where it was; the best add about 7%.
-const devFactor=(S,id)=>{const hc=S.staff?.clubs?.[id]?.hc;return (hc?.72+hc.ratings.development/250:1)*(id===S.club&&S.finance&&effectActive(S,'devcenter')?1.1:1);};
+const devFactor=(S,id)=>{const hc=S.staff?.clubs?.[id]?.hc;return (hc?.72+hc.ratings.development/250:1)*(id===S.club&&S.finance?DEV_GROWTH[tierOf(S,'devcenter')]*EQUIP_GROWTH[tierOf(S,'equipment')]:1);};
 // What a GM thinks a prospect is worth: the consensus grade, blurred by his scouting.
 
 const approachFor=(S,id)=>id===S.club&&S.staff.directives.approach!=='gm'?S.staff.directives.approach:gmOf(S,id).philosophy;
@@ -7056,9 +7196,24 @@ const migrations={
   27:migrateV27,
   28:migrateV28,
   29:migrateV29,
+  30:migrateV30,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
+// v30 -> v31: tiered team facilities, training equipment, the family center and the cafeteria. Whatever the owner
+// built is tier 1; anything under construction becomes tier 1 when it opens. The two new facilities join as
+// proposals, and the cafeteria starts on catered basics with players paying what the food costs.
+function migrateV30(old){
+  const F=old.finance;
+  if(F){
+    for(const p of F.projects)p.level=p.status==='active'?1:0;
+    for(const d of PROJECTS)if(!F.projects.some(p=>p.id===d.id))F.projects.push({id:d.id,status:'proposed',level:0});
+    F.cafeteria={quality:0,price:'even'};
+  }
+  old.schemaVersion=31;
+  (old.migrations??=[]).push({from:30,to:31,at:new Date().toISOString()});
+  return old;
+}
 // v29 -> v30: the GM remembers trades the owner passed on, so he stops pitching them every week. None yet.
 function migrateV29(old){
   if(old.staff)old.staff.passed=[];
@@ -7497,7 +7652,9 @@ function validateSave(S){
   if(!F||![F.ownerCash,F.clubCash,F.debt,F.rate,F.distributionAnnual].every(Number.isFinite)||!Array.isArray(F.projects)||!Array.isArray(F.ledger)||
     !Array.isArray(F.capitalLog)||!F.contributions||!F.naming||!['borrow','owner'].includes(F.lossPolicy))fail('Club finances are missing.');
   else{
-    if(F.projects.some(p=>!projectDef(p?.id)||!['proposed','declined','building','active'].includes(p.status)||(p.status==='building'&&!isInt(p.weeksLeft,1))))fail('A funding project is invalid.');
+    if(F.projects.some(p=>!projectDef(p?.id)||!['proposed','declined','building','active'].includes(p.status)||(p.status==='building'&&!isInt(p.weeksLeft,1))||
+      !isInt(p.level,0,maxLevel(projectDef(p.id)))||(p.status==='active'&&p.level<1)))fail('A funding project is invalid.');
+    if(!F.cafeteria||!isInt(F.cafeteria.quality,0,CAFETERIA_QUALITY.length-1)||!Object.hasOwn(CAFETERIA_PRICES,F.cafeteria.price))fail('The cafeteria settings are invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');
@@ -8497,7 +8654,7 @@ document.addEventListener('click',e=>{
   }
   if(b.dataset.study){commissionStudy(save,b.dataset.study);commit();}
   if(b.dataset.fund){
-    const [project,funding]=b.dataset.fund.split(':'),result=fundProject(save,project,funding);
+    const [project,funding,mode]=b.dataset.fund.split(':'),result=fundProject(save,project,funding,mode);
     financeUi.notice={clubShort:'The club account cannot cover that.',ownerShort:'You do not have that much cash on hand.',debtLimit:'That would put the club over the league debt limit.'}[result]??'';
     if(result==='ok')commit();else draw();
   }
@@ -8616,6 +8773,8 @@ app.onchange=e=>{
   if(e.target.id==='cityAsk'){stadiumUi.city.ask=Number(e.target.value);stadiumUi.city.notice='';draw();return;}
   if(e.target.id==='cityApproach'){stadiumUi.city.approach=e.target.value;stadiumUi.city.notice='';draw();return;}
   if(e.target.id==='lossPolicy'){setLossPolicy(save,e.target.value);commit();return;}
+  if(e.target.id==='cafQuality'){setCafeteria(save,Number(e.target.value));commit();return;}
+  if(e.target.id==='cafPrice'){setCafeteria(save,undefined,e.target.value);commit();return;}
   if(e.target.id==='playerVote'){setPlayerVote(save,e.target.value);commit();return;}
   if(e.target.id==='gmHandles'){setGmHandles(save,e.target.value==='gm');commit();return;}
   if(e.target.id==='scoutAssign'){setScoutAssign(save,e.target.value);commit();return;}

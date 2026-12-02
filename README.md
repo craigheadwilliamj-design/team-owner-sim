@@ -1,13 +1,21 @@
-# Team Owner Sim
+# Gridiron Empire
+
+**Franchise Ownership Simulator.** *The game is played on the field. The empire
+is built in the boardroom.* Build. Own. Dominate.
 
 A largely text-based pro football ownership simulator, set in the fictional
-Continental Gridiron League (32 clubs, two conferences, eight divisions). You
-buy a franchise, hire the people who run it, and choose when to interfere.
+National Gridiron Association (NGA): 32 franchises in two conferences, the
+American Gridiron Conference (AGC) and the National Gridiron Conference (NGC),
+each with East, North, South and West divisions of four. You buy a franchise,
+hire the people who run it, and choose when to interfere.
 
 **Play it:** https://craigheadwilliamj-design.github.io/team-owner-sim/
 
 ## What's in it
 
+- A main menu on launch: Continue the season this browser keeps, start a New
+  Game, Load Game from a Save a copy file, or open Settings (theme, Customize
+  teams). Return to main menu sits in the desk's settings menu.
 - An owner of your own: a name, a hometown, and where you made your
   fortune. Seven backgrounds (tech, oil and gas, real estate, private
   equity, old family money, media, a hometown business) set your starting
@@ -76,7 +84,8 @@ buy a franchise, hire the people who run it, and choose when to interfere.
 Seasons save automatically in your browser (IndexedDB, compressed), so a
 save belongs to the browser and device you play on. Use **Save a copy** to
 keep a file you can load anywhere with **Load save**. Saves from older
-versions upgrade themselves when opened.
+versions upgrade themselves when opened, including those from before the NGA:
+their clubs take the official default names unless the player renamed them.
 
 ## Development
 

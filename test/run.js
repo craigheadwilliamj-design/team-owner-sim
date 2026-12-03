@@ -51,7 +51,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
-  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
+  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
 const load = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
 const playSeason = (api, S) => { while (api.cur(S).completed < api.cur(S).weeks.length) api.playWeek(S); return S; };
 
@@ -4537,6 +4537,95 @@ test('main menu: Load Game reads a saved copy, asking first when it would replac
   await p2.onchange();
   assert.equal(empty.menu(), false, 'with nothing to lose it opens straight away');
   assert.equal(empty.live().save.saveId, B.saveId);
+});
+
+// ---- Club art: default logos and wordmarks ---------------------------------
+const ART = { logo: 'assets/clubs/club-01-logo.webp?v=1', wordmark: 'assets/clubs/club-01-wordmark.webp?v=1' };
+
+test('club art shows while the look is the default: a new name retires the wordmark, new colors retire both, the originals bring them back', () => {
+  const { api, S } = owned(40);
+  api.CLUB_ART['club-01'] = { ...ART };
+  api.applyIdentity(S);
+  assert.equal(api.defaultArt('club-01', 'logo'), ART.logo);
+  assert(api.wordmarkHtml('club-01').includes('alt="Thunder"'));
+  assert(api.chipHtml('club-01', '', S).includes(ART.logo), 'the logo is the club’s chip everywhere');
+  assert.equal(api.defaultArt('club-02', 'logo'), null, 'a club without files keeps its colors');
+  assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), nickname: 'Storm' }), [], 'a new name asks nothing');
+  assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['logo', 'wordmark']);
+  assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), nickname: 'Storm' }), 'ok');
+  assert.equal(api.defaultArt('club-01', 'logo'), ART.logo, 'the logo stays through a rename');
+  assert.equal(api.wordmarkHtml('club-01'), '', 'the wordmark spells the old name, so it goes');
+  assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['logo']);
+  assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), 'ok');
+  assert.equal(api.logoSrc('club-01', S), null);
+  assert(!api.brandPreviewHtml(S, api.brandOf('club-01'), 'club-01').includes('assets/clubs'));
+  assert.equal(api.undoCustom(S, 'club-01'), 'ok');
+  assert.equal(api.defaultArt('club-01', 'logo'), ART.logo, 'back to the originals, back come the logo');
+  assert(api.wordmarkHtml('club-01').includes(ART.wordmark), 'and the wordmark');
+  assert(api.brandPreviewHtml(S, { ...api.brandOf('club-01'), primary: '#226622' }, 'club-01').indexOf('assets/clubs') < 0, 'the preview shows a recolor without the art');
+  assert.deepEqual(api.validateSave(S), [], 'nothing about the art is saved');
+});
+
+test('club art: an uploaded logo wins, and the recolor prompt and the notes say what goes', () => {
+  const { api, S } = owned(41);
+  api.CLUB_ART['club-01'] = { ...ART };
+  api.applyIdentity(S);
+  assert(api.artNoteHtml(S, 'club-01').includes('logo and wordmark'));
+  assert.equal(api.artNoteHtml(S, 'club-03'), '');
+  const dialog = api.confirmHtml(S, { kind: 'art', club: 'club-01', retired: ['logo', 'wordmark'] });
+  assert(dialog.includes('Change the Thunder’s colors?') && dialog.includes('logo and wordmark are drawn') && dialog.includes('Keep current colors') && dialog.includes('confirmGo'));
+  api.CLUB_ART['club-04'] = { wordmark: 'assets/clubs/club-04-wordmark.webp?v=1' };
+  assert(api.confirmHtml(S, { kind: 'art', club: 'club-04', retired: ['wordmark'] }).includes('Change the Express’s colors?'));
+  assert.equal(api.setLogo(S, 'club-01', PNG), 'ok');
+  assert.equal(api.logoSrc('club-01', S), PNG, 'the uploaded logo, not the default');
+  assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['wordmark'], 'only the wordmark is at stake');
+  assert(api.artNoteHtml(S, 'club-01').includes('Thunder wordmark is'));
+});
+
+test('club art: none inside the Claude viewer, where nothing sits beside the page', () => {
+  const { api } = load({ window: { claude: {} } });
+  const S = api.newSave(42); S.club = 'club-06';
+  api.CLUB_ART['club-01'] = { ...ART };
+  api.applyIdentity(S);
+  assert.equal(api.defaultArt('club-01', 'logo'), null);
+  assert.equal(api.wordmarkHtml('club-01'), '');
+});
+
+test('choose your club: a logo card per club, by division, and picking one fills in the claim', () => {
+  const { api, elements } = load();
+  api.CLUB_ART['club-06'] = { logo: 'assets/clubs/club-06-logo.webp?v=1', wordmark: 'assets/clubs/club-06-wordmark.webp?v=1' };
+  const html = api.ownershipDesk();
+  assert.equal((html.match(/data-claimpick=/g) || []).length, 32);
+  assert(html.includes('id="claimTeam"') && html.includes('AGC North') && html.includes('NGC West'));
+  assert(html.includes('assets/clubs/club-06-logo.webp') && !html.includes('club-06-wordmark'), 'cards carry the logo, not the wordmark');
+  api.pickClaim('club-06');
+  assert.equal(api.ownerUi().club, 'club-06');
+  assert.equal(elements.get('#claimTeam').value, 'club-06');
+  assert.equal(elements.get('#claimPicked').textContent, 'Your pick: Cincinnati Centurions');
+  assert(api.claimPickerHtml().includes('data-claimpick="club-06" aria-pressed="true"'));
+});
+
+test('game day: both clubs either side of the score, live then final, with logo and wordmark where there is art', () => {
+  const { api } = load();
+  api.CLUB_ART['club-01'] = { ...ART };
+  const B = { home: 'club-06', away: 'club-01', neutral: false, ot: true, score: [24, 27], plays: [{ score: [0, 3] }, { score: [24, 27] }] };
+  const before = api.matchupHtml(B, 0), live = api.matchupHtml(B, 1), done = api.matchupHtml(B, 2);
+  assert(before.includes('Kickoff') && before.includes('<b>0</b><i>–</i><b>0</b>'));
+  assert(live.includes('Live') && live.includes('<b>3</b><i>–</i><b>0</b>'), 'away first, as on the scoreboard');
+  assert(done.includes('Final · OT') && done.includes('<b>27</b><i>–</i><b>24</b>'));
+  assert(done.includes(ART.logo) && done.includes(ART.wordmark), 'Buffalo shows its art');
+  assert(done.includes('<strong>Centurions</strong>'), 'Cincinnati, with no files, shows its name');
+});
+
+test('the champion: a card on the desk and with the final once the NGA Championship is played', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06'; S.owner = null;
+  assert.equal(api.championCardHtml(S), '');
+  while (api.cur(S).tick < 22) api.advance(S);
+  const P = api.cur(S).postseason, card = api.championCardHtml(S);
+  assert(card.includes('NGA Champions') && card.includes('National Gridiron Association') && card.includes(api.byId.get(P.champion).market + ' beat the '));
+  assert.equal(card.includes('Your franchise, your trophy.'), P.champion === 'club-06');
+  assert(api.ownershipDesk().includes('<section class="champion"'), 'on the desk');
 });
 
 (async () => {

@@ -434,8 +434,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 .kit-card{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:10px 12px 8px;border:1px solid var(--rule-strong);border-radius:6px;background:var(--surface);color:var(--fg);font:400 .75rem var(--label);letter-spacing:.12em;text-transform:uppercase}
 button.kit-card{cursor:pointer}
 button.kit-card[aria-pressed=true]{border-color:var(--team);box-shadow:inset 0 0 0 2px var(--team)}
-.kit-card svg.kit{width:104px;height:auto;display:block}
-.kit-row.compact .kit-card{padding:6px 8px 4px}.kit-row.compact .kit-card svg.kit{width:64px}
+.kit-card svg.kit{width:84px;height:auto;display:block}
+.kit-credit{margin:10px 0 0;font-size:.75rem;color:var(--muted)}
+.kit-row.compact .kit-card{padding:6px 8px 4px}.kit-row.compact .kit-card svg.kit{width:52px}
 svg.kit text{font-family:var(--display);font-weight:900}
 .kit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:8px 0 12px}
 .kit-form fieldset{border:1px solid var(--rule-strong);border-radius:6px;padding:8px 12px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -444,8 +445,8 @@ svg.kit text{font-family:var(--display);font-weight:900}
 .kit-form select{min-height:40px;min-width:0;flex:1}
 .kit-pick{display:flex;align-items:center;gap:6px;width:min(100%,13rem)}.kit-pick input[type=color]{width:40px;height:40px;flex:none;padding:2px;border:1px solid var(--control-border);border-radius:4px;background:var(--surface);cursor:pointer}
 .kit-accent{display:inline-flex;align-items:center;gap:8px;font-size:.85rem}.kit-accent input{width:4rem;min-height:40px;padding:2px;cursor:pointer}
-.mu-kit{flex:none;display:block;width:58px}.mu-kit svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-@media (max-width:640px){.mu-kit{width:40px}}
+.mu-kit{flex:none;display:block;width:46px}.mu-kit svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+@media (max-width:640px){.mu-kit{width:34px}}
 /* The champion */
 .champion{display:flex;align-items:center;gap:20px;padding:20px 22px;margin:4px 0 16px;border-radius:6px;color:#fff;background:linear-gradient(135deg,var(--c1),color-mix(in srgb,var(--c1) 70%,#000));border-bottom:6px solid var(--c2);box-shadow:inset 0 0 0 2px rgba(212,175,55,.55)}
 .champion .ch-logo{width:96px;height:96px;object-fit:contain;flex:none}
@@ -3056,9 +3057,9 @@ function relocationEventText(e){
 // Uniforms
 //
 // Every club has home and away uniforms and may add an alternate. A set is a
-// helmet, a jersey, and pants with socks, each built from fixed templates plus
-// a library of decals and patterns drawn here as SVG. Nothing is uploaded, so
-// every piece is a known shape at a known spot. Colors are slots, or any color picked for one spot: the club's
+// helmet, a jersey, and pants with socks, drawn on the lines of Wikipedia's
+// uniform template, with a library of decals and patterns set into its spots. Nothing is
+// uploaded, so every piece is a known shape at a known spot. Colors are slots, or any color picked for one spot: the club's
 // primary and secondary, an accent of its own, and white, black and silver. A
 // recolor therefore carries straight onto the uniforms.
 //
@@ -3161,15 +3162,18 @@ function gameKits(homeId,awayId){
   return {home,away:(scored.find(([,c])=>c>=KIT_CLASH)??scored.reduce((a,b)=>b[1]>a[1]?b:a))[0]};
 }
 
-// Decals were drawn on a wider shell, centered at (54,32); they sit on the helmet through this.
-const HELMET_DECAL_AT='translate(42,39) scale(.82) translate(-54,-32)';
-// Drawing. One SVG per set: the helmet in profile, the jersey flat, the pants and socks. Every shape is fixed here;
-// the save only picks among them and among the color slots, so nothing from a save reaches the markup but checked
-// hex colors, the club's abbreviation (escaped) and its logo's checked source.
+// Drawing. The uniform follows Wikipedia's American football template (its PNGs are kept in scripts/kit-template/ for
+// reference): every piece sits where the template puts it on a 100x170 canvas, its outline measured off the
+// template's pixels and redrawn as curves, since a template 100 pixels wide does not scale up cleanly. Each spot is
+// filled with its color, the decals, stripes, trims and patterns are drawn into the spots they belong to, and the
+// outlines go on top. Every shape is fixed here; the
+// save only picks among them and among the color slots, so nothing from a save reaches the markup but checked hex
+// colors, the club's abbreviation (escaped) and its logo's checked source.
+// Uniform art adapted from Wikipedia's American football uniform template by Rolando (CC BY-SA 3.0); socks by Louis
+// Alberto Guel (public domain).
 let kitSeq=0;
-const HELMET_SHELL='M44,2 C66,2 82,18 82,40 L82,44 C78,46 76,50 75,56 L73,70 C72,75 68,77 63,76 L48,72 C40,70 30,70 22,71 C15,72 10,68 9,60 C6,48 6,40 8,32 C12,14 26,2 44,2 Z';
-const HELMET_CROWN='M14,60 C9,30 24,8 44,8 C63,8 76,22 77,40';
-const HELMET_MASK='M81,44 L95,44.5 Q101,45 100.5,53 L99.5,67 Q98.5,77.5 90,77.5 L69,76.5 M76,56 L100.5,56 M74,67 L99.5,67 M90,44.5 L90,77.5';
+// Decals are drawn in a frame of their own centered on (54,32), and set on the shell through this.
+const HELMET_DECAL_AT='translate(44.6,12.4) scale(.3) translate(-57,-32)';
 const HELMET_ART={
   horns:'M70,40 C60,31 45,29 33,23 C27,20 23,14 23,6 C16,16 17,29 27,37 C35,43 45,48 56,50 C63,50 68,46 70,40 Z',
   wings:'M93,24 C72,13 44,11 18,24 L31,27 L20,33 L37,33 L28,40 L47,37 C64,33 80,29 93,24 Z',
@@ -3178,65 +3182,124 @@ const HELMET_ART={
   claws:'M30,15 C43,27 47,40 43,55 C41,42 35,30 24,19 Z M45,11 C58,23 62,36 58,51 C56,38 50,26 39,15 Z M60,9 C73,21 77,34 73,49 C71,36 65,24 54,13 Z'
 };
 const kitStar=(cx,cy,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1);}).join(' ');
-const JERSEY='M30,4 L46,1 L60,13 L74,1 L90,4 L117,19 L108,42 L92,36 L93,79 L27,79 L28,36 L12,42 L3,19 Z';
-const JERSEY_ARM='M1,19 L31,2 L28,37 L12,44 Z';
-const JERSEY_YOKE='M0,0 H120 V20 L93,24 C80,28 40,28 27,24 L0,20 Z';
-// The left cuff runs from (3,19) to (12,42). Sleeve trim is drawn in a frame along it (x along the cuff, y negative
-// toward the shoulder) and mirrored for the right sleeve.
-const CUFF='translate(3,19) rotate(68.6)';
+// Smooth curves through points (Catmull-Rom, as cubic Béziers), closed or open.
+function kitCurve(pts,closed){
+  const n=pts.length,P=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))],f=v=>+v.toFixed(2);
+  let d='M'+f(pts[0][0])+','+f(pts[0][1]);
+  for(let i=0;i<(closed?n:n-1);i++){
+    const [a,b,c,e]=[P(i-1),P(i),P(i+1),P(i+2)];
+    d+='C'+f(b[0]+(c[0]-a[0])/6)+','+f(b[1]+(c[1]-a[1])/6)+','+f(c[0]-(e[0]-b[0])/6)+','+f(c[1]-(e[1]-b[1])/6)+','+f(c[0])+','+f(c[1]);
+  }
+  return d+(closed?'Z':'');
+}
+// The shell in profile, facing right, on the template helmet's outline: crown, the face opening above the mask,
+// the jaw, and the step at the back of the neck.
+const HELMET_SHELL=kitCurve([[44,.3],[49,.2],[53.5,.9],[57,2.6],[59.8,5.4],[61.4,8.6],[61.5,11.6],[60,13.6],[57.6,15.2],[56.6,17.2],[56.8,19.6],
+  [56.2,22.4],[54.8,25],[52.6,27.6],[48.6,28.7],[45.3,28.1],[43.6,26.4],[41.8,25],[38,24.8],[35.4,24.3],[33.8,22.4],[32.8,19.2],[32.4,15.4],
+  [32.8,11.4],[34.2,7.4],[36.6,4.1],[39.8,1.7]],true);
+// Stripes run along the crown at a depth below the edge: the crown's points moved inward by that much.
+const HELMET_CROWN=[[32.6,18.5],[32.5,15.4],[32.9,11.4],[34.2,7.4],[36.6,4.1],[39.8,1.7],[44,.3],[49,.2],[53.5,.9],[57,2.6],[59.8,5.4],[61,7.6]];
+const crownAt=depth=>kitCurve(HELMET_CROWN.map((p,i,a)=>{
+  const q=a[Math.min(a.length-1,i+1)],o=a[Math.max(0,i-1)],tx=q[0]-o[0],ty=q[1]-o[1],L=Math.hypot(tx,ty);
+  return [p[0]-ty/L*depth,p[1]+tx/L*depth];
+}),false);
+// [depth, width, 'C' stripe color or 'B' between], drawn in order.
+const HELMET_BANDS={single:[[1.3,2.6,'C']],double:[[2.2,4.4,'B'],[.8,1.6,'C'],[3.6,1.6,'C']],triple:[[2.4,4.8,'B'],[.6,1.2,'C'],[2.4,1.2,'C'],[4.2,1.2,'C']],
+  wide:[[2.1,4.2,'C']]};
+// The facemask, on the template's bars: a rod in the mask color with a dark edge.
+const HELMET_MASK='M54,20.5 H64.3 Q65.6,20.5 65.6,21.8 V27.2 Q65.6,28.5 64.3,28.5 H59.6 V24.5 M55,24.5 H65.6';
+const HELMET_GLOSS='M37.5,9 C40,6 43.5,4.6 47.5,4.6';
+// Patterns were drawn for a 120x80 jersey; this sets them on the template's.
+const JERSEY_AT='translate(14,31) scale(.6,.74)';
 const JERSEY_CAMO='M6,40 C14,32 24,38 22,46 C18,54 6,52 6,40 Z M40,20 C52,14 60,24 54,32 C48,38 36,30 40,20 Z M70,50 C82,44 92,52 86,62 C78,70 66,62 70,50 Z M30,62 C38,58 48,64 44,72 C38,78 26,72 30,62 Z M84,14 C92,10 102,18 96,26 C90,30 80,24 84,14 Z M54,44 C60,40 66,46 62,50 C58,54 50,50 54,44 Z M100,34 C106,30 112,36 108,42 C104,46 98,40 100,34 Z M10,8 C16,4 24,10 20,16 C16,20 8,14 10,8 Z';
-const PANTS='M32,0 H88 L92,36 L66,38 L60,12 L54,38 L28,36 Z';
-const SOCK='M29,38 L53,40 L51,56 L31,56 Z';
-const LEG_LINE='M35.5,-2 L31.3,38';
-const LEG_FLAME='M37.5,-2 L33.5,-2 L31.6,17 C27.5,22 30.5,26 29,31 C32,28 33.5,31 32,36 C35.5,32 36.5,27 34.5,24 C37.5,21.5 36.5,18.5 35.8,16.5 Z';
-const LEG_BOLT='M36,-2 L33,14 L37,15 L32,29 L35.5,30 L31,38';
-// Layered strokes make one, two or three stripes from a single path: [width, 'C' stripe color or 'B' base].
-const KIT_BANDS={single:[[7,'C']],double:[[10.5,'C'],[3.6,'B']],triple:[[13.5,'C'],[8.5,'B'],[3.4,'C']],wide:[[16,'C']]};
-const kitBands=(d,kind,C,B,scale=1)=>(KIT_BANDS[kind]??[]).map(([w,x])=>'<path d="'+d+'" fill="none" stroke="'+(x==='C'?C:B)+'" stroke-width="'+(w*scale).toFixed(2)+'"/>').join('');
-// look: {primary, secondary, abbr}. o: {num, mirror (helmet faces left), logo (a checked image source), label}.
+// The left cuff's hem runs from (16,62) down toward the armpit. Sleeve trim is drawn in a frame along it (x along the
+// hem, 0–24.7, y negative up the sleeve) and mirrored for the right sleeve.
+const CUFF='translate(16,62) rotate(28.8) scale(.46)';
+// Leg stripes on the left leg, mirrored for the right: [C stripe color or B between, left x, right x].
+const LEG_BANDS={single:[['C',32,34.5]],double:[['C',31.5,35.5],['B',33,34]],triple:[['C',31.5,36.5],['B',32.6,33.6],['B',34.4,35.4]],flame:[['C',32,34.5,112]],bolt:[]};
+const LEG_FLAME='M34.5,111 L32,111 C29.5,115 31.6,118 30.6,122 C32.4,120 33.6,122 32.6,127 C35.2,123.5 35.6,119.5 34.1,117 C36.2,115 35.6,112.6 34.5,111 Z';
+const LEG_BOLT='M34.6,89 L32.6,105 L35.2,105.5 L32,121 L34.4,121.5 L31.8,138';
+// The jersey, pants and socks, drawn as curves on the template's own geometry (its pixels measured, then redrawn:
+// a 100-pixel template does not trace cleanly at this size). symPath draws the left half from the center top to
+// the center bottom and mirrors it for the right; segments are ['L',x,y] or ['C',x1,y1,x2,y2,x,y].
+function symPath(start,segs){
+  const f=v=>+v.toFixed(2),pts=[start];
+  let d='M'+start.join(',');
+  for(const s of segs){d+=s[0]+s.slice(1).join(',');pts.push(s.slice(-2));}
+  for(let i=segs.length-1;i>=0;i--){
+    const s=segs[i],[x,y]=pts[i];
+    d+=s[0]==='C'?'C'+f(100-s[3])+','+s[4]+','+f(100-s[1])+','+s[2]+','+f(100-x)+','+y:'L'+f(100-x)+','+y;
+  }
+  return d+'Z';
+}
+const mirrorPath=d=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>+(100-x).toFixed(2)+','+y);
+const KIT_JERSEY=symPath([50,35.5],[['L',42,35.5],['L',41.3,36.5],['L',30,36.5],['C',22,36.6,16.6,39.6,15.3,46],['C',14.6,49.5,14.5,54,14.8,56.5],
+  ['C',15.1,58.6,15.7,60.3,16.4,61.7],['L',25.4,67.2],['L',29.3,67.6],['C',29.5,75,29.9,83,30.4,89.6],['L',50,89.6]]);
+const KIT_SLEEVE_L='M16.8,42.2C19.5,45,22,47,24.8,49.2L28,54.5L28.2,67.6L25.4,67.2L16.4,61.7C15.7,60.3,15.1,58.6,14.8,56.5C14.5,54,14.6,49.5,15.3,46C15.6,44.6,16.1,43.3,16.8,42.2Z';
+const KIT_SLEEVE=KIT_SLEEVE_L+mirrorPath(KIT_SLEEVE_L);
+// Paths given to mirrorPath use absolute x,y pairs only (no H or V).
+// Inside the jersey: the shoulder seams, the sides under the arms, the top of the cuffs.
+const KIT_SEAMS_L='M16.9,42.6C19.5,45.2,22,47.2,24.8,49.2M28,54.6L28.2,67.4M16.2,59.7L27.9,64.7';
+const KIT_SEAMS=KIT_SEAMS_L+mirrorPath(KIT_SEAMS_L);
+// The V collar: a band between the neckline's V and a smaller one inside it.
+const KIT_COLLAR='M42,35.5H58L58.7,36.6L50,45.6L41.3,36.6ZM44.6,37.5H55.4L50,43Z';
+const kitRect=(x,y,w,h,r)=>'M'+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+','+(x+w)+','+(y+r)+'V'+(y+h-r)+'Q'+(x+w)+','+(y+h)+','+(x+w-r)+','+(y+h)+
+  'H'+(x+r)+'Q'+x+','+(y+h)+','+x+','+(y+h-r)+'V'+(y+r)+'Q'+x+','+y+','+(x+r)+','+y+'Z';
+const KIT_NUM=[35,51].map(x=>kitRect(x,50,14,25,2.8)+kitRect(x+5,54,4,17,.7)).join('');
+const KIT_PANTS=symPath([50,90.5],[['L',30.5,90.5],['C',30,100,29.6,112,29.3,120],['L',29,149.6],['L',46.2,149.6],['L',47.4,141],['L',48.6,130],['L',50,127.2]]);
+const KIT_PANTS_LINES='M45,90.5H55V93.6H45ZM50,121V127.4';  // the belt and the seam above the legs (never mirrored)
+const KIT_SOCK_L='M29.4,149.2L30.3,158L30.7,170.5L42.6,170.5L42.9,158L44.4,149.2Z';
+const KIT_SOCKS=KIT_SOCK_L+mirrorPath(KIT_SOCK_L);
+const mirrorX=g=>'<g transform="translate(100,0) scale(-1,1)">'+g+'</g>';
+// look: {primary, secondary, abbr}. o: {mirror (helmet faces left), logo (a checked image source), label}.
 function kitSvg(look,kits,set,o={}){
   const K=kits[set]??kits.home,id='kit'+(++kitSeq),c=slot=>kitHex(look,kits,slot),H=K.helmet,J=K.jersey,L=K.pants;
-  const edge=' stroke="rgba(0,0,0,.45)" stroke-width=".9"',unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
+  const use=(name,fill,extra='')=>'<use href="#'+id+name+'" fill="'+fill+'"'+extra+'/>',clip=name=>' clip-path="url(#'+id+'c'+name+')"';
+  const shapes={shell:HELMET_SHELL,jersey:KIT_JERSEY,sleeve:KIT_SLEEVE,pants:KIT_PANTS,socks:KIT_SOCKS};
+  let defs=Object.entries(shapes).map(([n,d])=>'<path id="'+id+n+'" d="'+d+'" fill-rule="evenodd" clip-rule="evenodd"/>').join('')+
+
+    ['shell','sleeve','jersey','pants'].map(n=>'<clipPath id="'+id+'c'+n+'"><use href="#'+id+n+'"/></clipPath>').join('');
+  // The outer outline: a stroke along the piece's silhouette, over the colors and the lines inside.
+  const edge=(n,g)=>'<use href="#'+id+n+'" fill="none" stroke="'+g+'" stroke-width="1.05" stroke-linejoin="round"/>';
+  const line=d=>'<path d="'+d+'" fill="none" stroke="#111" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>';
   // Helmet
+  const unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
   let art='';
   const decal=H.decal==='logo'&&!o.logo?'abbr':H.decal,dc=c(H.decalC),dc2=c(H.decalC2);
   if(decal==='logo')art='<image href="'+esc(o.logo)+'" x="36" y="14" width="36" height="36" preserveAspectRatio="xMidYMid meet"'+unflip+'/>';
-  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(look.abbr).length>2?15:18)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="1.3" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(look.abbr))+'</text>';
-  else if(decal==='stars')art=[[38,30],[54,22],[70,30]].map(([x,y])=>'<polygon points="'+kitStar(x,y,7)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="1.1"/>').join('');
+  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(look.abbr).length>2?17:21)+'" font-weight="700" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.6" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(look.abbr))+'</text>';
+  else if(decal==='stars')art=[[38,30],[54,22],[70,30]].map(([x,y])=>'<polygon points="'+kitStar(x,y,8)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.2" paint-order="stroke"/>').join('');
   // The trim goes underneath as a wider stroke, so shapes that overlap (flames, claws) are outlined only outside.
-  else if(HELMET_ART[decal])art='<path d="'+HELMET_ART[decal]+'" fill="'+dc2+'" stroke="'+dc2+'" stroke-width="2.6" stroke-linejoin="round"/><path d="'+HELMET_ART[decal]+'" fill="'+dc+'"/>';
+  else if(HELMET_ART[decal])art='<path d="'+HELMET_ART[decal]+'" fill="'+dc2+'" stroke="'+dc2+'" stroke-width="5" stroke-linejoin="round"/><path d="'+HELMET_ART[decal]+'" fill="'+dc+'"/>';
   if(art)art='<g transform="'+HELMET_DECAL_AT+'">'+art+'</g>';
-  const shine=H.finish==='gloss'?'<path d="M20,20 C28,11 42,7 56,9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>':
-    H.finish==='chrome'?'<path d="'+HELMET_SHELL+'" fill="url(#'+id+'cr)"/>':'';
-  let defs='<clipPath id="'+id+'h"><path d="'+HELMET_SHELL+'"/></clipPath><clipPath id="'+id+'j"><path d="'+JERSEY+'"/></clipPath><clipPath id="'+id+'p"><path d="'+PANTS+'"/></clipPath>';
+  const stripe=(HELMET_BANDS[H.stripe]??[]).map(([dp,w,x])=>'<path d="'+crownAt(dp)+'" fill="none" stroke="'+c(x==='C'?H.stripeC:H.stripeC2==='none'?H.shell:H.stripeC2)+'" stroke-width="'+w+'"/>').join(''),shine=H.finish==='gloss'?'<path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>':
+    H.finish==='chrome'?'<rect x="30" width="40" height="31" fill="url(#'+id+'cr)"/>':'';
   if(H.finish==='chrome')defs+='<linearGradient id="'+id+'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>';
-  const helmet='<g transform="'+(o.mirror?'translate(120,0) scale(-1,1) ':'')+'translate(9,2)">'+
-    '<path d="'+HELMET_SHELL+'" fill="'+c(H.shell)+'"/><g clip-path="url(#'+id+'h)">'+kitBands(HELMET_CROWN,H.stripe,c(H.stripeC),c(H.stripeC2==='none'?H.shell:H.stripeC2))+art+shine+'</g>'+
-    '<path d="'+HELMET_SHELL+'" fill="none"'+edge+'/><ellipse cx="50" cy="47" rx="3.2" ry="4" fill="rgba(0,0,0,.35)"/>'+
-    '<path d="'+HELMET_MASK+'" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path d="'+HELMET_MASK+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  const helmet='<g'+(o.mirror?' transform="translate(99,0) scale(-1,1)"':'')+'><path d="'+HELMET_MASK+'" fill="none" stroke="#4a4a4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="'+HELMET_MASK+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    use('shell',c(H.shell))+'<g'+clip('shell')+'>'+stripe+art+shine+'</g>'+
+    '<circle cx="46.6" cy="17.6" r="1.5" fill="'+shade(c(H.shell),.35)+'" stroke="#111" stroke-width=".6"/>'+edge('shell','#111')+'</g>';
   // Jersey
   const pc=c(J.patternC),bold=J.strength==='bold';
   let pat='';
-  if(J.pattern==='pinstripe'){defs+='<pattern id="'+id+'ps" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="2.6" width=".9" height="6" fill="'+pc+'"/></pattern>';pat='<rect width="120" height="80" fill="url(#'+id+'ps)" opacity="'+(bold?.75:.4)+'"/>';}
-  else if(J.pattern==='hex'){defs+='<pattern id="'+id+'hx" width="8.66" height="15" patternUnits="userSpaceOnUse"><path d="M0,2.5 L4.33,0 L8.66,2.5 L8.66,7.5 L4.33,10 L0,7.5 Z M4.33,10 L4.33,15" fill="none" stroke="'+pc+'" stroke-width=".8"/></pattern>';pat='<rect width="120" height="80" fill="url(#'+id+'hx)" opacity="'+(bold?.7:.35)+'"/>';}
-  else if(J.pattern==='camo')pat='<path d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
-  else if(J.pattern==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect width="120" height="80" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
-  const tc=c(J.trim),cuff=cuffArt(J.sleeve,tc);
-  const arm=J.arms!=='none'?'<path d="'+JERSEY_ARM+'" fill="'+c(J.arms)+'"/><path d="'+JERSEY_ARM+'" transform="translate(120,0) scale(-1,1)" fill="'+c(J.arms)+'"/>':'';
-  const jersey='<g transform="translate(0,84)"><path d="'+JERSEY+'" fill="'+c(J.base)+'"/><g clip-path="url(#'+id+'j)">'+arm+pat+
-    (J.yoke!=='none'?'<path d="'+JERSEY_YOKE+'" fill="'+c(J.yoke)+'"/>':'')+
-    (cuff?'<g transform="'+CUFF+'">'+cuff+'</g><g transform="translate(120,0) scale(-1,1)"><g transform="'+CUFF+'">'+cuff+'</g></g>':'')+
-    '<path d="M46,1 L60,13 L74,1" fill="none" stroke="'+c(J.collar)+'" stroke-width="5"/></g><path d="'+JERSEY+'" fill="none"'+edge+'/>'+
-    '<text x="60" y="66" text-anchor="middle" font-size="30" fill="'+c(J.num)+'"'+(J.numOut!=='none'?' stroke="'+c(J.numOut)+'" stroke-width="2.4" paint-order="stroke"':'')+'>'+esc(String(o.num??'24').replace(/\D/g,'').slice(0,2)||'24')+'</text></g>';
+  if(J.pattern==='pinstripe'){defs+='<pattern id="'+id+'ps" width="3.5" height="4" patternUnits="userSpaceOnUse"><rect x="1.4" width=".6" height="4" fill="'+pc+'"/></pattern>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'ps)" opacity="'+(bold?.8:.45)+'"/>';}
+  else if(J.pattern==='hex'){defs+='<pattern id="'+id+'hx" width="5.2" height="9" patternUnits="userSpaceOnUse"><path d="M0,1.5 L2.6,0 L5.2,1.5 L5.2,4.5 L2.6,6 L0,4.5 Z M2.6,6 L2.6,9" fill="none" stroke="'+pc+'" stroke-width=".6"/></pattern>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'hx)" opacity="'+(bold?.75:.4)+'"/>';}
+  else if(J.pattern==='camo')pat='<path transform="'+JERSEY_AT+'" d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
+  else if(J.pattern==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
+  const cuff=cuffArt(J.sleeve,c(J.trim)),cuffs=cuff?'<g'+clip('sleeve')+'><g transform="'+CUFF+'">'+cuff+'</g>'+mirrorX('<g transform="'+CUFF+'">'+cuff+'</g>')+'</g>':'';
+  const jersey=use('jersey',c(J.base))+use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+clip('jersey')+'>'+pat+'</g>':'')+
+    (J.yoke!=='none'?'<g'+clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+line(KIT_SEAMS)+
+    '<path d="'+KIT_COLLAR+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
+    '<path d="'+KIT_NUM+'" fill="'+c(J.num)+'" fill-rule="evenodd"'+(J.numOut!=='none'?' stroke="'+c(J.numOut)+'" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"':'')+'/>'+edge('jersey','#111');
   // Pants and socks
-  const lc=c(L.legsC),pb=c(L.base);
-  const leg=L.legs==='flame'?'<path d="'+LEG_LINE+'" fill="none" stroke="'+lc+'" stroke-width="3.6" stroke-dasharray="20 100"/><path d="'+LEG_FLAME+'" fill="'+lc+'"/>':
-    L.legs==='bolt'?'<path d="'+LEG_BOLT+'" fill="none" stroke="'+lc+'" stroke-width="3" stroke-linejoin="round"/>':kitBands(LEG_LINE,L.legs,lc,L.legsC2==='none'?pb:c(L.legsC2),.55);
-  const pants='<g transform="translate(0,166)"><path d="'+SOCK+'" fill="'+c(L.socks)+'"'+edge+'/><path d="'+SOCK+'" transform="translate(120,0) scale(-1,1)" fill="'+c(L.socks)+'"'+edge+'/>'+
-    '<path d="'+PANTS+'" fill="'+pb+'"/><g clip-path="url(#'+id+'p)">'+leg+'<g transform="translate(120,0) scale(-1,1)">'+leg+'</g></g><path d="'+PANTS+'" fill="none"'+edge+'/></g>';
+  const lc=c(L.legsC),lb=c(L.legsC2==='none'?L.base:L.legsC2);
+  let leg=(LEG_BANDS[L.legs]??[]).map(([x,a,b,y2])=>'<rect x="'+a+'" y="89" width="'+(b-a)+'" height="'+((y2??150)-89)+'" fill="'+(x==='C'?lc:lb)+'"/>').join('');
+  if(L.legs==='flame')leg+='<path d="'+LEG_FLAME+'" fill="'+lc+'"/>';
+  if(L.legs==='bolt')leg+='<path d="'+LEG_BOLT+'" fill="none" stroke="'+lc+'" stroke-width="1.5" stroke-linejoin="round"/>';
+  const pants=use('socks',c(L.socks))+edge('socks','#111')+use('pants',c(L.base))+(leg?'<g'+clip('pants')+'>'+leg+mirrorX(leg)+'</g>':'')+
+    '<path d="'+KIT_PANTS_LINES+'" fill="#111" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'+edge('pants','#111');
   const label=o.label?'<title>'+esc(o.label)+'</title>':'';
-  return '<svg class="kit" viewBox="0 0 120 224" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+label+'<defs>'+defs+'</defs>'+helmet+jersey+pants+'</svg>';
+  return '<svg class="kit" viewBox="13 0 74 170" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+label+'<defs>'+defs+'</defs>'+
+    helmet+pants+jersey+'</svg>';
 }
 // Sleeve trim in the cuff frame: x runs 0–24.7 along the cuff, y negative toward the shoulder.
 function cuffArt(kind,tc){
@@ -3281,7 +3344,7 @@ function kitDesignerHtml(S,clubId,d,ui,forWhat,dis){
     '<div class="kit-form">';
   for(const [piece,fields] of Object.entries(KIT_FIELDS))
     html+='<fieldset><legend>'+esc(KIT_SET_LABEL[set]+' · '+KIT_PIECES[piece])+'</legend>'+fields.map(([k,kind,label,none])=>field(piece,k,kind,label,none)).join('')+'</fieldset>';
-  return html+'</div>';
+  return html+'</div><p class="kit-credit">'+esc('Uniform art adapted from Wikipedia’s American football uniform template by Rolando (CC BY-SA 3.0); socks by Louis Alberto Guel (public domain).')+'</p>';
 }
 // Designer edits. Selects and the accent update the previews in place, keeping the focus; the buttons redraw.
 function kitDraftFor(forWhat){return forWhat==='brand'?(save.club?brandDraft(save):null):forWhat==='team'?teamDraft(save):null;}

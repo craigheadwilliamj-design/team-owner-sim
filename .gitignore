@@ -3,3 +3,4 @@ node_modules/
 .DS_Store
 
 !scripts/kit-template/*.png
+!art-source/*.png

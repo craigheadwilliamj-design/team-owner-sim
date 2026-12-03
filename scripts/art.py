@@ -10,7 +10,9 @@ Angeles need the nickname, since two clubs share each market. Matching ignores c
 underscores. Anything that does not match is reported and left alone.
 
 Logos are trimmed to their visible pixels and centered on a 256x256 transparent square (sharp at the 128px the game
-shows them, and on high-density screens). Wordmarks are trimmed and scaled to 200px tall, at most 1000px wide.
+shows them, and on high-density screens). Wordmarks are trimmed, scaled to 200px tall (at most 1000px wide) and
+given a white outline like the logos'.
+Faint leftover background (the haze some background removers leave) is cleared before trimming.
 Both become WebP with transparency. Each path in the page carries a short hash of the file, so a replaced image is
 fetched fresh instead of from the browser cache.
 
@@ -18,11 +20,13 @@ Needs Pillow (pip install pillow).
 """
 import argparse, hashlib, json, re, subprocess, sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO_BOX = 256
 WORDMARK_H, WORDMARK_W = 200, 1000
+KEYLINE = 7  # white outline around wordmarks, in px at full size
+HAZE, EDGE = 16, 4  # alpha below HAZE is cleared; EDGE px around solid art keeps its soft edge
 START, END = '/* club-art:start */', '/* club-art:end */'
 
 
@@ -66,8 +70,18 @@ def shared_market(path, teams):
     return next((t['market'] for t in teams if slug(t['market']) in shared and slug(t['market']) in name), None)
 
 
+def dehazed(img):
+    """Clears the faint haze background removal leaves behind (alpha well under half, far from the art). Pixels near
+    a solid one keep their alpha, so anti-aliased edges stay soft; anything fainter than HAZE is cleared outright."""
+    alpha = img.getchannel('A')
+    near = alpha.point(lambda v: 255 if v >= 128 else 0).filter(ImageFilter.MaxFilter(EDGE * 2 + 1))
+    alpha = ImageChops.multiply(alpha, near).point(lambda v: 0 if v < HAZE else v)
+    img.putalpha(alpha)
+    return img
+
+
 def trimmed(img):
-    img = img.convert('RGBA')
+    img = dehazed(img.convert('RGBA'))
     box = img.getchannel('A').getbbox()
     return img.crop(box) if box else img
 
@@ -80,12 +94,27 @@ def make_logo(img):
     return square
 
 
+def keylined(img, width):
+    """The art on a white sticker outline, as the logos are drawn. Wordmarks sit on the club's own color and the
+    header's turf, where dark ink in the club's colors would otherwise disappear."""
+    pad = width + 2
+    art = Image.new('RGBA', (img.width + pad * 2, img.height + pad * 2), (0, 0, 0, 0))
+    art.paste(img, (pad, pad), img)
+    spread = art.getchannel('A').filter(ImageFilter.GaussianBlur(width / 2))
+    ring = spread.point(lambda v: max(0, min(255, (v - 8) * 6)))
+    out = Image.new('RGBA', art.size, (255, 255, 255, 0))
+    out.putalpha(ring)
+    out.alpha_composite(art)
+    return out
+
+
 def make_wordmark(img):
     img = trimmed(img)
-    scale = min(WORDMARK_H / img.height, WORDMARK_W / img.width)
+    inner_h, inner_w = WORDMARK_H - KEYLINE * 2 - 4, WORDMARK_W - KEYLINE * 2 - 4
+    scale = min(inner_h / img.height, inner_w / img.width)
     if scale < 1:
         img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
-    return img
+    return keylined(img, KEYLINE)
 
 
 def main():

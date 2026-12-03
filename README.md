@@ -70,8 +70,11 @@ hire the people who run it, and choose when to interfere.
 - Uniforms: home, away and an optional alternate for every club, each a helmet,
   jersey, and pants with socks. Pick from stripes, sleeve trim, patterns
   (pinstripe, camo, fade, hex) and helmet decals (horns, wings, a bolt, flames,
-  stars, claw marks, the club logo or its letters), in the club's colors, an
-  accent, and white, black or silver. Your club's uniforms change on the Brand
+  stars, claw marks, the club logo or its letters). Every color spot (shell,
+  facemask, stripes and the color between them, body, sleeves, trim, yoke,
+  collar, numbers, pants, socks and more) takes the club's colors, an accent,
+  white, black or silver, which follow the club when it recolors, or any color
+  of its own. Your club's uniforms change on the Brand
   page: alone they are the cheapest rebrand, and an alternate sells jerseys
   every season. Other clubs are dressed free in Customize teams. On game day the
   home club wears its alternate against division rivals, and visitors switch

@@ -53,7 +53,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml',
-  'kitsOf', 'kitsOk', 'kitSvg', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
+  'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
 const load = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
 const playSeason = (api, S) => { while (api.cur(S).completed < api.cur(S).weeks.length) api.playWeek(S); return S; };
 
@@ -4784,6 +4784,39 @@ test('uniforms: the designer edits the draft in place and its buttons add, drop 
   api.kitAction(btn({ kitalt: 'drop' }));
   assert.equal(api.brandUi.draft.kits.alt, null);
   assert(api.clubView().includes('kit-row compact'), 'club pages show the uniforms');
+});
+
+test('uniforms: any spot can take a color of its own, which stays put when the club recolors', () => {
+  const { api, S } = owned();
+  const d = kitDraft(api, 'club-01', k => { k.home.helmet.shell = '#2d6cdf'; k.home.jersey.arms = 'k'; k.home.helmet.stripe = 'triple'; k.home.helmet.stripeC2 = '#ffffff'; k.home.pants.legsC2 = 's'; });
+  assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
+  const svg = api.kitSvg(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
+  assert(svg.includes('fill="#2d6cdf"') && svg.includes('stroke="#ffffff"'));
+  assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#0b3d91' }), 'ok');
+  const k = api.kitsOf('club-01');
+  assert.equal(k.home.helmet.shell, '#2d6cdf', 'a color of its own does not follow the club');
+  assert.equal(k.home.jersey.base, 'p', 'a slot does');
+  assert(api.kitsOk(k));
+  for (const bad of ['#2D6CDF', '#12345', 'red', 'url(#x)']) {
+    const x = api.cloneKits(k); x.home.helmet.shell = bad;
+    assert.equal(api.kitsOk(x), false, bad);
+  }
+});
+
+test('uniforms: the designer turns a slot into a color of its own, and back', () => {
+  const { api } = load();
+  const S = api.save; api.claimClub(S, 'club-06', { name: 'Kit Owner', fortune: 'family' });
+  while (api.cur(S).tick < api.MILESTONES.review) api.advance(S);
+  const html = api.brandView();
+  assert(html.includes('data-kitcolor="helmet.shell"') && html.includes('Custom color') && html.includes('Same as body'));
+  const was = api.kitHex(api.brandUi.draft, api.brandUi.draft.kits, api.brandUi.draft.kits.home.helmet.shell);
+  assert.equal(api.kitInput('brand', 'helmet.shell', 'custom'), true);
+  assert.equal(api.brandUi.draft.kits.home.helmet.shell, was, 'custom keeps today’s color');
+  assert.equal(api.kitInput('brand', 'helmet.shell', '#AABBCC'), true);
+  assert.equal(api.brandUi.draft.kits.home.helmet.shell, '#aabbcc');
+  assert.equal(api.kitInput('brand', 'helmet.finish', '#aabbcc'), false, 'only color spots take colors');
+  assert.equal(api.kitInput('brand', 'helmet.shell', 's'), true);
+  assert.equal(api.brandUi.draft.kits.home.helmet.shell, 's');
 });
 
 test('v33 save upgrades to v34: every club on its default uniforms, nothing else changes', () => {

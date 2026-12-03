@@ -423,6 +423,23 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
   .mu-side.home{order:3}.mu-mid{order:2;flex-direction:row;gap:12px;border:0;border-top:3px solid var(--board-edge);border-bottom:3px solid var(--board-edge)}
   .mu-logo{width:54px;height:54px}
 }
+/* Uniforms */
+.kit-row{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px}
+.kit-card{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:10px 12px 8px;border:1px solid var(--rule-strong);border-radius:6px;background:var(--surface);color:var(--fg);font:400 .75rem var(--label);letter-spacing:.12em;text-transform:uppercase}
+button.kit-card{cursor:pointer}
+button.kit-card[aria-pressed=true]{border-color:var(--team);box-shadow:inset 0 0 0 2px var(--team)}
+.kit-card svg.kit{width:104px;height:auto;display:block}
+.kit-row.compact .kit-card{padding:6px 8px 4px}.kit-row.compact .kit-card svg.kit{width:64px}
+svg.kit text{font-family:var(--display);font-weight:900}
+.kit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:8px 0 12px}
+.kit-form fieldset{border:1px solid var(--rule-strong);border-radius:6px;padding:8px 12px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kit-form legend{font:400 .75rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 4px}
+.kit-form label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.85rem}
+.kit-form select{min-height:40px;min-width:0;flex:1}
+.kit-pick{display:flex;align-items:center;gap:6px;width:min(100%,13rem)}.kit-pick input[type=color]{width:40px;height:40px;flex:none;padding:2px;border:1px solid var(--control-border);border-radius:4px;background:var(--surface);cursor:pointer}
+.kit-accent{display:inline-flex;align-items:center;gap:8px;font-size:.85rem}.kit-accent input{width:4rem;min-height:40px;padding:2px;cursor:pointer}
+.mu-kit{flex:none;display:block;width:58px}.mu-kit svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+@media (max-width:640px){.mu-kit{width:40px}}
 /* The champion */
 .champion{display:flex;align-items:center;gap:20px;padding:20px 22px;margin:4px 0 16px;border-radius:6px;color:#fff;background:linear-gradient(135deg,var(--c1),color-mix(in srgb,var(--c1) 70%,#000));border-bottom:6px solid var(--c2);box-shadow:inset 0 0 0 2px rgba(212,175,55,.55)}
 .champion .ch-logo{width:96px;height:96px;object-fit:contain;flex:none}
@@ -861,7 +878,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=33;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=34;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2672,7 +2689,7 @@ const marketCoords=id=>HOME_COORDS[id]??[KNOWN_MARKETS.get(id).lat,KNOWN_MARKETS
 let identityOf=null; // the save whose league applyIdentity last set up
 function applyIdentity(S){
   identityOf=S;
-  for(const t of clubs)Object.assign(t,BASE_TEAMS.get(t.id));
+  for(const t of clubs){delete t.kits;Object.assign(t,BASE_TEAMS.get(t.id));}
   OPEN_MARKETS.splice(0,OPEN_MARKETS.length,...BASE_OPEN.map(m=>({...m})));
   KNOWN_MARKETS.clear();
   for(const m of BASE_OPEN)KNOWN_MARKETS.set(m.id,m);
@@ -3028,6 +3045,296 @@ function relocationEventText(e){
 }
 
 // ---------------------------------------------------------------------------
+// Uniforms
+//
+// Every club has home and away uniforms and may add an alternate. A set is a
+// helmet, a jersey, and pants with socks, each built from fixed templates plus
+// a library of decals and patterns drawn here as SVG. Nothing is uploaded, so
+// every piece is a known shape at a known spot. Colors are slots, or any color picked for one spot: the club's
+// primary and secondary, an accent of its own, and white, black and silver. A
+// recolor therefore carries straight onto the uniforms.
+//
+// A club nobody has designed for wears a default set made from its id and its
+// colors (defaultKits), and nothing about that is saved. Designed uniforms ride
+// in S.brands with the rest of the look (to.kits), so applyIdentity replays them
+// onto club.kits. For the owner's club they are part of the brand: the Brand
+// page, once a season, for money. Customize teams designs any other club free.
+// On game day the home club wears its home set (its alternate against division
+// rivals) and the visitors wear whichever of theirs stands out against it.
+// ---------------------------------------------------------------------------
+const KIT_SETS=['home','away','alt'];
+const KIT_SET_LABEL={home:'Home',away:'Away',alt:'Alternate'};
+const KIT_FIXED={w:'#f5f5f2',k:'#17191b',g:'#a7adb2'};
+const KIT_SLOTS={p:'Primary',s:'Secondary',a:'Accent',w:'White',k:'Black',g:'Silver'};
+const KIT_OPTIONS={
+  stripe:{none:'No stripe',single:'Single stripe',double:'Double stripe',triple:'Triple stripe',wide:'Wide stripe'},
+  decal:{none:'Bare shell',logo:'Club logo',abbr:'Letters',horns:'Horns',wings:'Wings',bolt:'Lightning bolt',flames:'Flames',stars:'Stars',claws:'Claw marks'},
+  finish:{gloss:'Gloss',matte:'Matte',chrome:'Chrome'},
+  sleeve:{plain:'Plain',stripe1:'One stripe',stripe2:'Two stripes',stripe3:'Three stripes',chevron:'Chevron',tiger:'Tiger cut',checker:'Checker band'},
+  pattern:{none:'No pattern',pinstripe:'Pinstripe',camo:'Camo',fade:'Fade',hex:'Hex'},
+  strength:{subtle:'Subtle',bold:'Bold'},
+  legs:{none:'No stripe',single:'Single stripe',double:'Double stripe',triple:'Triple stripe',flame:'Stripe with a flame',bolt:'Bolt stripe'}
+};
+// Each piece's fields as [key, kind, label]: kind 'slot' is a color slot, 'slot?' a slot or 'none', anything else a
+// KIT_OPTIONS list.
+const KIT_FIELDS={
+  helmet:[['shell','slot','Shell'],['mask','slot','Facemask'],['finish','finish','Finish'],['stripe','stripe','Stripe'],['stripeC','slot','Stripe color'],
+    ['stripeC2','slot?','Between stripes','Same as shell'],['decal','decal','Decal'],['decalC','slot','Decal color'],['decalC2','slot','Decal trim']],
+  jersey:[['base','slot','Body'],['arms','slot?','Sleeves','Same as body'],['sleeve','sleeve','Sleeve trim'],['trim','slot','Trim color'],['yoke','slot?','Shoulder yoke'],['collar','slot','Collar'],
+    ['num','slot','Numbers'],['numOut','slot?','Number outline'],['pattern','pattern','Pattern'],['patternC','slot','Pattern color'],['strength','strength','Pattern strength']],
+  pants:[['base','slot','Pants'],['legs','legs','Leg stripe'],['legsC','slot','Stripe color'],['legsC2','slot?','Between stripes','Same as pants'],['socks','slot','Socks']]
+};
+// What a field set to 'none' shows instead (for the color picker beside it).
+const KIT_SAME={stripeC2:'shell',arms:'base',legsC2:'base',yoke:'base',numOut:'num'};
+const KIT_PIECES={helmet:'Helmet',jersey:'Jersey',pants:'Pants and socks'};
+const BRAND_KIT_COST=2;  // new uniforms under the same name and colors
+const ALT_KIT_LIFT=.02;  // sponsorship and merchandise, every season the club has an alternate
+const KIT_CLASH=1.8;     // jerseys closer than this contrast are too alike to share a field
+// A color field holds a slot, or a color of its own as #rrggbb.
+const kitColorOk=v=>Object.hasOwn(KIT_SLOTS,v)||/^#[0-9a-f]{6}$/.test(v);
+const kitFieldOk=(kind,v)=>typeof v==='string'&&(kind==='slot'?kitColorOk(v):kind==='slot?'?v==='none'||kitColorOk(v):Object.hasOwn(KIT_OPTIONS[kind],v));
+const kitSetOk=x=>!!x&&typeof x==='object'&&Object.entries(KIT_FIELDS).every(([piece,fields])=>!!x[piece]&&typeof x[piece]==='object'&&fields.every(([k,kind])=>kitFieldOk(kind,x[piece][k])));
+const kitsOk=k=>!!k&&typeof k==='object'&&/^#[0-9a-f]{6}$/i.test(k.accent)&&kitSetOk(k.home)&&kitSetOk(k.away)&&(k.alt===null||kitSetOk(k.alt));
+// A clean copy holding only the known fields; anything unknown or missing takes the same field of the fallback.
+function cleanKitSet(x,fb){
+  const out={};
+  for(const [piece,fields] of Object.entries(KIT_FIELDS)){
+    out[piece]={};
+    for(const [k,kind] of fields){const v=x?.[piece]?.[k];out[piece][k]=kitFieldOk(kind,v)?v:fb[piece][k];}
+  }
+  return out;
+}
+function cleanKits(k,fb){
+  return {accent:/^#[0-9a-f]{6}$/i.test(k?.accent)?k.accent.toLowerCase():fb.accent,home:cleanKitSet(k?.home,fb.home),away:cleanKitSet(k?.away,fb.away),
+    alt:k?.alt?cleanKitSet(k.alt,fb.alt??fb.home):null};
+}
+const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
+// A slot's color for a club look ({primary, secondary}) and its uniforms.
+const kitHex=(look,kits,slot)=>/^#[0-9a-f]{6}$/.test(slot)?slot:slot==='p'?color(look.primary).toLowerCase():slot==='s'?color(look.secondary).toLowerCase():slot==='a'?color(kits?.accent).toLowerCase():KIT_FIXED[slot]??'#888888';
+// The first slot in the list that reads against the background slot, or failing that the one that reads best.
+function kitInk(look,kits,bg,list){
+  const c=x=>contrast(kitHex(look,kits,x),kitHex(look,kits,bg)),cand=list.filter(x=>x!==bg);
+  return cand.find(x=>c(x)>=3)??cand.reduce((a,b)=>c(b)>c(a)?b:a);
+}
+// What a club wears until somebody designs its uniforms: worked out from its id and colors, so the 32 clubs differ.
+function defaultKits(id,look=byId.get(id)){
+  const n=parseInt(String(id).replace(/\D/g,''),10)||0,pick=(list,salt)=>list[(n*7+salt*5)%list.length];
+  const k={accent:shade(color(look.primary).toLowerCase(),.55)};
+  const ink=(bg,list)=>kitInk(look,k,bg,list);
+  const shell=pick(['p','p','s','p','p','k'],1);
+  const helmet={shell,mask:pick(['g','k','w','g','s'],2),finish:pick(['gloss','gloss','matte','gloss'],3),stripe:pick(['single','double','triple','none','wide','double'],4),
+    stripeC:ink(shell,['s','w','p','k']),stripeC2:'none',decal:'logo',decalC:ink(shell,['s','w','p','k']),decalC2:ink(shell,['w','k'])};
+  const sleeve=pick(['stripe2','stripe1','stripe3','plain','stripe2','chevron'],5),outline=pick([true,false,true],6);
+  const jersey=base=>{const num=ink(base,base==='w'?['p','s','k']:['w','s','k']),out=ink(num,base==='w'?['s','p','k']:['s','p','w','k']);
+    const trim=ink(base,base==='w'?['p','s','k']:['s','w','k']);
+    return {base,arms:'none',sleeve,trim,yoke:'none',collar:trim,num,numOut:outline&&out!==base?out:'none',pattern:'none',patternC:trim,strength:'subtle'};};
+  const pants=(base,legs)=>({base,legs,legsC:ink(base,['p','s','k']),legsC2:'none',socks:base==='p'?ink('p',['s','k','w']):'p'});
+  k.home={helmet,jersey:jersey('p'),pants:pants(pick(['w','s','g','w','s'],7),pick(['single','double','none','triple','double'],8))};
+  k.away={helmet:{...helmet},jersey:jersey('w'),pants:pants(pick(['p','w','s','g'],9),pick(['double','single','triple','none'],10))};
+  k.alt=null;
+  return cleanKits(k,k);
+}
+// The club's uniforms as they are now: its own if it has any, else the defaults. Always a fresh copy.
+const kitsOf=(id,look=byId.get(id))=>{const fb=defaultKits(id,look);return look.kits?cleanKits(look.kits,fb):fb;};
+const cloneKits=k=>JSON.parse(JSON.stringify(k));
+// A starting alternate: the home set in another body color.
+function altFrom(look,kits){
+  const alt=cloneKits(kits.home),base=alt.jersey.base==='s'?'k':'s',J=alt.jersey;
+  J.base=base;J.num=kitInk(look,kits,base,['w','p','k']);J.trim=J.collar=kitInk(look,kits,base,['p','w','k']);
+  if(J.numOut===J.num||J.numOut===base)J.numOut='none';
+  return alt;
+}
+// Which sets meet on game day: {home, away}.
+function gameKits(homeId,awayId){
+  const H=byId.get(homeId),A=byId.get(awayId),hk=kitsOf(homeId),ak=kitsOf(awayId);
+  const home=hk.alt&&H.conference===A.conference&&H.division===A.division?'alt':'home';
+  const hj=kitHex(H,hk,hk[home].jersey.base);
+  const scored=['away','home',...(ak.alt?['alt']:[])].map(s=>[s,contrast(kitHex(A,ak,ak[s].jersey.base),hj)]);
+  return {home,away:(scored.find(([,c])=>c>=KIT_CLASH)??scored.reduce((a,b)=>b[1]>a[1]?b:a))[0]};
+}
+
+// Decals were drawn on a wider shell, centered at (54,32); they sit on the helmet through this.
+const HELMET_DECAL_AT='translate(42,39) scale(.82) translate(-54,-32)';
+// Drawing. One SVG per set: the helmet in profile, the jersey flat, the pants and socks. Every shape is fixed here;
+// the save only picks among them and among the color slots, so nothing from a save reaches the markup but checked
+// hex colors, the club's abbreviation (escaped) and its logo's checked source.
+let kitSeq=0;
+const HELMET_SHELL='M44,2 C66,2 82,18 82,40 L82,44 C78,46 76,50 75,56 L73,70 C72,75 68,77 63,76 L48,72 C40,70 30,70 22,71 C15,72 10,68 9,60 C6,48 6,40 8,32 C12,14 26,2 44,2 Z';
+const HELMET_CROWN='M14,60 C9,30 24,8 44,8 C63,8 76,22 77,40';
+const HELMET_MASK='M81,44 L95,44.5 Q101,45 100.5,53 L99.5,67 Q98.5,77.5 90,77.5 L69,76.5 M76,56 L100.5,56 M74,67 L99.5,67 M90,44.5 L90,77.5';
+const HELMET_ART={
+  horns:'M70,40 C60,31 45,29 33,23 C27,20 23,14 23,6 C16,16 17,29 27,37 C35,43 45,48 56,50 C63,50 68,46 70,40 Z',
+  wings:'M93,24 C72,13 44,11 18,24 L31,27 L20,33 L37,33 L28,40 L47,37 C64,33 80,29 93,24 Z',
+  bolt:'M75,7 L45,34 L58,34 L33,61 L81,26 L64,26 L82,7 Z',
+  flames:'M97,14 C84,14 76,16 60,8 C70,20 84,24 97,24 Z M97,22 C84,22 58,24 42,16 C52,28 84,32 97,32 Z M97,30 C84,30 46,32 30,24 C40,36 84,40 97,40 Z M97,38 C84,38 60,40 44,32 C54,44 84,48 97,48 Z M97,45 C84,45 78,47 62,39 C72,51 84,55 97,55 Z',
+  claws:'M30,15 C43,27 47,40 43,55 C41,42 35,30 24,19 Z M45,11 C58,23 62,36 58,51 C56,38 50,26 39,15 Z M60,9 C73,21 77,34 73,49 C71,36 65,24 54,13 Z'
+};
+const kitStar=(cx,cy,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1);}).join(' ');
+const JERSEY='M30,4 L46,1 L60,13 L74,1 L90,4 L117,19 L108,42 L92,36 L93,79 L27,79 L28,36 L12,42 L3,19 Z';
+const JERSEY_ARM='M1,19 L31,2 L28,37 L12,44 Z';
+const JERSEY_YOKE='M0,0 H120 V20 L93,24 C80,28 40,28 27,24 L0,20 Z';
+// The left cuff runs from (3,19) to (12,42). Sleeve trim is drawn in a frame along it (x along the cuff, y negative
+// toward the shoulder) and mirrored for the right sleeve.
+const CUFF='translate(3,19) rotate(68.6)';
+const JERSEY_CAMO='M6,40 C14,32 24,38 22,46 C18,54 6,52 6,40 Z M40,20 C52,14 60,24 54,32 C48,38 36,30 40,20 Z M70,50 C82,44 92,52 86,62 C78,70 66,62 70,50 Z M30,62 C38,58 48,64 44,72 C38,78 26,72 30,62 Z M84,14 C92,10 102,18 96,26 C90,30 80,24 84,14 Z M54,44 C60,40 66,46 62,50 C58,54 50,50 54,44 Z M100,34 C106,30 112,36 108,42 C104,46 98,40 100,34 Z M10,8 C16,4 24,10 20,16 C16,20 8,14 10,8 Z';
+const PANTS='M32,0 H88 L92,36 L66,38 L60,12 L54,38 L28,36 Z';
+const SOCK='M29,38 L53,40 L51,56 L31,56 Z';
+const LEG_LINE='M35.5,-2 L31.3,38';
+const LEG_FLAME='M37.5,-2 L33.5,-2 L31.6,17 C27.5,22 30.5,26 29,31 C32,28 33.5,31 32,36 C35.5,32 36.5,27 34.5,24 C37.5,21.5 36.5,18.5 35.8,16.5 Z';
+const LEG_BOLT='M36,-2 L33,14 L37,15 L32,29 L35.5,30 L31,38';
+// Layered strokes make one, two or three stripes from a single path: [width, 'C' stripe color or 'B' base].
+const KIT_BANDS={single:[[7,'C']],double:[[10.5,'C'],[3.6,'B']],triple:[[13.5,'C'],[8.5,'B'],[3.4,'C']],wide:[[16,'C']]};
+const kitBands=(d,kind,C,B,scale=1)=>(KIT_BANDS[kind]??[]).map(([w,x])=>'<path d="'+d+'" fill="none" stroke="'+(x==='C'?C:B)+'" stroke-width="'+(w*scale).toFixed(2)+'"/>').join('');
+// look: {primary, secondary, abbr}. o: {num, mirror (helmet faces left), logo (a checked image source), label}.
+function kitSvg(look,kits,set,o={}){
+  const K=kits[set]??kits.home,id='kit'+(++kitSeq),c=slot=>kitHex(look,kits,slot),H=K.helmet,J=K.jersey,L=K.pants;
+  const edge=' stroke="rgba(0,0,0,.45)" stroke-width=".9"',unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
+  // Helmet
+  let art='';
+  const decal=H.decal==='logo'&&!o.logo?'abbr':H.decal,dc=c(H.decalC),dc2=c(H.decalC2);
+  if(decal==='logo')art='<image href="'+esc(o.logo)+'" x="36" y="14" width="36" height="36" preserveAspectRatio="xMidYMid meet"'+unflip+'/>';
+  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(look.abbr).length>2?15:18)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="1.3" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(look.abbr))+'</text>';
+  else if(decal==='stars')art=[[38,30],[54,22],[70,30]].map(([x,y])=>'<polygon points="'+kitStar(x,y,7)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="1.1"/>').join('');
+  // The trim goes underneath as a wider stroke, so shapes that overlap (flames, claws) are outlined only outside.
+  else if(HELMET_ART[decal])art='<path d="'+HELMET_ART[decal]+'" fill="'+dc2+'" stroke="'+dc2+'" stroke-width="2.6" stroke-linejoin="round"/><path d="'+HELMET_ART[decal]+'" fill="'+dc+'"/>';
+  if(art)art='<g transform="'+HELMET_DECAL_AT+'">'+art+'</g>';
+  const shine=H.finish==='gloss'?'<path d="M20,20 C28,11 42,7 56,9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>':
+    H.finish==='chrome'?'<path d="'+HELMET_SHELL+'" fill="url(#'+id+'cr)"/>':'';
+  let defs='<clipPath id="'+id+'h"><path d="'+HELMET_SHELL+'"/></clipPath><clipPath id="'+id+'j"><path d="'+JERSEY+'"/></clipPath><clipPath id="'+id+'p"><path d="'+PANTS+'"/></clipPath>';
+  if(H.finish==='chrome')defs+='<linearGradient id="'+id+'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>';
+  const helmet='<g transform="'+(o.mirror?'translate(120,0) scale(-1,1) ':'')+'translate(9,2)">'+
+    '<path d="'+HELMET_SHELL+'" fill="'+c(H.shell)+'"/><g clip-path="url(#'+id+'h)">'+kitBands(HELMET_CROWN,H.stripe,c(H.stripeC),c(H.stripeC2==='none'?H.shell:H.stripeC2))+art+shine+'</g>'+
+    '<path d="'+HELMET_SHELL+'" fill="none"'+edge+'/><ellipse cx="50" cy="47" rx="3.2" ry="4" fill="rgba(0,0,0,.35)"/>'+
+    '<path d="'+HELMET_MASK+'" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="'+HELMET_MASK+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  // Jersey
+  const pc=c(J.patternC),bold=J.strength==='bold';
+  let pat='';
+  if(J.pattern==='pinstripe'){defs+='<pattern id="'+id+'ps" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="2.6" width=".9" height="6" fill="'+pc+'"/></pattern>';pat='<rect width="120" height="80" fill="url(#'+id+'ps)" opacity="'+(bold?.75:.4)+'"/>';}
+  else if(J.pattern==='hex'){defs+='<pattern id="'+id+'hx" width="8.66" height="15" patternUnits="userSpaceOnUse"><path d="M0,2.5 L4.33,0 L8.66,2.5 L8.66,7.5 L4.33,10 L0,7.5 Z M4.33,10 L4.33,15" fill="none" stroke="'+pc+'" stroke-width=".8"/></pattern>';pat='<rect width="120" height="80" fill="url(#'+id+'hx)" opacity="'+(bold?.7:.35)+'"/>';}
+  else if(J.pattern==='camo')pat='<path d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
+  else if(J.pattern==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect width="120" height="80" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
+  const tc=c(J.trim),cuff=cuffArt(J.sleeve,tc);
+  const arm=J.arms!=='none'?'<path d="'+JERSEY_ARM+'" fill="'+c(J.arms)+'"/><path d="'+JERSEY_ARM+'" transform="translate(120,0) scale(-1,1)" fill="'+c(J.arms)+'"/>':'';
+  const jersey='<g transform="translate(0,84)"><path d="'+JERSEY+'" fill="'+c(J.base)+'"/><g clip-path="url(#'+id+'j)">'+arm+pat+
+    (J.yoke!=='none'?'<path d="'+JERSEY_YOKE+'" fill="'+c(J.yoke)+'"/>':'')+
+    (cuff?'<g transform="'+CUFF+'">'+cuff+'</g><g transform="translate(120,0) scale(-1,1)"><g transform="'+CUFF+'">'+cuff+'</g></g>':'')+
+    '<path d="M46,1 L60,13 L74,1" fill="none" stroke="'+c(J.collar)+'" stroke-width="5"/></g><path d="'+JERSEY+'" fill="none"'+edge+'/>'+
+    '<text x="60" y="66" text-anchor="middle" font-size="30" fill="'+c(J.num)+'"'+(J.numOut!=='none'?' stroke="'+c(J.numOut)+'" stroke-width="2.4" paint-order="stroke"':'')+'>'+esc(String(o.num??'24').replace(/\D/g,'').slice(0,2)||'24')+'</text></g>';
+  // Pants and socks
+  const lc=c(L.legsC),pb=c(L.base);
+  const leg=L.legs==='flame'?'<path d="'+LEG_LINE+'" fill="none" stroke="'+lc+'" stroke-width="3.6" stroke-dasharray="20 100"/><path d="'+LEG_FLAME+'" fill="'+lc+'"/>':
+    L.legs==='bolt'?'<path d="'+LEG_BOLT+'" fill="none" stroke="'+lc+'" stroke-width="3" stroke-linejoin="round"/>':kitBands(LEG_LINE,L.legs,lc,L.legsC2==='none'?pb:c(L.legsC2),.55);
+  const pants='<g transform="translate(0,166)"><path d="'+SOCK+'" fill="'+c(L.socks)+'"'+edge+'/><path d="'+SOCK+'" transform="translate(120,0) scale(-1,1)" fill="'+c(L.socks)+'"'+edge+'/>'+
+    '<path d="'+PANTS+'" fill="'+pb+'"/><g clip-path="url(#'+id+'p)">'+leg+'<g transform="translate(120,0) scale(-1,1)">'+leg+'</g></g><path d="'+PANTS+'" fill="none"'+edge+'/></g>';
+  const label=o.label?'<title>'+esc(o.label)+'</title>':'';
+  return '<svg class="kit" viewBox="0 0 120 224" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+label+'<defs>'+defs+'</defs>'+helmet+jersey+pants+'</svg>';
+}
+// Sleeve trim in the cuff frame: x runs 0–24.7 along the cuff, y negative toward the shoulder.
+function cuffArt(kind,tc){
+  const bar=(y,h)=>'<rect x="-10" y="'+(-y-h/2).toFixed(2)+'" width="45" height="'+h+'" fill="'+tc+'"/>';
+  if(kind==='stripe1')return bar(5,4);
+  if(kind==='stripe2')return bar(4,2.6)+bar(8.5,2.6);
+  if(kind==='stripe3')return bar(3.5,2)+bar(7,2)+bar(10.5,2);
+  if(kind==='chevron')return '<path d="M0,-14 L12.35,-4 L24.7,-14" fill="none" stroke="'+tc+'" stroke-width="3.6" stroke-linejoin="miter"/>';
+  if(kind==='tiger')return [4,12,20].map(x=>'<path d="M'+(x-3.5)+',2 L'+(x+3.5)+',2 L'+(x+1.5)+',-15 Z" fill="'+tc+'"/>').join('');
+  if(kind==='checker'){let s='';for(let i=-2;i<10;i++)for(let r=0;r<2;r++)if((i+r)%2===0)s+='<rect x="'+i*3+'" y="'+(-(r+1)*3)+'" width="3" height="3" fill="'+tc+'"/>';return s;}
+  return '';
+}
+// A club's sets side by side, each with its name. sets: which to show; o.pressed marks one as picked (a button).
+function kitRowHtml(S,clubId,look,kits,o={}){
+  const logo=logoSrc(clubId,S,look);
+  return KIT_SETS.filter(s=>kits[s]).map(s=>{
+    const svg=kitSvg(look,kits,s,{logo,label:KIT_SET_LABEL[s]+' uniform'});
+    return o.pick?'<button class="kit-card" data-kitset="'+s+'" data-kitfor="'+esc(o.pick)+'" aria-pressed="'+(o.pressed===s)+'">'+svg+'<span>'+esc(KIT_SET_LABEL[s])+'</span></button>':
+      '<figure class="kit-card">'+svg+'<figcaption>'+esc(KIT_SET_LABEL[s])+'</figcaption></figure>';
+  }).join('');
+}
+const kitUi=ui=>{if(!KIT_SETS.includes(ui.kitSet))ui.kitSet='home';return ui;};
+// The designer, shared by the Brand page (forWhat 'brand') and Customize teams ('team'). d is the page's draft, with
+// d.kits; dis is ' disabled' when the club cannot change now.
+function kitDesignerHtml(S,clubId,d,ui,forWhat,dis){
+  kitUi(ui);
+  if(!d.kits[ui.kitSet])ui.kitSet='home';
+  const set=ui.kitSet,K=d.kits[set];
+  const opts=(kind,none)=>kind==='slot'||kind==='slot?'?[...(kind==='slot?'?[['none',none??'None']]:[]),...Object.entries(KIT_SLOTS),['custom','Custom color']]:Object.entries(KIT_OPTIONS[kind]);
+  // A color field: the slot list with a picker beside it. Picking a color makes it the spot's own.
+  const field=(piece,k,kind,label,none)=>{
+    const v=K[piece][k],attr=' data-kitfor="'+forWhat+'"'+dis,colorKind=kind==='slot'||kind==='slot?';
+    return '<label>'+esc(label)+' <span class="kit-pick"><select data-kit="'+piece+'.'+k+'"'+attr+'>'+
+      opts(kind,none).map(([x,l])=>option(x,l,colorKind&&/^#/.test(v)?x==='custom':v===x)).join('')+'</select>'+
+      (colorKind?'<input type="color" data-kitcolor="'+piece+'.'+k+'" aria-label="'+esc(label+' color')+'" value="'+esc(kitColorOf(d,d.kits,K,piece,k))+'"'+attr+'>':'')+'</span></label>';
+  };
+  let html='<h2>Uniforms</h2><p>'+esc('Pick a set to work on, then build it piece by piece. Every color spot takes one of the club’s colors (primary, secondary, an accent of your own, white, black, silver), which follow the club if it recolors, or any color you pick for that spot alone. An alternate is worn at home against division rivals.')+'</p>'+
+    '<div id="'+forWhat+'Kits" class="kit-row">'+kitRowHtml(S,clubId,d,d.kits,{pick:forWhat,pressed:set})+'</div>'+
+    '<div class="controls">'+(d.kits.alt?(set==='alt'?'<button data-kitalt="drop" data-kitfor="'+forWhat+'"'+dis+'>Drop the alternate</button>':''):'<button data-kitalt="add" data-kitfor="'+forWhat+'"'+dis+'>Add an alternate</button>')+
+    (set!=='home'?'<button data-kitcopy="helmet" data-kitfor="'+forWhat+'"'+dis+'>Use the home helmet</button>':'')+
+    '<label class="kit-accent">Accent <input type="color" data-kitaccent="'+forWhat+'" value="'+esc(color(d.kits.accent).toLowerCase())+'"'+dis+'></label></div>'+
+    '<div class="kit-form">';
+  for(const [piece,fields] of Object.entries(KIT_FIELDS))
+    html+='<fieldset><legend>'+esc(KIT_SET_LABEL[set]+' · '+KIT_PIECES[piece])+'</legend>'+fields.map(([k,kind,label,none])=>field(piece,k,kind,label,none)).join('')+'</fieldset>';
+  return html+'</div>';
+}
+// Designer edits. Selects and the accent update the previews in place, keeping the focus; the buttons redraw.
+function kitDraftFor(forWhat){return forWhat==='brand'?(save.club?brandDraft(save):null):forWhat==='team'?teamDraft(save):null;}
+function kitRefresh(forWhat){
+  const d=kitDraftFor(forWhat);
+  if(!d)return;
+  const S=save,ui=forWhat==='brand'?brandUi:teamsUi,clubId=forWhat==='brand'?S.club:teamsUi.club,row=$('#'+forWhat+'Kits');
+  if(row)row.innerHTML=kitRowHtml(S,clubId,d,d.kits,{pick:forWhat,pressed:kitUi(ui).kitSet});
+  kitSyncControls(forWhat,d,ui);
+  if(forWhat==='brand'){const cost=$('#brandCost');if(cost&&!brandBlock(S))cost.innerHTML=brandCostHtml(S,d);brandUi.notice='';}
+  else{const note=$('#teamNote');if(note)note.innerHTML=teamNoteHtml(S,d);teamsUi.notice='';}
+}
+// The color a field shows now, its 'none' read through what it falls back on.
+function kitColorOf(look,kits,K,piece,k){
+  const v=K[piece][k];
+  return kitHex(look,kits,v==='none'?K[piece][KIT_SAME[k]]:v);
+}
+// Puts the designer's selects and pickers in step with the draft (after a pick, or new club colors).
+function kitSyncControls(forWhat,d,ui){
+  const K=d?.kits?.[kitUi(ui).kitSet];
+  if(!K||!document.querySelectorAll)return;
+  for(const el of document.querySelectorAll('[data-kitfor="'+forWhat+'"]')){
+    const f=el.dataset.kit||el.dataset.kitcolor;
+    if(!f)continue;
+    const [piece,k]=f.split('.'),v=K[piece]?.[k],kind=KIT_FIELDS[piece]?.find(x=>x[0]===k)?.[1];
+    if(v===undefined)continue;
+    if(el.dataset.kitcolor)el.value=kitColorOf(d,d.kits,K,piece,k);
+    else el.value=(kind==='slot'||kind==='slot?')&&/^#/.test(v)?'custom':v;
+  }
+}
+// value: an option, a slot, 'custom' (keep today's color as the spot's own) or a #rrggbb from the picker.
+function kitInput(forWhat,field,value){
+  const d=kitDraftFor(forWhat),ui=forWhat==='brand'?brandUi:teamsUi;
+  if(!d)return false;
+  value=String(value??'').toLowerCase();
+  if(field==='accent'){if(!/^#[0-9a-f]{6}$/.test(value))return false;d.kits.accent=value;}
+  else{
+    const [piece,k]=String(field).split('.'),f=KIT_FIELDS[piece]?.find(x=>x[0]===k),K=d.kits[kitUi(ui).kitSet];
+    if(!f||!K)return false;
+    if(value==='custom'&&(f[1]==='slot'||f[1]==='slot?'))value=kitColorOf(d,d.kits,K,piece,k);
+    if(!kitFieldOk(f[1],value))return false;
+    K[piece][k]=value;
+  }
+  d.kitsTouched=true;
+  kitRefresh(forWhat);
+  return true;
+}
+// The designer's buttons: pick a set, add or drop the alternate, borrow the home helmet.
+function kitAction(b){
+  const forWhat=b.dataset.kitfor,d=kitDraftFor(forWhat),ui=forWhat==='brand'?brandUi:teamsUi;
+  if(!d)return false;
+  if(b.dataset.kitset){if(d.kits[b.dataset.kitset])ui.kitSet=b.dataset.kitset;}
+  else if(b.dataset.kitalt==='add'){if(!d.kits.alt)d.kits.alt=altFrom(d,d.kits);ui.kitSet='alt';d.kitsTouched=true;}
+  else if(b.dataset.kitalt==='drop'){d.kits.alt=null;ui.kitSet='home';d.kitsTouched=true;}
+  else if(b.dataset.kitcopy==='helmet'){const K=d.kits[kitUi(ui).kitSet];if(K&&ui.kitSet!=='home')K.helmet={...d.kits.home.helmet};d.kitsTouched=true;}
+  else return false;
+  ui.notice='';
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Club brand
 //
 // The owner can rename the club, change its abbreviation and redo its colors.
@@ -3039,17 +3346,22 @@ function relocationEventText(e){
 // while a move is before the owners: a club that moves picks its name then.
 // A new nickname costs more and upsets the home faithful; either kind of
 // rebrand gives sponsorship a lift for the first season played in the new look.
+// Uniforms alone are the cheapest change (BRAND_KIT_COST); see Uniforms above.
 // The numbers are first guesses, not from the design bible. All money is $M.
 // ---------------------------------------------------------------------------
 const BRAND_NICKNAME_COST=REBRAND_COST; // new name, new marks, new everything
 const BRAND_LOOK_COST=3;                // new colors or abbreviation only
 const BRAND_MOOD_HIT=6;                 // the home faithful on losing the old name
-const BRAND_LIFT={nickname:.12,look:.05}; // sponsorship, for the first season in the new look
+const BRAND_LIFT={nickname:.12,look:.05,uniform:.03}; // sponsorship, for the first season in the new look
 const BRAND_PALETTES=[['#193c56','#e69e48'],['#7a1f2b','#d9b25f'],['#1f4d2e','#e8e2d0'],['#2a2a72','#c9c9d1'],['#0f5257','#f2a541'],['#4b2142','#f0c808'],['#222222','#c8463c'],['#7a3b12','#f4e3b2']];
 const cleanNickname=v=>String(v??'').replace(/\s+/g,' ').trim();
 const cleanAbbr=v=>String(v??'').replace(/[^A-Za-z]/g,'').toUpperCase();
 // What the owner's club looks like now: the fields a rebrand can change.
 const brandOf=id=>{const t=byId.get(id);return {nickname:t.nickname,abbr:t.abbr,primary:color(t.primary).toLowerCase(),secondary:color(t.secondary).toLowerCase()};};
+// A draft for the Brand page or Customize teams: the look plus the uniforms. Until the uniforms are touched, a club
+// still on its default uniforms keeps them following the draft's colors (syncKits), so the preview shows what it gets.
+const brandDraftOf=id=>({...brandOf(id),kits:kitsOf(id),kitsTouched:!!byId.get(id).kits});
+function syncKits(id,d){if(d&&!d.kitsTouched&&/^#[0-9a-f]{6}$/i.test(d.primary)&&/^#[0-9a-f]{6}$/i.test(d.secondary))d.kits=defaultKits(id,d);return d;}
 function brandBlock(S){
   const s=cur(S);
   if(!S.club)return 'closed';
@@ -3076,14 +3388,20 @@ function brandPlan(S,draft,clubId=S.club){
   else if(others.some(t=>t.abbr===to.abbr))error='abbrTaken';
   else if(!/^#[0-9a-f]{6}$/.test(to.primary)||!/^#[0-9a-f]{6}$/.test(to.secondary))error='color';
   else if(contrast(to.primary,to.secondary)<1.25)error='clash';
+  // Uniforms count only when the draft carries them, touched, and they differ from what the club wears now.
+  if(draft.kits!==undefined&&draft.kitsTouched!==false){
+    const now=kitsOf(clubId);
+    if(!kitsOk(draft.kits))error??='kits';
+    else{const k=cleanKits(draft.kits,now);if(JSON.stringify(k)!==JSON.stringify(now))to.kits=k;}
+  }
   const renamed=to.nickname!==was.nickname,changed=renamed||['abbr','primary','secondary'].some(k=>to[k]!==was[k]);
-  const kind=!changed?null:renamed?'nickname':'look';
-  return {to,was,kind,cost:kind==='nickname'?BRAND_NICKNAME_COST:kind==='look'?BRAND_LOOK_COST:0,error:error??(kind?null:'unchanged')};
+  const kind=renamed?'nickname':changed?'look':to.kits?'uniform':null;
+  return {to,was,kind,cost:kind==='nickname'?BRAND_NICKNAME_COST:kind==='look'?BRAND_LOOK_COST:kind==='uniform'?BRAND_KIT_COST:0,error:error??(kind?null:'unchanged')};
 }
 function brandErrorText(code){
   return {nickname:'A nickname needs 3 to 20 letters (spaces, hyphens, periods and apostrophes are fine inside it).',nicknameTaken:'Another club already plays under that name.',
     abbr:'An abbreviation is 2 or 3 letters.',abbrTaken:'Another club already uses that abbreviation.',color:'Pick both colors.',
-    clash:'Those two colors are too close to tell apart on a scoreboard.',unchanged:'Nothing has changed yet.',
+    clash:'Those two colors are too close to tell apart on a scoreboard.',kits:'Something in the uniforms is not one of the options.',unchanged:'Nothing has changed yet.',
     short:'You do not have the cash for it.'}[code]??'';
 }
 // Owner action: unveil the new look. Paid from the owner's cash; takes effect at once.
@@ -3101,25 +3419,28 @@ function rebrandClub(S,draft){
   applyIdentity(S);
   if(p.kind==='nickname')S.stadium.homeMood=Math.max(0,S.stadium.homeMood-BRAND_MOOD_HIT);
   record(S,'rebranded',{kind:p.kind,from:before,to:teamName(S.club),abbr:p.to.abbr,cost:p.cost});
-  news(S,p.kind==='nickname'?'The '+before+' are now the '+teamName(S.club):'The '+teamName(S.club)+' unveil a new look');
+  news(S,p.kind==='nickname'?'The '+before+' are now the '+teamName(S.club):'The '+teamName(S.club)+' unveil '+(p.kind==='uniform'?'new uniforms':'a new look'));
   return 'ok';
 }
 // The season a rebrand first plays in: the same season from the preseason, otherwise the next.
 const brandSeason=b=>b.week===0?b.season:b.season+1;
-// Sponsorship lift this season for the owner's club, from its latest rebrand.
+// Sponsorship lift this season for the owner's club: from its latest rebrand, in the first season in the new look,
+// and from an alternate uniform, every season it has one.
 function brandLift(S){
   const b=S.brands?.filter(x=>x.club===S.club&&x.kind!=='custom').at(-1);
-  return b&&brandSeason(b)===cur(S).number?BRAND_LIFT[b.kind]??0:0;
+  const fresh=b&&brandSeason(b)===cur(S).number?BRAND_LIFT[b.kind]??0:0;
+  return round2(fresh+(S.club&&byId.get(S.club)?.kits?.alt?ALT_KIT_LIFT:0));
 }
 function brandEventText(e){
+  if(e.kind==='uniform')return 'The '+e.to+' unveil new uniforms, for '+money(e.cost)+'. The pro shop cannot keep the jerseys on the racks.';
   return e.kind==='nickname'?'The '+e.from+' are no more. We are the '+e.to+' ('+e.abbr+'), new name and new colors, for '+money(e.cost)+'. Sponsors are lining up for the new marks, but some of the old faithful are not happy.':
     'The '+e.to+' unveil new colors'+(e.abbr?' under '+e.abbr:'')+', for '+money(e.cost)+'. Sponsors like a fresh look.';
 }
 // The Brand page: a live preview, the four fields, the cost and the history.
-const brandUi={draft:null,key:'',notice:''};
+const brandUi={draft:null,key:'',notice:'',kitSet:'home'};
 function brandDraft(S){
   const key=S.saveId+'/'+S.club+'/'+S.brands.length+'/'+S.relocations.length;
-  if(brandUi.key!==key){brandUi.key=key;brandUi.draft=brandOf(S.club);brandUi.notice='';}
+  if(brandUi.key!==key){brandUi.key=key;brandUi.draft=brandDraftOf(S.club);brandUi.notice='';brandUi.kitSet='home';}
   return brandUi.draft;
 }
 function brandPreviewHtml(S,d,clubId=S.club){
@@ -3133,7 +3454,9 @@ function brandCostHtml(S,d){
   if(!p.kind)return '<p>Change anything above to see what it costs.</p>';
   return '<p>'+esc(p.kind==='nickname'
     ?'A new name: '+money(p.cost)+' for the marks, uniforms, signage and the legal work. The home faithful will grumble (mood −'+BRAND_MOOD_HIT+'), and sponsorship runs about '+Math.round(BRAND_LIFT.nickname*100)+'% higher in the first season in the new look.'
-    :'A new look under the same name: '+money(p.cost)+'. Sponsorship runs about '+Math.round(BRAND_LIFT.look*100)+'% higher in the first season in it.')+'</p>'+
+    :p.kind==='uniform'?'New uniforms under the same name and colors: '+money(p.cost)+'. Sponsorship runs about '+Math.round(BRAND_LIFT.uniform*100)+'% higher in the first season in them.'
+    :'A new look under the same name: '+money(p.cost)+(p.to.kits?', new uniforms included':'')+'. Sponsorship runs about '+Math.round(BRAND_LIFT.look*100)+'% higher in the first season in it.')+
+    (p.to.kits?.alt&&!kitsOf(S.club).alt?' An alternate sells jerseys too: sponsorship runs '+Math.round(ALT_KIT_LIFT*100)+'% higher every season the club has one.':'')+'</p>'+
     (p.error&&p.error!=='unchanged'?'<p><b>'+esc(brandErrorText(p.error))+'</b></p>':'');
 }
 // Under a club's preview: what a change does to its default art. Nothing when it has none showing.
@@ -3149,7 +3472,7 @@ function brandView(){
   if(!S.club)return heading('CLUB BRAND','Choose a club first')+'<p>Take ownership on the Owner desk to put your mark on a club.</p>';
   const t=byId.get(S.club),d=brandDraft(S),block=brandBlock(S),dis=block?' disabled':'';
   let html=heading('CLUB BRAND',teamName(S.club))+
-    '<p>'+esc('The name, the abbreviation and the colors are yours to change; the city is not (that takes a move). The league allows one change a season, in the offseason or the preseason, and it shows everywhere at once: the scoreboard, the schedule, the broadcasts and the map.')+'</p>'+
+    '<p>'+esc('The name, the abbreviation, the colors and the uniforms are yours to change; the city is not (that takes a move). The league allows one change a season, in the offseason or the preseason, and it shows everywhere at once: the scoreboard, the schedule, the broadcasts and the map.')+'</p>'+
     '<div id="brandPreview">'+brandPreviewHtml(S,d)+'</div>'+artNoteHtml(S,S.club);
   if(block)html+='<p><b>'+esc(brandBlockText(S,block))+'</b></p>'+(block==='setup'?'<p><button id="teamsMine" class="primary">Set up your club for free</button></p>':'');
   html+='<div class="controls brand-form">'+
@@ -3159,12 +3482,13 @@ function brandView(){
     '<label>Secondary <input id="brandSecondary" type="color" value="'+esc(color(d.secondary).toLowerCase())+'"'+dis+'></label></div>'+
     '<div class="controls palettes" aria-label="Color ideas">'+BRAND_PALETTES.map(([a,b])=>'<button class="swatch" data-palette="'+esc(a+','+b)+'" aria-label="'+esc('Primary '+a+', secondary '+b)+'" style="background:'+esc(a)+';border-color:'+esc(b)+'"'+dis+'></button>').join('')+
     '<button id="brandReset"'+dis+'>Start over</button></div>'+
+    kitDesignerHtml(S,S.club,d,brandUi,'brand',dis)+
     '<div id="brandCost">'+(block?'':brandCostHtml(S,d))+'</div>'+
     (block?'':'<div class="controls"><button id="brandUnveil" class="primary">Unveil the new look</button><small>Your cash '+esc(money(S.finance.ownerCash))+'</small></div>')+
     (brandUi.notice?'<p><b>'+esc(brandUi.notice)+'</b></p>':'');
   const past=S.brands.filter(b=>b.club===S.club&&b.kind!=='custom');
   if(past.length)html+='<h2>Past looks</h2><ul class="brand-history">'+past.map(b=>'<li><span class="chip" style="background-color:'+esc(color(b.from.primary))+';border-color:'+esc(color(b.from.secondary))+'"></span>'+
-    esc('Season '+b.season+', '+weekLabel(b.week)+': '+(b.kind==='nickname'?'the '+b.from.nickname+' ('+b.from.abbr+') became the '+b.to.nickname+' ('+b.to.abbr+')':'new colors for the '+b.to.nickname+(b.from.abbr!==b.to.abbr?', '+b.from.abbr+' to '+b.to.abbr:''))+', '+money(b.cost)+'.')+'</li>').join('')+'</ul>';
+    esc('Season '+b.season+', '+weekLabel(b.week)+': '+(b.kind==='nickname'?'the '+b.from.nickname+' ('+b.from.abbr+') became the '+b.to.nickname+' ('+b.to.abbr+')':b.kind==='uniform'?'new uniforms for the '+b.to.nickname:'new colors for the '+b.to.nickname+(b.from.abbr!==b.to.abbr?', '+b.from.abbr+' to '+b.to.abbr:''))+', '+money(b.cost)+'.')+'</li>').join('')+'</ul>';
   return html;
 }
 // Typing and color picking update the preview and the cost in place, without a redraw that would take the focus away.
@@ -3172,9 +3496,11 @@ const BRAND_FIELDS={brandNickname:'nickname',brandAbbr:'abbr',brandPrimary:'prim
 function brandInput(id,value){
   const k=BRAND_FIELDS[id];
   if(!k||!save.club)return false;
-  brandDraft(save)[k]=value;brandUi.notice='';
-  const pv=$('#brandPreview'),cost=$('#brandCost');
+  syncKits(save.club,Object.assign(brandDraft(save),{[k]:value}));brandUi.notice='';
+  const pv=$('#brandPreview'),cost=$('#brandCost'),row=$('#brandKits');
   if(pv)pv.innerHTML=brandPreviewHtml(save,brandUi.draft);
+  if(row)row.innerHTML=kitRowHtml(save,save.club,brandUi.draft,brandUi.draft.kits,{pick:'brand',pressed:kitUi(brandUi).kitSet});
+  kitSyncControls('brand',brandUi.draft,brandUi);
   if(cost&&!brandBlock(save))cost.innerHTML=brandCostHtml(save,brandUi.draft);
   return true;
 }
@@ -3410,7 +3736,7 @@ function customizeClub(S,clubId,draft){
   const p=brandPlan(S,draft,clubId),s=cur(S);
   if(p.error)return p.error;
   const last=S.brands.at(-1);
-  if(last&&last.kind==='custom'&&last.club===clubId&&last.season===s.number&&last.week===s.tick)last.to=p.to; // keep one entry per club per week
+  if(last&&last.kind==='custom'&&last.club===clubId&&last.season===s.number&&last.week===s.tick)last.to={...(last.to.kits?{kits:last.to.kits}:{}),...p.to}; // one entry per club per week
   else S.brands.push({season:s.number,week:s.tick,club:clubId,kind:'custom',cost:0,from:p.was,to:p.to});
   applyIdentity(S);
   return 'ok';
@@ -3458,11 +3784,11 @@ async function readLogo(file){
   }catch{return null;}
   finally{URL.revokeObjectURL(url);}
 }
-const teamsUi={club:null,draft:null,key:'',notice:''};
+const teamsUi={club:null,draft:null,key:'',notice:'',kitSet:'home'};
 function teamDraft(S){
   if(!byId.has(teamsUi.club))teamsUi.club=ownerSetupOpen(S)?S.club:clubs.find(t=>t.id!==S.club).id;
   const key=S.saveId+'/'+teamsUi.club+'/'+S.brands.length+'/'+S.relocations.length;
-  if(teamsUi.key!==key){teamsUi.key=key;teamsUi.draft=brandOf(teamsUi.club);}
+  if(teamsUi.key!==key){teamsUi.key=key;teamsUi.draft=brandDraftOf(teamsUi.club);teamsUi.kitSet='home';}
   return teamsUi.draft;
 }
 function teamNoteHtml(S,d){
@@ -3473,17 +3799,19 @@ function teamNoteHtml(S,d){
 function teamsView(){
   const S=save,d=teamDraft(S),id=teamsUi.club,t=byId.get(id),setup=ownerSetupOpen(S),mine=id===S.club&&!setup,logo=logoOf(id,S);
   let html=heading('SETTINGS','Customize teams')+
-    '<p>'+esc('Rename and recolor any club in the league, free, and give any club a logo. Changes are saved with this season and show everywhere: schedules, standings, broadcasts and the map. Your own club you can set up here for free once, until you play Week 1; after that its name and colors change on the Brand page, for money. Its logo you can change here any time.')+'</p>';
+    '<p>'+esc('Rename, recolor and dress any club in the league, free, and give any club a logo. Changes are saved with this season and show everywhere: schedules, standings, broadcasts and the map. Your own club you can set up here for free once, until you play Week 1; after that its name, colors and uniforms change on the Brand page, for money. Its logo you can change here any time.')+'</p>';
   html+='<div class="team-grid">'+groups.map(g=>'<h3 class="group">'+esc(divisionName(g[0]))+'</h3>'+g.map(c=>'<button data-teamedit="'+esc(c.id)+'" aria-pressed="'+(c.id===id)+'">'+chipHtml(c.id,'',S)+
     '<span>'+esc(teamName(c.id))+(c.id===S.club?' (yours)':'')+'</span></button>').join('')).join('')+'</div>';
   html+='<div class="team-edit"><h2>'+esc(teamName(id))+'</h2><div id="teamPreview">'+brandPreviewHtml(S,mine?brandOf(id):d,id)+'</div>'+(mine?'':artNoteHtml(S,id));
-  if(mine)html+='<p>'+esc('This is your club, and its free setup is over. Its name, abbreviation and colors change on the Brand page.')+' <button data-tab="brand">Open Brand</button></p>';
+  if(mine)html+='<p>'+esc('This is your club, and its free setup is over. Its name, abbreviation, colors and uniforms change on the Brand page.')+' <button data-tab="brand">Open Brand</button></p>'+
+    '<div class="kit-row">'+kitRowHtml(S,id,t,kitsOf(id))+'</div>';
   else if(id===S.club)html+='<p><b>'+esc('Your club’s free setup: change anything you like until you play Week 1. After that it is locked, and changes go through the Brand page for money.')+'</b></p>';
   if(!mine)html+='<div class="controls brand-form">'+
     '<label>Nickname <input id="teamNickname" type="text" maxlength="20" autocomplete="off" value="'+esc(d.nickname)+'"></label>'+
     '<label>Abbreviation <input id="teamAbbr" type="text" maxlength="3" autocomplete="off" value="'+esc(d.abbr)+'"></label>'+
     '<label>Primary <input id="teamPrimary" type="color" value="'+esc(color(d.primary).toLowerCase())+'"></label>'+
     '<label>Secondary <input id="teamSecondary" type="color" value="'+esc(color(d.secondary).toLowerCase())+'"></label></div>'+
+    kitDesignerHtml(S,id,d,teamsUi,'team','')+
     '<div id="teamNote">'+teamNoteHtml(S,d)+'</div>'+
     '<div class="controls"><button id="teamSave" class="primary">Save changes</button>'+(isCustomized(S,id)?'<button id="teamUndo">Back to the original</button>':'')+'</div>';
   html+='<h3>Logo</h3><div class="controls">'+(logo?'<span class="chip logo big"><img src="'+esc(logo)+'" alt="'+esc(teamName(id)+' logo')+'"></span>':'<span>No logo yet. The club shows its colors.</span>')+
@@ -3497,8 +3825,10 @@ const TEAM_FIELDS={teamNickname:'nickname',teamAbbr:'abbr',teamPrimary:'primary'
 function teamInput(id,value){
   const k=TEAM_FIELDS[id];
   if(!k)return false;
-  teamDraft(save)[k]=value;teamsUi.notice='';
-  const pv=$('#teamPreview'),note=$('#teamNote');
+  syncKits(teamsUi.club,Object.assign(teamDraft(save),{[k]:value}));teamsUi.notice='';
+  const pv=$('#teamPreview'),note=$('#teamNote'),row=$('#teamKits');
+  if(row)row.innerHTML=kitRowHtml(save,teamsUi.club,teamsUi.draft,teamsUi.draft.kits,{pick:'team',pressed:kitUi(teamsUi).kitSet});
+  kitSyncControls('team',teamsUi.draft,teamsUi);
   if(pv)pv.innerHTML=brandPreviewHtml(save,teamsUi.draft,teamsUi.club);
   if(note)note.innerHTML=teamNoteHtml(save,teamsUi.draft);
   return true;
@@ -7443,6 +7773,7 @@ const migrations={
   30:migrateV30,
   31:migrateV31,
   32:migrateV32,
+  33:migrateV33,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -7462,6 +7793,14 @@ const V32_IDENTITY={'club-01':['Bulls','BUF'],'club-02':['Barracuda','MIA'],'clu
 // Old saves wrote clubs by those names (the two Los Angeles clubs' market was "LA") and abbreviations: id lookups.
 const V32_BY_NAME=new Map(Object.entries(V32_IDENTITY).map(([id,[nick]])=>[(BASE_TEAMS.get(id).marketId==='los-angeles'?'LA':BASE_TEAMS.get(id).market)+' '+nick,id]));
 const V32_BY_ABBR=new Map(Object.entries(V32_IDENTITY).map(([id,[,abbr]])=>[abbr,id]));
+// v33 -> v34: uniforms. Every club wears its default uniforms until somebody designs new ones, and the defaults are
+// worked out, not saved, so there is nothing to add; brand records may now carry uniforms (to.kits) and a rebrand
+// may be of the uniforms alone (kind 'uniform').
+function migrateV33(old){
+  old.schemaVersion=34;
+  (old.migrations??=[]).push({from:33,to:34,at:new Date().toISOString()});
+  return old;
+}
 function migrateV32(old){
   const CONF={Charter:'AGC',Union:'NGC'};
   const walk=v=>{
@@ -7960,8 +8299,8 @@ function validateSave(S){
     typeof b.stadium==='string'&&isInt(b.seats,1)&&typeof b.temp?.stadium==='string'&&isInt(b.temp?.capacity,1)&&(b.realign===null||byId.has(b.realign?.swap));
   if(!Array.isArray(S.builds)||!S.builds.every(buildOk)||new Set(S.builds.map(b=>b.club)).size!==S.builds.length)fail('A stadium build is invalid.');
   if(!Array.isArray(S.relocations)||S.relocations.some(m=>!m||!byId.has(m.club)||!m.to||!m.destination||!isInt(m.season,2)||(m.swap&&!byId.has(m.swap.club))))fail('The relocation record is invalid.');
-  const brandOk=b=>b&&byId.has(b.club)&&isInt(b.season,1)&&isInt(b.week,0,SEASON_TICKS)&&['nickname','look','custom'].includes(b.kind)&&Number.isFinite(b.cost)&&b.to&&
-    typeof b.to.nickname==='string'&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary);
+  const brandOk=b=>b&&byId.has(b.club)&&isInt(b.season,1)&&isInt(b.week,0,SEASON_TICKS)&&['nickname','look','uniform','custom'].includes(b.kind)&&Number.isFinite(b.cost)&&b.to&&
+    typeof b.to.nickname==='string'&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary)&&(b.to.kits===undefined||kitsOk(b.to.kits));
   if(!Array.isArray(S.brands)||!S.brands.every(brandOk))fail('The brand record is invalid.');
   if(S.owner!==null&&(typeof S.owner!=='object'||typeof S.owner?.name!=='string'||!S.owner.name||S.owner.name.length>40||!Object.hasOwn(FORTUNES,S.owner.fortune)||(S.owner.hometown!==null&&typeof S.owner.hometown!=='string')||!isInt(S.owner.age,OWNER_AGE.min,OWNER_AGE.max)||!isInt(S.owner.ageSeason,1)||!isInt(S.owner.since,1)||
     !Object.hasOwn(REPUTATIONS,S.owner.reputation)||!Object.hasOwn(STANCES,S.owner.stance)||(S.owner.rival!==null&&!byId.has(S.owner.rival))||!Array.isArray(S.owner.past)||
@@ -8511,6 +8850,7 @@ function clubView(){
     ['Offense · defense',rating.offense+' · '+rating.defense],['Cap room',m1(capRoom(S,id))],['Roster',rosterCount(S,id)+' players · '+practiceOf(S,id).length+' practice squad']];
   return '<div class="crumbs"><button data-tab="clubs">All clubs</button><label class="pick">Club '+clubSelect('team',id)+'</label></div>'+
     '<div class="club-head" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+chipHtml(t.id,'big')+'<div><small>'+esc(divisionName(t)+' · '+t.market)+'</small><h2>'+(wordmarkHtml(t.id)||esc(t.nickname))+'</h2></div></div>'+
+    '<div class="kit-row compact" aria-label="Uniforms">'+kitRowHtml(S,id,t,kitsOf(id))+'</div>'+
     '<p><button data-teamgo="'+esc(id)+'">Customize '+(mine?'your club':'this club')+'</button></p><dl class="club-facts">'+facts.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl>'+
     '<div role="tablist" class="pc-tabs" aria-label="Club pages">'+[['schedule','Schedule'],['roster','Roster']].map(([k,label])=>'<button role="tab" data-ctab="'+k+'" aria-selected="'+(clubTab===k)+'">'+label+'</button>').join('')+'</div>'+
     '<div class="pc-body">'+(clubTab==='roster'?rosterBody(id):scheduleBody(id))+'</div>';
@@ -8663,12 +9003,15 @@ function bcBox(B){
     row('Penalties',x=>x.penalties+'–'+x.penaltyYards)+row('Possession',x=>bcClock(x.top))+'</tbody></table></div>'+
     '<div class="tables">'+[1,0].map(i=>'<section><h3>'+esc(teamName(i===0?B.home:B.away))+'</h3><ul>'+leaders(i).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></section>').join('')+'</div>';
 }
-// Game day: each club on its own color, logo and wordmark (or name), with the score between them.
+// Game day: each club on its own color, in the uniform it wears today, with its logo and wordmark (or name) and the
+// score between them. The helmets face each other.
 function matchupHtml(B,shown){
   const done=shown>=B.plays.length,score=done?B.score:(B.plays[shown-1]?.score??[0,0]);
+  const sets=gameKits(B.home,B.away);
   const side=i=>{
-    const id=i===0?B.home:B.away,t=byId.get(id),logo=logoSrc(id);
+    const id=i===0?B.home:B.away,t=byId.get(id),logo=logoSrc(id),set=i===0?sets.home:sets.away;
     return '<div class="mu-side '+(i===0?'home':'away')+'" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+
+      '<span class="mu-kit">'+kitSvg(t,kitsOf(id),set,{logo,mirror:i===0,label:teamName(id)+', '+KIT_SET_LABEL[set].toLowerCase()+' uniform'})+'</span>'+
       (logo?'<img class="mu-logo" src="'+esc(logo)+'" alt="">':'<span class="chip big" aria-hidden="true"></span>')+
       '<div class="mu-name"><small>'+esc(t.market)+'</small>'+(wordmarkHtml(id)||'<strong>'+esc(t.nickname)+'</strong>')+'</div></div>';
   };
@@ -9074,7 +9417,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.talks&&save.club){if(answerTalks(save,b.dataset.talks==='accept')==='ok')commit();}
   if(b.dataset.sellland&&save.club){if(sellLand(save,b.dataset.sellland)==='ok')commit();}
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}
-  if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');Object.assign(brandDraft(save),{primary:p1,secondary:p2});brandUi.notice='';draw();}
+  if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');syncKits(save.club,Object.assign(brandDraft(save),{primary:p1,secondary:p2}));brandUi.notice='';draw();}
+  if(b.dataset.kitfor&&kitAction(b)){draw();return;}
   if(b.id==='reachOut'){const res=reachOutRival(save);ownerUi.ownerNotice=res==='ok'?'':ownerText(res);commit();}
   if(b.id==='nameHeir'){const res=nameHeir(save,$('#heirName')?.value??ownerUi.heir);ownerUi.ownerNotice=res==='ok'?'':ownerText(res);if(res==='ok'){ownerUi.heir='';commit();}else draw();}
   if(b.id==='cancelSuccession'){cancelSuccession(save);ownerUi.ownerNotice='';commit();}
@@ -9087,7 +9431,7 @@ document.addEventListener('click',e=>{
   if(b.id==='teamUndo'){const res=undoCustom(save,teamsUi.club);teamsUi.key='';teamsUi.notice=res==='ok'?'Back to '+teamName(teamsUi.club)+'.':customText(res);if(res==='ok')commit();else draw();}
   if(b.id==='logoPick')$('#logoFile')?.click?.();
   if(b.id==='logoClear'){clearLogo(save,teamsUi.club);teamsUi.notice='';commit();}
-  if(b.id==='brandReset'&&save.club){brandUi.draft=brandOf(save.club);brandUi.notice='';draw();}
+  if(b.id==='brandReset'&&save.club){brandUi.draft=brandDraftOf(save.club);brandUi.kitSet='home';brandUi.notice='';draw();}
   if(b.id==='brandUnveil'&&save.club){
     const p=brandPlan(save,brandDraft(save)),retired=brandBlock(save)||p.error||save.finance.ownerCash<p.cost?[]:artRetired(save,save.club,brandDraft(save));
     if(retired.length){ui.confirm={kind:'art',via:'brand',club:save.club,retired};draw();$('#confirmGo')?.focus?.();}else unveilBrand();
@@ -9207,8 +9551,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.option){const res=exerciseOption(save,save.club,b.dataset.option);contractsUi.notice=contractNotice[res]??'';res==='ok'?commit():draw();}
   if(b.id==='gmFinish'){gmFinishDraft(save,false);commit();}
 });
-app.oninput=e=>{brandInput(e.target.id,e.target.value)||teamInput(e.target.id,e.target.value);};
+app.oninput=e=>{if(e.target.dataset?.kitcolor){kitInput(e.target.dataset.kitfor,e.target.dataset.kitcolor,e.target.value);return;}if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}brandInput(e.target.id,e.target.value)||teamInput(e.target.id,e.target.value);};
 app.onchange=e=>{
+  if(e.target.dataset?.kit){kitInput(e.target.dataset.kitfor,e.target.dataset.kit,e.target.value);return;}
+  if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}
+  if(e.target.dataset?.kitcolor){kitInput(e.target.dataset.kitfor,e.target.dataset.kitcolor,e.target.value);return;}
   if(TEAM_FIELDS[e.target.id]){if(e.target.id==='teamAbbr')e.target.value=cleanAbbr(e.target.value);teamInput(e.target.id,e.target.value);return;}
   if(e.target.id==='logoFile'){
     const club=teamsUi.club,file=e.target.files?.[0];e.target.value='';

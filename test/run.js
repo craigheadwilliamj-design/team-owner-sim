@@ -41,6 +41,7 @@ const v30Save = fs.readFileSync(path.join(FIX, 'v30-save.json'), 'utf8');
 const v31Save = fs.readFileSync(path.join(FIX, 'v31-save.json'), 'utf8');
 const v32Save = fs.readFileSync(path.join(FIX, 'v32-save.json'), 'utf8');
 const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
+const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
@@ -52,7 +53,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
-  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml',
+  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
@@ -4842,14 +4843,64 @@ test('uniforms: the designer turns a slot into a color of its own, and back', ()
   assert.equal(api.brandUi.draft.kits.home.helmet.shell, 's');
 });
 
+test('v34 save upgrades to v35: records that kept an AGC club\u2019s old default colors take the new palette, chosen colors stay', () => {
+  const { api } = load();
+  const old = JSON.parse(v34Save);
+  const S = api.upgrade(JSON.parse(v34Save)).save;
+  assert.equal(S.schemaVersion, 35);
+  assert.equal(S.migrations.at(-1).from, 34);
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
+  assert.deepEqual(strip(S), strip(old), 'only brand records change');
+  assert.equal(S.brands.length, old.brands.length);
+  api.applyIdentity(S);
+  const buf = api.byId.get('club-01'), mia = api.byId.get('club-02'), cin = api.byId.get('club-06');
+  assert.equal(buf.nickname, 'Bison');
+  assert.deepEqual([buf.primary, buf.secondary], ['#1e7bff', '#5f6b78'], 'a rename that kept the old colors wears the new ones');
+  assert.deepEqual([mia.primary, mia.secondary], ['#0b3d91', '#ff6f61'], 'colors the player chose stay');
+  assert.equal(cin.nickname, 'Legion');
+  assert.deepEqual([cin.primary, cin.secondary], ['#a6192e', '#d4af37'], 'the owner\u2019s rename too');
+  const rename = S.brands.find(b => b.club === 'club-06');
+  assert.equal(rename.from.primary, rename.to.primary, 'a rename still changes only the name');
+});
+
+test('palettes: the AGC clubs wear their new colors, the NGC clubs are as they were, and every banner reads', () => {
+  const { api } = load();
+  const seedOf = file => JSON.parse(fs.readFileSync(file, 'utf8').match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/)[1]).teams;
+  const before = new Map(seedOf(path.join(FIX, 'v34-season-desk.html')).map(t => [t.id, t]));
+  const want = { 'club-01': '#1E7BFF', 'club-02': '#00D9D0', 'club-09': '#F9B233', 'club-15': '#171717', 'club-16': '#F5D000' };
+  for (const t of api.clubs) {
+    const was = before.get(t.id);
+    for (const k of ['market', 'nickname', 'abbr', 'conference', 'division', 'marketId']) assert.equal(t[k], was[k], t.id + ' ' + k);
+    if (t.conference === 'NGC') assert.deepEqual([t.primary, t.secondary, t.accent], [was.primary, was.secondary, undefined], t.id + ' unchanged');
+    else assert.notEqual(t.primary, was.primary, t.id + ' has its new primary');
+    if (want[t.id]) assert.equal(t.primary, want[t.id]);
+    const k = api.teamInk(t.primary);
+    assert(api.contrast(k.bg, k.fg) >= 4.5, t.id + ' banner text reads');
+    if (t.conference === 'NGC') assert.equal(k.fg, '#ffffff');
+  }
+  for (const id of ['club-02', 'club-04', 'club-09', 'club-16']) {
+    const t = api.byId.get(id), k = api.teamInk(t.primary);
+    assert.equal(k.bg, t.primary.toLowerCase(), id + ' keeps its bright color, not darkened');
+    assert.equal(k.fg, '#171717');
+  }
+  assert.equal(api.defaultKits('club-01').accent, '#d4a017', 'Buffalo\u2019s gold is its uniform accent');
+  assert.equal(api.defaultKits('club-01').home.helmet.stripeC2, 'a');
+  assert.equal(api.defaultKits('club-01', { ...api.byId.get('club-01'), primary: '#226622' }).home.helmet.stripeC2, 'none', 'recolored, the palette accent goes');
+  assert.equal(api.defaultKits('club-20').home.helmet.stripeC2, 'none');
+  const bug = api.matchupHtml({ home: 'club-16', away: 'club-01', neutral: false, ot: false, score: [7, 3], plays: [{ score: [7, 3] }] }, 1);
+  assert(bug.includes('--c1:#f5d000;--c1-fg:#171717'), 'LA\u2019s banner on Hazard Yellow with dark text');
+});
+
 test('v33 save upgrades to v34: every club on its default uniforms, nothing else changes', () => {
   const { api } = load();
   const old = JSON.parse(v33Save);
   const S = api.upgrade(old).save;
-  assert.equal(S.schemaVersion, 34);
-  assert.deepEqual(S.migrations.at(-1).from, 33);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 33 && m.to === 34));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return y; };
+  // v35 moves records that kept an AGC club's old default colors onto its new palette (here, what Buffalo wore before).
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; for (const b of y.brands) delete b.from; return y; };
   assert.deepEqual(strip(S), strip(old));
   api.applyIdentity(S);
   assert.equal(api.byId.get('club-01').nickname, 'Bison');

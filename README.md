@@ -1,13 +1,21 @@
-# Team Owner Sim
+# Gridiron Empire
+
+**Franchise Ownership Simulator.** *The game is played on the field. The empire
+is built in the boardroom.* Build. Own. Dominate.
 
 A largely text-based pro football ownership simulator, set in the fictional
-Continental Gridiron League (32 clubs, two conferences, eight divisions). You
-buy a franchise, hire the people who run it, and choose when to interfere.
+National Gridiron Association (NGA): 32 franchises in two conferences, the
+American Gridiron Conference (AGC) and the National Gridiron Conference (NGC),
+each with East, North, South and West divisions of four. You buy a franchise,
+hire the people who run it, and choose when to interfere.
 
 **Play it:** https://craigheadwilliamj-design.github.io/team-owner-sim/
 
 ## What's in it
 
+- A main menu on launch: Continue the season this browser keeps, start a New
+  Game, Load Game from a Save a copy file, or open Settings (theme, Customize
+  teams). Return to main menu sits in the desk's settings menu.
 - An owner of your own: a name, a hometown, and where you made your
   fortune. Seven backgrounds (tech, oil and gas, real estate, private
   equity, old family money, media, a hometown business) set your starting
@@ -76,7 +84,33 @@ buy a franchise, hire the people who run it, and choose when to interfere.
 Seasons save automatically in your browser (IndexedDB, compressed), so a
 save belongs to the browser and device you play on. Use **Save a copy** to
 keep a file you can load anywhere with **Load save**. Saves from older
-versions upgrade themselves when opened.
+versions upgrade themselves when opened, including those from before the NGA:
+their clubs take the official default names unless the player renamed them.
+
+## Club art
+
+Each club can have a default logo and wordmark, kept as files in
+`assets/clubs/` and listed in the page. The logo replaces the club's color chip
+everywhere; the wordmark replaces its name in the big spots: the desk header,
+club banners, the game-day matchup and the champion card. Choose your club
+shows logos only.
+
+The art shows only while it still fits: a logo while the club has its official
+colors, a wordmark while it has its official name too. Recoloring a club asks
+first, then retires the art; putting the original colors back brings it back.
+A logo uploaded in Customize teams always wins.
+
+To add or replace art, put PNGs in `art-source/` with the club and the word
+"logo" or "wordmark" in each file name (`cincinnati-centurions-logo.png`,
+`Thunder Wordmark.png`, `club-06-logo.png`), then run:
+
+```
+npm run art     # trims, resizes, converts to WebP, lists them in the page, rebuilds
+```
+
+Needs Python 3 with Pillow. Files it cannot place are reported and skipped.
+Inside the Claude artifact viewer the page has nothing beside it, so clubs keep
+their colors there.
 
 ## Development
 

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Generated from season-desk.html by scripts/build.js. Edit that file, then run: npm run build -->
-<title>CGL Season Desk</title>
+<title>Gridiron Empire</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&amp;family=Big+Shoulders+Display:wght@700;800;900&amp;family=Graduate&amp;family=Courier+Prime:wght@400;700&amp;family=Permanent+Marker&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&amp;family=Big+Shoulders+Display:wght@700;800;900&amp;family=Graduate&amp;family=Courier+Prime:wght@400;700&amp;family=Permanent+Marker&amp;family=Cinzel:wght@600;700&amp;family=Cormorant+Garamond:ital,wght@1,500&amp;display=swap">
 <style>
 /* Layout: one desk column. Header with the advance button, a tab strip, the working pane, then the save footer. */
 /* Look: Gameday. Turf band, chalk page, scoreboard numerals in amber, penalty-flag yellow for anything that expires.
@@ -390,20 +390,134 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 }
 @media (max-width:700px){header button.icon{width:auto;padding:0 12px;gap:6px}.lbl-set{display:inline;font-size:.85rem}}
 @media (max-width:560px){.scoreboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box}.scoreboard div{padding:3px 2px}.scoreboard dt{font-size:.55rem;letter-spacing:.08em}.scoreboard dd{font-size:1.2rem}header .clock{margin-left:0;width:100%;align-items:stretch}.advance{justify-content:flex-start}#advance{flex:1 1 100%}.pc-board{grid-template-columns:repeat(3,minmax(0,1fr))}.pc-board dd{font-size:1.8rem}.find,.find input{width:100%}}
+
+/* Club art. Wordmarks replace a club's name where it is big: the header, club banners, game day and the champion. */
+#brandName img.wordmark{display:block;height:clamp(28px,4.4vw,42px);width:auto;max-width:min(240px,50vw);object-fit:contain;object-position:left center}
+.club-head h2 img.wordmark{display:block;margin-top:4px;height:clamp(40px,8vw,66px);width:auto;max-width:100%;object-fit:contain;object-position:left center}
+.club-head .chip.logo.big{width:72px;height:72px}
+.art-note{color:var(--muted);font-size:.9rem;margin:-4px 0 14px}
+/* Choose your club */
+.claim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 18px;margin:8px 0 14px}
+.claim-grid h3{margin:0 0 8px}
+.claim-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.claim-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 10px;min-height:118px;background:var(--surface);color:var(--fg);border:2px solid var(--rule);border-top:5px solid var(--c1);border-radius:6px;text-align:center;cursor:pointer}
+.claim-card:hover{border-color:var(--rule-strong);border-top-color:var(--c1)}
+.claim-card[aria-pressed="true"]{border-color:var(--accent);border-top-color:var(--c1);box-shadow:0 0 0 2px var(--accent)}
+.claim-card .chip.claim{width:52px;height:52px;border-width:7px;margin-bottom:4px}
+.claim-card .chip.logo.claim{width:60px;height:60px;margin-bottom:0}
+.claim-card small{font:400 .7rem var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.claim-card strong{font:800 1.15rem/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase}
+#claimPicked{font-weight:600}
+/* Game day */
+.matchup{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;border-radius:6px;overflow:hidden;margin:0 0 12px;background:var(--board)}
+.mu-side{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--c1);color:#fff;border-bottom:6px solid var(--c2);min-width:0}
+.mu-side.home{flex-direction:row-reverse;text-align:right}
+.mu-side .chip.big{flex:none}
+.mu-logo{width:72px;height:72px;object-fit:contain;flex:none}
+.mu-name{min-width:0;display:flex;flex-direction:column}
+.mu-side.home .mu-name{align-items:flex-end}
+.mu-name small{font:400 .72rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:#fff;opacity:.9}
+.mu-name strong{font:900 clamp(1.4rem,3.4vw,2.3rem)/1 var(--display);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.mu-name img.wordmark{height:clamp(28px,4.6vw,48px);width:auto;max-width:100%;object-fit:contain}
+.mu-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 16px;background-color:var(--board-cell);background-image:radial-gradient(#1f211f 1px,transparent 1px);background-size:4px 4px;border-left:3px solid var(--board-edge);border-right:3px solid var(--board-edge)}
+.mu-score{display:flex;align-items:baseline;gap:8px;font:800 clamp(2rem,5vw,3rem)/1 var(--display);color:var(--amber);font-variant-numeric:tabular-nums}
+.mu-score i{font-style:normal;color:var(--board-label);font-size:.6em}
+.mu-mid small{font:700 .66rem var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--board-label)}
+@media (max-width:640px){
+  .matchup{grid-template-columns:1fr}
+  .mu-side.home{flex-direction:row;text-align:left}.mu-side.home .mu-name{align-items:flex-start}
+  .mu-side.home{order:3}.mu-mid{order:2;flex-direction:row;gap:12px;border:0;border-top:3px solid var(--board-edge);border-bottom:3px solid var(--board-edge)}
+  .mu-logo{width:54px;height:54px}
+}
+/* The champion */
+.champion{display:flex;align-items:center;gap:20px;padding:20px 22px;margin:4px 0 16px;border-radius:6px;color:#fff;background:linear-gradient(135deg,var(--c1),color-mix(in srgb,var(--c1) 70%,#000));border-bottom:6px solid var(--c2);box-shadow:inset 0 0 0 2px rgba(212,175,55,.55)}
+.champion .ch-logo{width:96px;height:96px;object-fit:contain;flex:none}
+.champion .chip.big{width:76px;height:76px;flex:none}
+.champion p{margin:0}
+.champion .ch-kicker{font:400 .72rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.9}
+.champion .ch-title{font:700 .95rem Cinzel,Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#f6e3a1;margin-top:2px}
+#app .champion h2{margin:4px 0;color:#fff;font-size:clamp(2rem,6vw,3.2rem)}
+.champion h2 img.wordmark{display:block;height:clamp(40px,8vw,70px);width:auto;max-width:100%;object-fit:contain;object-position:left center}
+.champion .ch-line{font-size:.95rem;opacity:.95}
+@media (max-width:480px){.champion{flex-direction:column;align-items:flex-start}}
+/* Title screen (main menu). Its own look, the same in day and night: a navy boardroom over a floodlit field, in
+   metallic gold. While it shows, the desk underneath is hidden (data-screen on the root, set by drawMenu). */
+:root{--ge-navy:#0a1630;--ge-navy-2:#10234a;--ge-ink:#050b18;--ge-gold:#d4af37;--ge-gold-hi:#f6e3a1;--ge-gold-lo:#8a6a1f;--ge-ivory:#f3ecd9;--ge-mist:#a9b6cf}
+:root[data-screen="menu"] body{background:var(--ge-ink)}
+:root[data-screen="menu"] main>:not(#mainMenu){display:none!important}
+.title-screen{position:fixed;inset:0;z-index:20;overflow-x:hidden;overflow-y:auto;color:var(--ge-ivory);text-align:center;
+  background:radial-gradient(120% 80% at 50% -12%,#1f3f78 0%,var(--ge-navy-2) 32%,var(--ge-navy) 58%,var(--ge-ink) 100%);
+  display:flex;flex-direction:column;align-items:center;padding:40px max(16px,env(safe-area-inset-left,0px)) 34px max(16px,env(safe-area-inset-right,0px))}
+.title-screen[hidden]{display:none}
+.ts-sky,.ts-field,.ts-frame{position:absolute;pointer-events:none}
+.ts-sky{inset:0;background:
+  radial-gradient(40% 55% at 8% -6%,rgba(246,227,161,.20),transparent 70%),radial-gradient(40% 55% at 92% -6%,rgba(246,227,161,.20),transparent 70%),
+  linear-gradient(115deg,transparent 30%,rgba(246,227,161,.05) 42%,transparent 54%),linear-gradient(245deg,transparent 30%,rgba(246,227,161,.05) 42%,transparent 54%),
+  repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 7px)}
+.ts-sky::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 45%,transparent 55%,rgba(2,6,14,.7) 100%)}
+.ts-field{left:-40%;right:-40%;bottom:-6%;height:46%;transform:perspective(520px) rotateX(62deg);transform-origin:50% 100%;
+  background:repeating-linear-gradient(90deg,rgba(212,175,55,.16) 0 2px,transparent 2px 5%),linear-gradient(to top,rgba(31,63,120,.5),transparent);
+  -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%);mask-image:linear-gradient(to top,#000 10%,transparent 85%)}
+.ts-frame{inset:14px;border:1px solid rgba(212,175,55,.22);border-radius:2px}
+.ts-frame::before,.ts-frame::after{content:"";position:absolute;width:34px;height:34px;border:2px solid var(--ge-gold)}
+.ts-frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.ts-frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.ts-inner{position:relative;width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;margin-top:auto}
+.ts-foot{margin-bottom:auto!important}
+.ts-eyebrow{margin:0 0 14px;font:600 .74rem var(--body);letter-spacing:.38em;text-transform:uppercase;color:var(--ge-mist)}
+.ts-title{margin:0;font:900 clamp(3.2rem,13vw,6.4rem)/.86 var(--display);letter-spacing:.02em;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff6d6 0%,var(--ge-gold-hi) 18%,var(--ge-gold) 46%,var(--ge-gold-lo) 52%,#e9c86a 70%,#fff1c2 86%,#b48a2c 100%);
+  background-size:100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 14px 30px rgba(0,0,0,.45))}
+.ts-title span{display:block}
+.ts-sub{margin:16px 0 0;font:700 clamp(.82rem,2.6vw,1.05rem) Cinzel,Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:var(--ge-gold-hi);padding-left:.32em}
+.ts-ornament{display:flex;align-items:center;gap:12px;width:min(320px,80%);margin:18px 0 14px}
+.ts-ornament span{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ge-gold))}
+.ts-ornament span:last-child{background:linear-gradient(270deg,transparent,var(--ge-gold))}
+.ts-ornament i{width:9px;height:9px;transform:rotate(45deg);background:var(--ge-gold);box-shadow:0 0 12px rgba(246,227,161,.6)}
+.ts-tagline{margin:0 0 24px;max-width:30ch;font:italic 500 clamp(1.15rem,3.6vw,1.5rem)/1.3 'Cormorant Garamond',Georgia,serif;color:var(--ge-ivory);text-wrap:balance}
+.ts-actions{display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}
+.ts-actions button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:56px;padding:10px 18px;border-radius:3px;cursor:pointer;
+  font:800 1.25rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--ge-ivory);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01)),rgba(10,22,48,.78);border:1px solid rgba(212,175,55,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35);transition:border-color .15s,background-color .15s,transform .15s}
+.ts-actions button small{font:600 .76rem/1.2 var(--body);letter-spacing:.04em;text-transform:none;color:var(--ge-mist)}
+.ts-actions button:hover:not(:disabled){border-color:var(--ge-gold-hi);background-color:rgba(24,46,92,.9);transform:translateY(-1px)}
+.ts-actions button.lead{color:#14100a;border-color:#f3dc92;background:linear-gradient(180deg,#f8e7ad 0%,var(--ge-gold) 48%,#b18a2e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 24px rgba(0,0,0,.45),0 0 26px rgba(212,175,55,.25)}
+.ts-actions button.lead small{color:#3a2d10}
+.ts-actions button.lead:hover:not(:disabled){background:linear-gradient(180deg,#fff0c0 0%,#e3bf4c 48%,#c09735 100%)}
+.ts-actions button:disabled{cursor:not-allowed;opacity:.45;box-shadow:none}
+.ts-actions button:focus-visible,.ts-panel button:focus-visible,.ts-panel select:focus-visible{outline:3px solid var(--ge-gold-hi);outline-offset:3px}
+.ts-panel{width:min(460px,100%);margin-top:16px;padding:18px 20px;text-align:left;background:rgba(5,11,24,.86);border:1px solid rgba(212,175,55,.45);border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.ts-panel[hidden]{display:none}
+.ts-panel h2{margin:0 0 6px;font:700 1rem Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ge-gold-hi)}
+.ts-panel p{margin:0 0 12px;color:var(--ge-ivory);font-size:.95rem}
+.ts-panel .note{color:var(--ge-mist);font-size:.85rem}
+.ts-panel .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ts-panel button{min-height:44px;padding:8px 14px;border-radius:3px;border:1px solid rgba(212,175,55,.55);background:rgba(16,35,74,.9);color:var(--ge-ivory);font:700 .9rem var(--body);cursor:pointer}
+.ts-panel button.lead{background:linear-gradient(180deg,#f8e7ad,var(--ge-gold) 55%,#b18a2e);color:#14100a;border-color:#f3dc92}
+.ts-panel label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;color:var(--ge-ivory)}
+.ts-panel select{min-height:40px;background:var(--ge-navy);color:var(--ge-ivory);border:1px solid rgba(212,175,55,.55);border-radius:3px;padding:4px 8px;font:inherit}
+.ts-motto{margin:26px 0 0;font:700 clamp(.9rem,2.8vw,1.1rem) Cinzel,Georgia,serif;letter-spacing:.5em;text-transform:uppercase;padding-left:.5em;color:var(--ge-gold)}
+.ts-foot{position:relative;margin:18px 0 0;font:600 .68rem var(--body);letter-spacing:.2em;text-transform:uppercase;color:rgba(169,182,207,.7)}
+@media (prefers-reduced-motion:no-preference){
+  .ts-inner{animation:ts-rise .7s ease-out both}
+  @keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media (max-width:480px){.ts-frame{inset:8px}.ts-eyebrow{letter-spacing:.24em}.ts-motto{letter-spacing:.32em}.title-screen{padding-top:44px}}
 </style>
 </head>
 <body>
-<main><header><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">Continental Gridiron League</p><h1 id="brandName">Season desk</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
+<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
-  "name": "Continental Gridiron League",
+  "name": "National Gridiron Association",
   "teams": [
     {
       "id": "club-01",
       "marketId": "buffalo",
       "market": "Buffalo",
-      "nickname": "Bulls",
+      "nickname": "Thunder",
       "abbr": "BUF",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "East",
       "primary": "#193C56",
       "secondary": "#E69E48"
@@ -412,9 +526,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-02",
       "marketId": "miami",
       "market": "Miami",
-      "nickname": "Barracuda",
+      "nickname": "Makos",
       "abbr": "MIA",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "East",
       "primary": "#16534F",
       "secondary": "#FFA4A1"
@@ -423,9 +537,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-03",
       "marketId": "new-england",
       "market": "New England",
-      "nickname": "Rebels",
+      "nickname": "Admirals",
       "abbr": "NEN",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "East",
       "primary": "#47374C",
       "secondary": "#F8C65C"
@@ -434,9 +548,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-04",
       "marketId": "new-york",
       "market": "New York",
-      "nickname": "Knights",
-      "abbr": "NYK",
-      "conference": "Charter",
+      "nickname": "Express",
+      "abbr": "NYE",
+      "conference": "AGC",
       "division": "East",
       "primary": "#505B66",
       "secondary": "#D8C085"
@@ -445,9 +559,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-05",
       "marketId": "baltimore",
       "market": "Baltimore",
-      "nickname": "Blue Crabs",
+      "nickname": "Blueclaws",
       "abbr": "BAL",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "North",
       "primary": "#254B70",
       "secondary": "#E8BB65"
@@ -456,9 +570,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-06",
       "marketId": "cincinnati",
       "market": "Cincinnati",
-      "nickname": "Rivermen",
+      "nickname": "Centurions",
       "abbr": "CIN",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "North",
       "primary": "#B4452F",
       "secondary": "#FFE2A3"
@@ -469,7 +583,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Cleveland",
       "nickname": "Bulldogs",
       "abbr": "CLE",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "North",
       "primary": "#553B48",
       "secondary": "#FF9265"
@@ -480,7 +594,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Pittsburgh",
       "nickname": "Riveters",
       "abbr": "PIT",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "North",
       "primary": "#35475A",
       "secondary": "#DC8857"
@@ -491,7 +605,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Houston",
       "nickname": "Apollos",
       "abbr": "HOU",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "South",
       "primary": "#272F54",
       "secondary": "#FF9560"
@@ -502,7 +616,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Indianapolis",
       "nickname": "Mustangs",
       "abbr": "IND",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "South",
       "primary": "#39404D",
       "secondary": "#EAC54F"
@@ -511,9 +625,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-11",
       "marketId": "jacksonville",
       "market": "Jacksonville",
-      "nickname": "Prowlers",
+      "nickname": "Snappers",
       "abbr": "JAX",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "South",
       "primary": "#165C71",
       "secondary": "#DBDF94"
@@ -522,9 +636,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-12",
       "marketId": "tennessee",
       "market": "Tennessee",
-      "nickname": "Copperheads",
+      "nickname": "Ramblers",
       "abbr": "TEN",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "South",
       "primary": "#694539",
       "secondary": "#91D6AE"
@@ -533,9 +647,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-13",
       "marketId": "denver",
       "market": "Denver",
-      "nickname": "Blizzard",
+      "nickname": "Bobcats",
       "abbr": "DEN",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "West",
       "primary": "#355549",
       "secondary": "#F9AF82"
@@ -544,9 +658,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-14",
       "marketId": "kansas-city",
       "market": "Kansas City",
-      "nickname": "Twisters",
+      "nickname": "Scouts",
       "abbr": "KC",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "West",
       "primary": "#683C49",
       "secondary": "#E9C086"
@@ -555,9 +669,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-15",
       "marketId": "las-vegas",
       "market": "Las Vegas",
-      "nickname": "Outlaws",
+      "nickname": "Desperados",
       "abbr": "LV",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "West",
       "primary": "#392944",
       "secondary": "#E19EAF"
@@ -565,10 +679,10 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
     {
       "id": "club-16",
       "marketId": "los-angeles",
-      "market": "LA",
+      "market": "Los Angeles",
       "nickname": "Aftershocks",
       "abbr": "LAA",
-      "conference": "Charter",
+      "conference": "AGC",
       "division": "West",
       "primary": "#593866",
       "secondary": "#FBD589"
@@ -577,9 +691,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-17",
       "marketId": "dallas",
       "market": "Dallas",
-      "nickname": "Stallions",
+      "nickname": "Bulls",
       "abbr": "DAL",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "East",
       "primary": "#244B51",
       "secondary": "#C6A573"
@@ -588,9 +702,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-18",
       "marketId": "new-york",
       "market": "New York",
-      "nickname": "Titans",
-      "abbr": "NYT",
-      "conference": "Union",
+      "nickname": "Knights",
+      "abbr": "NYK",
+      "conference": "NGC",
       "division": "East",
       "primary": "#273F5C",
       "secondary": "#FB876B"
@@ -599,9 +713,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-19",
       "marketId": "philadelphia",
       "market": "Philadelphia",
-      "nickname": "Liberty",
+      "nickname": "Bucks",
       "abbr": "PHI",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "East",
       "primary": "#49446B",
       "secondary": "#ECC578"
@@ -610,9 +724,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-20",
       "marketId": "washington",
       "market": "Washington",
-      "nickname": "Warthogs",
+      "nickname": "Stars",
       "abbr": "WAS",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "East",
       "primary": "#293B60",
       "secondary": "#AEC8D2"
@@ -621,9 +735,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-23",
       "marketId": "green-bay",
       "market": "Green Bay",
-      "nickname": "Icebreakers",
+      "nickname": "Pikes",
       "abbr": "GB",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "North",
       "primary": "#24455D",
       "secondary": "#9BDAD9"
@@ -632,9 +746,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-21",
       "marketId": "chicago",
       "market": "Chicago",
-      "nickname": "Cyclones",
+      "nickname": "Tigers",
       "abbr": "CHI",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "North",
       "primary": "#215467",
       "secondary": "#F58C60"
@@ -643,9 +757,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-22",
       "marketId": "detroit",
       "market": "Detroit",
-      "nickname": "Timber Wolves",
+      "nickname": "Wolves",
       "abbr": "DET",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "North",
       "primary": "#363E52",
       "secondary": "#A8D17C"
@@ -654,9 +768,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-24",
       "marketId": "minnesota",
       "market": "Minnesota",
-      "nickname": "Bruins",
+      "nickname": "Mammoths",
       "abbr": "MIN",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "North",
       "primary": "#3B544B",
       "secondary": "#E9B777"
@@ -667,7 +781,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Atlanta",
       "nickname": "Phoenix",
       "abbr": "ATL",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "South",
       "primary": "#702F46",
       "secondary": "#FCB974"
@@ -676,9 +790,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-26",
       "marketId": "carolina",
       "market": "Carolina",
-      "nickname": "Cobras",
+      "nickname": "Copperheads",
       "abbr": "CAR",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "South",
       "primary": "#2B5143",
       "secondary": "#F1CE91"
@@ -687,9 +801,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-27",
       "marketId": "new-orleans",
       "market": "New Orleans",
-      "nickname": "Kings",
+      "nickname": "Herons",
       "abbr": "NO",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "South",
       "primary": "#493D67",
       "secondary": "#F3A781"
@@ -698,9 +812,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-28",
       "marketId": "tampa-bay",
       "market": "Tampa Bay",
-      "nickname": "Tarpons",
+      "nickname": "Tridents",
       "abbr": "TB",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "South",
       "primary": "#285E66",
       "secondary": "#E5C882"
@@ -709,9 +823,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-29",
       "marketId": "arizona",
       "market": "Arizona",
-      "nickname": "Dust Devils",
+      "nickname": "Diablos",
       "abbr": "ARI",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "West",
       "primary": "#823F36",
       "secondary": "#ECCA85"
@@ -719,10 +833,10 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
     {
       "id": "club-30",
       "marketId": "los-angeles",
-      "market": "LA",
-      "nickname": "Crusaders",
-      "abbr": "LAC",
-      "conference": "Union",
+      "market": "Los Angeles",
+      "nickname": "Grizzlies",
+      "abbr": "LAG",
+      "conference": "NGC",
       "division": "West",
       "primary": "#373E67",
       "secondary": "#F1A573"
@@ -731,9 +845,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "id": "club-31",
       "marketId": "san-francisco",
       "market": "San Francisco",
-      "nickname": "Spartans",
+      "nickname": "Golden Eagles",
       "abbr": "SF",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "West",
       "primary": "#294D58",
       "secondary": "#F9987F"
@@ -744,7 +858,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
       "market": "Seattle",
       "nickname": "Sockeye",
       "abbr": "SEA",
-      "conference": "Union",
+      "conference": "NGC",
       "division": "West",
       "primary": "#294361",
       "secondary": "#89D3B2"
@@ -755,7 +869,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=32;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=33;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -764,10 +878,16 @@ const clubs=league.teams;
 const byId=new Map(clubs.map(t=>[t.id,t]));
 const byAbbr=new Map(clubs.map(t=>[t.abbr,t]));
 const divisions=['East','North','South','West'];
+// The National Gridiron Association: two conferences of four divisions. A club's conference field holds the id;
+// divisions read as "AGC East". Saves before v33 used Charter and Union (see migrateV32).
+const CONFERENCES=[{id:'AGC',name:'American Gridiron Conference'},{id:'NGC',name:'National Gridiron Conference'}];
+const CONF_IDS=CONFERENCES.map(c=>c.id);
+const confName=id=>CONFERENCES.find(c=>c.id===id)?.name??String(id??'');
+const divisionName=t=>t.conference+' '+t.division;
 // A club that relocates changes its market, nickname and division in place (see
 // applyIdentity), so BASE_TEAMS keeps the league as it was first drawn up.
 const BASE_TEAMS=new Map(clubs.map(t=>[t.id,{...t}]));
-const buildGroups=()=>['Charter','Union'].flatMap(c=>divisions.map(d=>clubs.filter(t=>t.conference===c&&t.division===d)));
+const buildGroups=()=>CONF_IDS.flatMap(c=>divisions.map(d=>clubs.filter(t=>t.conference===c&&t.division===d)));
 const groups=buildGroups();
 const teamName=id=>{const t=byId.get(id);return t?t.market+' '+t.nickname:'Unknown club';};
 const byName=new Map(clubs.map(t=>[teamName(t.id),t.id]));
@@ -788,10 +908,35 @@ function inkable(hex){
 const LOGO_SIZE=128,LOGO_MAX=64000; // a typical 128px logo is 4–12 KB; a photo about 40 KB as WebP
 const logoOk=v=>typeof v==='string'&&v.length<=LOGO_MAX&&/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(v);
 const logoOf=(id,S=save)=>{const v=S?.logos?.[id];return logoOk(v)?v:null;};
-const logoImg=(id,cls,S=save)=>{const v=logoOf(id,S);return v?'<img class="'+esc(cls)+'" src="'+esc(v)+'" alt="">':'';};
+// Club art: each club's default logo and wordmark, drawn for its official name in its official colors. The files live
+// beside the page (assets/clubs/) and CLUB_ART lists the ones that exist; scripts/art.py writes both from the source
+// PNGs. The art shows only while it still fits the club: a logo while the colors are the defaults, a wordmark while
+// the name is too. Recolor and it retires (the owner is warned first); put the defaults back and it returns. Nothing
+// about it is saved. A logo the player uploads (S.logos) always wins. Inside the Claude viewer the page is a single
+// file with nothing beside it, so clubs keep their colored chips there.
+const CLUB_ART=/* club-art:start */{}/* club-art:end */;
+const sameHex=(a,b)=>String(a??'').toLowerCase()===String(b??'').toLowerCase();
+// look: {nickname, primary, secondary}. The club as it is now, unless a draft is being previewed.
+function defaultArt(id,kind,look=byId.get(id)){
+  const src=CLUB_ART[id]?.[kind],base=BASE_TEAMS.get(id);
+  if(!src||!base||!look||window.claude)return null;
+  if(!sameHex(look.primary,base.primary)||!sameHex(look.secondary,base.secondary))return null;
+  if(kind==='wordmark'&&String(look.nickname??'').replace(/\s+/g,' ').trim()!==base.nickname)return null;
+  return src;
+}
+const logoSrc=(id,S=save,look)=>logoOf(id,S)??defaultArt(id,'logo',look);
+const wordmarkHtml=(id,look=byId.get(id))=>{const src=defaultArt(id,'wordmark',look);return src?'<img class="wordmark" src="'+esc(src)+'" alt="'+esc(look.nickname)+'">':'';};
+// What a change to a club's look would retire: the default art showing now that the draft would not show.
+// Only a color change asks first; a new name quietly retires the wordmark (the Brand page says so up front).
+function artRetired(S,clubId,draft){
+  const now=byId.get(clubId);
+  if(sameHex(draft.primary,now.primary)&&sameHex(draft.secondary,now.secondary))return [];
+  return ['logo','wordmark'].filter(k=>(k==='logo'?!logoOf(clubId,S):true)&&defaultArt(clubId,k)&&!defaultArt(clubId,k,draft));
+}
+const logoImg=(id,cls,S=save)=>{const v=logoSrc(id,S);return v?'<img class="'+esc(cls)+'" src="'+esc(v)+'" alt="">':'';};
 // A club's round chip: its logo if it has one, otherwise its colors. A big chip takes its colors from the banner around it.
 function chipHtml(id,cls='',S=save){
-  const v=logoOf(id,S),t=byId.get(id);
+  const v=logoSrc(id,S),t=byId.get(id);
   if(v)return '<span class="chip logo '+esc(cls)+'" aria-hidden="true"><img src="'+esc(v)+'" alt=""></span>';
   return '<span class="chip '+esc(cls)+'"'+(cls==='big'?'':' style="background-color:'+color(t.primary)+';border-color:'+color(t.secondary)+'"')+' aria-hidden="true"></span>';
 }
@@ -809,7 +954,7 @@ const sentence=m=>/[.!?]$/.test(m)?m:m+'.';
 // ---------------------------------------------------------------------------
 // Club directory pane
 // ---------------------------------------------------------------------------
-$('#save').onclick=()=>offerFile('continental-gridiron-league.json',JSON.stringify(league,null,2));
+$('#save').onclick=()=>offerFile('national-gridiron-association.json',JSON.stringify(league,null,2));
 
 // ---------------------------------------------------------------------------
 // Seeded randomness. The generator state lives in the save, so the same save
@@ -2412,7 +2557,7 @@ function relocationPanel(S){
   if(B){
     const nick=B.nickname??byId.get(S.club).nickname,next=cur(S).number+1;
     html+='<p>'+esc('The owners approved the move to '+B.destination.name+'. '+B.stadium+' (a '+designOf(B.design).label.toLowerCase()+' build, '+B.seats.toLocaleString('en-US')+' seats) is under construction and opens for season '+B.opens+(B.delayed?', a season later than planned':'')+'.'+
-      (B.realign?' The club joins the '+B.realign.to.conference+' Conference '+B.realign.to.division+' division, trading places with '+teamName(B.realign.swap)+', the day it becomes the '+B.destination.name+' '+nick+'.':''))+'</p>';
+      (B.realign?' The club joins the '+divisionName(B.realign.to)+' division, trading places with '+teamName(B.realign.swap)+', the day it becomes the '+B.destination.name+' '+nick+'.':''))+'</p>';
     if(B.moved)return html+'<p>'+esc('Until it opens, home is '+B.temp.stadium+' ('+B.temp.capacity.toLocaleString('en-US')+' seats).')+'</p>';
     html+='<h3>Until it opens</h3><p>'+esc('Stay: play out the lease in '+S.world.leases[S.club].stadium+'. The fans there know we are going; mood stays low and crowds thin. '+
       'Move now: from season '+next+' we are the '+B.destination.name+' '+nick+', playing at '+B.temp.stadium+' ('+B.temp.capacity.toLocaleString('en-US')+' seats), and the new fans start coming. You can change this until the club moves.')+'</p>'+
@@ -2449,7 +2594,7 @@ function relocationPanel(S){
     line('Filing costs',money(RELOCATION_FILING),'Not refunded if the vote fails')+
     line('Total',money(total+RELOCATION_FILING),'Your cash '+money(F.ownerCash)+' · room to borrow '+money(Math.max(0,DEBT_LIMIT-F.debt)))+
     '</tbody></table></div>'+
-    '<p>'+esc(plan?'The league would realign you into the '+plan.to.conference+' Conference '+plan.to.division+' division, trading places with '+teamName(plan.swap)+' (average trip to rivals down from '+plan.ownMean+' to '+plan.newMean+' miles).':'You would stay in your division.')+'</p>'+
+    '<p>'+esc(plan?'The league would realign you into the '+divisionName(plan.to)+' division, trading places with '+teamName(plan.swap)+' (average trip to rivals down from '+plan.ownMean+' to '+plan.newMean+' miles).':'You would stay in your division.')+'</p>'+
     '<button id="fileRelocation">File the application</button>'+(u.notice?'<p><b>'+esc(u.notice)+'</b></p>':'');
   return html;
 }
@@ -2838,7 +2983,7 @@ function processBuilds(S,r){
       }else{
         const fromName=b.from.market+' '+b.from.nickname,{holder,oldStadium,to}=moveIdentity(S,r,b,season,lease);
         if(mine(b)){leaveBuilding(S);S.stadium.homeMood=welcomeMood(S,b,NEW_CITY_MOOD);
-          record(S,'relocated',{from:fromName,to:to.market+' '+to.nickname,stadium:b.stadium,realigned:!!b.realign,division:to.conference+' '+to.division,oldStadium});}
+          record(S,'relocated',{from:fromName,to:to.market+' '+to.nickname,stadium:b.stadium,realigned:!!b.realign,division:divisionName(to),oldStadium});}
         news(S,fromName+' become the '+to.market+' '+to.nickname+' as '+b.stadium+' opens');
         if(holder&&holder!==b.club)news(S,teamName(holder)+' lose the '+dest.name+' broadcast rights to the new club');
       }
@@ -2850,7 +2995,7 @@ function processBuilds(S,r){
       const lease={stadium:b.temp.stadium,opened:2025+season,capacity:b.temp.capacity,yearsLeft:b.opens-season,condition:'Temporary',temporary:true};
       const fromName=b.from.market+' '+b.from.nickname,{holder,oldStadium,to}=moveIdentity(S,r,b,season,lease);
       if(mine(b)){leaveBuilding(S);S.stadium.homeMood=welcomeMood(S,b,TEMP_MOOD);
-        record(S,'relocated',{from:fromName,to:to.market+' '+to.nickname,stadium:b.temp.stadium,temp:true,capacity:b.temp.capacity,opens:b.opens,newStadium:b.stadium,realigned:!!b.realign,division:to.conference+' '+to.division,oldStadium});}
+        record(S,'relocated',{from:fromName,to:to.market+' '+to.nickname,stadium:b.temp.stadium,temp:true,capacity:b.temp.capacity,opens:b.opens,newStadium:b.stadium,realigned:!!b.realign,division:divisionName(to),oldStadium});}
       news(S,fromName+' become the '+to.market+' '+to.nickname+' and play at '+b.temp.stadium+' until '+b.stadium+' opens');
       if(holder&&holder!==b.club)news(S,teamName(holder)+' lose the '+dest.name+' broadcast rights to the new club');
     }
@@ -2987,8 +3132,9 @@ function brandDraft(S){
 }
 function brandPreviewHtml(S,d,clubId=S.club){
   const t=byId.get(clubId),c1=inkable(/^#[0-9a-f]{6}$/i.test(d.primary)?d.primary:t.primary),c2=color(d.secondary);
-  return '<div class="club-head" style="--c1:'+esc(c1)+';--c2:'+esc(c2)+'">'+chipHtml(clubId,'big',S)+'<div><small>'+esc(t.conference+' · '+t.division+' · '+t.market)+'</small><h2>'+esc(cleanNickname(d.nickname)||'—')+'</h2></div></div>'+
-    '<div class="bug brand-bug"><div class="bugteam" style="--team:'+esc(c1)+';--team2:'+esc(c2)+'">'+logoImg(clubId,'bug-logo',S)+'<span class="abbr">'+esc(cleanAbbr(d.abbr)||'—')+'</span><b>24</b></div></div>';
+  const logo=logoSrc(clubId,S,d),chip=logo?'<span class="chip logo big" aria-hidden="true"><img src="'+esc(logo)+'" alt=""></span>':'<span class="chip big" aria-hidden="true"></span>';
+  return '<div class="club-head" style="--c1:'+esc(c1)+';--c2:'+esc(c2)+'">'+chip+'<div><small>'+esc(divisionName(t)+' · '+t.market)+'</small><h2>'+(wordmarkHtml(clubId,d)||esc(cleanNickname(d.nickname)||'—'))+'</h2></div></div>'+
+    '<div class="bug brand-bug"><div class="bugteam" style="--team:'+esc(c1)+';--team2:'+esc(c2)+'">'+(logo?'<img class="bug-logo" src="'+esc(logo)+'" alt="">':'')+'<span class="abbr">'+esc(cleanAbbr(d.abbr)||'—')+'</span><b>24</b></div></div>';
 }
 function brandCostHtml(S,d){
   const p=brandPlan(S,d);
@@ -2998,13 +3144,21 @@ function brandCostHtml(S,d){
     :'A new look under the same name: '+money(p.cost)+'. Sponsorship runs about '+Math.round(BRAND_LIFT.look*100)+'% higher in the first season in it.')+'</p>'+
     (p.error&&p.error!=='unchanged'?'<p><b>'+esc(brandErrorText(p.error))+'</b></p>':'');
 }
+// Under a club's preview: what a change does to its default art. Nothing when it has none showing.
+function artNoteHtml(S,clubId){
+  const logo=!logoOf(clubId,S)&&defaultArt(clubId,'logo'),wm=defaultArt(clubId,'wordmark');
+  if(!logo&&!wm)return '';
+  const t=byId.get(clubId);
+  return '<p class="note art-note">'+esc((logo&&wm?'The '+t.nickname+' logo and wordmark are':logo?'The '+t.nickname+' logo is':'The '+t.nickname+' wordmark is')+' drawn in the club’s own colors'+(wm?' and name':'')+'. '+
+    (wm?'A new name retires the wordmark'+(logo?' (the logo stays)':'')+'; new colors retire '+(logo?'both':'it')+'.':'New colors retire it.')+' Go back to the originals and '+(logo&&wm?'they return':'it returns')+'.')+'</p>';
+}
 function brandView(){
   const S=save;
   if(!S.club)return heading('CLUB BRAND','Choose a club first')+'<p>Take ownership on the Owner desk to put your mark on a club.</p>';
   const t=byId.get(S.club),d=brandDraft(S),block=brandBlock(S),dis=block?' disabled':'';
   let html=heading('CLUB BRAND',teamName(S.club))+
     '<p>'+esc('The name, the abbreviation and the colors are yours to change; the city is not (that takes a move). The league allows one change a season, in the offseason or the preseason, and it shows everywhere at once: the scoreboard, the schedule, the broadcasts and the map.')+'</p>'+
-    '<div id="brandPreview">'+brandPreviewHtml(S,d)+'</div>';
+    '<div id="brandPreview">'+brandPreviewHtml(S,d)+'</div>'+artNoteHtml(S,S.club);
   if(block)html+='<p><b>'+esc(brandBlockText(S,block))+'</b></p>'+(block==='setup'?'<p><button id="teamsMine" class="primary">Set up your club for free</button></p>':'');
   html+='<div class="controls brand-form">'+
     '<label>Nickname <input id="brandNickname" type="text" maxlength="20" autocomplete="off" value="'+esc(d.nickname)+'"'+dis+'></label>'+
@@ -3328,9 +3482,9 @@ function teamsView(){
   const S=save,d=teamDraft(S),id=teamsUi.club,t=byId.get(id),setup=ownerSetupOpen(S),mine=id===S.club&&!setup,logo=logoOf(id,S);
   let html=heading('SETTINGS','Customize teams')+
     '<p>'+esc('Rename and recolor any club in the league, free, and give any club a logo. Changes are saved with this season and show everywhere: schedules, standings, broadcasts and the map. Your own club you can set up here for free once, until you play Week 1; after that its name and colors change on the Brand page, for money. Its logo you can change here any time.')+'</p>';
-  html+='<div class="team-grid">'+groups.map(g=>'<h3 class="group">'+esc(g[0].conference+' · '+g[0].division)+'</h3>'+g.map(c=>'<button data-teamedit="'+esc(c.id)+'" aria-pressed="'+(c.id===id)+'">'+chipHtml(c.id,'',S)+
+  html+='<div class="team-grid">'+groups.map(g=>'<h3 class="group">'+esc(divisionName(g[0]))+'</h3>'+g.map(c=>'<button data-teamedit="'+esc(c.id)+'" aria-pressed="'+(c.id===id)+'">'+chipHtml(c.id,'',S)+
     '<span>'+esc(teamName(c.id))+(c.id===S.club?' (yours)':'')+'</span></button>').join('')).join('')+'</div>';
-  html+='<div class="team-edit"><h2>'+esc(teamName(id))+'</h2><div id="teamPreview">'+brandPreviewHtml(S,mine?brandOf(id):d,id)+'</div>';
+  html+='<div class="team-edit"><h2>'+esc(teamName(id))+'</h2><div id="teamPreview">'+brandPreviewHtml(S,mine?brandOf(id):d,id)+'</div>'+(mine?'':artNoteHtml(S,id));
   if(mine)html+='<p>'+esc('This is your club, and its free setup is over. Its name, abbreviation and colors change on the Brand page.')+' <button data-tab="brand">Open Brand</button></p>';
   else if(id===S.club)html+='<p><b>'+esc('Your club’s free setup: change anything you like until you play Week 1. After that it is locked, and changes go through the Brand page for money.')+'</b></p>';
   if(!mine)html+='<div class="controls brand-form">'+
@@ -4140,7 +4294,9 @@ const INITIAL_RIGHTS={columbus:'club-07','san-antonio':'club-09','oklahoma-city'
   montreal:'club-03',orlando:'club-28',sacramento:'club-31','salt-lake-city':'club-13','hampton-roads':'club-20',
   milwaukee:'club-23',raleigh:'club-26'};
 const OWNER_STYLES=['old guard','operator','maverick'];
-const possessive=n=>n+(n.endsWith('s')?'’':'’s');
+// Plural names take a bare apostrophe (the Bulls’, the Golden Eagles’). Collective names take ’s whether or not they
+// end in s: the Thunder’s, the Sockeye’s, the Phoenix’s, and the Express’s (a name ending in ss is never a plural).
+const possessive=n=>{n=String(n??'');return n+(/[^s]s$/i.test(n)?'’':'’s');};
 const VOTE_THRESHOLD=24;  // three quarters of 32 clubs
 const MEETING_CALLS=6;
 
@@ -4660,13 +4816,14 @@ function headlines(S){
 //
 // Every season runs on one clock, cur(S).tick:
 //   1–18   regular-season weeks (completed tracks the schedule)
-//   19–22  Wild Card, Divisional, Conference Championships, Championship Game
+//   19–22  Wild Card, Divisional, Conference Championships (AGC and NGC), NGA Championship
 //   23–50  February Week 1 through August Week 4
 // Advancing from August Week 4 opens the next season at tick 0. Deadlines are
 // stored as ticks and carried into the new season.
 // ---------------------------------------------------------------------------
 const SEASON_TICKS=50;
-const ROUND_NAMES=['Wild Card round','Divisional round','Conference Championships','Championship Game'];
+const CHAMPIONSHIP='NGA Championship'; // the league final; saves before v33 called it the Championship Game
+const ROUND_NAMES=['Wild Card round','Divisional round','Conference Championships',CHAMPIONSHIP];
 const OFF_MONTHS=['February','March','April','May','June','July','August'];
 const MILESTONES={review:23,leagueYear:28,draft:34,otas:36,minicamp:40,camp:46,cuts:50};
 const now=(S=save)=>cur(S).tick;
@@ -4694,7 +4851,7 @@ function seedsFor(S){
   const table=standings(S),pct=r=>(r.w+.5*r.t)/(r.w+r.l+r.t||1);
   const better=(a,b)=>pct(b)-pct(a)||(b.pf-b.pa)-(a.pf-a.pa)||teamName(a.id).localeCompare(teamName(b.id));
   const seeds={};
-  for(const conference of ['Charter','Union']){
+  for(const conference of CONF_IDS){
     const groupsHere=table.filter(rows=>byId.get(rows[0].id).conference===conference);
     const winners=groupsHere.map(rows=>rows[0]).sort(better);
     const rest=groupsHere.flatMap(rows=>rows.slice(1)).sort(better).slice(0,3);
@@ -4703,16 +4860,16 @@ function seedsFor(S){
   return seeds;
 }
 function postseasonGames(P){
-  const seedOf=id=>{for(const c of ['Charter','Union']){const i=P.seeds[c].indexOf(id);if(i>=0)return i;}return 99;};
+  const seedOf=id=>{for(const c of CONF_IDS){const i=P.seeds[c].indexOf(id);if(i>=0)return i;}return 99;};
   const confOf=id=>byId.get(id).conference;
   const r=P.rounds.length,game=(a,b)=>seedOf(a)<=seedOf(b)?{home:a,away:b,score:null}:{home:b,away:a,score:null};
   const winners=round=>P.rounds[round].games.map(g=>g.score[0]>g.score[1]?g.home:g.away);
-  if(r===0)return ['Charter','Union'].flatMap(c=>{const s=P.seeds[c];return [game(s[1],s[6]),game(s[2],s[5]),game(s[3],s[4])];});
-  if(r===1)return ['Charter','Union'].flatMap(c=>{
+  if(r===0)return CONF_IDS.flatMap(c=>{const s=P.seeds[c];return [game(s[1],s[6]),game(s[2],s[5]),game(s[3],s[4])];});
+  if(r===1)return CONF_IDS.flatMap(c=>{
     const alive=[P.seeds[c][0],...winners(0).filter(id=>confOf(id)===c)].sort((a,b)=>seedOf(a)-seedOf(b));
     return [game(alive[0],alive[3]),game(alive[1],alive[2])];
   });
-  if(r===2)return ['Charter','Union'].map(c=>{const w=winners(1).filter(id=>confOf(id)===c);return game(w[0],w[1]);});
+  if(r===2)return CONF_IDS.map(c=>{const w=winners(1).filter(id=>confOf(id)===c);return game(w[0],w[1]);});
   const [a,b]=winners(2);return [{...game(a,b),neutral:true}];
 }
 // Playoff games cannot end tied: overtime continues until someone scores more.
@@ -4739,7 +4896,7 @@ function playPostseasonRound(S,r){
   if(mine)postseasonFinance(S,mine);
   if(round===3){
     const g=games[0];P.champion=g.score[0]>g.score[1]?g.home:g.away;
-    news(S,teamName(P.champion)+' win the Championship Game, '+Math.max(...g.score)+'–'+Math.min(...g.score));
+    news(S,teamName(P.champion)+' win the '+CHAMPIONSHIP+', '+Math.max(...g.score)+'–'+Math.min(...g.score));
   }
   if(mine)record(S,'playoffResult',{round,home:mine.home,away:mine.away,score:mine.score,ot:!!mine.ot,won:(mine.score[0]>mine.score[1])===(mine.home===S.club)});
   afterTick(S,r,{games,units});
@@ -4760,12 +4917,12 @@ function playoffStatus(S,id){
   if(seed<0)return {seed,alive:false,finish:'Missed the playoffs'};
   for(const [i,round] of P.rounds.entries()){
     const g=round.games.find(x=>x.home===id||x.away===id);
-    if(g&&(g.score[0]>g.score[1])!==(g.home===id))return {seed,alive:false,finish:i===3?'Lost the Championship Game':'Lost in the '+ROUND_NAMES[i]};
+    if(g&&(g.score[0]>g.score[1])!==(g.home===id))return {seed,alive:false,finish:i===3?'Lost the '+CHAMPIONSHIP:'Lost in the '+ROUND_NAMES[i]};
   }
-  if(P.champion===id)return {seed,alive:false,finish:'Won the Championship Game',champion:true};
+  if(P.champion===id)return {seed,alive:false,finish:'Won the '+CHAMPIONSHIP,champion:true};
   return {seed,alive:true};
 }
-function seedIndex(seeds,id){for(const c of ['Charter','Union']){const i=seeds[c].indexOf(id);if(i>=0)return i;}return -1;}
+function seedIndex(seeds,id){for(const c of CONF_IDS){const i=seeds[c].indexOf(id);if(i>=0)return i;}return -1;}
 
 // ---- Players: development, retirement, cuts --------------------------------
 const lateBloomers=new Set(['K','P','LS','QB']);
@@ -4873,7 +5030,7 @@ function draftOrder(S){
     const st=playoffStatus(S,id);
     if(!P||st.seed<0)return 0;
     if(st.champion)return 5;
-    if(st.finish==='Lost the Championship Game')return 4;
+    if(st.finish==='Lost the '+CHAMPIONSHIP)return 4;
     return 1+ROUND_NAMES.findIndex(n=>st.finish==='Lost in the '+n);
   };
   const order=clubs.map(t=>t.id).sort((a,b)=>rank(a)-rank(b)||pct(a).p-pct(b).p||pct(a).d-pct(b).d||a.localeCompare(b));
@@ -5103,7 +5260,7 @@ function jumpTo(S,target){
 }
 function jumpTargets(S){
   const t=now(S),n=cur(S).number;
-  return [[TRADE_DEADLINE,capital(weekLabel(TRADE_DEADLINE))+' · trade deadline'],[REGULAR_WEEKS+1,'Playoffs: Wild Card round'],[22,'Championship Game'],[MILESTONES.review,'February Week 1 · season review'],
+  return [[TRADE_DEADLINE,capital(weekLabel(TRADE_DEADLINE))+' · trade deadline'],[REGULAR_WEEKS+1,'Playoffs: Wild Card round'],[22,CHAMPIONSHIP],[MILESTONES.review,'February Week 1 · season review'],
     [MILESTONES.leagueYear,'March Week 2 · new league year'],[MILESTONES.draft,'April Week 4 · draft'],[MILESTONES.otas,'May Week 2 · OTAs'],
     [MILESTONES.camp,'July Week 4 · training camp'],[MILESTONES.cuts,'August Week 4 · final cuts'],[SEASON_TICKS+1,'Season '+(n+1)+' opener']]
     .filter(([tick])=>tick>t);
@@ -7293,9 +7450,69 @@ const migrations={
   29:migrateV29,
   30:migrateV30,
   31:migrateV31,
+  32:migrateV32,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
+// v32 -> v33: the league becomes the National Gridiron Association. The Charter and Union conferences become the AGC
+// and NGC (in club records, playoff seeds and logged divisions), the Championship Game becomes the NGA Championship,
+// and every club takes its official default name. A club's identity comes from the seed, so clubs on their defaults
+// change by themselves; a free edit, rebrand or move that carried a club's old default nickname or abbreviation along
+// (a recolor, say) is brought up to the new default too. Names the player chose stay. If one of those now matches a
+// club's new default, that club keeps its old name as a free edit, so no two clubs share a name or abbreviation.
+const V32_IDENTITY={'club-01':['Bulls','BUF'],'club-02':['Barracuda','MIA'],'club-03':['Rebels','NEN'],'club-04':['Knights','NYK'],
+  'club-05':['Blue Crabs','BAL'],'club-06':['Rivermen','CIN'],'club-07':['Bulldogs','CLE'],'club-08':['Riveters','PIT'],'club-09':['Apollos','HOU'],
+  'club-10':['Mustangs','IND'],'club-11':['Prowlers','JAX'],'club-12':['Copperheads','TEN'],'club-13':['Blizzard','DEN'],'club-14':['Twisters','KC'],
+  'club-15':['Outlaws','LV'],'club-16':['Aftershocks','LAA'],'club-17':['Stallions','DAL'],'club-18':['Titans','NYT'],'club-19':['Liberty','PHI'],
+  'club-20':['Warthogs','WAS'],'club-21':['Cyclones','CHI'],'club-22':['Timber Wolves','DET'],'club-23':['Icebreakers','GB'],'club-24':['Bruins','MIN'],
+  'club-25':['Phoenix','ATL'],'club-26':['Cobras','CAR'],'club-27':['Kings','NO'],'club-28':['Tarpons','TB'],'club-29':['Dust Devils','ARI'],
+  'club-30':['Crusaders','LAC'],'club-31':['Spartans','SF'],'club-32':['Sockeye','SEA']};
+// Old saves wrote clubs by those names (the two Los Angeles clubs' market was "LA") and abbreviations: id lookups.
+const V32_BY_NAME=new Map(Object.entries(V32_IDENTITY).map(([id,[nick]])=>[(BASE_TEAMS.get(id).marketId==='los-angeles'?'LA':BASE_TEAMS.get(id).market)+' '+nick,id]));
+const V32_BY_ABBR=new Map(Object.entries(V32_IDENTITY).map(([id,[,abbr]])=>[abbr,id]));
+function migrateV32(old){
+  const CONF={Charter:'AGC',Union:'NGC'};
+  const walk=v=>{
+    if(Array.isArray(v)){for(const x of v)walk(x);return;}
+    if(!v||typeof v!=='object')return;
+    for(const [k,x] of Object.entries(v)){
+      if(k==='conference'&&Object.hasOwn(CONF,x))v[k]=CONF[x];
+      else if(k==='division'&&typeof x==='string')v[k]=x.replace(/^(Charter|Union) /,(_,c)=>CONF[c]+' ');
+      else if(k==='seeds'&&x&&typeof x==='object'&&!Array.isArray(x))v[k]=Object.fromEntries(Object.entries(x).map(([c,ids])=>[CONF[c]??c,ids]));
+      else if(k==='finish'&&typeof x==='string')v[k]=x.replace(/Championship Game$/,CHAMPIONSHIP);
+      else if(k==='name'&&x==='Championship Game')v[k]=CHAMPIONSHIP;
+      else walk(x);
+    }
+  };
+  walk(old);
+  const toDefault=(club,to)=>{
+    const was=V32_IDENTITY[club],base=BASE_TEAMS.get(club);
+    if(!was||!base||!to)return;
+    if(to.nickname===was[0])to.nickname=base.nickname;
+    if(to.abbr===was[1])to.abbr=base.abbr;
+  };
+  for(const b of old.brands??[])toDefault(b.club,b.to);
+  for(const m of old.relocations??[])toDefault(m.club,m.to);
+  // A club still on its default yields to a name the player chose: it keeps its old name, as a free edit.
+  const shown=identityOf;
+  try{
+    applyIdentity(old);
+    const touched=new Set([...(old.brands??[]).map(b=>b.club),...(old.relocations??[]).flatMap(m=>[m.club,m.swap?.club])]);
+    const keep=[];
+    for(const t of clubs){
+      if(touched.has(t.id))continue;
+      const others=clubs.filter(u=>u.id!==t.id);
+      const nickClash=others.some(u=>u.nickname.toLowerCase()===t.nickname.toLowerCase()),abbrClash=others.some(u=>u.abbr===t.abbr);
+      if(!nickClash&&!abbrClash)continue;
+      const was=brandOf(t.id),[nick,abbr]=V32_IDENTITY[t.id];
+      keep.push({season:1,week:0,club:t.id,kind:'custom',cost:0,from:was,to:{...was,nickname:nickClash?nick:was.nickname,abbr:abbrClash?abbr:was.abbr}});
+    }
+    if(keep.length)old.brands=[...keep,...(old.brands??[])];
+  }finally{applyIdentity(shown??{relocations:[]});}
+  old.schemaVersion=33;
+  (old.migrations??=[]).push({from:32,to:33,at:new Date().toISOString()});
+  return old;
+}
 // v31 -> v32: the other clubs get facilities of their own, buildings wear, the analytics department joins as a
 // proposal, and the training facility can be named. The owner's built facilities start their wear clock now
 // (equipment already has one), and nothing is named yet.
@@ -7644,12 +7861,12 @@ function upgrade(raw){
   let S=JSON.parse(JSON.stringify(raw));
   const from=detectVersion(S);
   if(from>SCHEMA_VERSION)throw Error('it was made by a newer build of the game (save format v'+from+'). Open it with that build');
+  const shown=identityOf; // the league on screen, put back once this save is checked
   for(let v=from;v<SCHEMA_VERSION;v=S.schemaVersion){
     if(!migrations[v])throw Error('there is no upgrade path from save format v'+v);
     S=migrations[v](S);
   }
   // Validate in the league as this save has it, then put back the league on screen.
-  const shown=identityOf;
   applyIdentity(S);
   let errors;
   try{errors=validateSave(S);}finally{applyIdentity(shown??{relocations:[]});}
@@ -7823,26 +8040,28 @@ function migrateV1(old){
   return S;
 }
 // Turn a v1 staff sentence back into a structured event. Unknown sentences are kept verbatim.
+// v1 sentences name clubs as they were before the NGA (see V32_IDENTITY).
 function parseV1Note(text,findPlayer){
+  const clubNamed=n=>V32_BY_NAME.get(n)??byName.get(n),clubAbbr=a=>V32_BY_ABBR.get(a)??byAbbr.get(a)?.id;
   const posPattern=[...positionNames].join('|');
   const person=(name,pos,rating)=>{const p=findPlayer(name);return {id:p?.id??null,name,pos:pos??p?.pos??null,rating:rating??null};};
   const labelled=s=>{const m=new RegExp('^('+posPattern+') (.+)$').exec(s);return m?person(m[2],m[1]):person(s);};
   let m;
-  if((m=/^Acquired (.+?) from (.+?) for (.+?)(?: straight up)?\.$/.exec(text))&&byName.has(m[2])){
+  if((m=/^Acquired (.+?) from (.+?) for (.+?)(?: straight up)?\.$/.exec(text))&&clubNamed(m[2])){
     let outgoing=null,pick=null,ok=true;
     for(const part of m[3].split(' and ')){
       const pk=/^([A-Z]+) round ([1-7])$/.exec(part);
-      if(pk&&byAbbr.has(pk[1])&&!pick)pick={origin:byAbbr.get(pk[1]).id,round:Number(pk[2])};
+      if(pk&&clubAbbr(pk[1])&&!pick)pick={origin:clubAbbr(pk[1]),round:Number(pk[2])};
       else if(!pk&&!outgoing)outgoing=labelled(part);
       else ok=false;
     }
-    if(ok)return {type:'trade',seller:byName.get(m[2]),incoming:labelled(m[1]),outgoing,pick};
+    if(ok)return {type:'trade',seller:clubNamed(m[2]),incoming:labelled(m[1]),outgoing,pick};
   }
   if((m=/^(.+) \(([A-Z]+), (\d+)\) is out (\d+) weeks?\. (.+) \((\d+)\) moves into the starting group\.$/.exec(text)))
     return {type:'injury',player:person(m[1],m[2],Number(m[3])),weeks:Number(m[4]),backup:person(m[5],m[2],Number(m[6]))};
   if((m=/^(.+) \(([A-Z]+)\) is cleared to play\./.exec(text)))return {type:'cleared',player:person(m[1],m[2])};
   if(text==='The trade quote expired when the week advanced.')return {type:'quoteExpired',seller:null};
-  if((m=/^Ended trade talks with (.+)\.$/.exec(text))&&byName.has(m[1]))return {type:'talksEnded',seller:byName.get(m[1])};
+  if((m=/^Ended trade talks with (.+)\.$/.exec(text))&&clubNamed(m[1]))return {type:'talksEnded',seller:clubNamed(m[1])};
   if(text==='The terms are no longer available.')return {type:'termsGone'};
   return {type:'legacy',text};
 }
@@ -7876,12 +8095,14 @@ const embedded=(()=>{try{return JSON.parse($('#initialSeason').textContent,safeR
 const embeddedVersion=(()=>{try{return embedded?detectVersion(embedded):0;}catch{return 0;}})();
 // Each season copy opens in its own slot so two copies never overwrite each other.
 const slot=!embedded?'default':embeddedVersion>=2?embedded.saveId+'.s'+cur(embedded)?.number+'w'+cur(embedded)?.completed:(embedded.saveId??'copy')+'.'+embedded.completed;
+// The cgl prefix dates from before the Gridiron Empire name. It stays, so every existing save is still found.
 const storageKey='cgl.save.'+slot;
 const legacyKey=embeddedVersion>=2?null:'cgl.regular-season.v1.'+(embedded?.saveId??'default')+(embedded?'.'+embedded.completed:'');
 const urlSeed=(()=>{try{const v=Number(new URLSearchParams(location.search).get('seed'));return isInt(v,1,4294967295)?v:undefined;}catch{return undefined;}})();
 
 const LOCAL_OK='Saved in this browser.';
 let save,saveMessage='',bootFrom='new';
+let saveKept=true; // false while this browser refuses to keep the season (Return to main menu warns about it)
 function boot(){
   const stored=storage.get(storageKey);
   const raw=stored??(legacyKey?storage.get(legacyKey):null);
@@ -7950,9 +8171,11 @@ async function flushIdb(){
       const packed=await packSave(json);
       await idbRequest('readwrite',st=>st.put({...packed,...meta,savedAt:Date.now()},storageKey));
       if(storage.get(storageKey)!==null)storage.remove(storageKey); // the compressed copy replaces the big one
+      saveKept=true;
     }catch{
       idb=null;
-      if(!storage.set(storageKey,json)){saveMessage='This browser is not keeping saves. Use Save a copy to keep your progress.';drawStatus();}
+      saveKept=storage.set(storageKey,json);
+      if(!saveKept){saveMessage='This browser is not keeping saves. Use Save a copy to keep your progress.';drawStatus();}
     }
   }
   idbWriting=false;
@@ -7966,7 +8189,8 @@ function persist(){
     if(!saveMessage)saveMessage=LOCAL_OK;
     return;
   }
-  if(!storage.set(storageKey,json))saveMessage='This browser is not keeping saves. Use Save a copy to keep your progress.';
+  saveKept=storage.set(storageKey,json);
+  if(!saveKept)saveMessage='This browser is not keeping saves. Use Save a copy to keep your progress.';
   else if(!saveMessage)saveMessage=LOCAL_OK;
 }
 // On load: open IndexedDB, take whichever copy of the season is newer, then save.
@@ -8004,7 +8228,8 @@ const use=name=>{
 const downloadsReady=use('downloads');
 // Outside Claude (GitHub Pages, a local file) the page downloads files itself.
 const standalone=!window.claude;
-downloadsReady.then(d=>{for(const id of ['#copy','#save'])$(id).hidden=!(d||standalone);});
+let downloadsOk=standalone;
+downloadsReady.then(d=>{downloadsOk=!!(d||standalone);for(const id of ['#copy','#save'])$(id).hidden=!downloadsOk;if(menuOpen)drawMenu();});
 function downloadDirect(filename,data){
   const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');
   a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();
@@ -8152,10 +8377,35 @@ function tradeSummary(S,P){
   if(P.kind==='trade')return 'Trade for '+P.pos+' '+P.name+' ('+P.rating+', '+teamName(T.seller)+'): send '+[out&&out.pos+' '+out.name,picks].filter(Boolean).join(' and ');
   return teamName(T.buyer)+' offer '+picks+' for '+P.pos+' '+P.name+' ('+P.rating+')';
 }
+// The season's champion, once the NGA Championship is played: on the desk for the rest of the league year, and on
+// the scoreboard with the final.
+function championCardHtml(S,s=cur(S)){
+  const P=s.postseason;
+  if(!P?.champion)return '';
+  const id=P.champion,t=byId.get(id),g=P.rounds.at(-1).games[0],other=g.home===id?g.away:g.home,logo=logoSrc(id,S);
+  const hi=Math.max(...g.score),lo=Math.min(...g.score),row=s===cur(S)?standings(S).flat().find(r=>r.id===id):null;
+  return '<section class="champion" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+
+    (logo?'<img class="ch-logo" src="'+esc(logo)+'" alt="">':'<span class="chip big" aria-hidden="true"></span>')+
+    '<div><p class="ch-kicker">'+esc('Season '+s.number+' · '+league.name)+'</p><p class="ch-title">'+esc(CHAMPIONSHIP.replace(/Championship$/,'Champions'))+'</p>'+
+    '<h2>'+(wordmarkHtml(id)||esc(t.nickname))+'</h2><p class="ch-line">'+esc(t.market+' beat the '+teamName(other)+' '+hi+'–'+lo+(g.ot?' in overtime':'')+(row?', after a '+[row.w,row.l].join('–')+(row.t?'–'+row.t:'')+' regular season':'')+'.'+(S.club===id?' Your franchise, your trophy.':''))+'</p></div></section>';
+}
+// Choose your club: a card per club, logo and name, by division. Picking one does not redraw, so nothing typed above is lost.
+function claimPickerHtml(){
+  const pick=byId.has(ownerUi.club)?ownerUi.club:'';
+  return '<input type="hidden" id="claimTeam" value="'+esc(pick)+'"><div class="claim-grid">'+groups.map(g=>'<section><h3>'+esc(divisionName(g[0]))+'</h3><div class="claim-cards">'+
+    g.map(t=>'<button class="claim-card" data-claimpick="'+esc(t.id)+'" aria-pressed="'+(t.id===pick)+'" style="--c1:'+esc(inkable(t.primary))+'">'+chipHtml(t.id,'claim')+
+      '<small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>').join('')+'</div></section>').join('')+'</div>';
+}
+function pickClaim(id){
+  ownerUi.club=id;
+  const input=$('#claimTeam');if(input)input.value=id;
+  try{for(const x of document.querySelectorAll('[data-claimpick]'))x.setAttribute('aria-pressed',String(x.dataset.claimpick===id));}catch{}
+  const note=$('#claimPicked');if(note)note.textContent='Your pick: '+teamName(id);
+}
 function ownershipDesk(){
   const S=save,s=cur(),id=S.club;
   if(!id)return heading('FRANCHISE OWNERSHIP','Choose your club')+'<p>Take over a franchise in this season. Your staff runs the depth chart and brings personnel decisions here.</p>'+ownerSetupHtml()+
-    '<h2>Your club</h2><div class="controls"><label>Franchise '+clubSelect('claimTeam',ownerUi.club??null)+'</label><button id="claim" class="primary">Take ownership</button></div>'+(ownerUi.notice?'<p><b>'+esc(ownerUi.notice)+'</b></p>':'');
+    '<h2>Your club</h2>'+claimPickerHtml()+'<div class="controls"><span id="claimPicked">'+esc(byId.has(ownerUi.club)?'Your pick: '+teamName(ownerUi.club):'Pick a club above.')+'</span><button id="claim" class="primary">Take ownership</button></div>'+(ownerUi.notice?'<p><b>'+esc(ownerUi.notice)+'</b></p>':'');
   const ranking=standings(S).find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
   const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,w:i+1})));
   const fixture=entry=>{
@@ -8172,7 +8422,7 @@ function ownershipDesk(){
     gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
   const reports=[...S.events].reverse().slice(0,30).map(e=>'<li><strong>'+esc(eventWhen(S,e))+'</strong> '+describeEvent(e)+'</li>').join('')||'<li>Your staff has no reports yet.</li>';
-  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+schedule+
+  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+championCardHtml(S)+schedule+
     (ownerSetupOpen(S)?'<p class="setup-note">'+esc('Make the club yours: until you play Week 1 you can rename it, recolor it and give it a logo, free, once.')+' <button id="teamsMine">Set up your club</button></p>':'')+
     '<div class="desk"><section>'+(decided.length?'<h2>Just decided</h2>'+decidedHtml(S,decided):'')+
     '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<p>Nothing is waiting on you. Advance when you’re ready.</p>')+
@@ -8207,21 +8457,21 @@ function scoreboard(){
   const games=round?round.games:s.weeks[viewed-1],used=new Set(games.flatMap(g=>[g.home,g.away]));
   const bye=round?[]:clubs.filter(t=>!used.has(t.id));
   const options=s.weeks.map((_,i)=>option(i+1,'Week '+(i+1),i+1===viewed)).join('')+(P?P.rounds.map((x,i)=>option(REGULAR_WEEKS+1+i,x.name,REGULAR_WEEKS+1+i===viewed)).join(''):'');
-  const seeds=round?'<p>'+esc(['Charter','Union'].map(c=>c+' seeds: '+P.seeds[c].map((id,i)=>(i+1)+' '+byId.get(id).abbr).join(', ')).join(' · '))+'</p>':'';
+  const seeds=round?'<p>'+esc(CONF_IDS.map(c=>c+' seeds: '+P.seeds[c].map((id,i)=>(i+1)+' '+byId.get(id).abbr).join(', ')).join(' · '))+'</p>':'';
   return heading(round?'POSTSEASON':'REGULAR SEASON',round?round.name:'Week '+viewed)+
-    '<div class="controls"><label>Browse <select id="week">'+options+'</select></label><span>'+games.length+' games · '+(round||viewed<=s.completed?'Final scores':'Scheduled')+'</span></div>'+seeds+
+    '<div class="controls"><label>Browse <select id="week">'+options+'</select></label><span>'+games.length+' games · '+(round||viewed<=s.completed?'Final scores':'Scheduled')+'</span></div>'+(round&&round===P.rounds[3]?championCardHtml(save):'')+seeds+
     '<div class="games">'+games.map(g=>'<article>'+[g.away,g.home].map((id,i)=>'<div class="line">'+club(id)+'<strong>'+(g.score?g.score[1-i]:(i?'HOME':'AWAY'))+'</strong></div>').join('')+(g.ot?'<div class="line"><small>Final · overtime</small></div>':'')+'</article>').join('')+'</div>'+
     (bye.length?'<p>On bye · '+esc(bye.map(t=>teamName(t.id)).join(', '))+'</p>':'');
 }
 function standingsView(){return standingsTable()+leadersView(save);}
 function standingsTable(){
   return heading('DIVISION RACES','Standings')+('<p>Ranked by win percentage, head-to-head among tied clubs when all have met, division record, then point differential. Alphabetical order breaks remaining ties.</p><div class="tables">'+
-    standings(save).map((rows,i)=>'<section><h3>'+esc(groups[i][0].conference+' '+groups[i][0].division)+'</h3><table><thead><tr><th>Club</th><th>W–L–T</th><th>Div.</th><th>+/−</th></tr></thead><tbody>'+
+    standings(save).map((rows,i)=>'<section><h3>'+esc(divisionName(groups[i][0]))+'</h3><table><thead><tr><th>Club</th><th>W–L–T</th><th>Div.</th><th>+/−</th></tr></thead><tbody>'+
       rows.map(r=>'<tr><td>'+club(r.id)+'</td><td>'+[r.w,r.l,r.t].join('–')+'</td><td>'+[r.dw,r.dl,r.dt].join('–')+'</td><td>'+(r.pf-r.pa)+'</td></tr>').join('')+'</tbody></table></section>').join('')+'</div>');
 }
 function scheduleView(){
   const t=byId.get(selected),rating=personnel(save.rosters[selected]);
-  return heading(t.conference+' '+t.division,teamName(selected))+
+  return heading(divisionName(t),teamName(selected))+
     '<div class="controls"><label>Club '+clubSelect('team',selected)+'</label><span>Offense '+rating.offense+' · Defense '+rating.defense+'</span></div>'+scheduleBody(selected);
 }
 function scheduleBody(selected){
@@ -8234,7 +8484,7 @@ function scheduleBody(selected){
 }
 function rosterView(){
   const team=byId.get(selected);
-  return heading(team.conference+' '+team.division,teamName(selected))+
+  return heading(divisionName(team),teamName(selected))+
     '<div class="controls"><label>Club '+clubSelect('team',selected)+'</label><span>'+rosterCount(save,selected)+' players · '+practiceOf(save,selected).length+' on the practice squad · cap room '+m1(capRoom(save,selected))+'</span></div>'+rosterBody(selected);
 }
 function rosterBody(selected){
@@ -8254,9 +8504,9 @@ let clubTab='schedule',clubsConf='All';
 function clubsView(){
   const table=standings(save).flat(),rec=id=>{const r=table.find(x=>x.id===id);return [r.w,r.l,r.t].join('–');};
   return heading('AROUND THE LEAGUE','Clubs')+'<p><button data-teamgo="">Customize teams</button> <small>Rename, recolor or add a logo to any club.</small></p>'+
-    '<div class="dviews" role="group" aria-label="Conference">'+['All','Charter','Union'].map(c=>'<button data-conf="'+c+'" aria-pressed="'+(clubsConf===c)+'">'+(c==='All'?'Both conferences':c)+'</button>').join('')+'</div>'+
-    ['Charter','Union'].filter(c=>clubsConf==='All'||clubsConf===c).map(conference=>'<h2>'+esc(conference+' Conference')+'</h2><div class="grid">'+
-      divisions.map(division=>'<article><h3>'+esc(division)+'</h3><ul>'+clubs.filter(t=>t.conference===conference&&t.division===division).map(t=>
+    '<div class="dviews" role="group" aria-label="Conference">'+['All',...CONF_IDS].map(c=>'<button data-conf="'+c+'" aria-pressed="'+(clubsConf===c)+'">'+(c==='All'?'Both conferences':c)+'</button>').join('')+'</div>'+
+    CONF_IDS.filter(c=>clubsConf==='All'||clubsConf===c).map(conference=>'<h2>'+esc(confName(conference)+' ('+conference+')')+'</h2><div class="grid">'+
+      divisions.map(division=>'<article><h3>'+esc(conference+' '+division)+'</h3><ul>'+clubs.filter(t=>t.conference===conference&&t.division===division).map(t=>
         '<li>'+chipHtml(t.id,'')+'<button class="club" data-id="'+esc(t.id)+'"><small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>'+
         '<span class="rec">'+esc(rec(t.id))+(t.id===save.club?' · yours':'')+'</span></li>').join('')+'</ul></article>').join('')+'</div>').join('');
 }
@@ -8268,7 +8518,7 @@ function clubView(){
     ...(!mine&&o&&S.club?[['Toward you',relationLabel(o.relation)]]:[]),['Head coach',hc?(hc.interim?'Interim':hc.name+' · '+hc.record.w+'–'+hc.record.l):'—'],
     ['Offense · defense',rating.offense+' · '+rating.defense],['Cap room',m1(capRoom(S,id))],['Roster',rosterCount(S,id)+' players · '+practiceOf(S,id).length+' practice squad']];
   return '<div class="crumbs"><button data-tab="clubs">All clubs</button><label class="pick">Club '+clubSelect('team',id)+'</label></div>'+
-    '<div class="club-head" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+chipHtml(t.id,'big')+'<div><small>'+esc(t.conference+' · '+t.division+' · '+t.market)+'</small><h2>'+esc(t.nickname)+'</h2></div></div>'+
+    '<div class="club-head" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+chipHtml(t.id,'big')+'<div><small>'+esc(divisionName(t)+' · '+t.market)+'</small><h2>'+(wordmarkHtml(t.id)||esc(t.nickname))+'</h2></div></div>'+
     '<p><button data-teamgo="'+esc(id)+'">Customize '+(mine?'your club':'this club')+'</button></p><dl class="club-facts">'+facts.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl>'+
     '<div role="tablist" class="pc-tabs" aria-label="Club pages">'+[['schedule','Schedule'],['roster','Roster']].map(([k,label])=>'<button role="tab" data-ctab="'+k+'" aria-selected="'+(clubTab===k)+'">'+label+'</button>').join('')+'</div>'+
     '<div class="pc-body">'+(clubTab==='roster'?rosterBody(id):scheduleBody(id))+'</div>';
@@ -8421,6 +8671,18 @@ function bcBox(B){
     row('Penalties',x=>x.penalties+'–'+x.penaltyYards)+row('Possession',x=>bcClock(x.top))+'</tbody></table></div>'+
     '<div class="tables">'+[1,0].map(i=>'<section><h3>'+esc(teamName(i===0?B.home:B.away))+'</h3><ul>'+leaders(i).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></section>').join('')+'</div>';
 }
+// Game day: each club on its own color, logo and wordmark (or name), with the score between them.
+function matchupHtml(B,shown){
+  const done=shown>=B.plays.length,score=done?B.score:(B.plays[shown-1]?.score??[0,0]);
+  const side=i=>{
+    const id=i===0?B.home:B.away,t=byId.get(id),logo=logoSrc(id);
+    return '<div class="mu-side '+(i===0?'home':'away')+'" style="--c1:'+esc(inkable(t.primary))+';--c2:'+esc(color(t.secondary))+'">'+
+      (logo?'<img class="mu-logo" src="'+esc(logo)+'" alt="">':'<span class="chip big" aria-hidden="true"></span>')+
+      '<div class="mu-name"><small>'+esc(t.market)+'</small>'+(wordmarkHtml(id)||'<strong>'+esc(t.nickname)+'</strong>')+'</div></div>';
+  };
+  const status=done?'Final'+(B.ot?' · OT':''):shown?'Live':B.neutral?'Neutral site':'Kickoff';
+  return '<div class="matchup">'+side(1)+'<div class="mu-mid" aria-label="'+esc(teamName(B.away)+' '+score[1]+', '+teamName(B.home)+' '+score[0])+'"><div class="mu-score"><b>'+score[1]+'</b><i>–</i><b>'+score[0]+'</b></div><small>'+esc(status)+'</small></div>'+side(0)+'</div>';
+}
 function broadcastInner(){
   const B=broadcastGame;
   const shown=Math.min(bc.i,B.plays.length),next=B.plays[shown],last=B.plays[shown-1],done=shown>=B.plays.length;
@@ -8430,7 +8692,7 @@ function broadcastInner(){
     '<span class="speeds" role="group" aria-label="Speed">'+speeds+'</span><button id="bcEnd">Skip to the final</button>';
   const now=last?bcLine(B,last):'<small>'+esc(B.label)+'</small>Kickoff is coming up.';
   const log=bc.showLog?'<ol class="pbp" reversed>'+B.plays.slice(0,shown).map(p=>'<li class="'+p.kind+'">'+bcLine(B,p)+'</li>').reverse().join('')+'</ol>':'';
-  return bcBug(B,shown,next)+bcField(B,shown,next)+'<p class="nowplay" aria-live="polite">'+now+'</p>'+
+  return matchupHtml(B,shown)+bcBug(B,shown,next)+bcField(B,shown,next)+'<p class="nowplay" aria-live="polite">'+now+'</p>'+
     '<div class="controls">'+controls+'<label><input type="checkbox" id="bcLog"'+(bc.showLog?' checked':'')+'> Play-by-play</label></div>'+log+(done?bcBox(B):'');
 }
 function broadcastView(){
@@ -8583,6 +8845,56 @@ function syncHash(){try{const h=hashOf(tab);if(window.location&&window.location.
 const describeSave=S=>(S.club?teamName(S.club):'no club chosen')+', season '+cur(S).number+', '+(cur(S).tick?'after '+weekLabel(cur(S).tick):'preseason');
 // The top bar: club, scoreboard, clock, Advance with what comes due, the Jump ahead and settings menus, and the confirm.
 const ui={jumpOpen:false,settingsOpen:false,confirm:null};
+// The main menu (title screen) shows on every launch, over the desk. It works with the one season this browser
+// keeps: Continue opens it, New Game replaces it with a fresh league (after a warning when a club is owned), Load
+// Game reads a Save a copy file, and Settings holds the theme and Customize teams. Return to main menu (in the
+// desk's settings menu) brings it back; the season is already saved by then, as it is after every action.
+let menuOpen=true;
+const menuUi={panel:null,notice:'',shown:null}; // panel: null | 'new' | 'load' | 'settings' | 'notice'; shown: the one on screen
+let themeChoice='system';
+const hasSave=(S=save)=>!!S?.club;
+function menuActionsHtml(){
+  const ready=storeReady,can=ready&&hasSave();
+  const item=(id,label,note,{lead=false,off=false}={})=>'<button id="'+id+'"'+(lead?' class="lead"':'')+(off?' disabled':'')+'>'+esc(label)+'<small>'+esc(note)+'</small></button>';
+  return item('menuContinue','Continue',!ready?'Opening your season…':can?describeSave(save):'No saved franchise yet',{lead:can,off:!can})+
+    item('menuNew','New Game','Buy a franchise in a new league',{lead:ready&&!can})+
+    item('menuLoad','Load Game','Open a season saved with Save a copy')+
+    item('menuSettings','Settings','Theme and team customization');
+}
+function menuPanelHtml(){
+  const back=label=>'<button id="menuBack">'+esc(label)+'</button>';
+  if(menuUi.panel==='new')return '<h2>Start a new game?</h2><p>'+esc('This replaces your current season ('+describeSave(save)+') with a brand-new league. It cannot be undone. Save a copy first if you want to keep it.')+'</p>'+
+    '<div class="row">'+back('Back')+(downloadsOk?'<button id="menuCopy">Save a copy</button>':'')+'<button id="menuNewGo" class="lead">Start new game</button></div>';
+  if(menuUi.panel==='load'&&pendingImport)return '<h2>Load this season?</h2><p>'+esc('Replace your current season ('+describeSave(save)+') with the one you loaded ('+describeSave(pendingImport)+')?')+'</p>'+
+    '<div class="row"><button id="menuLoadNo">Keep current season</button><button id="menuLoadYes" class="lead">Replace season</button></div>';
+  if(menuUi.panel==='settings')return '<h2>Settings</h2><label>Theme <select id="menuTheme">'+
+    [['system','Match this device'],['day','Day game'],['night','Night game']].map(([v,l])=>'<option value="'+v+'"'+(v===themeChoice?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'+
+    '<p class="note">The theme sets the look of the desk. Customize teams renames, recolors and adds logos to the clubs in this league.</p>'+
+    '<div class="row"><button id="menuTeams">Customize teams</button>'+back('Close')+'</div>';
+  if(menuUi.panel==='notice')return '<p>'+esc(menuUi.notice)+'</p><div class="row">'+back('OK')+'</div>';
+  return '';
+}
+function drawMenu(){
+  const root=document.documentElement;
+  if(root.dataset)root.dataset.screen=menuOpen?'menu':'game';
+  const el=$('#mainMenu');el.hidden=!menuOpen;
+  if(!menuOpen)return;
+  $('#menuActions').innerHTML=menuActionsHtml();
+  const panel=$('#menuPanel'),body=menuPanelHtml(),opened=!!body&&menuUi.shown!==menuUi.panel;
+  panel.hidden=!body;panel.innerHTML=body;menuUi.shown=body?menuUi.panel:null;
+  if(opened)try{panel.scrollIntoView?.({block:'nearest',behavior:'smooth'});}catch{}
+}
+function openMenu(){
+  menuOpen=true;menuUi.panel=null;ui.jumpOpen=ui.settingsOpen=false;ui.confirm=null;
+  stopBroadcastTimer();draw();window.scrollTo?.(0,0);
+  $(hasSave()?'#menuContinue':'#menuNew')?.focus?.();
+}
+function closeMenu(route){
+  menuOpen=false;menuUi.panel=null;menuUi.notice='';
+  if(route)navigate(route);else draw();
+  window.scrollTo?.(0,0);
+}
+function startNewGame(){applyImport(newSave());closeMenu();}
 function scoreboardCells(S){
   const id=S.club,s=cur(S),t=s.tick;
   const r=standings(S).flat().find(x=>x.id===id);
@@ -8591,6 +8903,16 @@ function scoreboardCells(S){
 }
 function confirmHtml(S,c){
   if(c.kind==='relocate')return relocationConfirmHtml(S);
+  if(c.kind==='art'){
+    const t=byId.get(c.club),both=c.retired.length===2,what=both?'logo and wordmark':c.retired[0];
+    return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">'+esc('Change the '+possessive(t.nickname)+' colors?')+'</h2><p>'+
+      esc('Their '+what+(both?' are':' is')+' drawn in the current colors, so '+(both?'they':'it')+' will be retired and the club will show its name and a color circle instead. Put the original colors back any time and the art returns.')+'</p>'+
+      '<div class="controls"><button id="confirmBack">Keep current colors</button><button id="confirmGo" class="primary">Change colors</button></div></div>';
+  }
+  if(c.kind==='menu')return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Return to the main menu?</h2><p>'+
+    esc(saveKept?'Your season ('+describeSave(S)+') is saved in this browser. Continue on the main menu picks it up right here.'
+      :'This browser is not keeping saves, so your season ('+describeSave(S)+') lives only in this page. Save a copy first if you want to keep it; Continue still works until the page is closed.')+'</p>'+
+    '<div class="controls"><button id="confirmBack">Stay at the desk</button>'+(!saveKept&&downloadsOk?'<button id="confirmCopy">Save a copy</button>':'')+'<button id="confirmGo" class="primary">Return to main menu</button></div></div>';
   if(c.kind==='newSave')return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Start a new save?</h2><p>'+esc('This replaces your current season ('+describeSave(S)+') with a brand-new league. Use Save a copy first if you want to keep it.')+'</p><div class="controls"><button id="confirmBack">Keep this season</button><button id="confirmGo" class="primary">Start new save</button></div></div>';
   const jump=c.kind==='jump',horizon=jump?Math.min(c.target,SEASON_TICKS+1):now(S)+1,items=dueBy(S,horizon);
   const label=jump?jumpTargets(S).find(([t])=>t===c.target)?.[1]??'':'';
@@ -8621,11 +8943,13 @@ function relocationConfirmHtml(S){
 const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
 function drawHeader(){
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
-  $('#brandSmall').textContent=t?t.market:'Continental Gridiron League';
-  $('#brandName').textContent=t?t.nickname:'Season desk';
+  $('#brandSmall').textContent=t?t.market:league.name;
+  const name=$('#brandName'),wm=t?wordmarkHtml(S.club):'';
+  if(wm)name.innerHTML=wm;else name.textContent=t?t.nickname:'Gridiron Empire';
+  if(name.dataset)name.dataset.wordmark=wm?'1':'';
   const chip=$('#clubChip');chip.hidden=!t;
   if(t){chip.style.backgroundColor=color(t.primary);chip.style.borderColor=color(t.secondary);}
-  const logo=t?logoOf(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';
+  const logo=t?logoSrc(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';
   const board=$('#scoreboard');board.hidden=!t;
   board.innerHTML=t?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
   $('#clockLabel').textContent='Season '+s.number+' · '+(s.tick?capital(weekLabel(s.tick)):'Preseason');
@@ -8642,16 +8966,19 @@ function drawHeader(){
   $('#settingsOpen').setAttribute?.('aria-expanded',String(ui.settingsOpen));
   $('#settingsMenu').hidden=!ui.settingsOpen;
   const pane=$('#confirmPane');
-  if(ui.confirm&&!t)ui.confirm=null;
+  if(ui.confirm&&!t&&ui.confirm.kind!=='art')ui.confirm=null; // Customize teams works before a club is owned
   pane.hidden=!ui.confirm;pane.innerHTML=ui.confirm?confirmHtml(S,ui.confirm):'';
 }
 // Day game, night game, or whatever the device prefers. Kept per browser.
 function applyTheme(v){
   const root=document.documentElement;
+  themeChoice=v;
   if(v==='day')root.dataset.theme='light';else if(v==='night')root.dataset.theme='dark';else delete root.dataset.theme;
   try{localStorage.setItem('cgl.theme',v);}catch{}
 }
 function draw(){
+  drawMenu();
+  if(menuOpen){stopBroadcastTimer();return;}
   const s=cur();
   setTeamColors(save);
   const nav=navHtml(tab,pendingItems(save));
@@ -8685,6 +9012,12 @@ function resetView(){viewed=latestView();tab='desk';selected=save.club??clubs[0]
 resetView();
 const app=$('#app');
 
+function saveTeamEdit(){const res=customizeClub(save,teamsUi.club,teamDraft(save));teamsUi.notice=res==='ok'?'Saved. '+teamName(teamsUi.club)+' it is.':customText(res);if(res==='ok')commit();else draw();}
+function unveilBrand(){
+  const res=rebrandClub(save,brandDraft(save));
+  brandUi.notice=res==='ok'?'':brandErrorText(res)||brandBlockText(save,res);
+  if(res==='ok')commit();else draw();
+}
 function doAdvance(){advance(save);viewed=latestView();tab=save.draft.status==='live'?'draft':'desk';commit();}
 function doJump(target){jumpTo(save,target);viewed=latestView();tab=save.draft.status==='live'?'draft':'desk';commit();window.scrollTo(0,0);}
 document.addEventListener('click',e=>{
@@ -8705,6 +9038,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.id&&byId.has(b.dataset.id)){selected=b.dataset.id;clubTab='schedule';navigate('club');window.scrollTo(0,0);}
   if(b.dataset.ctab){clubTab=b.dataset.ctab;draw();}
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
+  if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club)pickClaim(b.dataset.claimpick);
   if(b.id==='claim'&&!save.club){
     const id=$('#claimTeam').value;ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;
     const res=claimClub(save,id,ownerUi);ownerUi.notice=res==='ok'?'':claimText(res);
@@ -8756,15 +9090,15 @@ document.addEventListener('click',e=>{
   if(b.id==='teamsOpen'){navigate('teams');window.scrollTo?.(0,0);}
   if(b.id==='teamsMine'&&save.club){teamsUi.club=save.club;teamsUi.key='';teamsUi.notice='';navigate('teams');window.scrollTo?.(0,0);}
   if(b.dataset.teamedit&&byId.has(b.dataset.teamedit)){teamsUi.club=b.dataset.teamedit;teamsUi.key='';teamsUi.notice='';draw();}
-  if(b.id==='teamSave'){const res=customizeClub(save,teamsUi.club,teamDraft(save));teamsUi.notice=res==='ok'?'Saved. '+teamName(teamsUi.club)+' it is.':customText(res);if(res==='ok')commit();else draw();}
+  if(b.id==='teamSave'){const retired=brandPlan(save,teamDraft(save),teamsUi.club).error?[]:artRetired(save,teamsUi.club,teamDraft(save));
+    if(retired.length){ui.confirm={kind:'art',via:'teams',club:teamsUi.club,retired};draw();$('#confirmGo')?.focus?.();}else saveTeamEdit();}
   if(b.id==='teamUndo'){const res=undoCustom(save,teamsUi.club);teamsUi.key='';teamsUi.notice=res==='ok'?'Back to '+teamName(teamsUi.club)+'.':customText(res);if(res==='ok')commit();else draw();}
   if(b.id==='logoPick')$('#logoFile')?.click?.();
   if(b.id==='logoClear'){clearLogo(save,teamsUi.club);teamsUi.notice='';commit();}
   if(b.id==='brandReset'&&save.club){brandUi.draft=brandOf(save.club);brandUi.notice='';draw();}
   if(b.id==='brandUnveil'&&save.club){
-    const res=rebrandClub(save,brandDraft(save));
-    brandUi.notice=res==='ok'?'':brandErrorText(res)||brandBlockText(save,res);
-    if(res==='ok')commit();else draw();
+    const p=brandPlan(save,brandDraft(save)),retired=brandBlock(save)||p.error||save.finance.ownerCash<p.cost?[]:artRetired(save,save.club,brandDraft(save));
+    if(retired.length){ui.confirm={kind:'art',via:'brand',club:save.club,retired};draw();$('#confirmGo')?.focus?.();}else unveilBrand();
   }
   if(b.dataset.study){commissionStudy(save,b.dataset.study);commit();}
   if(b.dataset.fund){
@@ -8802,10 +9136,23 @@ document.addEventListener('click',e=>{
   if(b.dataset.bcspeed){bc.speed=Number(b.dataset.bcspeed);drawBroadcast();scheduleBroadcast();}
   if(b.id==='bcBack')navigate('desk');
   if(b.id==='advance'&&save.club){if(dueBy(save,now()+1).length){ui.confirm={kind:'advance'};draw();$('#confirmGo')?.focus?.();}else doAdvance();}
+  if(b.id==='menuContinue'&&storeReady&&hasSave())closeMenu();
+  if(b.id==='menuNew'&&storeReady){if(hasSave()){menuUi.panel='new';draw();$('#menuNewGo')?.focus?.();}else startNewGame();}
+  if(b.id==='menuNewGo')startNewGame();
+  if(b.id==='menuLoad'&&storeReady){menuUi.panel=null;draw();filePicker.click();}
+  if(b.id==='menuSettings'){menuUi.panel=menuUi.panel==='settings'?null:'settings';draw();}
+  if(b.id==='menuBack'){menuUi.panel=null;menuUi.notice='';draw();}
+  if(b.id==='menuCopy'||b.id==='confirmCopy')saveCopy();
+  if(b.id==='menuLoadYes'&&pendingImport){applyImport(pendingImport);closeMenu();}
+  if(b.id==='menuLoadNo'){pendingImport=null;menuUi.panel=null;draw();}
+  if(b.id==='menuTeams')closeMenu('teams');
+  if(b.id==='menuReturn'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'menu'};draw();$('#confirmGo')?.focus?.();}else{persist();openMenu();}} // no franchise yet: nothing to lose
   if(b.id==='confirmGo'&&ui.confirm){const c=ui.confirm;ui.confirm=null;
-    if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
+    if(c.kind==='menu'){persist();openMenu();}
+    else if(c.kind==='art'){if(c.via==='brand')unveilBrand();else saveTeamEdit();}
+    else if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
     else if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
-  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;k==='relocate'?draw():navigate('desk');}
+  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','menu','art'].includes(k)?draw():navigate('desk');}
   if(b.closest?.('#settingsMenu')&&ui.settingsOpen){ui.settingsOpen=false;draw();}
   if(b.id==='newSave'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'newSave'};draw();$('#confirmGo')?.focus?.();}else applyImport(newSave());}
   if(b.id==='jumpOpen'){ui.jumpOpen=!ui.jumpOpen;ui.settingsOpen=false;draw();}
@@ -8942,18 +9289,22 @@ filePicker.onchange=async()=>{
   const file=filePicker.files[0];if(!file)return;
   try{
     const incoming=readSaveFile(await file.text());
-    if(save.club){pendingImport=incoming;saveMessage='';draw();}
-    else applyImport(incoming);
+    if(save.club){pendingImport=incoming;saveMessage='';if(menuOpen)menuUi.panel='load';draw();if(menuOpen)$('#menuLoadYes')?.focus?.();}
+    else{applyImport(incoming);if(menuOpen)closeMenu();}
   }catch(error){
-    saveMessage='Could not load save: '+sentence(error.message);draw();
+    if(menuOpen){menuUi.panel='notice';menuUi.notice='Could not load that file: '+sentence(error.message);}
+    else saveMessage='Could not load save: '+sentence(error.message);
+    draw();
   }finally{filePicker.value='';}
 };
 function applyImport(S){save=S;applyIdentity(S);pendingImport=null;resetView();commit();}
-$('#copy').onclick=()=>offerFile('cgl-season-'+cur().number+'-'+shortLabel(cur().tick).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.json',JSON.stringify(save));
+const saveCopy=()=>offerFile('gridiron-empire-season-'+cur().number+'-'+shortLabel(cur().tick).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.json',JSON.stringify(save));
+$('#copy').onclick=saveCopy;
 
 // Keep the open tab and selections when a new version of the page arrives.
 function start(data){
   if(data&&typeof data==='object'){
+    if(data.menu===false&&hasSave())menuOpen=false; // a new version of the page arriving mid-game stays at the desk
     if(routeOf(data.tab))tab=routeOf(data.tab);
     if(isInt(data.viewed,1,22))viewed=data.viewed;
     if(byId.has(data.selected))selected=data.selected;
@@ -8983,6 +9334,7 @@ document.addEventListener('keydown',e=>{
 });
 {let v='system';try{v=localStorage.getItem('cgl.theme')??'system';}catch{}
  if(!['system','day','night'].includes(v))v='system';applyTheme(v);const pick=$('#themePick');pick.value=v;pick.onchange=()=>applyTheme(pick.value);}
+$('#mainMenu').onchange=e=>{if(e.target.id==='menuTheme'&&['system','day','night'].includes(e.target.value)){applyTheme(e.target.value);$('#themePick').value=e.target.value;}};
 window.addEventListener?.('hashchange',()=>{
   const h=window.location.hash,r=routeFromHash(h);
   if(r==='player'){const id=playerFromHash(h);if(tab!=='player'||id!==cardPlayer){cardPlayer=id;navigate('player');}}
@@ -8990,11 +9342,12 @@ window.addEventListener?.('hashchange',()=>{
   else if(r&&r!==tab)navigate(r);
 });
 const hot=window.claude?.hot;
-try{hot?.snapshot?.(()=>({tab,viewed,selected,scoutPos,stadiumUi,cardPlayer,draftView:draftUi.view}));}catch{}
+try{hot?.snapshot?.(()=>({tab,viewed,selected,scoutPos,stadiumUi,cardPlayer,draftView:draftUi.view,menu:menuOpen}));}catch{}
 // Draw once we know where the season lives (immediately when there is no IndexedDB).
 function begin(data){
   if(storeReady)return start(data);
   $('#status').textContent='Opening your season…';
+  drawMenu(); // the title screen shows at once; Continue waits until the season is open
   openStorage().catch(()=>{storeReady=true;persist();}).finally(()=>start(data));
 }
 try{hot?.ready?hot.ready(begin):begin(hot?.data??{});}catch{begin({});}

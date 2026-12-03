@@ -4682,9 +4682,9 @@ test('uniforms: the drawing is an SVG made only of known shapes, with the abbrev
   }
   const a = api.kitSvg(t, k, 'home'), b = api.kitSvg(t, k, 'home');
   assert.notEqual(a.match(/id="(kit\d+)shell"/)[1], b.match(/id="(kit\d+)shell"/)[1], 'each drawing has its own ids');
-  // Every spot of the template is there, with pixel shapes behind it.
-  for (const spot of ['helmet', 'shell', 'ear', 'sleeve', 'jersey', 'collar', 'num', 'pants', 'socks'])
-    assert(new RegExp('id="kit\\d+' + spot + '" d="M[\\d.]+,[\\d.]+ ').test(a), spot);
+  // Every piece is there, as a shape each drawing names for itself.
+  for (const piece of ['shell', 'jersey', 'sleeve', 'pants', 'socks'])
+    assert(new RegExp('<path id="kit\\d+' + piece + '" d="M[\\d.]+,[\\d.]+').test(a), piece);
 });
 
 test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {
@@ -4794,7 +4794,7 @@ test('uniforms: any spot can take a color of its own, which stays put when the c
   const d = kitDraft(api, 'club-01', k => { k.home.helmet.shell = '#2d6cdf'; k.home.jersey.arms = 'k'; k.home.helmet.stripe = 'triple'; k.home.helmet.stripeC2 = '#ffffff'; k.home.pants.legsC2 = 's'; });
   assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
   const svg = api.kitSvg(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
-  assert(svg.includes('fill="#2d6cdf"') && svg.includes('fill="#ffffff"'));
+  assert(svg.includes('fill="#2d6cdf"') && svg.includes('stroke="#ffffff"'));
   assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#0b3d91' }), 'ok');
   const k = api.kitsOf('club-01');
   assert.equal(k.home.helmet.shell, '#2d6cdf', 'a color of its own does not follow the club');

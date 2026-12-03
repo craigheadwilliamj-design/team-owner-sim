@@ -143,14 +143,11 @@ Every change to the save shape bumps `SCHEMA_VERSION` and adds a migration.
 `test/make-v*-fixture.js` scripts, so every old save is tested as it
 upgrades.
 
-The uniform shapes come from the template PNGs in `scripts/kit-template/`.
-`npm run kit-art` traces them into `KIT_ART` in `season-desk.html` (needs
-Pillow and numpy) and rebuilds `index.html`.
-
 ## Credits
 
 Uniform art is adapted from Wikipedia's American football uniform template:
 the helmet, arms, body and trousers by Rolando (CC BY-SA 3.0), the socks by
-Louis Alberto Guel (public domain), from Wikimedia Commons. The traced shapes
-in `season-desk.html` (`KIT_ART`) and the files in `scripts/kit-template/`
-are shared under CC BY-SA 3.0.
+Louis Alberto Guel (public domain), from Wikimedia Commons. The uniform is
+redrawn as curves on the template's outlines, measured from the PNGs kept in
+`scripts/kit-template/`; the drawing and those files are shared under
+CC BY-SA 3.0.

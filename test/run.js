@@ -4623,13 +4623,13 @@ test('club art: the shipped list points at files beside the page, each path carr
   assert(agc.length === 16 && agc.every(t => api.CLUB_ART[t.id]?.logo && api.CLUB_ART[t.id]?.wordmark), 'every AGC club has a logo and a wordmark');
 });
 
-test('club art: none inside the Claude viewer, where nothing sits beside the page', () => {
+test('club art: shows inside the Claude viewer too, where the files are published beside the page', () => {
   const { api } = load({ window: { claude: {} } });
   const S = api.newSave(42); S.club = 'club-06';
   api.CLUB_ART['club-01'] = { ...ART };
   api.applyIdentity(S);
-  assert.equal(api.defaultArt('club-01', 'logo'), null);
-  assert.equal(api.wordmarkHtml('club-01'), '');
+  assert.equal(api.defaultArt('club-01', 'logo'), ART.logo);
+  assert(api.wordmarkHtml('club-01').includes(ART.wordmark));
 });
 
 test('choose your club: a logo card per club, by division, and picking one fills in the claim', () => {

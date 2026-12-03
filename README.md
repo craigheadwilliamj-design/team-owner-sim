@@ -122,8 +122,8 @@ npm run art     # trims, resizes, converts to WebP, lists them in the page, rebu
 ```
 
 Needs Python 3 with Pillow. Files it cannot place are reported and skipped.
-Inside the Claude artifact viewer the page has nothing beside it, so clubs keep
-their colors there.
+The Claude artifact is published with the same `assets/clubs/` files beside the
+page, so the art shows there too; republish them with the page when they change.
 
 ## Development
 

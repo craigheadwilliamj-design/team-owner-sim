@@ -78,7 +78,8 @@ hire the people who run it, and choose when to interfere.
   page: alone they are the cheapest rebrand, and an alternate sells jerseys
   every season. Other clubs are dressed free in Customize teams. On game day the
   home club wears its alternate against division rivals, and visitors switch
-  sets when their colors would clash.
+  sets when their colors would clash. The uniforms are drawn on Wikipedia's
+  American football uniform template (see Credits).
 - Club finances, naming rights, and league votes.
 - Team facilities built up in tiers: the training facility, rehab center,
   development center and family center, plus training equipment that dates
@@ -141,3 +142,15 @@ Every change to the save shape bumps `SCHEMA_VERSION` and adds a migration.
 `test/fixtures/` holds real saves from each earlier format, made by the
 `test/make-v*-fixture.js` scripts, so every old save is tested as it
 upgrades.
+
+The uniform shapes come from the template PNGs in `scripts/kit-template/`.
+`npm run kit-art` traces them into `KIT_ART` in `season-desk.html` (needs
+Pillow) and rebuilds `index.html`.
+
+## Credits
+
+Uniform art is adapted from Wikipedia's American football uniform template:
+the helmet, arms, body and trousers by Rolando (CC BY-SA 3.0), the socks by
+Louis Alberto Guel (public domain), from Wikimedia Commons. The traced shapes
+in `season-desk.html` (`KIT_ART`) and the files in `scripts/kit-template/`
+are shared under CC BY-SA 3.0.

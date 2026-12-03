@@ -145,7 +145,7 @@ upgrades.
 
 The uniform shapes come from the template PNGs in `scripts/kit-template/`.
 `npm run kit-art` traces them into `KIT_ART` in `season-desk.html` (needs
-Pillow) and rebuilds `index.html`.
+Pillow and numpy) and rebuilds `index.html`.
 
 ## Credits
 

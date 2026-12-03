@@ -4683,8 +4683,8 @@ test('uniforms: the drawing is an SVG made only of known shapes, with the abbrev
   const a = api.kitSvg(t, k, 'home'), b = api.kitSvg(t, k, 'home');
   assert.notEqual(a.match(/id="(kit\d+)shell"/)[1], b.match(/id="(kit\d+)shell"/)[1], 'each drawing has its own ids');
   // Every spot of the template is there, with pixel shapes behind it.
-  for (const spot of ['shell', 'mask', 'ear', 'sleeve', 'body', 'collar', 'num', 'pants', 'socks'])
-    assert(new RegExp('id="kit\\d+' + spot + '" d="M\\d+,\\d+h').test(a), spot);
+  for (const spot of ['helmet', 'shell', 'ear', 'sleeve', 'jersey', 'collar', 'num', 'pants', 'socks'])
+    assert(new RegExp('id="kit\\d+' + spot + '" d="M[\\d.]+,[\\d.]+ ').test(a), spot);
 });
 
 test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {

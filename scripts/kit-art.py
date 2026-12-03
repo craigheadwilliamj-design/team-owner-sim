@@ -14,19 +14,22 @@ transparent pixels are where a color goes and the rest is outline. Sources (Wiki
 The shapes this writes are adapted from them, so they carry CC BY-SA 3.0 too.
 
 The pieces sit where the template puts them, on one 100x170 canvas: helmet at (0,0), left arm (0,31), body (31,31),
-right arm (69,31), trousers (0,90), socks (0,150). Each pixel becomes one of:
-  outside    white joined to the edge (and the gaps in the facemask): left out, so the page shows through
-  a region   a spot the game colors: shell, mask, ear, sleeve, body, collar, num, pants, socks
-  ink        the template's own outline, drawn over the colors at its own darkness
-Regions and ink go out as SVG path data made of pixel rectangles. Generated extras ride along: the number outline
-(the numbers grown by a pixel), the shoulder yoke, the jersey as a whole (for patterns), and helmet stripes that
-follow the crown, worked out at twice the resolution so they keep their curve.
+right arm (69,31), trousers (0,90), socks (0,150). The template is only 100 pixels wide, so nothing is copied pixel
+for pixel: each shape is blown up eight times, softened, and traced along its edge (marching squares), which turns
+the stair-steps into smooth outlines. What comes out, as SVG path data in template pixels:
+  edge       each piece's silhouette; the page clips the colors to it and strokes it as the outer outline
+  regions    the spots the game colors: shell, ear, sleeve, collar, num, pants, socks, and the pieces whole
+  ink        the template's lines inside each piece (seams, collar, belt, the split of the legs)
+  extras     the number outline (the numbers grown a pixel), the shoulder yoke, and helmet stripes that follow
+             the crown at set depths
+The facemask's bars are a pixel apart, too fine to trace; the page draws them as rods on the template's bars.
 
-Needs Pillow (pip install pillow).
+Needs Pillow and numpy.
 """
 import argparse, json, math, subprocess
 from collections import deque
 from pathlib import Path
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,36 +44,126 @@ def lum(p):
     return (p[0] + p[1] + p[2]) / 3
 
 
-def runs_path(cells, scale=1):
-    """SVG path data covering a set of (x, y) pixels: runs on each row, stacked into rectangles where rows repeat."""
-    rows = {}
+S = 8             # tracing detail: pixels of the template per output unit
+HELMET_INK = 125  # the helmet's outline is grey, the rest black
+INK_LEVEL = 0.42
+
+
+def mask_of(cells):
+    m = np.zeros((H, W))
     for x, y in cells:
-        rows.setdefault(y, []).append(x)
-    spans = {}
-    for y, xs in rows.items():
-        xs.sort()
-        out, s = [], xs[0]
-        for a, b in zip(xs, xs[1:] + [None]):
-            if b != a + 1:
-                out.append((s, a + 1))
-                if b is not None:
-                    s = b
-        spans[y] = out
-    parts, open_ = [], {}
-    for y in sorted(spans) + [None]:
-        cur = set(spans.get(y, [])) if y is not None else set()
-        for sp in list(open_):
-            if sp not in cur or (y is not None and open_[sp][1] != y):
-                y0, y1 = open_.pop(sp)
-                parts.append((sp[0], y0, sp[1] - sp[0], y1 - y0))
-        for sp in cur:
-            if sp in open_:
-                open_[sp] = (open_[sp][0], y + 1)
+        if 0 <= x < W and 0 <= y < H:
+            m[y, x] = 1
+    return m
+
+
+def upsample(m):
+    return np.kron(m, np.ones((S, S)))
+
+
+def blur(a, sigma):
+    """Gaussian blur, by rows and then columns."""
+    r = max(1, int(sigma * 3))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    out = a
+    for axis in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r, r)
+        p = np.pad(out, pad)  # past the canvas is outside
+        n = out.shape[axis]
+        out = sum(w * (p[i:i + n, :] if axis == 0 else p[:, i:i + n]) for i, w in enumerate(k))
+    return out
+
+
+def erode(m):
+    out = m.copy()
+    out[1:, :] &= m[:-1, :]
+    out[:-1, :] &= m[1:, :]
+    out[:, 1:] &= m[:, :-1]
+    out[:, :-1] &= m[:, 1:]
+    out[0, :] = out[-1, :] = False
+    out[:, 0] = out[:, -1] = False
+    return out
+
+
+def smooth(m):
+    """SVG path data for a 0/1 pixel mask, its stair-steps smoothed into curves."""
+    return trace(blur(upsample(m), 0.45 * S))
+
+
+def trace(f, level=0.5):
+    """Marching squares: the closed outlines where the field f crosses level, simplified, in template pixels."""
+    f = np.pad(f, 1)
+    hh, ww = f.shape
+    b = f >= level
+    idx = b[:-1, :-1] * 8 + b[:-1, 1:] * 4 + b[1:, 1:] * 2 + b[1:, :-1] * 1
+    def cross(y0, x0, y1, x1):
+        a0, a1 = f[y0, x0], f[y1, x1]
+        t = (level - a0) / (a1 - a0) if a1 != a0 else 0.5
+        return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+    # Edges of a cell: top, right, bottom, left, as keys shared with the neighbouring cell.
+    nxt = {}
+    ys, xs = np.nonzero((idx > 0) & (idx < 15))
+    # Segments run with the inside on the left, so loops close and holes come out reversed.
+    table = {1: [(3, 2)], 2: [(2, 1)], 3: [(3, 1)], 4: [(1, 0)], 5: None, 6: [(2, 0)], 7: [(3, 0)], 8: [(0, 3)],
+             9: [(0, 2)], 10: None, 11: [(0, 1)], 12: [(1, 3)], 13: [(1, 2)], 14: [(2, 3)]}
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        c = int(idx[y, x])
+        key = lambda e: (('h', y, x) if e == 0 else ('v', y, x + 1) if e == 1 else ('h', y + 1, x) if e == 2 else ('v', y, x))
+        segs = table[c]
+        if segs is None:
+            centre = (f[y, x] + f[y, x + 1] + f[y + 1, x] + f[y + 1, x + 1]) / 4 >= level
+            if c == 5:
+                segs = [(1, 0), (3, 2)] if not centre else [(1, 2), (3, 0)]
             else:
-                open_[sp] = (y, y + 1)
-    fmt = lambda v: ('%g' % (v / scale))
-    parts.sort(key=lambda r: (r[1], r[0]))
-    return ''.join('M%s,%sh%sv%sh-%sz' % (fmt(x), fmt(y), fmt(w), fmt(h), fmt(w)) for x, y, w, h in parts)
+                segs = [(0, 3), (2, 1)] if not centre else [(0, 1), (2, 3)]
+        for a, e in segs:
+            nxt[key(a)] = key(e)
+    def point(k):
+        kind, y, x = k
+        return cross(y, x, y, x + 1) if kind == 'h' else cross(y, x, y + 1, x)
+    loops = []
+    while nxt:
+        start, _ = next(iter(nxt.items()))
+        loop, k = [], start
+        while k in nxt:
+            loop.append(point(k))
+            k = nxt.pop(k)
+        if len(loop) > 2:
+            loops.append(loop)
+    out = []
+    for loop in loops:
+        pts = simplify(loop + [loop[0]], 0.12 * S)[:-1]
+        if len(pts) < 3:
+            continue
+        # back to template pixels; the padding moved everything one cell
+        fmt = lambda v: ('%.2f' % ((v - 1) / S)).rstrip('0').rstrip('.')
+        out.append('M' + ' '.join(fmt(x) + ',' + fmt(y) for x, y in pts) + 'Z')
+    return ''.join(out)
+
+
+def simplify(pts, tol):
+    """Douglas-Peucker."""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (x0, y0), (x1, y1) = pts[i], pts[j]
+        dx, dy = x1 - x0, y1 - y0
+        L = math.hypot(dx, dy) or 1e-9
+        best, bi = -1, -1
+        for k in range(i + 1, j):
+            d = abs(dy * (pts[k][0] - x0) - dx * (pts[k][1] - y0)) / L if (dx or dy) else math.hypot(pts[k][0] - x0, pts[k][1] - y0)
+            if d > best:
+                best, bi = d, k
+        if best > tol:
+            keep[bi] = True
+            stack += [(i, bi), (bi, j)]
+    return [p for p, k in zip(pts, keep) if k]
 
 
 def main():
@@ -152,63 +245,99 @@ def main():
             else:
                 outside.add((x, y))
 
-    # Ink: what the template draws over the colors. Partly see-through ink takes the color of the region beside it.
-    ink = {}
+    # Ink: how dark the template's outline is at each pixel, 0 to 1, against its own ink (grey on the helmet, black
+    # elsewhere). The spots that are white in the template (numbers, collar, ear hole) carry no ink.
+    dark = np.zeros((H, W))
     for y in range(H):
         for x in range(W):
             if (x, y) in outside or region.get((x, y)) in ('ear', 'collar', 'num'):
                 continue
             p = px[x, y]
-            if p[3] == 255 and not white(p):
-                L = lum(p)
-                g, a = (0, (255 - L) / 255) if L >= 140 else (round(L), 1.0)
-            elif 0 < p[3] < 255:
-                g, a = round(lum(p)), p[3] / 255
-            else:
+            if white(p):
                 continue
-            a = round(a * 8) / 8
-            if a >= 1 / 8:
-                ink[(x, y)] = (min((0, 40, 80, 125), key=lambda v: abs(v - g)), a)
+            base = HELMET_INK if y < 31 else 0
+            dark[y, x] = min(1, (p[3] / 255) * (255 - lum(p)) / (255 - base))
+    # Each piece's silhouette: everything not outside (bar the facemask), the outer anti-aliasing counted by how dark it is.
+    # The facemask's bars are a pixel apart, too fine to trace; the page draws them over the template's.
+    in_mask = lambda x, y: x >= 57 and 19 <= y < 31
+    near_out = lambda x, y: any(not inside(*n) or n in outside for n in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)))
+    pieces = {'helmet': ('helmet',), 'jersey': ('arm-left', 'body', 'arm-right'), 'pants': ('trousers',), 'socks': ('socks',)}
+    cover = {k: np.zeros((H, W)) for k in pieces}
+    border = set()
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in outside or in_mask(x, y):
+                continue
+            k = next(k for k, cs in pieces.items() if cell_of[(x, y)] in cs)
+            if (x, y) in region and not near_out(x, y):
+                cover[k][y, x] = 1
+            elif near_out(x, y):
+                border.add((x, y))
+                cover[k][y, x] = 1 if (x, y) in region and dark[y, x] < 0.05 else min(1, dark[y, x] / 0.7)
+            else:
+                cover[k][y, x] = 1
+    sil = {k: blur(upsample(v), (1.0 if k == 'helmet' else 0.5) * S) for k, v in cover.items()}
+    art = {'edge': {'helmet': trace(sil['helmet']), 'body': ''.join(trace(sil[k]) for k in ('jersey', 'pants', 'socks'))}}
+
+    # Each spot reaches under the outline beside it, so the colors meet beneath the ink and fill out to the silhouette
+    # (the page clips them to it).
     q = deque(region)
     while q:
         x, y = q.popleft()
         for n in nb4(x, y):
-            if n in ink and n not in region and ink[n][1] < 1 and cell_of[n] == cell_of[(x, y)]:
+            if inside(*n) and n not in region and n not in outside and cell_of[n] == cell_of[(x, y)]:
                 region[n] = region[(x, y)]
                 q.append(n)
 
-    cells = lambda name: {c for c, r in region.items() if r == name}
-    art = {name: runs_path(cells(name)) for name in ('shell', 'mask', 'ear', 'sleeve', 'body', 'collar', 'num', 'pants', 'socks')}
+    cells = lambda *names: {c for c, r in region.items() if r in names}
+    grow1 = lambda cs: {(c[0] + i, c[1] + j) for c in cs for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    for name in ('shell', 'ear', 'sleeve', 'collar', 'num'):
+        art[name] = smooth(mask_of(cells(name)))
+    for name in ('pants', 'socks'):
+        art[name] = smooth(mask_of(grow1(cells(name))))
+    art['helmet'] = smooth(mask_of(grow1(cells('shell', 'ear'))))
+    jersey = cells('body', 'sleeve', 'collar', 'num')
+    art['jersey'] = smooth(mask_of(grow1(jersey)))
     num, body = cells('num'), cells('body')
-    art['numOut'] = runs_path({n for c in num for n in nb4(*c) + ((c[0] + 1, c[1] + 1), (c[0] - 1, c[1] - 1), (c[0] + 1, c[1] - 1), (c[0] - 1, c[1] + 1)) if n in body})
-    jersey = body | cells('sleeve')
-    art['yoke'] = runs_path({c for c in jersey if c[1] <= 31 + 15})
-    art['jersey'] = runs_path(jersey | cells('collar') | num)
+    art['numOut'] = smooth(mask_of(grow1(num) & (body | num)))
+    art['yoke'] = smooth(mask_of({c for c in grow1(jersey) if c[1] <= 31 + 15}))
 
-    # Helmet stripes at twice the resolution: bands at a set depth below the crown, over the top of the shell.
-    shell2 = {(2 * x + i, 2 * y + j) for (x, y) in cells('shell') | cells('mask') for i in (0, 1) for j in (0, 1)}
-    edge2 = [(x, y) for (x, y) in shell2 if any(n not in shell2 for n in nb4(x, y))]
-    top2 = [(x, y) for (x, y) in edge2 if y < 2 * 15 and x < 2 * 58]
-    def depth(x, y):
-        return min(math.hypot(x - a, y - b) for a, b in top2)
-    crown = [(x, y) for (x, y) in shell2 if y < 2 * 17 and 2 * 34 <= x < 2 * 57]
-    d = {c: depth(*c) for c in crown}
-    bands = {'single': [('C', 1, 4.5)], 'double': [('C', 1, 3), ('C', 4.5, 6.5)], 'triple': [('C', 1, 2.5), ('C', 4, 5.5), ('C', 7, 8.5)],
-             'wide': [('C', 1, 7)]}
+    # Helmet stripes: bands at a set depth below the edge of the shell, over its crown, worked out at full detail.
+    hel = sil['helmet'] >= 0.5
+    # depth: the distance to the nearest point of the shell's top edge
+    # measured from a rounder dome than the shell, so the bands keep one even arc over the template's small notches
+    dome = blur(upsample(cover['helmet']), 2.2 * S) >= 0.5
+    edge = dome & ~erode(dome)
+    ey, ex = np.nonzero(edge)
+    top = (ey < 15 * S) & (ex < 56 * S)
+    ey, ex = ey[top].astype(float), ex[top].astype(float)
+    depth = np.full(hel.shape, 1e9)
+    ys, xs = np.nonzero((hel | dome) & (np.arange(hel.shape[0])[:, None] < 16 * S))
+    for i in range(0, len(ys), 4000):
+        yy_, xx_ = ys[i:i + 4000, None], xs[i:i + 4000, None]
+        depth[ys[i:i + 4000], xs[i:i + 4000]] = np.sqrt((yy_ - ey) ** 2 + (xx_ - ex) ** 2).min(axis=1)
+    yy, xx = np.mgrid[0:hel.shape[0], 0:hel.shape[1]]
+    crown = hel & (yy < 15 * S) & (xx >= 33 * S) & (xx < 57 * S)
+    bands = {'single': [(1.2, 3.4)], 'double': [(1.2, 2.4), (3.4, 4.6)], 'triple': [(1.2, 2.0), (2.8, 3.6), (4.4, 5.2)], 'wide': [(1.2, 5.2)]}
     stripes = {}
     for kind, bb in bands.items():
-        C = {c for c in crown if any(lo <= d[c] < hi for _, lo, hi in bb)}
-        lo, hi = bb[0][1], bb[-1][2]
-        B = {c for c in crown if lo <= d[c] < hi and c not in C}
-        stripes[kind] = {'C': runs_path(C, 2), 'B': runs_path(B, 2)}
+        C = np.zeros(hel.shape, bool)
+        for lo, hi in bb:
+            C |= crown & (depth > lo * S) & (depth <= hi * S)
+        B = crown & (depth > bb[0][0] * S) & (depth <= bb[-1][1] * S) & ~C
+        stripes[kind] = {'C': trace(blur(C.astype(float), S * 0.15)), 'B': trace(blur(B.astype(float), S * 0.15)) if B.any() else ''}
     art['stripe'] = stripes
 
-    groups = {}
-    for (x, y), (g, a) in ink.items():
-        groups.setdefault(('h' if y < 31 else 'b', g, a), set()).add((x, y))
-    art['ink'] = {'helmet': [], 'body': []}
-    for (part, g, a), cs in sorted(groups.items()):
-        art['ink']['helmet' if part == 'h' else 'body'].append(['#%02x%02x%02x' % (g, g, g), a, runs_path(cs)])
+    # The lines inside each piece (seams, collar, belt, the split of the legs, the facemask), traced from the
+    # template's ink where it is at least this dark. The outer outline is drawn from the silhouette instead.
+    inner = dark.copy()
+    for x, y in border:
+        inner[y, x] = 0
+    inner[19:31, 57:] = 0  # the facemask is drawn by the page
+    hd, bd = inner.copy(), inner.copy()
+    hd[31:, :] = 0
+    bd[:31, :] = 0
+    art['ink'] = {'helmet': trace(blur(upsample(hd), 0.4 * S), INK_LEVEL), 'body': trace(blur(upsample(bd), 0.4 * S), INK_LEVEL)}
 
     page_path = Path(args.page)
     page = page_path.read_text()

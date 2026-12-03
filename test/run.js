@@ -54,7 +54,10 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
-const load = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
+// The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
+// they do not shift as more art lands; 'club art: the shipped list' checks the real one.
+const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
+const load = opts => { const g = loadWithArt(opts); for (const k of Object.keys(g.api.CLUB_ART)) delete g.api.CLUB_ART[k]; return g; };
 const playSeason = (api, S) => { while (api.cur(S).completed < api.cur(S).weeks.length) api.playWeek(S); return S; };
 
 // v31 adds the cafeteria, a tier on every project, and two new team facilities; v32 adds the other clubs'
@@ -4600,6 +4603,23 @@ test('club art: an uploaded logo wins, and the recolor prompt and the notes say 
   assert.equal(api.logoSrc('club-01', S), PNG, 'the uploaded logo, not the default');
   assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['wordmark'], 'only the wordmark is at stake');
   assert(api.artNoteHtml(S, 'club-01').includes('Thunder wordmark is'));
+});
+
+test('club art: the shipped list points at files beside the page, each path carrying its hash', () => {
+  const { api } = loadWithArt();
+  const root = path.join(__dirname, '..'), crypto = require('crypto');
+  for (const [id, art] of Object.entries(api.CLUB_ART)) {
+    assert(api.byId.has(id), id + ' is a club');
+    for (const [kind, src] of Object.entries(art)) {
+      assert(['logo', 'wordmark'].includes(kind), id + ' ' + kind);
+      const [file, v] = src.split('?v=');
+      assert.equal(file, 'assets/clubs/' + id + '-' + kind + '.webp');
+      const bytes = fs.readFileSync(path.join(root, file));
+      assert.equal(crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 8), v, file + ' matches its hash');
+    }
+  }
+  const agc = api.clubs.filter(t => t.conference === 'AGC');
+  assert(agc.length === 16 && agc.every(t => api.CLUB_ART[t.id]?.logo && api.CLUB_ART[t.id]?.wordmark), 'every AGC club has a logo and a wordmark');
 });
 
 test('club art: none inside the Claude viewer, where nothing sits beside the page', () => {

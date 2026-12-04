@@ -46,12 +46,12 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
-  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
+  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
-  'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
+  'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
@@ -781,7 +781,7 @@ test('finances page renders every state without raw markup', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   let html = api.financesView();
-  assert(html.includes('Operating report') && html.includes('Funding decisions') && html.includes('Naming rights'));
+  assert(html.includes('Operating report') && html.includes('Stadium improvements') && html.includes('Naming rights'));
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + api.ownershipDesk();
@@ -1385,6 +1385,20 @@ test('contracts page renders the cap sheet, expiring deals, free agents and the 
   assert(!/<script|onerror/i.test(html));
 });
 
+
+test('contracts page: one pane at a time, and releasing or negotiating opens over the page', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  api.contractsUi.pane = 'sheet';
+  let html = api.contractsView();
+  assert(/id="cp-expiring" role="tabpanel" hidden/.test(html) && /id="cp-sheet" role="tabpanel">/.test(html), 'only the cap sheet shows');
+  assert(html.includes('Where the cap goes') && !html.includes('id="contractPane"'));
+  const p = S.rosters['club-06'][0];
+  api.contractsUi.confirm = { playerId: p.id };
+  html = api.contractsView();
+  assert(html.includes('id="contractPane"') && html.includes('id="confirmRelease"') && html.includes('Release ' + p.pos));
+  api.contractsUi.confirm = null; api.contractsUi.pane = null;
+});
 
 // ---- Contracts phase 2: negotiation, guarantees, tags, options, floor -------
 const hasPriority = (api, list, pr) => list.find(p => api.priorityFor(p) === pr);
@@ -2196,6 +2210,21 @@ test('draft page lists the big games ahead and a prospect’s program', () => {
   api.draftUi.profile = S.draft.prospects[0].id;
   html = api.draftView();
   assert.match(html, /blue blood|power program|FBS program|small school/);
+});
+
+test('college wire: a card for the latest week, rising and slipping, names open profiles; the clipboard shows 40 at a time', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  for (let i = 0; i < 3; i++) api.advance(S);
+  api.draftUi.view = 'wire';
+  let html = api.draftView();
+  assert(html.includes('class="fcard wcard"') && /class="wlink[^"]*" data-profile="/.test(html));
+  assert(/Rising|Slipping/.test(html));
+  api.draftUi.view = 'list';
+  html = api.draftView();
+  assert.equal([...html.matchAll(/class="plink" data-profile=/g)].length, 40);
+  assert(html.includes('data-dmore'));
+  api.draftUi.view = 'board';
 });
 
 // ---- Play-by-play engine --------------------------------------------------
@@ -3272,6 +3301,23 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.deepEqual(api.validateSave(S), []);
 });
 
+test('finances: one pane shows at a time, and Build opens a choice of who pays', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  api.financeUi.pane = 'projects';
+  let html = api.financesView();
+  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-projects" role="tabpanel">/.test(html), 'only Projects is shown');
+  assert(html.includes('data-fundopen="upgrade"') && !html.includes('data-fund="upgrade:club"'), 'cards carry one Build button');
+  assert(!html.includes('id="fundPane"'));
+  S.finance.clubCash = 10;
+  api.financeUi.fund = { id: 'upgrade', mode: '' };
+  html = api.financesView();
+  assert(html.includes('id="fundPane"') && html.includes('Who pays?'));
+  assert(/data-fund="upgrade:club" disabled/.test(html), 'the club cannot pay $60M from $10M');
+  assert(/data-fund="upgrade:owner">/.test(html) && html.includes('data-decline="upgrade"'));
+  api.financeUi.fund = null; api.financeUi.pane = 'money';
+});
+
 test('a GM trade you pass on stays off the desk for the rest of the window', () => {
   const { api, S } = owned(31);
   let T = null;
@@ -3652,6 +3698,43 @@ test('league office pages split the old League tab without losing anything', () 
   assert.match(api.ownersView(), /What they remember/, 'owners are listed even with no vote scheduled');
   assert.match(api.newsView(), /Headlines/);
   assert(whole.length > 0);
+});
+
+test('broadcast rights: a bidding desk with a stepper, and one card per open market', () => {
+  const { api } = liveContest();
+  const html = api.marketsView();
+  assert(html.includes('data-bidstep="1"') && html.includes('data-bidyears="7"') && html.includes('Revise offer'));
+  assert(html.includes('Your offer: $12M a year for 7 years'));
+  assert.equal((html.match(/<article class="mcard/g) || []).length, api.OPEN_MARKETS.length);
+  assert(html.includes('data-bidmarket="columbus"') && html.includes('marketMap'));
+});
+
+test('news: a top story, signings rolled up by week, filters, and trades as cards', () => {
+  const { api, S } = owned();
+  api.save.club = S.club;
+  const wk = api.now(S);
+  S.league.news.push(...Array.from({ length: 5 }, (_, i) => ({ season: api.cur(S).number, week: wk, text: 'QB Test Player' + i + ' signs with Dallas Bulls: 1 year, $' + (i + 1) + 'M' })));
+  S.league.news.push({ season: api.cur(S).number, week: wk, text: 'Owners approve first-refusal rule 25–7' });
+  for (const k of Object.keys(api.save)) delete api.save[k];
+  Object.assign(api.save, S);
+  let html = api.newsView();
+  assert.match(html, /Headlines/);
+  assert(html.includes('class="ntop k-league"') && html.includes('Owners approve first-refusal rule'), 'the top story skips routine signings');
+  assert(html.includes('5 free agents signed.') && html.includes('Biggest: QB Test Player4'), 'signings roll up, biggest first');
+  api.newsUi.filter = 'coach';
+  html = api.newsView();
+  assert(!html.includes('free agents signed'));
+  api.newsUi.filter = 'all';
+});
+
+test('owners page shows 31 owner cards and the friends-in-the-room bar', () => {
+  const { api, S } = owned();
+  api.save.club = S.club;
+  const html = api.ownersView();
+  assert.equal((html.match(/class="ocard"/g) || []).length, 31);
+  assert.match(html, /Friends in the room/);
+  assert.match(html, /No vote is scheduled/);
+  assert.doesNotMatch(html, /class="opips"/, 'no vote tracker without a vote');
 });
 
 test('Advance lists exactly the offers and proposals that lapse when the clock moves', () => {

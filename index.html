@@ -11,7 +11,8 @@
 <style>
 /* Layout: one desk column. Header with the advance button, a tab strip, the working pane, then the save footer. */
 /* Look: Gameday. Turf band, chalk page, scoreboard numerals in amber, penalty-flag yellow for anything that expires.
-   The night set is the same stadium under the lights. --team, --team-fg and --team2 follow the owner's club (setTeamColors). */
+   The night set is the same stadium under the lights. --team, --team-fg, --team2 and (via data-club) the turf, bands, accent and links follow the owner's club
+   while it keeps its official name (setTeamColors). */
 :root{
   --bg:#f1efe6;--surface:#ffffff;--fg:#17201b;--muted:#4f5a52;
   --rule:#d3d6cc;--rule-strong:#9ea79f;--rule-soft:#e6e8e0;--rule-table:#dde0d6;--control-border:#9ea79f;
@@ -34,6 +35,10 @@
   --rule:#2a3530;--rule-strong:#3a4740;--rule-soft:#1f2924;--rule-table:#2a3530;--control-border:#47554d;
   --band:#173f28;--band-fg:#eef5f0;--accent:#2a7d4c;--accent-fg:#ffffff;--accent-muted:#34493d;
   --link:#8fd6a8;--focus:#f7d117;--turf:#173f28;--turf-2:#1a4a2f;--yard:rgba(255,255,255,.14);--warn:#ff9a66;--gain:#4cbb76;--loss:#e5606a;color-scheme:dark}
+/* The owner's club colors (setTeamColors sets --club and data-club while the club plays under its official name). */
+:root[data-club]{--turf:var(--club);--turf-2:color-mix(in srgb,var(--club) 88%,#000);--band:var(--club);--accent:var(--club);--link:var(--club)}
+@media (prefers-color-scheme:dark){:root[data-club]:not([data-theme="light"]){--turf:color-mix(in srgb,var(--club) 72%,#000);--turf-2:color-mix(in srgb,var(--club) 64%,#000);--band:color-mix(in srgb,var(--club) 60%,#000);--accent:var(--club);--link:color-mix(in srgb,var(--club) 40%,#fff)}}
+:root[data-club][data-theme="dark"]{--turf:color-mix(in srgb,var(--club) 72%,#000);--turf-2:color-mix(in srgb,var(--club) 64%,#000);--band:color-mix(in srgb,var(--club) 60%,#000);--accent:var(--club);--link:color-mix(in srgb,var(--club) 40%,#fff)}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);margin:0;font:16px/1.45 var(--body)}
 main{max-width:1240px;margin:0 auto;padding-block:36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -1648,12 +1653,23 @@ function chipHtml(id,cls='',S=save){
   if(v)return '<span class="chip logo '+esc(cls)+'" aria-hidden="true"><img src="'+esc(v)+'" alt=""></span>';
   return '<span class="chip '+esc(cls)+'"'+(cls==='big'?'':' style="background-color:'+color(t.primary)+';border-color:'+color(t.secondary)+'"')+' aria-hidden="true"></span>';
 }
-// The owner's club colors as CSS variables; the league's turf green before a club is chosen.
+// The owner's club colors as CSS variables; the league's turf green before a club is chosen. The whole desk (header,
+// tabs, bands, buttons, links) wears the club's colors while it plays under its official nickname; rename it and the
+// desk goes back to the league's gridiron green (the colors are the owner's own then, not the club's heritage).
+// The turf is the club's darkest-reading color: the primary if white text reads on it, else the secondary, else the
+// primary darkened until it does, because the desk sets white text on turf everywhere.
+const GENERIC_TEAM_VARS={'--team':'#1e5b37','--team-fg':'#ffffff','--team2':'#f7d117'};
+function clubThemed(id){const t=byId.get(id),base=BASE_TEAMS.get(id);return !!(t&&base&&String(t.nickname??'').replace(/\s+/g,' ').trim()===base.nickname);}
+function clubTurf(t){
+  const p=color(t.primary).toLowerCase(),q=color(t.secondary).toLowerCase(),reads=c=>contrast(c,'#ffffff')>=4.5;
+  return reads(p)?p:reads(q)?q:inkable(p);
+}
 function setTeamColors(S){
-  const t=S?.club&&byId.get(S.club),root=document.documentElement.style;
-  const k=t&&teamInk(t.primary);
-  const vars=t?{'--team':k.bg,'--team-fg':k.fg,'--team2':color(t.secondary)}:{'--team':'#1e5b37','--team-fg':'#ffffff','--team2':'#f7d117'};
-  for(const [k,v] of Object.entries(vars))root.setProperty?.(k,v);
+  const t=S?.club&&byId.get(S.club),el=document.documentElement,root=el.style;
+  const themed=!!t&&clubThemed(S.club),k=themed&&teamInk(t.primary);
+  const vars=themed?{'--team':k.bg,'--team-fg':k.fg,'--team2':color(t.secondary),'--club':clubTurf(t)}:{...GENERIC_TEAM_VARS};
+  for(const [n,v] of Object.entries(vars))root.setProperty?.(n,v);
+  if(themed)el.dataset.club='';else{delete el.dataset?.club;root.removeProperty?.('--club');}
   return vars;
 }
 const isInt=(v,min=-Infinity,max=Infinity)=>Number.isInteger(v)&&v>=min&&v<=max;

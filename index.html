@@ -10098,11 +10098,15 @@ function bcField(B,shown,next){
   svg+=box(0,100,0,D,'fill="'+esc(home.primary)+'"')+box(1100,1200,0,D,'fill="'+esc(away.primary)+'"');
   // End zone letters in the color that reads on the club's own color (dark on a bright club).
   const ezInk=t=>{const k=teamInk(t.primary);return k.light?'style="fill:'+k.fg+';stroke:#fff6"':'';};
-  if(vertical)svg+=text(50,D/2,'ez',home.abbr,ezInk(home))+text(1150,D/2,'ez',away.abbr,ezInk(away));
-  else{
-    const ez=(t,a,rot)=>{const [x,y]=pt(a,D/2);return '<text x="'+x+'" y="'+y+'" transform="rotate('+rot+' '+x+' '+y+')" class="ez" '+ezInk(t)+'>'+esc(t.abbr)+'</text>';};
-    svg+=ez(home,50,-90)+ez(away,1150,90);
-  }
+  // The club's wordmark while it still has its default art (its outline reads on its own color), else its abbreviation.
+  // Sideways on a wide field, reading up the home end and down the away end; flat on a phone.
+  const ez=(t,a,rot)=>{
+    const [x,y]=pt(a,D/2),turn=rot?' transform="rotate('+rot+' '+x+' '+y+')"':'',src=defaultArt(t.id,'wordmark',t);
+    if(!src)return '<text x="'+x+'" y="'+y+'"'+turn+' class="ez" '+ezInk(t)+'>'+esc(t.abbr)+'</text>';
+    const w=D-40,h=vertical?92:80;
+    return '<image href="'+esc(src)+'" x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"'+turn+'/>';
+  };
+  svg+=vertical?ez(home,50,0)+ez(away,1150,0):ez(home,50,-90)+ez(away,1150,90);
   for(let yd=0;yd<=100;yd+=5)svg+=cross(100+yd*10,yd%10?'yd5':'yd10');
   for(let yd=10;yd<=90;yd+=10){const n=String(yd>50?100-yd:yd);svg+=text(100+yd*10,vertical?34:40,'num',n)+text(100+yd*10,vertical?D-34:D-16,'num',n);}
   if(next?.kind==='play'){

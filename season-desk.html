@@ -530,6 +530,33 @@ button.wlink.watched{color:var(--warn)}
 .nsides li{display:flex;align-items:center;gap:6px;padding:0;border:0}.nswap{font-size:1.3rem;color:var(--muted);align-self:center}
 .npick{font:700 .65rem var(--body,inherit);text-transform:uppercase;padding:2px 5px;border-radius:3px;background:var(--rule-soft)}
 @media (max-width:600px){.nroll summary{grid-template-columns:1fr auto auto}.nroll summary .ntext{grid-column:1/-1;grid-row:2}.nitem{grid-template-columns:1fr auto}.nitem .ntext{grid-column:1/-1;grid-row:2}.nitem .nkind{justify-self:start;min-width:0}}
+/* Choose your club: two steps, a scouting card beside the logos, and a deal bar that follows you. */
+.csteps{display:flex;gap:8px;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}.csteps li{margin:0;padding:0;border:0}
+.csteps button{display:flex;align-items:center;gap:8px;font:800 .95rem var(--display);text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:6px 16px 6px 6px;background:var(--surface)}
+.csteps i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rule-soft)}
+.csteps .on button{background:var(--turf);color:#fff;border-color:var(--turf)}.csteps .on i{background:var(--flag);color:#1a1a1a}
+.cpick{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.cpick .claim-grid{margin-top:0}
+.cscout{position:sticky;top:12px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.cscout.empty{padding:22px 18px;text-align:center;color:var(--muted)}.cscout.empty b{font:800 1.3rem var(--display);text-transform:uppercase;color:var(--fg)}
+.cscout header{display:flex;align-items:center;gap:12px;padding:16px;background:var(--c1);color:var(--c1-fg);border-bottom:5px solid var(--c2)}
+.cscout header img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.cscout header small{font:600 .75rem var(--label);letter-spacing:.1em;text-transform:uppercase;opacity:.9;color:inherit}
+.cscout header h2{margin:0;font:900 2rem/1 var(--display);text-transform:uppercase;color:inherit;background:none;border:0;padding:0}
+.cscout header span{font-size:.8rem;opacity:.85}
+.cbody{padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.cbody small{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.cqb{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center}.cqb small{grid-column:1/-1}.cqb b{font-size:1rem}.cqb span{color:var(--muted);font-size:.85rem}
+.cbody .rbadge{display:inline-grid;place-items:center;width:30px;height:24px;padding:0;flex:0 0 auto;align-self:center;line-height:1}
+.cstars,.crivals{display:flex;flex-wrap:wrap;gap:6px 12px}.cstars small,.crivals small{width:100%}
+.cstars span,.crivals span{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+.crivals span{border:1px solid var(--rule);border-radius:999px;padding:2px 9px 2px 3px;font-weight:700}
+.cdeal{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px -4px 0;padding:10px 14px;background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--flag);border-radius:10px 10px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.cdeal b{font:800 1.05rem var(--display);text-transform:uppercase;flex:1;min-width:160px}.cdeal .go{flex:0 0 auto;width:auto;min-width:220px}.cdeal button:not(.go){width:auto}
+.fortunes .fpro,.fortunes .fcon{display:block;font-size:.82rem;padding:5px 8px;border-radius:5px;width:100%}
+.fortunes .fpro{background:color-mix(in srgb,var(--gain) 13%,var(--surface));color:var(--fg)}.fortunes .fcon{background:color-mix(in srgb,var(--loss) 11%,var(--surface));color:var(--fg)}
+@media (max-width:900px){.cpick{grid-template-columns:1fr}.cscout{position:static;order:-1}.cscout.empty{display:none}}
+@media (max-width:760px){.cdeal{bottom:64px}}
 /* Owners and votes: the room as a bar, the vote as pips against the line, one card an owner. */
 .ofloor{background:var(--surface);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .ofloor .cm-top b{font:900 clamp(2.2rem,6vw,3rem)/1 var(--display)}.ofloor sub{font-size:1rem;color:var(--muted);vertical-align:baseline;margin-left:2px}
@@ -3965,14 +3992,14 @@ function claimClub(S,clubId,profile={}){
 const claimText=code=>({age:'Your age must be between '+OWNER_AGE.min+' and '+OWNER_AGE.max+'.',reputation:'Pick a reputation.',stance:'Pick how you play it in public.',name:'Give your owner a name.',fortune:'Pick where your money came from.',invalid:'Pick a club.',taken:'You already own a club.'}[code]??'');
 function ownerSetupHtml(){
   const u=ownerUi;
-  return '<div class="owner-setup"><h2>Who are you?</h2><div class="controls brand-form">'+
+  return '<div class="owner-setup"><div class="controls brand-form">'+
     '<label>Your name <input id="ownerName" type="text" maxlength="40" autocomplete="off" placeholder="Pat Morgan" value="'+esc(u.name)+'"></label>'+
     '<label>Age <input id="ownerAge" type="number" min="'+OWNER_AGE.min+'" max="'+OWNER_AGE.max+'" value="'+esc(u.age)+'"></label>'+
     '<label>Hometown <select id="ownerHometown">'+option('','Somewhere else',!u.hometown)+hometownOptions().map(([id,name])=>option(id,name,u.hometown===id)).join('')+'</select></label></div>'+
     '<p><small>'+esc('Buy your hometown club and the fans start warmer (mood +'+HOMETOWN_MOOD+'). If your hometown has no club, you could bring one there someday. From '+SUCCESSION_AGE+', age brings the question of who takes over.')+'</small></p>'+
     '<h3 class="group">Where you made your fortune</h3><div class="fortunes" role="radiogroup" aria-label="Where you made your fortune">'+
     Object.entries(FORTUNES).map(([k,f])=>'<button role="radio" data-fortune="'+esc(k)+'" aria-checked="'+(u.fortune===k)+'"><strong>'+esc(f.label)+'</strong><b>'+esc(money(f.cash))+'</b>'+
-      '<span>+ '+esc(f.edge)+'</span><span>− '+esc(f.catch)+'</span></button>').join('')+'</div>'+
+      '<span class="fpro">'+esc(f.edge)+'</span><span class="fcon">'+esc(f.catch)+'</span></button>').join('')+'</div>'+
     '<h3 class="group">Your reputation</h3><div class="fortunes small" role="radiogroup" aria-label="Your reputation">'+
     Object.entries(REPUTATIONS).map(([k,x])=>'<button role="radio" data-reputation="'+esc(k)+'" aria-checked="'+(u.reputation===k)+'"><strong>'+esc(x.label)+'</strong><span>'+esc(x.text)+'</span></button>').join('')+'</div>'+
     '<h3 class="group">In public</h3><div class="fortunes small" role="radiogroup" aria-label="How you play it in public">'+
@@ -9353,15 +9380,48 @@ function claimPickerHtml(){
       '<small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>').join('')+'</div></section>').join('')+'</div>';
 }
 function pickClaim(id){
-  ownerUi.club=id;
+  ownerUi.club=id;ownerUi.notice='';
+  ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;
+  try{draw();}catch{}
   const input=$('#claimTeam');if(input)input.value=id;
   try{for(const x of document.querySelectorAll('[data-claimpick]'))x.setAttribute('aria-pressed',String(x.dataset.claimpick===id));}catch{}
   const note=$('#claimPicked');if(note)note.textContent='Your pick: '+teamName(id);
 }
+// A scouting card for the club you are looking at: how good the roster is, how big the market, what you would inherit.
+function claimScoutHtml(S,id){
+  if(!byId.has(id))return '<aside class="cscout empty"><b>Pick a club</b><p>Tap any club to scout it: roster, market, cap room and who you would be up against.</p></aside>';
+  const t=byId.get(id),all=clubs.map(c=>({id:c.id,...ovr(S,c.id)}));
+  const rank=key=>[...all].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.id===id)+1;
+  const off=rank('offense'),def=rank('defense'),both=[...all].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).findIndex(x=>x.id===id)+1;
+  const tier=both<=8?['Contender','up']:both<=20?['Middle of the pack','~']:['Rebuild','!'];
+  const qb=S.rosters[id].filter(p=>p.pos==='QB').sort((a,b)=>b.rating-a.rating)[0];
+  const stars=S.rosters[id].filter(p=>p.pos!=='QB').sort((a,b)=>b.rating-a.rating).slice(0,3);
+  const metro=HOME_METRO[t.marketId]??KNOWN_MARKETS.get(t.marketId)?.metro,share=clubs.filter(c=>c.marketId===t.marketId).length>1;
+  const rivals=(groups.find(g=>g.some(c=>c.id===id))??[]).filter(c=>c.id!==id);
+  const home=ownerUi.hometown&&ownerUi.hometown===t.marketId;
+  const logo=logoSrc(id);
+  return '<aside class="cscout" style="--c1:'+esc(teamInk(t.primary).bg)+';--c1-fg:'+esc(teamInk(t.primary).fg)+';--c2:'+esc(color(t.secondary))+'">'+
+    '<header>'+(logo?'<img src="'+esc(logo)+'" alt="">':chipHtml(id,'claim'))+'<div><small>'+esc(t.market)+'</small><h2>'+esc(t.nickname)+'</h2><span>'+esc(divisionName(t))+'</span></div></header>'+
+    '<div class="cbody">'+tagRow([(tier[1]==='up'?'':tier[1])+tier[0],...(home?['Your hometown: fans +'+HOMETOWN_MOOD]:[]),...(share?['~Shares its market']:[])])+
+    statRow([['#'+off,'Offense'],['#'+def,'Defense'],[metro?metro+'M':'—','Metro'],['$'+capRoom(S,id)+'M','Cap room']])+
+    (qb?'<div class="cqb"><small>Quarterback</small>'+ratingBadge(qb.rating)+'<b>'+esc(qb.name)+'</b><span>'+esc(qb.age+' yrs')+'</span></div>':'')+
+    (stars.length?'<div class="cstars"><small>Best players</small>'+stars.map(p=>'<span>'+ratingBadge(p.rating)+esc(p.pos+' '+p.name)+'</span>').join('')+'</div>':'')+
+    '<div class="crivals"><small>Division rivals</small>'+rivals.map(c=>'<span>'+chipHtml(c.id)+esc(c.abbr)+'</span>').join('')+'</div></div></aside>';
+}
+function claimFlowHtml(S){
+  const u=ownerUi,step=u.step==='owner'?'owner':'club',pick=byId.has(u.club)?u.club:'',f=FORTUNES[u.fortune];
+  const steps='<ol class="csteps"><li'+(step==='club'?' class="on"':'')+'><button data-claimstep="club"><i>1</i>Pick your club</button></li><li'+(step==='owner'?' class="on"':'')+'><button data-claimstep="owner"'+(pick?'':' disabled')+'><i>2</i>Who are you?</button></li></ol>';
+  const deal='<div class="cdeal">'+(pick?chipHtml(pick)+'<b id="claimPicked">'+esc('Your pick: '+teamName(pick))+'</b>':'<b id="claimPicked">Pick a club above.</b>')+
+    (f?'<span class="tag soft">'+esc(f.label+' · '+money(f.cash))+'</span>':'')+
+    (step==='club'?'<button class="go" data-claimstep="owner"'+(pick?'':' disabled')+'>Next: who are you? →</button>':'<button data-claimstep="club">← Clubs</button><button id="claim" class="go">Take ownership</button>')+'</div>';
+  return heading('FRANCHISE OWNERSHIP','Choose your club')+steps+
+    '<div class="cpane"'+(step==='club'?'':' hidden')+'><div class="cpick"><div>'+claimPickerHtml()+'</div>'+claimScoutHtml(S,pick)+'</div></div>'+
+    '<div class="cpane"'+(step==='owner'?'':' hidden')+'>'+ownerSetupHtml()+'</div>'+
+    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal;
+}
 function ownershipDesk(){
   const S=save,s=cur(),id=S.club;
-  if(!id)return heading('FRANCHISE OWNERSHIP','Choose your club')+'<p>Take over a franchise in this season. Your staff runs the depth chart and brings personnel decisions here.</p>'+ownerSetupHtml()+
-    '<h2>Your club</h2>'+claimPickerHtml()+'<div class="controls"><span id="claimPicked">'+esc(byId.has(ownerUi.club)?'Your pick: '+teamName(ownerUi.club):'Pick a club above.')+'</span><button id="claim" class="primary">Take ownership</button></div>'+(ownerUi.notice?'<p><b>'+esc(ownerUi.notice)+'</b></p>':'');
+  if(!id)return claimFlowHtml(S);
   const ranking=standings(S).find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
   const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,w:i+1})));
   const fixture=entry=>{
@@ -10003,10 +10063,12 @@ document.addEventListener('click',e=>{
   if(b.dataset.ctab){clubTab=b.dataset.ctab;draw();}
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
   if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club)pickClaim(b.dataset.claimpick);
+  if(b.dataset.claimstep&&!save.club){ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;ownerUi.hometown=$('#ownerHometown')?.value??ownerUi.hometown;
+    ownerUi.step=b.dataset.claimstep==='owner'&&byId.has(ownerUi.club)?'owner':'club';draw();try{scrollTo(0,0);}catch{}}
   if(b.id==='claim'&&!save.club){
     const id=$('#claimTeam').value;ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;
     const res=claimClub(save,id,ownerUi);ownerUi.notice=res==='ok'?'':claimText(res);
-    if(res==='ok'){selected=id;commit();}else{ownerUi.club=id;draw();}
+    if(res==='ok'){selected=id;ownerUi.step='club';commit();}else{ownerUi.club=id;ownerUi.step=res==='invalid'?'club':'owner';draw();}
   }
   if((b.dataset.fortune||b.dataset.reputation||b.dataset.stance)&&!save.club){
     ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;ownerUi.club=$('#claimTeam')?.value;ownerUi.notice='';

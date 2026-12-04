@@ -4729,6 +4729,22 @@ test('choose your club: a logo card per club, by division, and picking one fills
   assert(api.claimPickerHtml().includes('data-claimpick="club-06" aria-pressed="true"'));
 });
 
+test('choose your club: a scouting card for the pick, and a second step for the owner', () => {
+  const { api } = load();
+  let html = api.ownershipDesk();
+  assert(html.includes('Pick a club') && html.includes('data-claimstep="owner" disabled'), 'step two waits for a pick');
+  api.pickClaim('club-06');
+  html = api.ownershipDesk();
+  assert(html.includes('class="cscout"') && html.includes('Centurions') && html.includes('Offense') && html.includes('Cap room'));
+  const rivals = html.slice(html.indexOf('Division rivals'), html.indexOf('</aside>'));
+  for (const abbr of ['BAL', 'CLE', 'PIT']) assert(rivals.includes(abbr), 'AGC North rival ' + abbr);
+  assert(!rivals.includes('GB') && !rivals.includes('CHI'), 'no NGC North club among the rivals');
+  api.ownerUi().step = 'owner';
+  html = api.ownershipDesk();
+  assert(html.includes('id="claim"') && html.includes('data-fortune='));
+  api.ownerUi().step = 'club';
+});
+
 test('game day: both clubs either side of the score, live then final, with logo and wordmark where there is art', () => {
   const { api } = load();
   api.CLUB_ART['club-01'] = { ...ART };

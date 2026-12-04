@@ -44,7 +44,7 @@ const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
-  'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
+  'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
@@ -4727,6 +4727,25 @@ test('choose your club: a logo card per club, by division, and picking one fills
   assert.equal(elements.get('#claimTeam').value, 'club-06');
   assert.equal(elements.get('#claimPicked').textContent, 'Your pick: Cincinnati Centurions');
   assert(api.claimPickerHtml().includes('data-claimpick="club-06" aria-pressed="true"'));
+});
+
+test('owner desk: the next game face to face, a division ladder, and staff reports grouped by week and tagged', () => {
+  const { api, S } = ownedLive();
+  for (let i = 0; i < 4; i++) api.advance(S);
+  const html = api.ownershipDesk();
+  assert(html.includes('class="dk-hero"') && html.includes('Next opponent') && html.includes('Last game'));
+  assert.match(html, /<span class="dk-wl [wlt]">[WLT]<\/span>/);
+  const ladder = html.slice(html.indexOf('class="dk-ladder"'), html.indexOf('</ol>'));
+  assert.equal((ladder.match(/<li/g) || []).length, 4, 'four clubs in the division');
+  assert.equal((ladder.match(/class="me"/g) || []).length, 1, 'your club stands out');
+  for (const label of ['Division standing', 'Game day', 'Head coach']) assert(html.includes(label), label);
+  if (S.events.length) assert(html.includes('class="dk-feed"') && html.includes('<h3>After W'), 'reports grouped under the week');
+  assert.deepEqual(api.eventTag({ type: 'injury' }).slice(1), ['Injury', 'inj']);
+  assert.equal(api.eventTag({ type: 'faSigned' })[1], 'Contracts');
+  assert.equal(api.eventTag({ type: 'somethingNew' })[1], 'Report');
+  const disc = api.crestHtml('club-20');
+  assert(disc.includes('class="crest') && (disc.includes('<img') || disc.includes('>' + api.clubs.find(t => t.id === 'club-20').abbr + '<')), 'a logo, or a disc with the abbreviation');
+  assert(!/<script|onerror/i.test(html));
 });
 
 test('choose your club: a scouting card for the pick, and a second step for the owner', () => {

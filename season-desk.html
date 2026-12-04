@@ -280,6 +280,89 @@ thead th{font:800 .9rem var(--display);letter-spacing:.06em;text-transform:upper
 .units>div{background:var(--surface);padding:12px 18px;border-top:4px solid var(--turf);border-radius:0 0 6px 6px;min-width:115px}
 .units b{display:block;font:900 1.8rem/1.05 var(--display)}
 .units>div{max-width:100%}
+/* Owner's desk: matchup hero, tiles, staff feed */
+.crest{display:inline-grid;place-items:center;width:32px;height:32px;flex:none}
+.crest img{width:100%;height:100%;object-fit:contain}
+.crest.disc{border-radius:50%;border:3px solid;font:900 .62rem/1 var(--display);letter-spacing:.02em}
+.crest.big{width:84px;height:84px}
+.crest.big.disc{border-width:6px;font-size:1.35rem}
+.crest.ch-crest{width:84px;height:84px;border-width:7px;font-size:1.4rem}
+.dk-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);margin:4px 0 14px;border-radius:8px;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 140% at 20% 0%,color-mix(in srgb,var(--c1) 55%,var(--turf-2)) 0%,var(--turf) 55%,color-mix(in srgb,var(--turf) 70%,#000) 100%);
+  box-shadow:inset 0 -5px 0 var(--c2)}
+.dk-hero p{margin:0}
+#app .dk-hero small{color:inherit}
+.dk-next{padding:18px 24px 20px;background:repeating-linear-gradient(90deg,transparent 0 79px,rgba(255,255,255,.08) 79px 81px)}
+.dk-kick{font:400 .74rem var(--label);letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.dk-vs{display:flex;align-items:center;gap:22px;margin:12px 0 8px}
+.dk-side{display:flex;align-items:center;gap:12px}
+.dk-side .crest.big{filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.dk-side b{display:block;font:900 2.2rem/1 var(--display);letter-spacing:.02em}
+.dk-side small{display:block;font:700 .9rem var(--body);opacity:.85;margin-top:3px}
+.dk-side>b,.dk-side>small{order:2}
+.dk-side{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:12px;align-items:end}
+.dk-side .crest{grid-row:1/3}
+.dk-side small{align-self:start}
+.dk-at{font:900 1rem var(--display);text-transform:uppercase;letter-spacing:.1em;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.28)}
+.dk-line{font-size:.92rem;opacity:.9}
+.dk-cal .dk-big{font:900 clamp(1.8rem,4vw,2.6rem)/1.05 var(--display);margin:10px 0 6px}
+.dk-cal button{margin-top:10px}
+.dk-last{padding:18px 20px;background:rgba(0,0,0,.24);display:flex;flex-direction:column;gap:6px}
+.dk-last small{font:400 .74rem var(--label);letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.dk-res{display:flex;align-items:center;gap:10px}
+.dk-res .crest{width:40px;height:40px}
+.dk-res b{font:900 1.9rem/1 var(--display)}
+.dk-wl{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;font:900 1.1rem var(--display)}
+.dk-wl.w{background:#2e9e5b}.dk-wl.l{background:#c0392b}.dk-wl.t{background:#7a7f7b}
+.dk-last p{font-size:.88rem;opacity:.9}
+.dk-last button{align-self:flex-start;margin-top:4px;width:auto}
+.dk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:22px}
+.dk-tile{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--turf);border-radius:6px;padding:12px 16px 14px;min-width:0}
+.dk-tile small{display:flex;align-items:center;gap:6px;font:400 .72rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dk-tile svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dk-tile b{display:block;font:900 1.9rem/1.05 var(--display);margin-top:6px}
+.dk-tile>span{display:block;font-size:.9rem;color:var(--muted);margin-top:2px}
+.dk-tile.dk-rank{grid-column:span 2;display:grid;grid-template-columns:auto 1fr;column-gap:22px;align-content:start}
+.dk-rank>small{grid-column:1/-1}
+.dk-rank>b,.dk-rank>span{grid-column:1}
+.dk-rank>.dk-ladder{grid-column:2;grid-row:2/5;margin-top:6px}
+.dk-ladder{list-style:none;margin:10px 0 0;padding:0}
+.dk-ladder li{display:flex;align-items:center;gap:8px;padding:3px 6px;border-bottom:1px solid var(--rule-soft);font-size:.88rem}
+.dk-ladder li .crest{width:22px;height:22px}
+.dk-ladder li .crest.disc{border-width:2px;font-size:.45rem}
+.dk-ladder li b{font:700 .9rem var(--body);flex:1}
+.dk-ladder li.me{background:color-mix(in srgb,var(--turf) 12%,var(--surface));border-radius:4px;font-weight:700}
+.dk-clear{background:var(--surface);border:1px dashed var(--rule-strong);border-radius:6px;padding:16px 18px}
+.dk-clear b{font:900 1.3rem var(--display);text-transform:uppercase}
+.dk-clear p{margin:4px 0 0;color:var(--muted)}
+.dk-feed{background:var(--surface);border:1px solid var(--rule);border-radius:6px;max-height:36rem;overflow-y:auto}
+.dk-feed h3{position:sticky;top:0;margin:0;padding:6px 12px;background:var(--rule-soft);font:400 .72rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);z-index:1}
+.dk-feed ul{list-style:none;margin:0;padding:0}
+#app .desk>aside .dk-feed li{display:block;padding:9px 12px;border-bottom:1px solid var(--rule-soft)}
+.dk-feed li:last-child{border-bottom:0}
+.dk-feed li p{margin:0;font-size:.9rem;line-height:1.4}
+.dk-tag{display:inline-block;margin-bottom:3px;border-radius:4px;padding:1px 6px;font:700 .66rem var(--body);letter-spacing:.04em;text-transform:uppercase;background:var(--rule-soft);color:var(--muted)}
+.dk-tag.inj{background:color-mix(in srgb,var(--loss) 14%,var(--surface));color:var(--loss)}
+.dk-tag.ok{background:color-mix(in srgb,var(--gain) 15%,var(--surface));color:var(--gain)}
+.dk-tag.trade{background:color-mix(in srgb,#2b6cb0 14%,var(--surface));color:#2b6cb0}
+.dk-tag.money{background:color-mix(in srgb,#b7791f 16%,var(--surface));color:#9a6416}
+.dk-tag.stad{background:color-mix(in srgb,#6b46c1 13%,var(--surface));color:#6b46c1}
+.dk-empty{color:var(--muted)}
+@media (max-width:820px){
+  .dk-hero{grid-template-columns:1fr}
+  .dk-next{padding:14px 16px}
+  .dk-vs{gap:12px}
+  .crest.big{width:60px;height:60px}
+  .crest.big.disc{font-size:1rem;border-width:4px}
+  .dk-side b{font-size:1.6rem}
+  .dk-last{padding:12px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+  .dk-last small{grid-column:1/-1}
+  .dk-last button{grid-column:1/-1}
+  .dk-tiles{grid-template-columns:1fr 1fr}
+  .dk-tile.dk-rank{grid-column:1/-1}
+  .dk-tile:nth-child(even):last-child{grid-column:1/-1}
+  .dk-tile b{font-size:1.5rem}
+}
 .compare{min-width:340px}
 @media (max-width:560px){.compare{font-size:.82rem}.compare tbody th{width:5.6rem}.compare th,.compare td{padding:6px 5px}}
 .compare thead th{background:var(--band);color:var(--band-fg)}
@@ -9361,39 +9444,75 @@ function negotiationView(S){
     '<button id="decline">End talks</button>';
 }
 // The nearest stadium deadline, preferring sites the owner has already touched.
+// Desk tiles: a label, a big value, a line of detail. Text only; every value is escaped here.
+const DESK_ICONS={rank:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3',
+  gameday:'M9 3 4 6l2 4 2-1v12h8V9l2 1 2-4-5-3c-.5 1.7-1.7 2.5-3 2.5S9.5 4.7 9 3z',coach:'M4 4h12v16H4zM8 2h4v4H8zM7 10h6M7 14h4M17 8l3 3-3 3',
+  stadium:'M3 20h18M5 20V10l7-5 7 5v10M9 20v-5h6v5',calendar:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',playoff:'M6 4v6M18 4v6M6 7h4l2 5 2-5h4M12 12v8M8 20h8'};
+const deskTile=(icon,label,big,detail,extra='')=>'<div class="dk-tile'+(icon==='rank'?' dk-rank':'')+'"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+DESK_ICONS[icon]+'"/></svg>'+esc(label)+'</small>'+
+  (big?'<b>'+esc(big)+'</b>':'')+(detail?'<span>'+esc(detail)+'</span>':'')+extra+'</div>';
 function comingDue(S){
   const v=plannedVisit(S);
-  if(v){const site=siteById(S,v.siteId);return '<div><small>Stadium</small>'+esc('Visit to '+marketById(S,site.marketId).name+' this week')+'</div>';}
+  if(v){const site=siteById(S,v.siteId);return deskTile('stadium','Stadium','Site visit','Visit to '+marketById(S,site.marketId).name+' this week');}
   // Once a move is filed, no site deadline matters: the filed site is held, and no other can be filed.
   const A=pendingApplication(S);
   const B=buildOf(S);
-  if(B)return '<div><small>Relocation</small>'+esc(B.stadium+' opens season '+B.opens)+'</div>';
-  if(A)return '<div><small>Relocation</small>'+esc('Owners vote on '+A.destination.name+' after '+weekLabel(S.league.meeting.week))+'</div>';
+  if(B)return deskTile('stadium','Relocation','Season '+B.opens,B.stadium+' opens season '+B.opens);
+  if(A)return deskTile('stadium','Relocation','Vote '+shortLabel(S.league.meeting.week),'Owners vote on '+A.destination.name+' after '+weekLabel(S.league.meeting.week));
   const tracked=new Set(S.stadium.knowledge.map(f=>f.siteId));
   const open=S.world.sites.filter(x=>x.status==='open').sort((a,b)=>Number(tracked.has(b.id))-Number(tracked.has(a.id))||a.expiresWeek-b.expiresWeek);
   if(!open.length)return '';
   const site=open[0];
-  return '<div><small>Coming due</small>'+esc(marketById(S,site.marketId).name+' '+site.name.toLowerCase()+' offer expires after '+weekLabel(site.expiresWeek))+'</div>';
+  return deskTile('stadium','Coming due',marketById(S,site.marketId).name,site.name+' offer expires after '+weekLabel(site.expiresWeek));
 }
 function gameDayCard(S){
   const out=inactivesFor(S,S.club);
-  return '<div><small>Game day</small>'+(out.length?esc(out.length+' inactive: '+out.slice(0,3).map(p=>p.pos+' '+p.name.split(' ')[1]).join(', ')+(out.length>3?'…':'')):'Everyone healthy dresses')+'</div>';
+  return deskTile('gameday','Game day',out.length?out.length+' inactive':'Full roster',out.length?out.slice(0,3).map(p=>p.pos+' '+p.name.split(' ')[1]).join(', ')+(out.length>3?'…':''):'Everyone healthy dresses');
 }
 function headCoachCard(S){
   const C=S.staff.clubs[S.club];
-  return '<div><small>Head coach</small>'+esc(C.hc.interim?'Interim · job open':C.hc.name+' · '+C.hc.record.w+'–'+C.hc.record.l)+'</div>';
+  return C.hc.interim?deskTile('coach','Head coach','Interim','The job is open'):deskTile('coach','Head coach',C.hc.record.w+'–'+C.hc.record.l,C.hc.name);
 }
-// What comes next once the regular season is over.
-function calendarCard(S){
+// What comes next once the regular season is over: [icon, label, big, detail, extra html].
+function calendarNext(S){
   const s=cur(S),t=s.tick,id=S.club;
   if(t<22){
     if(!s.postseason){const seeds=seedsFor(S),seed=seedIndex(seeds,id);
-      return '<div><small>Playoffs</small>'+(seed<0?'Missed the playoffs':esc('Seed #'+(seed+1)+(seed===0?' · first-round bye':' · Wild Card round next')))+'</div>';}
+      return ['playoff','Playoffs',seed<0?'Out':'Seed #'+(seed+1),seed<0?'Missed the playoffs':seed===0?'First-round bye':'Wild Card round next'];}
     const st=playoffStatus(S,id);
-    return '<div><small>Playoffs</small>'+esc(st.alive?'Seed #'+(st.seed+1)+' · '+capital(ROUND_NAMES[s.postseason.rounds.length])+' next':st.finish)+'</div>';
+    return ['playoff','Playoffs',st.alive?'Seed #'+(st.seed+1):'Season over',st.alive?capital(ROUND_NAMES[s.postseason.rounds.length])+' next':st.finish];
   }
   const next=jumpTargets(S)[0];
-  return '<div><small>Next on the calendar</small>'+esc(next?next[1]:'Season '+(s.number+1))+(S.draft.status==='live'?' <button data-tab="draft">Draft room</button>':'')+'</div>';
+  return ['calendar','Next on the calendar',next?next[1]:'Season '+(s.number+1),'',S.draft.status==='live'?'<button data-tab="draft">Draft room</button>':''];
+}
+// A club's crest: its logo, or a disc in its colors with the abbreviation.
+function crestHtml(id,cls=''){
+  const v=logoSrc(id),t=byId.get(id),k=teamInk(t.primary);
+  if(v)return '<span class="crest '+esc(cls)+'"><img src="'+esc(v)+'" alt=""></span>';
+  return '<span class="crest disc '+esc(cls)+'" style="background:'+esc(k.bg)+';color:'+esc(k.fg)+';border-color:'+esc(color(t.secondary))+'" aria-hidden="true">'+esc(t.abbr)+'</span>';
+}
+// The owner's staff reports, tagged by what they are about.
+const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
+  [/^(trade|quoteExpired|talksEnded|termsGone|tradeAway|tradeExpired)$/,'Trades','trade'],
+  [/^(playerReleased|contractRestructured|contractExtended|resignings|capYear|capWarning|capCompliance|faSigned|faLost|playerTagged|optionExercised|floorShortfall|salaryPrepaid|floorWarning)$/,'Contracts','money'],
+  [/^(staffFired|staffHired|candidateLost|staffReview|proposalExpired|autoHired)$/,'Staff','staff'],
+  [/^(rosterMoves|practicePoached|coachUnhappy)$/,'Roster','staff'],
+  [/^(projectDone|naming\w*|facilityNam\w*)$/,'Business','money'],
+  [/^(rights\w*|meetingCalled|voteResult)$/,'League','league'],
+  [/^(playoffResult|seasonReview|leagueYear|draft\w*|calendarNote|finalCuts)$/,'Season','league'],
+  [/^(visitReport|studyReport|relocation\w*|relocated|clubRelocated|stadiumOpened|buildDelayed|move\w*|land\w*|talks\w*|city\w*|siteExpired)$/,'Stadium','stad'],
+  ['rebranded','Brand','stad'],[/^(rivalryEnded|rivalOutreach|healthScare|succession)$/,'Owner','league']];
+const eventTag=e=>EVENT_TAGS.find(([m])=>typeof m==='string'?m===e.type:m.test(e.type))??[null,'Report','league'];
+function deskFeedHtml(S){
+  const list=[...S.events].reverse().slice(0,30);
+  if(!list.length)return '<p class="dk-empty">Your staff has no reports yet.</p>';
+  let html='',when=null;
+  for(const e of list){
+    const w=eventWhen(S,e);
+    if(w!==when){html+=(when===null?'':'</ul>')+'<h3>'+esc(w)+'</h3><ul>';when=w;}
+    const [,label,cls]=eventTag(e);
+    html+='<li><span class="dk-tag '+cls+'">'+esc(label)+'</span><p>'+describeEvent(e,S)+'</p></li>';
+  }
+  return '<div class="dk-feed">'+html+'</ul></div>';
 }
 function tradeSummary(S,P){
   const T=P.trade,picks=T.picks.map(pickLabel).join(' and ');
@@ -9409,7 +9528,7 @@ function championCardHtml(S,s=cur(S)){
   const id=P.champion,t=byId.get(id),g=P.rounds.at(-1).games[0],other=g.home===id?g.away:g.home,logo=logoSrc(id,S);
   const hi=Math.max(...g.score),lo=Math.min(...g.score),row=s===cur(S)?standings(S).flat().find(r=>r.id===id):null;
   return '<section class="champion" style="'+esc(teamVars(t.primary,t.secondary))+'">'+
-    (logo?'<img class="ch-logo" src="'+esc(logo)+'" alt="">':'<span class="chip big" aria-hidden="true"></span>')+
+    (logo?'<img class="ch-logo" src="'+esc(logo)+'" alt="">':crestHtml(id,'ch-crest'))+
     '<div><p class="ch-kicker">'+esc('Season '+s.number+' · '+league.name)+'</p><p class="ch-title">'+esc(CHAMPIONSHIP.replace(/Championship$/,'Champions'))+'</p>'+
     '<h2>'+(wordmarkHtml(id)||esc(t.nickname))+'</h2><p class="ch-line">'+esc(t.market+' beat the '+teamName(other)+' '+hi+'–'+lo+(g.ot?' in overtime':'')+(row?', after a '+[row.w,row.l].join('–')+(row.t?'–'+row.t:'')+' regular season':'')+'.'+(S.club===id?' Your franchise, your trophy.':''))+'</p></div></section>';
 }
@@ -9463,28 +9582,41 @@ function claimFlowHtml(S){
 function ownershipDesk(){
   const S=save,s=cur(),id=S.club;
   if(!id)return claimFlowHtml(S);
-  const ranking=standings(S).find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
-  const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,w:i+1})));
-  const fixture=entry=>{
-    if(!entry)return '—';
-    const {g,w}=entry,home=g.home===id;
-    return esc('Wk '+w+' · '+(home?'vs. ':'at ')+teamName(home?g.away:g.home)+(g.score?' · '+resultText(g,id):''));
-  };
-  const week=s.completed+1;
-  const playoffGames=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(g=>g.home===id||g.away===id).map(g=>({g,name:round.name})));
-  const lastPlayoff=playoffGames.at(-1);
-  const last=lastPlayoff?esc(lastPlayoff.name+' · '+(lastPlayoff.g.home===id||lastPlayoff.g.neutral?'vs. ':'at ')+teamName(lastPlayoff.g.home===id?lastPlayoff.g.away:lastPlayoff.g.home)+' · '+resultText(lastPlayoff.g,id)):fixture(games.filter(x=>x.g.score).pop());
-  const schedule='<div class="units"><div><small>Division standing</small><b>#'+(place+1)+'</b> '+esc(byId.get(id).division)+' · '+[r.w,r.l,r.t].join('–')+'</div><div><small>Last game</small>'+last+(broadcastGame?.season===s.number?' <button id="watchLast">Watch the broadcast</button>':'')+'</div>'+
-    (s.completed<s.weeks.length?'<div><small>Next opponent</small>'+(!games.some(x=>x.w===week)?'Bye this week · ':'')+fixture(games.find(x=>!x.g.score))+'</div>':calendarCard(S))+
+  const table=standings(S),ranking=table.find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
+  const rowOf=new Map(table.flat().map(x=>[x.id,x])),rec=x=>x?[x.w,x.l].join('–')+(x.t?'–'+x.t:''):'';
+  const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,label:'Week '+(i+1),w:i+1})));
+  const playoffGames=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(g=>g.home===id||g.away===id).map(g=>({g,label:round.name})));
+  const all=[...games,...playoffGames],last=all.filter(x=>x.g.score).pop(),next=all.find(x=>!x.g.score);
+  const week=s.completed+1,bye=s.completed<s.weeks.length&&!games.some(x=>x.w===week);
+  const side=(club,label)=>'<div class="dk-side">'+crestHtml(club,'big')+'<b>'+esc(byId.get(club).abbr)+'</b><small>'+esc(label)+'</small></div>';
+  // The next game, face to face; after the season, what comes next on the calendar.
+  let ahead;
+  if(next){
+    const home=next.g.home===id||next.g.neutral,opp=next.g.home===id?next.g.away:next.g.home;
+    ahead='<div class="dk-next"><p class="dk-kick">'+esc('Next opponent · '+(bye?'Bye this week · ':'')+next.label)+'</p>'+
+      '<div class="dk-vs">'+side(id,rec(rowOf.get(id)))+'<span class="dk-at">'+(home?'vs':'at')+'</span>'+side(opp,rec(rowOf.get(opp)))+'</div>'+
+      '<p class="dk-line">'+esc((next.g.neutral?'Neutral site · ':home?'Home · ':'Away · ')+teamName(opp))+'</p></div>';
+  }else{
+    const [icon,label,big,detail,extra]=calendarNext(S);
+    ahead='<div class="dk-next dk-cal"><p class="dk-kick">'+esc(label)+'</p><p class="dk-big">'+esc(big)+'</p>'+(detail?'<p class="dk-line">'+esc(detail)+'</p>':'')+(extra||'')+'</div>';
+  }
+  let behind='';
+  if(last){
+    const opp=last.g.home===id?last.g.away:last.g.home,res=resultText(last.g,id),wl=res[0];
+    behind='<div class="dk-last"><small>Last game</small><div class="dk-res">'+crestHtml(opp)+'<span class="dk-wl '+(wl==='W'?'w':wl==='L'?'l':'t')+'">'+esc(wl)+'</span><b>'+esc(res.slice(2))+'</b></div>'+
+      '<p>'+esc(last.label+' · '+(last.g.home===id||last.g.neutral?'vs. ':'at ')+teamName(opp))+'</p>'+(broadcastGame?.season===s.number?'<button id="watchLast">Watch the broadcast</button>':'')+'</div>';
+  }
+  const hero='<section class="dk-hero" style="'+esc(teamVars(byId.get(id).primary,byId.get(id).secondary))+'">'+ahead+behind+'</section>';
+  const ladder='<ol class="dk-ladder">'+ranking.map(x=>'<li'+(x.id===id?' class="me"':'')+'>'+crestHtml(x.id)+'<b>'+esc(byId.get(x.id).abbr)+'</b><span>'+esc(rec(x))+'</span></li>').join('')+'</ol>';
+  const tiles='<div class="dk-tiles">'+deskTile('rank','Division standing','#'+(place+1),byId.get(id).division+' · '+[r.w,r.l,r.t].join('–'),ladder)+
     gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
-  const reports=[...S.events].reverse().slice(0,30).map(e=>'<li><strong>'+esc(eventWhen(S,e))+'</strong> '+describeEvent(e)+'</li>').join('')||'<li>Your staff has no reports yet.</li>';
-  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+championCardHtml(S)+schedule+
+  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+championCardHtml(S)+hero+tiles+
     (ownerSetupOpen(S)?'<p class="setup-note">'+esc('Make the club yours: until you play Week 1 you can rename it, recolor it and give it a logo, free, once.')+' <button id="teamsMine">Set up your club</button></p>':'')+
     '<div class="desk"><section>'+(decided.length?'<h2>Just decided</h2>'+decidedHtml(S,decided):'')+
-    '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<p>Nothing is waiting on you. Advance when you’re ready.</p>')+
+    '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<div class="dk-clear"><b>All clear</b><p>Nothing is waiting on you. Advance when you’re ready.</p></div>')+
     (waiting.length?'<h2>In the works</h2><p><small>Under way over the coming weeks. You have done your part; these finish on their own.</small></p>'+waitingHtml(S,waiting):'')+'</section>'+
-    '<aside><h2>Around your club</h2><ul>'+reports+'</ul><div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
+    '<aside><h2>Around your club</h2>'+deskFeedHtml(S)+'<div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
 function tradesView(){
@@ -10010,6 +10142,7 @@ function drawHeader(){
   const name=$('#brandName'),wm=t?wordmarkHtml(S.club):'';
   if(wm)name.innerHTML=wm;else name.textContent=t?t.nickname:'Gridiron Empire';
   if(name.dataset)name.dataset.wordmark=wm?'1':'';
+  $('#brandSmall').hidden=!!wm; // the wordmark already spells out the city
   const chip=$('#clubChip');chip.hidden=!t;
   if(t){chip.style.backgroundColor=color(t.primary);chip.style.borderColor=color(t.secondary);}
   const logo=t?logoSrc(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';

@@ -45,11 +45,12 @@ const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const v35Save = fs.readFileSync(path.join(FIX, 'v35-save.json'), 'utf8');
 const v36Save = fs.readFileSync(path.join(FIX, 'v36-save.json'), 'utf8');
 const v37Save = fs.readFileSync(path.join(FIX, 'v37-save.json'), 'utf8');
+const v38Save = fs.readFileSync(path.join(FIX, 'v38-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
-  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
+  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
@@ -77,8 +78,8 @@ const untier = y => {
 };
 
 // v37 adds a new stadium at home and the season of a lost ballot. Upgrade tests that compare whole saves set those aside.
-// v38 adds the other clubs' new stadiums at home.
-const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; return y; };
+// v38 adds the other clubs' new stadiums at home, and v39 the owner's game-day prices.
+const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; if (y?.finance) delete y.finance.gameDay; return y; };
 
 // v33 renames the conferences (Charter, Union -> AGC, NGC) and the final (Championship Game -> NGA Championship).
 // Upgrade tests that compare whole saves put the old copy in those terms too.
@@ -822,7 +823,7 @@ test('v36 save upgrades to v37: no new stadium under way at home, no ballot lost
   assert(S.migrations.some(m => m.from === 36 && m.to === 37));
   assert.deepEqual([S.stadium.homeBuild, S.stadium.ballotSeason], [null, 0]);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.homeBuild; delete y.stadium.ballotSeason; delete y.homeBuilds; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; unhome(y); return y; };
   assert.deepEqual(strip(S), strip(old));
 });
 
@@ -901,7 +902,7 @@ test('v37 save upgrades to v38: no other club is building at home yet, nothing e
   assert(S.migrations.some(m => m.from === 37 && m.to === 38));
   assert.deepEqual(S.homeBuilds, []);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.homeBuilds; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.homeBuilds; delete y.finance.gameDay; return y; };
   assert.deepEqual(strip(S), strip(old));
 });
 
@@ -1000,6 +1001,108 @@ test('excluded categories are never signed', () => {
   }
 });
 
+test('v38 save upgrades to v39: the owner starts at typical game-day prices with no game sold, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v38Save);
+  const S = api.upgrade(JSON.parse(v38Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 38 && m.to === 39));
+  const G = S.finance.gameDay;
+  assert.equal(G.last, null);
+  assert.equal(G.seats.lower, api.typicalSeat('club-06', api.SEAT_TIERS[0]));
+  assert.equal(G.menu.beer, 12);
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.finance.gameDay; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  S.finance.gameDay.menu.beer = -1;
+  assert(api.validateSave(S).some(e => /game-day/.test(e)));
+});
+
+// Plays until the owner's club has played a home game, and returns that week's ledger entry.
+const homeGame = (api, S) => {
+  for (let i = 0; i < 6; i++) {
+    const before = S.finance.gameDay?.last?.week;
+    api.playWeek(S);
+    if (S.finance.gameDay?.last && S.finance.gameDay.last.week !== before) return S.finance.ledger.at(-1);
+  }
+  throw new Error('no home game');
+};
+
+test('game day: typical prices leave the city alone, and the home game is reported line by line', () => {
+  const { api, S } = owned(21);
+  const entry = homeGame(api, S), L = S.finance.gameDay.last;
+  assert.equal(L.mood, 0, 'typical prices neither warm nor sour the city');
+  assert(L.attendance > 40000 && L.attendance <= S.world.leases['club-06'].capacity);
+  assert.equal(Object.values(L.seats).reduce((a, [n]) => a + n, 0), L.attendance);
+  assert(entry.lines.tickets > 3 && entry.lines.concessions > .5 && entry.lines.parking > .3);
+  assert(Math.abs(Object.values(L.menu).reduce((a, [, m]) => a + m, 0) - entry.lines.concessions) < .05, 'concessions are what the stands made after food costs');
+  const per = (entry.lines.concessions + entry.lines.parking) / L.attendance * 1e6;
+  assert(per > 22 && per < 40, 'food and parking bring in about what they used to: ' + per.toFixed(1) + ' a fan');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('game day: a higher price sells fewer, and gouging sours the city and makes the news', () => {
+  const { api, S } = owned(22);
+  const base = api.gate(S, 'club-06').detail, water = base.menu.find(x => x.id === 'water');
+  assert.equal(api.setGameDay(S, 'menu', 'water', 12.5), 'ok');
+  const dear = api.gate(S, 'club-06').detail, w2 = dear.menu.find(x => x.id === 'water');
+  assert(w2.sold < water.sold * .3, 'fans stop buying $12.50 water');
+  for (const T of api.SEAT_TIERS) api.setGameDay(S, 'seat', T.id, Math.round(api.typicalSeat('club-06', T) * 1.5));
+  const D = api.gate(S, 'club-06').detail;
+  assert(D.attendance < base.attendance, 'dear seats sell fewer');
+  assert(D.mood < 0);
+  homeGame(api, S);
+  assert(S.league.news.some(n => /steepest|complaints/.test(n.text)), 'the prices make the news');
+  const flagged = S.league.news.filter(n => /steepest|complaints/.test(n.text)).length;
+  homeGame(api, S);
+  assert.equal(S.league.news.filter(n => /steepest|complaints/.test(n.text)).length, flagged, 'once a season');
+});
+
+test('game day: seat prices lock for the season, food and parking do not, and bad prices are refused', () => {
+  const { api, S } = owned(23);
+  const T = api.SEAT_TIERS[3], typ = api.typicalSeat('club-06', T);
+  assert(api.ticketsOpen(S));
+  assert.equal(api.setGameDay(S, 'seat', T.id, typ + 5), 'ok');
+  assert.equal(api.setGameDay(S, 'seat', T.id, typ * 10), 'invalid');
+  api.playWeek(S);
+  assert.equal(api.setGameDay(S, 'seat', T.id, typ), 'locked');
+  assert.equal(api.setGameDay(S, 'menu', 'hotdog', 8.25), 'ok');
+  assert.equal(api.setGameDay(S, 'menu', 'hotdog', 8.1), 'invalid', 'quarter dollars');
+  assert.equal(api.setGameDay(S, 'general', 'lot', 40), 'ok');
+  assert.equal(api.setGameDay(S, 'share', 'lot', .55), 'invalid');
+  assert.equal(api.setGameDay(S, 'supplier', 'caviar'), 'invalid');
+  assert.equal(api.setGameDay(S, 'supplier', 'local'), 'ok');
+  while (api.cur(S).tick < 22) api.advance(S);
+  assert.equal(api.setGameDay(S, 'seat', T.id, typ), 'ok', 'open again after the playoffs');
+});
+
+test('game day: the premium lot and the supplier change what sells', () => {
+  const { api, S } = owned(24);
+  api.setGameDay(S, 'share', 'lot', 0);
+  assert.equal(api.gate(S, 'club-06').detail.parking.premSold, 0);
+  api.setGameDay(S, 'share', 'lot', .5);
+  const P = api.gate(S, 'club-06').detail.parking;
+  assert(P.premSold < P.premSpaces, 'half the lot premium is more than the market wants');
+  const beer = () => api.gate(S, 'club-06').detail.menu.find(x => x.id === 'beer');
+  const std = beer();
+  api.setGameDay(S, 'supplier', 'local');
+  assert(beer().sold > std.sold && beer().cost > std.cost);
+  api.setGameDay(S, 'supplier', 'budget');
+  assert(beer().sold < std.sold && beer().cost < std.cost);
+});
+
+test('finances: the game-day panes carry a slider a price, and seat sliders lock in season', () => {
+  const { api, S } = ownedLive(25);
+  let html = api.financesView();
+  for (const T of api.SEAT_TIERS) assert(html.includes('data-gd="seat:' + T.id + '"'));
+  for (const M of api.MENU) assert(html.includes('data-gd="menu:' + M.id + '"'));
+  assert(html.includes('data-gd="share:lot"') && html.includes('data-gdsupplier="local"'));
+  assert(!/data-gd="seat:lower"[^>]*disabled/.test(html));
+  api.playWeek(S);
+  html = api.financesView();
+  assert(/data-gd="seat:lower"[^>]*disabled/.test(html) && !/data-gd="menu:beer"[^>]*disabled/.test(html));
+});
+
 test('finances page renders every state without raw markup', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
@@ -1039,7 +1142,7 @@ test('v4 save upgrades: owners, markets with renewal seasons, and this season’
   const old = JSON.parse(v4Save);
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
-  const { cafeteria, facilityNaming, ...F } = S.finance; // v31 and v32 add the cafeteria, project tiers and facility naming
+  const { cafeteria, facilityNaming, gameDay, ...F } = S.finance; // v31 and v32 add the cafeteria, project tiers and facility naming; v39 game-day prices
   assert.deepEqual({ ...F, projects: F.projects.slice(0, old.finance.projects.length).map(({ level, ...p }) => p) }, old.finance, 'v18 adds projects after the original four');
   assert.equal(Object.keys(S.league.owners).length, 32);
   assert.equal(S.league.rules.firstRefusal, false);
@@ -4633,7 +4736,7 @@ test('v22 save upgrades to v23: an approved move keeps its date, staying home un
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   const B = api.buildOf(S);
   assert.deepEqual([B.opens, B.bridge, B.moved, B.destination.name], [old.stadium.application.moveSeason, 'stay', false, 'Toronto']);
-  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['builds', 'homeBuilds', 'schemaVersion', 'migrations', 'world', 'stadium']) delete y[k]; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['builds', 'homeBuilds', 'schemaVersion', 'migrations', 'world', 'stadium']) delete y[k]; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); unhome(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   openSeason(api, S);

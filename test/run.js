@@ -3700,6 +3700,15 @@ test('league office pages split the old League tab without losing anything', () 
   assert(whole.length > 0);
 });
 
+test('broadcast rights: a bidding desk with a stepper, and one card per open market', () => {
+  const { api } = liveContest();
+  const html = api.marketsView();
+  assert(html.includes('data-bidstep="1"') && html.includes('data-bidyears="7"') && html.includes('Revise offer'));
+  assert(html.includes('Your offer: $12M a year for 7 years'));
+  assert.equal((html.match(/<article class="mcard/g) || []).length, api.OPEN_MARKETS.length);
+  assert(html.includes('data-bidmarket="columbus"') && html.includes('marketMap'));
+});
+
 test('owners page shows 31 owner cards and the friends-in-the-room bar', () => {
   const { api, S } = owned();
   api.save.club = S.club;

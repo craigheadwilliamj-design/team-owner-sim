@@ -501,6 +501,35 @@ button.wlink.watched{color:var(--warn)}
 .mdone{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}.mdone>div{display:grid;grid-template-columns:130px auto 1fr;gap:10px;align-items:center;background:var(--surface);border-radius:6px;padding:7px 12px}
 .mdone b{font:800 1rem var(--display);text-transform:uppercase}.mdone span:last-child{font-size:.88rem}
 @media (max-width:600px){.mdone>div{grid-template-columns:1fr auto}.mdone span:last-child{grid-column:1/-1}}
+/* News: a top story, a filterable feed by week, trades as two-sided cards. */
+.ntop{background:var(--surface);border-left:8px solid var(--turf);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.ntop h2{margin:6px 0 0;font:900 clamp(1.5rem,3.6vw,2.3rem)/1.05 var(--display);text-transform:uppercase;letter-spacing:.01em;border:0;padding:0;background:none;color:inherit}
+.ntopmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.85rem}
+.nkind{display:inline-block;font:700 .7rem/1 var(--body,inherit);text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:4px;background:var(--rule-soft);color:var(--fg);white-space:nowrap}
+.nkind.k-sign{background:color-mix(in srgb,var(--gain) 22%,var(--surface))}.nkind.k-trade{background:color-mix(in srgb,#3b6fd8 25%,var(--surface))}
+.nkind.k-coach{background:color-mix(in srgb,#8a4fc9 25%,var(--surface))}.nkind.k-title{background:var(--flag);color:#1a1a1a}
+.nkind.k-rights{background:color-mix(in srgb,#d8902b 30%,var(--surface))}.nkind.k-move{background:color-mix(in srgb,var(--loss) 22%,var(--surface))}
+.nkind.k-draft{background:color-mix(in srgb,#2aa3a3 28%,var(--surface))}
+.ntop.k-title{border-left-color:var(--flag)}.ntop.k-move{border-left-color:var(--loss)}.ntop.k-trade{border-left-color:#3b6fd8}
+.nfilter{margin-bottom:12px;flex-wrap:wrap}.nfilter small{color:inherit;opacity:.7;margin-left:3px}
+.nfeed{display:flex;flex-direction:column;gap:12px}
+.nweek h3{font:800 .8rem var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 4px;background:none;padding:0;border:0}
+.nitem{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--surface);border-radius:6px;padding:8px 12px;margin-bottom:3px}
+.nitem .nkind{min-width:92px;text-align:center}.nitem.mine{box-shadow:inset 4px 0 0 var(--flag)}
+.nclubs{display:flex;gap:4px}.nclub{font-size:.78rem;font-weight:700;padding:2px 6px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);display:inline-flex;align-items:center;gap:4px}
+.nmore{margin-top:10px}
+.nroll{display:block;padding:0}.nroll summary{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none}
+.nroll summary::-webkit-details-marker{display:none}.nroll summary::after{content:'▾';color:var(--muted)}.nroll[open] summary::after{content:'▴'}
+.nroll .nkind{min-width:92px;text-align:center}
+.nrolled{padding:0 8px 8px}.nrolled .nitem{background:var(--bg);margin-bottom:2px}
+.ntrades{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.ntrade{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.ntrade header{background:var(--rule-soft);padding:4px 12px;font:700 .75rem var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.nsides{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:10px 12px;align-items:start}
+.nsides b{display:flex;align-items:center;gap:5px;font-size:.85rem;margin-bottom:4px}.nsides ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.nsides li{display:flex;align-items:center;gap:6px;padding:0;border:0}.nswap{font-size:1.3rem;color:var(--muted);align-self:center}
+.npick{font:700 .65rem var(--body,inherit);text-transform:uppercase;padding:2px 5px;border-radius:3px;background:var(--rule-soft)}
+@media (max-width:600px){.nroll summary{grid-template-columns:1fr auto auto}.nroll summary .ntext{grid-column:1/-1;grid-row:2}.nitem{grid-template-columns:1fr auto}.nitem .ntext{grid-column:1/-1;grid-row:2}.nitem .nkind{justify-self:start;min-width:0}}
 /* Owners and votes: the room as a bar, the vote as pips against the line, one card an owner. */
 .ofloor{background:var(--surface);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .ofloor .cm-top b{font:900 clamp(2.2rem,6vw,3rem)/1 var(--display)}.ofloor sub{font-size:1rem;color:var(--muted);vertical-align:baseline;margin-left:2px}
@@ -5600,17 +5629,65 @@ function ownersView(){
   if(!V)html=html.replace('<section class="ofloor">','<p class="ostatus">No vote is scheduled. What they remember stays with them for the next one.</p><section class="ofloor">');
   return html;
 }
-function newsView(){return heading('LEAGUE OFFICE','News')+headlines(save)+leagueTrades(save);}
+// The News page: a top story, a feed by week you can filter, and the trades as cards.
+const newsUi={filter:'all',rows:60};
+const NEWS_KINDS=[['sign','Signing',/ signs with /],['trade','Trade',/ acquire /],['coach','Coaching',/\b(hire|fire|part ways)\b/],
+  ['title','Title',/ win the /],['draft','Draft',/draft|first overall/i],['rights','TV rights',/rights|TV /],
+  ['move','Moves & stadiums',/move|stadium|opens:|Construction|land at|become the|keeps its club|naming deal|are now the/],['league','League',/./]];
+const newsKind=text=>NEWS_KINDS.find(([,,re])=>re.test(text));
+const NEWS_FILTERS=[['all','All'],['mine','Your club'],['moves','Signings & trades',['sign','trade']],['coach','Coaching',['coach']],['business','League business',['rights','move','league','title','draft']]];
+// Clubs a headline names, by full name first, then by a city only one club calls home.
+function newsClubs(text){
+  const found=clubs.filter(t=>text.includes(t.market+' '+t.nickname)).map(t=>t.id);
+  if(!found.length)for(const t of clubs){const same=clubs.filter(x=>x.market===t.market);if(same.length===1&&new RegExp('\\b'+t.market.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(text))found.push(t.id);}
+  return [...new Set(found)].slice(0,2);
+}
+function newsView(){
+  const S=save,u=newsUi,all=[...S.league.news].reverse().map(n=>{const k=newsKind(n.text);return {...n,kind:k[0],kindLabel:k[1],ids:newsClubs(n.text)};});
+  const mine=n=>!!S.club&&(n.ids.includes(S.club)||n.text.includes(byId.get(S.club).market));
+  const keep=n=>u.filter==='all'?true:u.filter==='mine'?mine(n):NEWS_FILTERS.find(f=>f[0]===u.filter)[2].includes(n.kind);
+  let html=heading('LEAGUE OFFICE','News');
+  if(!all.length)return html+'<div class="grouphead"><h2>Headlines</h2></div><p>Quiet week around the league.</p>'+leagueTrades(S);
+  const when=n=>(n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week);
+  const chips=ids=>ids.map(id=>'<button class="club nclub" data-id="'+esc(id)+'">'+badge(id)+esc(byId.get(id).abbr)+'</button>').join('');
+  // the top story: the latest headline that is not a routine signing
+  const top=all.find(n=>n.kind!=='sign'&&n.season===all[0].season&&n.week===all[0].week)??all[0];
+  html+='<article class="ntop k-'+top.kind+'"><div class="ntopmeta"><span class="nkind k-'+top.kind+'">'+esc(top.kindLabel)+'</span><span>'+esc(when(top))+'</span>'+chips(top.ids)+'</div><h2>'+esc(top.text)+'</h2></article>';
+  const counts=Object.fromEntries(NEWS_FILTERS.map(([k])=>[k,all.filter(n=>k==='all'?true:k==='mine'?mine(n):NEWS_FILTERS.find(f=>f[0]===k)[2].includes(n.kind)).length]));
+  html+='<div class="grouphead"><h2>Headlines</h2><span>Newest first</span></div><div class="seg nfilter" role="group" aria-label="Show">'+
+    NEWS_FILTERS.filter(([k])=>k!=='mine'||S.club).map(([k,l])=>'<button data-newsfilter="'+k+'" aria-pressed="'+(u.filter===k)+'">'+esc(l)+' <small>'+counts[k]+'</small></button>').join('')+'</div>';
+  const list=all.filter(keep),shown=list.slice(0,u.rows);
+  if(!list.length)html+='<p class="ostatus">Nothing here yet.</p>';
+  // a week's signings roll up into one row, biggest deal first, unless there are only a couple
+  const row=n=>'<div class="nitem'+(mine(n)?' mine':'')+'"><span class="nkind k-'+n.kind+'">'+esc(n.kindLabel)+'</span><span class="ntext">'+esc(n.text)+'</span><span class="nclubs">'+chips(n.ids)+'</span></div>';
+  const cash=n=>Number(n.text.match(/\$([\d.]+)M/)?.[1]??0);
+  const weeks=[];for(const n of shown){const w=when(n);if(weeks.at(-1)?.w!==w)weeks.push({w,items:[]});weeks.at(-1).items.push(n);}
+  const feed=weeks.map(({w,items})=>{
+    const ROLL={sign:[2,'Signings','free agents signed','Biggest'],coach:[3,'Coaching','coaching moves','Latest']},rolled=new Set();let body='';
+    for(const n of items){
+      const R=ROLL[n.kind],same=R&&items.filter(x=>x.kind===n.kind);
+      if(!R||same.length<=R[0]){body+=row(n);continue;}
+      if(rolled.has(n.kind))continue;rolled.add(n.kind);
+      const lead=n.kind==='sign'?[...same].sort((a,b)=>cash(b)-cash(a)):same,ours=same.filter(mine).length;
+      body+='<details class="nitem nroll"><summary><span class="nkind k-'+n.kind+'">'+R[1]+'</span><span class="ntext"><b>'+same.length+' '+R[2]+'.</b> '+R[3]+': '+esc(lead[0].text)+'</span>'+
+        (ours?'<span class="tag up">'+ours+' yours</span>':'<span></span>')+'</summary><div class="nrolled">'+lead.map(row).join('')+'</div></details>';
+    }
+    return '<div class="nweek"><h3>'+esc(w)+'</h3>'+body+'</div>';
+  }).join('');
+  html+='<div class="nfeed">'+feed+'</div>'+(list.length>shown.length?'<button class="nmore" data-newsmore="1">Show '+Math.min(30,list.length-shown.length)+' more</button>':'');
+  return html+leagueTrades(S);
+}
 function leagueTrades(S){
   const list=[...(S.league.transactions??[])].reverse().slice(0,12);
   if(!list.length)return '';
-  const side=(p,picks)=>[p&&p.pos+' '+p.name,...picks.map(pickLabel)].filter(Boolean).join(' and ');
-  return '<h2>Trades around the league</h2><ul>'+list.map(x=>'<li><strong>'+esc((x.season!==cur(S).number?'Season '+x.season+' · ':'')+shortLabel(x.week))+'</strong> '+
-    esc(byId.get(x.buyer).market+' get '+x.player.pos+' '+x.player.name+' ('+x.player.rating+') from '+byId.get(x.seller).market+' for '+side(x.out,x.picks))+'</li>').join('')+'</ul>';
-}
-function headlines(S){
-  const items=[...S.league.news].reverse().slice(0,8);
-  return '<h2>Headlines</h2>'+(items.length?'<ul>'+items.map(n=>'<li><strong>'+esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</strong> '+esc(n.text)+'</li>').join('')+'</ul>':'<p>Quiet week around the league.</p>');
+  const card=x=>{
+    const got=[x.out&&'<li>'+ratingBadge(x.out.rating??'')+esc(x.out.pos+' '+x.out.name)+'</li>',...x.picks.map(p=>'<li><span class="npick">Pick</span>'+esc(pickLabel(p))+'</li>')].filter(Boolean).join('');
+    return '<article class="ntrade"><header><span>'+esc((x.season!==cur(S).number?'Season '+x.season+' · ':'')+shortLabel(x.week))+'</span></header><div class="nsides">'+
+      '<div><b>'+badge(x.buyer)+esc(byId.get(x.buyer).market)+' get</b><ul><li>'+ratingBadge(x.player.rating)+esc(x.player.pos+' '+x.player.name)+'</li></ul></div>'+
+      '<div class="nswap" aria-hidden="true">⇄</div>'+
+      '<div><b>'+badge(x.seller)+esc(byId.get(x.seller).market)+' get</b><ul>'+(got||'<li>Nothing</li>')+'</ul></div></div></article>';
+  };
+  return '<div class="grouphead"><h2>Trades around the league</h2><span>'+list.length+' most recent</span></div><div class="ntrades">'+list.map(card).join('')+'</div>';
 }
 
 
@@ -6901,7 +6978,7 @@ function processFreeAgency(S,r){
     if(best.owner)record(S,'faSigned',{player:snap(p),terms:best.terms,funding:best.funding,priority:priorityFor(p)});
     else if(best.club===S.club)record(S,'faSigned',{player:snap(p),terms:best.terms,byGm:true});
     else if(owner)record(S,'faLost',{player:snap(p),club:best.club,terms:best.terms,priority:priorityFor(p)});
-    if(p.rating>=80)news(S,p.pos+' '+p.name+' signs with '+teamName(best.club)+': '+best.terms.years+' years, $'+round1(termsHit(best.terms)*best.terms.years)+'M');
+    if(p.rating>=80)news(S,p.pos+' '+p.name+' signs with '+teamName(best.club)+': '+best.terms.years+' year'+(best.terms.years===1?'':'s')+', $'+round1(termsHit(best.terms)*best.terms.years)+'M');
   }
   // Proposals for players who just signed elsewhere are moot.
   if(S.staff?.proposals)S.staff.proposals=S.staff.proposals.filter(P=>P.kind!=='fa'||FA.pool.some(x=>x.id===P.playerId));
@@ -10020,6 +10097,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.settle||b.dataset.unsettle){settleInterim(save,b.dataset.settle??b.dataset.unsettle,!!b.dataset.settle);commit();}
   if(b.dataset.lockrights){const v=b.dataset.lockrights;if(v==='open')unlockRights(save);else lockRights(save,v==='all'?null:v);commit();}
   if(b.dataset.call||b.dataset.promise){callOwner(save,b.dataset.call??b.dataset.promise,!!b.dataset.promise);commit();}
+  if(b.dataset.newsfilter){newsUi.filter=b.dataset.newsfilter;newsUi.rows=60;draw();}
+  if(b.dataset.newsmore){newsUi.rows+=60;draw();}
   if(b.dataset.pvote){setPlayerVote(save,b.dataset.pvote);commit();}
   if(b.id==='importNo'){pendingImport=null;draw();}
   if(b.id==='watchLive'&&save.club&&canWatch(save)){

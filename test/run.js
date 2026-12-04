@@ -43,7 +43,7 @@ const v32Save = fs.readFileSync(path.join(FIX, 'v32-save.json'), 'utf8');
 const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const v35Save = fs.readFileSync(path.join(FIX, 'v35-save.json'), 'utf8');
-const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -4011,6 +4011,60 @@ test('rebrand: an offseason job, once a season, and not while a move is before t
   const m = ready();
   assert.equal(m.api.fileRelocation(m.S, siteIn(m.S, 'toronto').id), 'ok');
   assert.equal(m.api.brandBlock(m.S), 'moving');
+});
+
+test('city names: every market lists its own name first, then the region around it', () => {
+  const { api } = load();
+  api.applyIdentity({ relocations: [] });
+  for (const t of api.clubs) assert.equal(api.marketNames(t.marketId)[0], t.market, t.id);
+  for (const m of api.OPEN_MARKETS) assert.equal(api.marketNames(m.id)[0], m.name, m.id);
+  for (const t of api.clubs) assert(api.marketNames(t.marketId).length >= 2, t.marketId + ' has a regional option');
+  assert.deepEqual(api.marketNames('new-york'), ['New York', 'New Jersey', 'Brooklyn', 'Queens', 'Manhattan']);
+  assert.deepEqual(api.marketNames('kansas-city'), ['Kansas City', 'Missouri', 'Kansas']);
+});
+
+test('city names: a rebrand can take a regional name from the list, first come first served', () => {
+  const { api, S } = ready();
+  assert.equal(api.brandPlan(S, look(api, S, { market: 'Cincinnatus' })).error, 'market', 'only names on the list');
+  const p = api.brandPlan(S, look(api, S, { market: 'Ohio', abbr: 'OHI' }));
+  assert.equal(p.error, null);
+  assert.equal(p.kind, 'nickname', 'a new city name is a new name');
+  assert.equal(api.rebrandClub(S, look(api, S, { market: 'Ohio', abbr: 'OHI' })), 'ok');
+  assert.equal(api.teamName('club-06'), 'Ohio Centurions');
+  assert.equal(api.clubs.find(c => c.id === 'club-06').marketId, 'cincinnati', 'the market itself stays put');
+  assert.equal(api.customizeClub(S, 'club-07', { ...api.brandOf('club-07'), market: 'Ohio' }), 'marketTaken', 'Cleveland cannot be Ohio too');
+  assert.equal(api.customizeClub(S, 'club-07', { ...api.brandOf('club-07'), market: 'Lake Erie' }), 'ok');
+  assert.deepEqual(api.validateSave(S), []);
+  api.applyIdentity(JSON.parse(JSON.stringify(S)));
+  assert.equal(api.teamName('club-06'), 'Ohio Centurions', 'the name survives a reload');
+  assert.equal(api.clubs.find(c => c.id === 'club-07').market, 'Lake Erie');
+});
+
+test('city names: clubs sharing a market share its default, and nothing else', () => {
+  const { api, S } = ready();
+  assert.equal(api.customizeClub(S, 'club-04', { ...api.brandOf('club-04'), market: 'Brooklyn' }), 'ok');
+  assert.equal(api.customizeClub(S, 'club-18', { ...api.brandOf('club-18'), market: 'Brooklyn' }), 'marketTaken');
+  assert.equal(api.marketNameHolder('Brooklyn', 'new-york', 'club-18').id, 'club-04');
+  assert.equal(api.marketNameHolder('New York', 'new-york', 'club-04'), null, 'both may be New York');
+  assert.equal(api.customizeClub(S, 'club-18', { ...api.brandOf('club-18'), market: 'Queens' }), 'ok');
+  assert.equal(api.undoCustom(S, 'club-04'), 'ok');
+  assert.equal(api.clubs.find(c => c.id === 'club-04').market, 'New York');
+  if (api.defaultArt('club-04', 'wordmark')) assert.equal(api.defaultArt('club-04', 'wordmark', { ...api.brandOf('club-04'), market: 'New Jersey' }), null, 'the city is drawn into the wordmark, so a new city name retires it');
+});
+
+test('city names: a club that moves picks its name in the new city when it files', () => {
+  const { api, S } = ready();
+  const site = siteIn(S, 'toronto');
+  assert.deepEqual(api.freeMarketNames(S, 'toronto'), ['Toronto', 'Ontario', 'Canada']);
+  assert.equal(api.fileRelocation(S, site.id, { marketName: 'Texas' }), 'invalidCity');
+  assert.equal(api.fileRelocation(S, site.id, { marketName: 'Ontario' }), 'ok');
+  assert.equal(S.stadium.application.marketName, 'Ontario');
+  assert(runVote(api, S).passed);
+  moveNow(api, S);
+  const me = api.clubs.find(c => c.id === 'club-06');
+  assert.deepEqual([me.market, me.marketId], ['Ontario', 'toronto']);
+  assert.equal(new Set(api.clubs.map(c => c.abbr)).size, 32);
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 test('rebrand: the draft is checked against the league', () => {

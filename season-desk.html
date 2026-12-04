@@ -1375,7 +1375,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
       "id": "club-17",
       "marketId": "dallas",
       "market": "Dallas",
-      "nickname": "Bulls",
+      "nickname": "Toros",
       "abbr": "DAL",
       "conference": "NGC",
       "division": "East",
@@ -1386,7 +1386,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
       "id": "club-18",
       "marketId": "new-york",
       "market": "New York",
-      "nickname": "Knights",
+      "nickname": "Sentinels",
       "abbr": "NYK",
       "conference": "NGC",
       "division": "East",
@@ -1397,7 +1397,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
       "id": "club-19",
       "marketId": "philadelphia",
       "market": "Philadelphia",
-      "nickname": "Bucks",
+      "nickname": "Hornets",
       "abbr": "PHI",
       "conference": "NGC",
       "division": "East",
@@ -1408,7 +1408,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
       "id": "club-20",
       "marketId": "washington",
       "market": "Washington",
-      "nickname": "Stars",
+      "nickname": "Bombardiers",
       "abbr": "WAS",
       "conference": "NGC",
       "division": "East",
@@ -1553,7 +1553,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=35;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=36;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -8820,6 +8820,7 @@ const migrations={
   32:migrateV32,
   33:migrateV33,
   34:migrateV34,
+  35:migrateV35,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -8847,6 +8848,37 @@ const V32_BY_ABBR=new Map(Object.entries(V32_IDENTITY).map(([id,[,abbr]])=>[abbr
 // Those pairs become the new defaults, in what the club wore before and after alike, so the record changes the same
 // things it did. Colors a player chose are left as they are.
 const V34_AGC_COLORS={'club-01':['#193c56','#e69e48'],'club-02':['#16534f','#ffa4a1'],'club-03':['#47374c','#f8c65c'],'club-04':['#505b66','#d8c085'],'club-05':['#254b70','#e8bb65'],'club-06':['#b4452f','#ffe2a3'],'club-07':['#553b48','#ff9265'],'club-08':['#35475a','#dc8857'],'club-09':['#272f54','#ff9560'],'club-10':['#39404d','#eac54f'],'club-11':['#165c71','#dbdf94'],'club-12':['#694539','#91d6ae'],'club-13':['#355549','#f9af82'],'club-14':['#683c49','#e9c086'],'club-15':['#392944','#e19eaf'],'club-16':['#593866','#fbd589']};
+// v35 -> v36: four NGC East clubs take new names: Dallas Toros, New York Sentinels, Philadelphia Hornets and Washington
+// Bombardiers. Clubs on their defaults change by themselves; a brand record or move that carried the old default
+// nickname (a recolor, say) takes the new one, before and after alike, so the record changes the same things it did.
+// Names the player chose stay. If one of those now matches a club's new name, that club keeps its old name instead.
+const V35_NICKNAMES={'club-17':'Bulls','club-18':'Knights','club-19':'Bucks','club-20':'Stars'};
+function migrateV35(old){
+  const looks=club=>[...(old.brands??[]).filter(b=>b?.club===club).flatMap(b=>[b.from,b.to]),
+    ...(old.relocations??[]).flatMap(m=>[...(m?.club===club?[m.from,m.to]:[]),...(m?.swap?.club===club?[m.swap.from,m.swap.to]:[])])].filter(Boolean);
+  const renamed=new Map();
+  for(const [club,was] of Object.entries(V35_NICKNAMES)){
+    const now=BASE_TEAMS.get(club).nickname,hit=looks(club).filter(l=>l.nickname===was);
+    for(const l of hit)l.nickname=now;
+    renamed.set(club,hit);
+  }
+  // A club now under its new name yields to a name the player chose: it keeps its old one.
+  const shown=identityOf,keep=[];
+  try{
+    applyIdentity(old);
+    for(const [club,hit] of renamed){
+      const t=byId.get(club),now=BASE_TEAMS.get(club).nickname;
+      if(t.nickname!==now||!clubs.some(u=>u.id!==club&&u.nickname.toLowerCase()===now.toLowerCase()))continue;
+      if(hit.length){for(const l of hit)l.nickname=V35_NICKNAMES[club];continue;}
+      const was=brandOf(club);
+      keep.push({season:1,week:0,club,kind:'custom',cost:0,from:was,to:{...was,nickname:V35_NICKNAMES[club]}});
+    }
+  }finally{applyIdentity(shown??{relocations:[]});}
+  if(keep.length)old.brands=[...keep,...(old.brands??[])];
+  old.schemaVersion=36;
+  (old.migrations??=[]).push({from:35,to:36,at:new Date().toISOString()});
+  return old;
+}
 function migrateV34(old){
   old.schemaVersion=35;
   (old.migrations??=[]).push({from:34,to:35,at:new Date().toISOString()});

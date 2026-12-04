@@ -46,7 +46,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
-  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
+  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'termsHit', 'tradeQuote',
@@ -781,7 +781,7 @@ test('finances page renders every state without raw markup', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   let html = api.financesView();
-  assert(html.includes('Operating report') && html.includes('Funding decisions') && html.includes('Naming rights'));
+  assert(html.includes('Operating report') && html.includes('Stadium improvements') && html.includes('Naming rights'));
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + api.ownershipDesk();
@@ -3270,6 +3270,23 @@ test('naming the training facility: an offer once it is built, steady through th
   assert(Math.abs(S.finance.ledger.at(-1).lines.facilityNaming - Math.round(o.annual / 18 * 100) / 100) < 1e-9);
   assert(api.financesView().includes('Named the ' + o.newName));
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('finances: one pane shows at a time, and Build opens a choice of who pays', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  api.financeUi.pane = 'projects';
+  let html = api.financesView();
+  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-projects" role="tabpanel">/.test(html), 'only Projects is shown');
+  assert(html.includes('data-fundopen="upgrade"') && !html.includes('data-fund="upgrade:club"'), 'cards carry one Build button');
+  assert(!html.includes('id="fundPane"'));
+  S.finance.clubCash = 10;
+  api.financeUi.fund = { id: 'upgrade', mode: '' };
+  html = api.financesView();
+  assert(html.includes('id="fundPane"') && html.includes('Who pays?'));
+  assert(/data-fund="upgrade:club" disabled/.test(html), 'the club cannot pay $60M from $10M');
+  assert(/data-fund="upgrade:owner">/.test(html) && html.includes('data-decline="upgrade"'));
+  api.financeUi.fund = null; api.financeUi.pane = 'money';
 });
 
 test('a GM trade you pass on stays off the desk for the rest of the window', () => {

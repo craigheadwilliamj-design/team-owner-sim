@@ -42,6 +42,7 @@ const v31Save = fs.readFileSync(path.join(FIX, 'v31-save.json'), 'utf8');
 const v32Save = fs.readFileSync(path.join(FIX, 'v32-save.json'), 'utf8');
 const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
+const v35Save = fs.readFileSync(path.join(FIX, 'v35-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -3713,7 +3714,7 @@ test('news: a top story, signings rolled up by week, filters, and trades as card
   const { api, S } = owned();
   api.save.club = S.club;
   const wk = api.now(S);
-  S.league.news.push(...Array.from({ length: 5 }, (_, i) => ({ season: api.cur(S).number, week: wk, text: 'QB Test Player' + i + ' signs with Dallas Bulls: 1 year, $' + (i + 1) + 'M' })));
+  S.league.news.push(...Array.from({ length: 5 }, (_, i) => ({ season: api.cur(S).number, week: wk, text: 'QB Test Player' + i + ' signs with Dallas Toros: 1 year, $' + (i + 1) + 'M' })));
   S.league.news.push({ season: api.cur(S).number, week: wk, text: 'Owners approve first-refusal rule 25–7' });
   for (const k of Object.keys(api.save)) delete api.save[k];
   Object.assign(api.save, S);
@@ -4016,8 +4017,8 @@ test('rebrand: the draft is checked against the league', () => {
   const { api, S } = ready();
   const err = o => api.brandPlan(S, look(api, S, o)).error;
   assert.equal(err({}), 'unchanged');
-  assert.equal(err({ nickname: 'Bulls' }), 'nicknameTaken');
-  assert.equal(err({ nickname: 'bulls' }), 'nicknameTaken', 'case does not make a name new');
+  assert.equal(err({ nickname: 'Toros' }), 'nicknameTaken');
+  assert.equal(err({ nickname: 'toros' }), 'nicknameTaken', 'case does not make a name new');
   assert.equal(err({ nickname: 'X' }), 'nickname');
   assert.equal(err({ nickname: '<b>Hax</b>' }), 'nickname');
   assert.equal(err({ abbr: 'BUF' }), 'abbrTaken');
@@ -4486,7 +4487,7 @@ const NGA = {
   'AGC North': ['Baltimore Blueclaws', 'Cincinnati Centurions', 'Cleveland Bulldogs', 'Pittsburgh Riveters'],
   'AGC South': ['Houston Apollos', 'Indianapolis Mustangs', 'Jacksonville Snappers', 'Tennessee Ramblers'],
   'AGC West': ['Denver Bobcats', 'Kansas City Scouts', 'Las Vegas Desperados', 'Los Angeles Aftershocks'],
-  'NGC East': ['Dallas Bulls', 'New York Knights', 'Philadelphia Bucks', 'Washington Stars'],
+  'NGC East': ['Dallas Toros', 'New York Sentinels', 'Philadelphia Hornets', 'Washington Bombardiers'],
   'NGC North': ['Chicago Tigers', 'Detroit Wolves', 'Green Bay Pikes', 'Minnesota Mammoths'],
   'NGC South': ['Atlanta Phoenix', 'Carolina Copperheads', 'New Orleans Herons', 'Tampa Bay Tridents'],
   'NGC West': ['Arizona Diablos', 'Los Angeles Grizzlies', 'San Francisco Golden Eagles', 'Seattle Sockeye'],
@@ -4503,7 +4504,7 @@ test('a new league is the NGA: two conferences, eight divisions, and the officia
   assert.equal(api.teamName('club-06'), 'Cincinnati Centurions', 'ids stay put: club-06 is still Cincinnati');
   for (const key of ['nickname', 'abbr']) assert.equal(new Set(api.clubs.map(t => t[key])).size, 32, 'every ' + key + ' is unique');
   const ny = api.clubs.filter(t => t.marketId === 'new-york'), la = api.clubs.filter(t => t.marketId === 'los-angeles');
-  assert.deepEqual(ny.map(t => [t.conference, t.abbr, t.nickname]), [['AGC', 'NYE', 'Express'], ['NGC', 'NYK', 'Knights']]);
+  assert.deepEqual(ny.map(t => [t.conference, t.abbr, t.nickname]), [['AGC', 'NYE', 'Express'], ['NGC', 'NYK', 'Sentinels']]);
   assert.deepEqual(la.map(t => [t.conference, t.abbr, t.nickname]), [['AGC', 'LAA', 'Aftershocks'], ['NGC', 'LAG', 'Grizzlies']]);
   assert.deepEqual(api.validateSave(S), []);
 });
@@ -4513,8 +4514,8 @@ test('the league final is the NGA Championship, and collective names read right'
   assert.equal(api.CHAMPIONSHIP, 'NGA Championship');
   assert.equal(api.ROUND_NAMES.at(-1), 'NGA Championship');
   assert.equal(api.weekLabel(22), 'the NGA Championship');
-  assert.deepEqual(['Buffalo Thunder', 'New York Express', 'Seattle Sockeye', 'Atlanta Phoenix', 'Dallas Bulls', 'San Francisco Golden Eagles'].map(api.possessive),
-    ['Buffalo Thunder’s', 'New York Express’s', 'Seattle Sockeye’s', 'Atlanta Phoenix’s', 'Dallas Bulls’', 'San Francisco Golden Eagles’']);
+  assert.deepEqual(['Buffalo Thunder', 'New York Express', 'Seattle Sockeye', 'Atlanta Phoenix', 'Dallas Toros', 'San Francisco Golden Eagles'].map(api.possessive),
+    ['Buffalo Thunder’s', 'New York Express’s', 'Seattle Sockeye’s', 'Atlanta Phoenix’s', 'Dallas Toros’', 'San Francisco Golden Eagles’']);
   const S = api.newSave(34); S.club = 'club-06';
   while (api.cur(S).tick < 22) api.advance(S);
   const P = api.cur(S).postseason;
@@ -4633,7 +4634,7 @@ test('main menu: Load Game reads a saved copy, asking first when it would replac
   assert.equal(api.menuUi.panel, 'load');
   assert.equal(api.pending().saveId, B.saveId);
   const ask = api.menuPanelHtml();
-  assert(ask.includes('New York Knights') && ask.includes('Los Angeles Grizzlies') && ask.includes('menuLoadYes'), ask);
+  assert(ask.includes('New York Sentinels') && ask.includes('Los Angeles Grizzlies') && ask.includes('menuLoadYes'), ask);
   picker.files = [{ text: async () => 'not a save' }];
   await picker.onchange();
   assert.equal(api.menuUi.panel, 'notice');
@@ -4982,12 +4983,51 @@ test('uniforms: the designer turns a slot into a color of its own, and back', ()
   assert.equal(api.brandUi.draft.kits.home.helmet.shell, 's');
 });
 
+const NGC_EAST_RENAMES = { 'club-17': ['Bulls', 'Toros'], 'club-18': ['Knights', 'Sentinels'], 'club-19': ['Bucks', 'Hornets'], 'club-20': ['Stars', 'Bombardiers'] };
+
+test('v35 save upgrades to v36: the NGC East clubs take their new names, records that kept an old name follow, chosen names stay', () => {
+  const { api } = load();
+  const old = JSON.parse(v35Save);
+  const S = api.upgrade(JSON.parse(v35Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 35 && m.to === 36));
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
+  assert.deepEqual(strip(S), strip(old), 'only brand records change');
+  api.applyIdentity(S);
+  const name = id => api.teamName(id);
+  assert.equal(name('club-17'), 'Dallas Toros', 'a recolor that kept the old name takes the new one');
+  assert.deepEqual([api.byId.get('club-17').primary, api.byId.get('club-17').secondary], ['#7a1f1f', '#f2e6c9'], 'and keeps its colors');
+  const dal = S.brands.find(b => b.club === 'club-17');
+  assert.equal(dal.from.nickname, dal.to.nickname, 'a recolor still changes only the colors');
+  assert.equal(name('club-18'), 'New York Sentinels');
+  assert.equal(name('club-20'), 'Washington Bombardiers');
+  assert.equal(name('club-02'), 'Miami Hornets', 'a name the player chose stays');
+  assert.equal(name('club-19'), 'Philadelphia Bucks', 'so Philadelphia keeps its old name');
+  const kept = S.brands.find(b => b.club === 'club-19');
+  assert.deepEqual([kept.season, kept.week, kept.kind, kept.cost, kept.to.nickname], [1, 0, 'custom', 0, 'Bucks']);
+  for (const key of ['nickname', 'abbr']) assert.equal(new Set(api.clubs.map(t => t[key].toLowerCase())).size, 32, 'every ' + key + ' is unique');
+});
+
+test('names: the NGC East clubs are the Toros, Sentinels, Hornets and Bombardiers, and nothing else changed from v35', () => {
+  const { api } = load();
+  const seedOf = file => JSON.parse(fs.readFileSync(file, 'utf8').match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/)[1]).teams;
+  const before = new Map(seedOf(path.join(FIX, 'v35-season-desk.html')).map(t => [t.id, t]));
+  api.applyIdentity({ relocations: [] });
+  for (const t of api.clubs) {
+    const was = before.get(t.id), renamed = NGC_EAST_RENAMES[t.id];
+    assert.deepEqual({ ...t, nickname: null, kits: null }, { ...was, nickname: null, kits: null }, t.id);
+    assert.equal(t.nickname, renamed ? renamed[1] : was.nickname, t.id);
+    if (renamed) assert.equal(was.nickname, renamed[0]);
+  }
+});
+
 test('v34 save upgrades to v35: records that kept an AGC club\u2019s old default colors take the new palette, chosen colors stay', () => {
   const { api } = load();
   const old = JSON.parse(v34Save);
   const S = api.upgrade(JSON.parse(v34Save)).save;
-  assert.equal(S.schemaVersion, 35);
-  assert.equal(S.migrations.at(-1).from, 34);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 34 && m.to === 35));
   assert.deepEqual(api.validateSave(S), []);
   const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
@@ -5010,7 +5050,7 @@ test('palettes: the AGC clubs wear their new colors, the NGC clubs are as they w
   const want = { 'club-01': '#1E7BFF', 'club-02': '#00D9D0', 'club-09': '#F9B233', 'club-15': '#171717', 'club-16': '#F5D000' };
   for (const t of api.clubs) {
     const was = before.get(t.id);
-    for (const k of ['market', 'nickname', 'abbr', 'conference', 'division', 'marketId']) assert.equal(t[k], was[k], t.id + ' ' + k);
+    for (const k of ['market', 'nickname', 'abbr', 'conference', 'division', 'marketId']) if (k !== 'nickname' || !NGC_EAST_RENAMES[t.id]) assert.equal(t[k], was[k], t.id + ' ' + k);
     if (t.conference === 'NGC') assert.deepEqual([t.primary, t.secondary, t.accent], [was.primary, was.secondary, undefined], t.id + ' unchanged');
     else assert.notEqual(t.primary, was.primary, t.id + ' has its new primary');
     if (want[t.id]) assert.equal(t.primary, want[t.id]);

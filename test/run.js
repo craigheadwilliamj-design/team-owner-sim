@@ -43,6 +43,7 @@ const v32Save = fs.readFileSync(path.join(FIX, 'v32-save.json'), 'utf8');
 const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const v35Save = fs.readFileSync(path.join(FIX, 'v35-save.json'), 'utf8');
+const v36Save = fs.readFileSync(path.join(FIX, 'v36-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -53,6 +54,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
+NAMES.push('homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
@@ -72,6 +74,9 @@ const untier = y => {
   y.finance.projects = y.finance.projects.filter(p => !['equipment', 'family', 'analytics'].includes(p.id));
   for (const p of y.finance.projects) { delete p.level; delete p.installed; }
 };
+
+// v37 adds a new stadium at home and the season of a lost ballot. Upgrade tests that compare whole saves set those aside.
+const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } return y; };
 
 // v33 renames the conferences (Charter, Union -> AGC, NGC) and the final (Championship Game -> NGA Championship).
 // Upgrade tests that compare whole saves put the old copy in those terms too.
@@ -480,7 +485,7 @@ test('v3 save upgrades with finances, and stadium talks survive', () => {
   const old = JSON.parse(v3Save);
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
-  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0 });
+  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0 });
   assert.deepEqual(S.world.markets.slice(0, old.world.markets.length), old.world.markets);
   assert.deepEqual(S.world.sites.slice(0, old.world.sites.length), old.world.sites);
   assert.deepEqual(S.world.leases, old.world.leases);
@@ -683,6 +688,137 @@ test('a city offer lapses, or can be turned down, and nothing changes hands', ()
     assert.equal(api.projectCost(S, api.projectDef('renovation')), 240);
   }
 });
+
+// ---- A new stadium at home ---------------------------------------------------
+const homePlan = (o = {}) => ({ location: 'nextdoor', design: 'standard', share: 0, campaign: 'none', funding: 'mix', ...o });
+
+test('home stadium: built privately it breaks ground now, holds the club home, and opens as the club’s own', () => {
+  const { api, S } = ownedLive(11);
+  S.finance.ownerCash = 2000; S.finance.debt = 0;
+  const L = S.world.leases['club-06'];
+  Object.assign(L, { condition: 'Worn', yearsLeft: 8 });
+  S.finance.naming = { status: 'none' };
+  api.stadiumUi().home.share = 0;
+  const html = api.stadiumView();
+  assert(html.includes('A new stadium at home') && html.includes('Break ground'));
+  const T = api.homeBuildTerms(S, homePlan());
+  assert.equal(typeof T, 'object');
+  assert.equal(T.costs.publicMoney, 0);
+  assert(T.costs.buyout > 0, 'built privately, the club buys out the years left on the old lease');
+  assert.equal(T.paid.debt, 450, 'borrows what the league allows first');
+  const cash = S.finance.ownerCash, mood = S.stadium.homeMood;
+  assert.equal(api.announceHomeBuild(S, homePlan()), 'ok');
+  const H = S.stadium.homeBuild, n = api.cur(S).number;
+  assert.equal(H.status, 'building');
+  assert.equal(H.opens, n + 1 + api.BUILD_SEASONS);
+  assert.equal(S.finance.ownerCash, Math.round((cash - T.paid.owner) * 100) / 100);
+  assert.equal(S.finance.debt, 450);
+  assert(S.stadium.homeMood > mood, 'the fans like hearing it');
+  assert.equal(api.relocationBlock(S), 'homeBuild', 'no move while it goes up');
+  assert.equal(api.cityBlock(S), 'nothing', 'no renovation to ask the city for');
+  assert(api.projectBlock(S, api.projectDef('upgrade')), 'nothing more goes into the old building');
+  assert.equal(api.projectBlock(S, api.projectDef('facility')), null, 'team facilities are not the building');
+  assert.equal(api.announceHomeBuild(S, homePlan()), 'busy');
+  assert(api.waitingItems(S).some(x => x.id === 'homebuild'));
+  assert(api.stadiumView().includes('under construction'));
+  assert.deepEqual(api.validateSave(S), []);
+  // Skip to the rollover before it opens.
+  const old = L.stadium;
+  S.finance.naming = { status: 'signed', deal: { company: 'Test Bank', annual: 10, years: 5 } };
+  H.opens = api.cur(S).number + 1;
+  api.openHomeStadium(S);
+  const N = S.world.leases['club-06'];
+  assert.equal(N.stadium, H.stadium);
+  assert.notEqual(N.stadium, old);
+  assert.deepEqual([N.condition, N.capacity, N.owned, N.design], ['Modern', H.seats, true, 'standard']);
+  assert(api.leaseRent(N) < 4, 'an owned building costs upkeep, not rent');
+  assert.equal(S.finance.naming.status, 'none', 'the old sponsor’s name stays with the old building');
+  assert.equal(S.stadium.homeBuild, null);
+  assert.equal(S.stadium.stayUntil, 0, 'no strings');
+  assert.notEqual(api.relocationBlock(S), 'homeBuild');
+  const e = S.events.find(x => x.type === 'homeStadiumOpened');
+  assert(e && api.describeEvent(e, S).includes('no rent'));
+  assert.equal(api.relocationCosts(S, S.world.sites.find(x => x.status === 'open')).exit, 0, 'nothing to buy out if it ever moves');
+  assert(api.stadiumView().includes('the club owns it'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('home stadium: public money goes on the ballot; a yes builds it on a long lease and a promise to stay', () => {
+  const { api, S } = ownedLive(11);
+  S.finance.ownerCash = 2000; S.finance.debt = 0;
+  S.stadium.homeMood = 100;
+  const plan = homePlan({ share: .5, campaign: 'allout', location: 'downtown', design: 'showpiece' });
+  const T = api.homeBuildTerms(S, plan);
+  assert.equal(T.costs.buyout, 0, 'the city folds the old lease into the new one');
+  assert(T.costs.publicMoney > 0 && T.costs.campaign === 8);
+  assert.equal(api.announceHomeBuild(S, plan), 'ok');
+  const H = S.stadium.homeBuild;
+  assert.equal(H.status, 'vote');
+  assert(api.waitingItems(S).some(x => x.id === 'ballot'));
+  assert(api.stadiumView().includes('On the ballot'));
+  assert.deepEqual(api.validateSave(S), []);
+  for (let i = 0; i < api.REFERENDUM_WEEKS; i++) api.advance(S);
+  const e = S.events.find(x => x.type === 'homeBallot');
+  assert(e && e.passed, 'a club the city loves gets its yes');
+  assert.equal(H.status, 'building');
+  assert.equal(H.opens, H.approved + 2 + api.BUILD_SEASONS, 'a showpiece takes a season longer');
+  H.opens = api.cur(S).number + 1;
+  api.openHomeStadium(S);
+  const N = S.world.leases['club-06'];
+  assert.deepEqual([N.owned, N.yearsLeft, N.design], [undefined, 35, 'showpiece']);
+  assert.equal(S.stadium.stayUntil, H.opens + api.HOME_BOND_SEASONS);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('home stadium: the voters can say no; the money comes back less the campaign, and no second ballot that season', () => {
+  const { api, S } = ownedLive(11);
+  S.finance.ownerCash = 2000; S.finance.debt = 0;
+  S.stadium.homeMood = 0;
+  const plan = homePlan({ share: .5, campaign: 'modest', funding: 'owner' });
+  const cash = S.finance.ownerCash;
+  assert.equal(api.announceHomeBuild(S, plan), 'ok');
+  assert(cash - S.finance.ownerCash > 300, 'our share is set aside');
+  for (let i = 0; i < api.REFERENDUM_WEEKS; i++) api.advance(S);
+  const e = S.events.find(x => x.type === 'homeBallot');
+  assert(e && !e.passed, 'a sour city votes it down');
+  assert.equal(S.stadium.homeBuild, null);
+  assert.equal(S.finance.debt, 0);
+  assert(Math.abs(S.finance.ownerCash - (cash - 3)) < 20, 'only the campaign is gone (give or take the club’s own business those weeks)');
+  assert.equal(api.homeBuildTerms(S, plan), 'season');
+  assert.equal(typeof api.homeBuildTerms(S, homePlan()), 'object', 'building it privately is still open');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('home stadium: taken off the ballot, blocked while moving or talking to the city, refused when the owner is short', () => {
+  const { api, S } = owned(11);
+  S.finance.ownerCash = 2000; S.finance.debt = 0;
+  assert.equal(api.announceHomeBuild(S, homePlan({ share: .25, campaign: 'allout' })), 'ok');
+  assert.equal(api.withdrawHomeBuild(S), 'ok');
+  assert.equal(S.finance.ownerCash, 1992, 'the campaign is spent');
+  assert.equal(S.finance.debt, 0);
+  assert.equal(api.withdrawHomeBuild(S), 'unavailable');
+  assert.equal(api.homeBuildTerms(S, homePlan({ share: .3 })), 'invalid');
+  S.stadium.city = { status: 'talks', ask: .5, approach: 'partner', dueWeek: 5 };
+  assert.equal(api.homeBuildTerms(S, homePlan()), 'city');
+  S.stadium.city = { status: 'none' };
+  S.finance.ownerCash = 0; S.finance.debt = 450;
+  assert.equal(api.homeBuildTerms(S, homePlan()), 'short');
+  S.stadium.application = { status: 'pending' };
+  assert.equal(api.homeBuildBlock(S), 'moving');
+});
+
+test('v36 save upgrades to v37: no new stadium under way at home, no ballot lost, and nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v36Save);
+  const S = api.upgrade(JSON.parse(v36Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 36 && m.to === 37));
+  assert.deepEqual([S.stadium.homeBuild, S.stadium.ballotSeason], [null, 0]);
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.homeBuild; delete y.stadium.ballotSeason; return y; };
+  assert.deepEqual(strip(S), strip(old));
+});
+
 
 test('team facilities: the development center speeds growth, and the Finances page groups both kinds', () => {
   const { api } = load();
@@ -2820,7 +2956,7 @@ test('v23 save upgrades to v24: nobody holds land yet, and a move in progress ca
   const S = api.upgrade(old).save;
   api.applyIdentity(S);
   assert.deepEqual([S.stadium.land, S.stadium.landBuy], [[], null]);
-  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['land', 'landBuy', 'talks', 'stayUntil']) delete y.stadium[k]; for (const b of y.builds) delete b.design; if (y.stadium.application) delete y.stadium.application.design; delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['land', 'landBuy', 'talks', 'stayUntil']) delete y.stadium[k]; for (const b of y.builds) delete b.design; if (y.stadium.application) delete y.stadium.application.design; unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.equal(S.relocations[0].to.nickname, 'Centurions', 'a club moving under its old default name moves under the new one');
   const want = JSON.parse(v23Save); want.relocations[0].to.nickname = 'Centurions';
   assert.deepEqual(strip(S), strip(want));
@@ -2942,7 +3078,7 @@ test('v24 save upgrades to v25: no talks under way and no promise to stay; land 
   const S = api.upgrade(old).save;
   assert.deepEqual([S.stadium.talks, S.stadium.stayUntil], [null, 0]);
   assert.deepEqual(S.stadium.land, old.stadium.land);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.stadium.talks; delete y.stadium.stayUntil; delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.stadium.talks; delete y.stadium.stayUntil; unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -3004,7 +3140,7 @@ test('v25 save upgrades to v26: a stadium being built before designs is the stan
   assert.equal(api.buildOf(S).design, 'standard');
   assert.equal(S.stadium.application.design, 'standard');
   assert.equal(api.buildOf(S).seats, old.builds[0].seats);
-  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const b of y.builds) delete b.design; delete y.stadium.application.design; delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const b of y.builds) delete b.design; delete y.stadium.application.design; unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   finishBuild(api, S);
@@ -3015,7 +3151,7 @@ test('v26 save upgrades to v27: nothing changes but the version', () => {
   const { api } = load();
   const old = JSON.parse(v26Save);
   const S = api.upgrade(old).save;
-  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); delete y.schemaVersion; delete y.migrations; for (const c of y.league.contests) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league.contests) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -3026,7 +3162,7 @@ test('v27 save upgrades to v28: open TV offers carry over, none locked in', () =
   const old = JSON.parse(v27Save);
   const S = api.upgrade(old).save;
   assert(S.league.contests.length && S.league.contests.every(c => c.locked === false));
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; for (const c of y.league.contests) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league.contests) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   assert(api.pendingItems(S).some(x => x.id === 'rights-open'));
@@ -3040,7 +3176,7 @@ test('v28 save upgrades to v29: an interim is still a search on the desk, locked
   const old = JSON.parse(v28Save);
   const S = api.upgrade(old).save;
   assert.equal(S.staff.clubs['club-06'].hc.settled, false);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   assert(api.pendingItems(S).some(x => x.id === 'job-hc'));
@@ -3053,7 +3189,7 @@ test('v29 save upgrades to v30: nothing passed on yet, the desk carries over', (
   const old = JSON.parse(v29Save);
   const S = api.upgrade(old).save;
   assert.deepEqual(S.staff.passed, []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -3074,7 +3210,7 @@ test('v30 save upgrades to v31: built facilities are tier 1, new facilities are 
   assert.deepEqual([P('equipment').status, P('family').status], ['proposed', 'proposed']);
   assert.deepEqual(S.finance.cafeteria, { quality: 0, price: 'even' });
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.finance; delete y.facilities; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; delete y.finance; delete y.facilities; return y; };
   assert.deepEqual(strip(S), strip(old), 'nothing outside the club finances changes');
   P('plane').weeksLeft = 1;
   api.playWeek(S);
@@ -3207,7 +3343,7 @@ test('v31 save upgrades to v32: the other clubs have facilities, built ones star
   assert.deepEqual(S.finance.cafeteria, old.finance.cafeteria);
   assert.equal(P('facility').status, 'building', 'tier 2 is still going up');
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.facilities; for (const p of y.finance.projects) delete p.installed; y.finance.projects = y.finance.projects.filter(p => p.id !== 'analytics'); delete y.finance.facilityNaming; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; delete y.facilities; for (const p of y.finance.projects) delete p.installed; y.finance.projects = y.finance.projects.filter(p => p.id !== 'analytics'); delete y.finance.facilityNaming; return y; };
   assert.deepEqual(strip(S), strip(old), 'nothing else changes');
   assert.deepEqual(api.upgrade(JSON.parse(v31Save)).save.facilities, S.facilities, 'the league’s facilities come from the save, the same every time');
   api.playWeek(S);
@@ -4014,7 +4150,7 @@ test('v18 save upgrades to v19: no club has a new look yet, nothing else changes
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual(S.brands, []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.brands; delete y.logos; delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.brands; delete y.logos; delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v18Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -4190,7 +4326,7 @@ test('v19 save upgrades to v20: no logos yet, nothing else changes', () => {
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual(S.logos, {});
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.logos; delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.logos; delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v19Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -4317,7 +4453,7 @@ test('v20 save upgrades to v21: an owner from before profiles has none, and keep
   assert.equal(S.owner, null);
   assert.equal(S.finance.ownerCash, old.finance.ownerCash);
   assert.equal(api.fortuneOf(S), null);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v20Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -4388,7 +4524,7 @@ test('v21 save upgrades to v22: the owner gets an age, a stance and no rival; no
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert.deepEqual([S.owner.name, S.owner.fortune, S.owner.hometown], ['Pat Morgan', 'finance', 'cincinnati']);
   assert.deepEqual([S.owner.age, S.owner.reputation, S.owner.stance, S.owner.rival, S.owner.succession], [52, 'clean', 'public', null, null]);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.owner; delete y.builds; if (y.stadium) { delete y.stadium.land; delete y.stadium.landBuy; delete y.stadium.talks; delete y.stadium.stayUntil; } unhome(y); delete y.schemaVersion; delete y.migrations; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(JSON.parse(v21Save)));
   assert.deepEqual(api.validateSave(S), []);
   api.playWeek(S);
@@ -4623,7 +4759,7 @@ test('v32 save upgrades to v33: NGA conferences and final, new default names, an
   assert.equal(api.teamName('club-21'), 'Chicago Cyclones', 'Chicago yields Tigers to Detroit and keeps its old name');
   assert.equal(new Set(api.clubs.map(t => t.nickname)).size, 32);
   assert.deepEqual([api.byId.get('club-04').abbr, api.byId.get('club-18').abbr], ['NYE', 'NYK']);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; for (const s of y.seasons) if (s.postseason) { delete s.postseason.seeds; delete s.postseason.rounds[3].name; } return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; delete y.brands; for (const s of y.seasons) if (s.postseason) { delete s.postseason.seeds; delete s.postseason.rounds[3].name; } return y; };
   assert.deepEqual(strip(S), strip(old), 'rosters, results, finances and history are untouched');
   api.playWeek(S);
   assert.deepEqual(api.validateSave(S), []);
@@ -5070,7 +5206,7 @@ test('v35 save upgrades to v36: the NGC East clubs take their new names, records
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert(S.migrations.some(m => m.from === 35 && m.to === 36));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
   api.applyIdentity(S);
   const name = id => api.teamName(id);
@@ -5107,7 +5243,7 @@ test('v34 save upgrades to v35: records that kept an AGC club\u2019s old default
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert(S.migrations.some(m => m.from === 34 && m.to === 35));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
   assert.equal(S.brands.length, old.brands.length);
   api.applyIdentity(S);
@@ -5157,7 +5293,7 @@ test('v33 save upgrades to v34: every club on its default uniforms, nothing else
   assert(S.migrations.some(m => m.from === 33 && m.to === 34));
   assert.deepEqual(api.validateSave(S), []);
   // v35 moves records that kept an AGC club's old default colors onto its new palette (here, what Buffalo wore before).
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; for (const b of y.brands) delete b.from; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); unhome(y); delete y.schemaVersion; delete y.migrations; for (const b of y.brands) delete b.from; return y; };
   assert.deepEqual(strip(S), strip(old));
   api.applyIdentity(S);
   assert.equal(api.byId.get('club-01').nickname, 'Bison');

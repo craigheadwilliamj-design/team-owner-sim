@@ -2212,6 +2212,21 @@ test('draft page lists the big games ahead and a prospect’s program', () => {
   assert.match(html, /blue blood|power program|FBS program|small school/);
 });
 
+test('college wire: a card for the latest week, rising and slipping, names open profiles; the clipboard shows 40 at a time', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  for (let i = 0; i < 3; i++) api.advance(S);
+  api.draftUi.view = 'wire';
+  let html = api.draftView();
+  assert(html.includes('class="fcard wcard"') && /class="wlink[^"]*" data-profile="/.test(html));
+  assert(/Rising|Slipping/.test(html));
+  api.draftUi.view = 'list';
+  html = api.draftView();
+  assert.equal([...html.matchAll(/class="plink" data-profile=/g)].length, 40);
+  assert(html.includes('data-dmore'));
+  api.draftUi.view = 'board';
+});
+
 // ---- Play-by-play engine --------------------------------------------------
 const engineGames = (api, n, opts = {}) => {
   const S = api.newSave(31), units = api.clubs.map(t => api.clubUnits(S, t.id)), r = api.rngFor({ seed: 5, state: 5 });

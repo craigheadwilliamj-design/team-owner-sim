@@ -324,7 +324,7 @@ thead th{font:800 .9rem var(--display);letter-spacing:.06em;text-transform:upper
 .fresult h2{margin:0}
 .fresult>b{font:900 clamp(2.2rem,6vw,3rem)/1 var(--display)}
 .fresult .why{flex-basis:auto}.fresult .why[open]{flex-basis:100%}
-.pos{color:var(--gain)}.neg{color:var(--loss)}
+.pos:not([class*="g-"]){color:var(--gain)}.neg{color:var(--loss)} /* .pos with a g- group class is the position badge */
 .fresult>span{color:var(--muted)}
 .barhead{display:flex;justify-content:space-between;font:800 1.1rem var(--display);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px}
 .stack{display:flex;height:28px;border-radius:5px;overflow:hidden;background:var(--rule-soft)}
@@ -456,6 +456,24 @@ p.empty{background:var(--surface);border-radius:8px;padding:18px;font:800 1.2rem
 #contractPane .x{background:none;border:0;color:inherit;font-size:1.3rem}
 #contractPane footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
 .agentread{font-weight:600;margin:0}
+/* Draft: the view switch with draft day beside it, and the college wire as week cards. */
+.dbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}.dbar .dviews{margin:0}
+.wcard{margin-bottom:12px}
+.wgame{background:var(--board);color:var(--amber);font:800 1.4rem/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;border-radius:6px}
+.wcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 24px}
+.wcol h4{margin:4px 0 6px;font:800 1.1rem var(--display);text-transform:uppercase;letter-spacing:.05em}
+.wcol h4.up{color:var(--gain)}.wcol h4.down{color:var(--loss)}.wcol h4 span{font:700 .8rem var(--body);color:var(--muted)}
+.wcol ul{list-style:none;margin:0;padding:0}
+.wcol li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:6px 0;border-bottom:1px solid var(--rule-soft);font-size:.92rem;align-items:start}
+.wcol li i{font-style:normal;font-weight:900;text-align:center;border-radius:4px;line-height:20px}
+.wcol li i.up{background:color-mix(in srgb,var(--gain) 15%,var(--surface));color:var(--gain)}.wcol li i.down{background:color-mix(in srgb,var(--loss) 14%,var(--surface));color:var(--loss)}
+button.wlink{border:0;background:none;padding:0;font:700 1em var(--body);color:var(--link);text-decoration:underline;text-underline-offset:2px}
+button.wlink.watched{color:var(--warn)}
+.wweek{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.wweek summary{cursor:pointer}.wweek[open] summary{margin-bottom:10px}.wweek .wgame{font-size:1.15rem}
+.wahead{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.wahead div{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:10px 12px;display:flex;flex-direction:column;gap:1px}
+.wahead b{font:800 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}.wahead span,.wahead small{color:var(--muted);font-size:.8rem}
 .bignum{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font:900 2.4rem/1.05 var(--display);margin:4px 0}.bignum small{font-size:1rem;color:var(--muted)}
 fieldset.exclude{border:1px solid var(--rule);border-radius:6px;display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 16px;padding:10px 12px;color:var(--muted)}
 .clock{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
@@ -6167,7 +6185,7 @@ const DRAFT_GROUPS=[['qb','QB',['QB']],['skill','RB · WR · TE',['RB','WR','TE'
 const draftGroupOf=pos=>DRAFT_GROUPS.find(([,,list])=>list.includes(pos))?.[0]??'st';
 const DRAFT_TIERS=[['r1','1st round',32,99],['d2','Day 2',96,4],['d3','Day 3',224,3]];
 const DRAFT_SORTS=[['rank','#'],['name','Prospect'],['pos','Pos.'],['year','Yr'],['grade','Your grade'],['cons','Consensus'],['gap','Gap'],['scouted','Scouted'],['trend','Trend'],['health','Health']];
-const draftUi={profile:null,allWire:false,view:'board',group:'All',sort:'grade',dir:-1,q:'',watchOnly:false,unscouted:false,hideInjured:false,showTaken:false};
+const draftUi={profile:null,allWire:false,rows:40,view:'board',group:'All',sort:'grade',dir:-1,q:'',watchOnly:false,unscouted:false,hideInjured:false,showTaken:false};
 // Everything the three views need about the class, computed once per draw.
 function draftBook(S){
   const D=S.draft,watch=new Set(S.scouting?.watch??[]),lvl=p=>S.scouting?.levels?.[p.id]??0;
@@ -6234,7 +6252,7 @@ function clipboard(S,B){
     (!u.unscouted||!B.lvl(p))&&(!u.hideInjured||!p.injured)&&(u.showTaken||!B.taken.has(p.id)));
   const list=base.filter(p=>u.group==='All'||draftGroupOf(p.pos)===u.group).sort((a,b)=>{const x=val(a,u.sort),y=val(b,u.sort);
     return (typeof x==='string'?u.dir*x.localeCompare(y):u.dir*(x-y))||B.rank.get(a.id)-B.rank.get(b.id);});
-  const shown=list.slice(0,150),live=D.status==='live',mine=live&&D.order[D.pick]?.owner===S.club;
+  const shown=list.slice(0,u.rows??40),live=D.status==='live',mine=live&&D.order[D.pick]?.owner===S.club;
   const chips=[['All','All'],...DRAFT_GROUPS.map(([g,label])=>[g,label])].map(([g,label])=>{const n=base.filter(p=>g==='All'||draftGroupOf(p.pos)===g).length;
     return '<button data-dgroup="'+g+'" aria-pressed="'+(u.group===g)+'">'+esc(label)+' <span>'+n+'</span></button>';}).join('');
   const toggles=[['watchOnly','Watch list only'],['unscouted','Not scouted yet'],['hideInjured','Hide injured'],...(live?[['showTaken','Show players taken']]:[])]
@@ -6255,14 +6273,28 @@ function clipboard(S,B){
     '<div class="chips" role="group" aria-label="Position group">'+chips+'</div>'+
     '<div class="filters"><label class="typed">Find <input id="draftFind" type="search" value="'+esc(u.q)+'" placeholder="name or college" autocomplete="off"></label>'+toggles+'</div>'+
     '<div class="wide"><table class="clip"><thead><tr>'+head+'<th><span class="sr">Actions</span></th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>'+
+    (list.length>shown.length?'<div class="controls"><button data-dmore="1" class="typed">'+esc('Show '+Math.min(40,list.length-shown.length)+' more')+'</button></div>':'')+
     (list.length?'':'<p class="marker empty">Nobody on the sheet matches. Loosen a filter.</p>')+'</div></div>';
 }
+// The college wire, a card a week: the headline game on a scoreboard line, then who rose and who slipped, names you can open.
+const WIRE_KINDS={rise:['Rising','↑','up'],duel:['Rising','↑','up'],fall:['Slipping','↓','down'],doubt:['Slipping','?','down'],injury:['Hurt','✚','down']};
 function wireView(S,B){
-  const D=B.D,weeks=[...D.wire].reverse().filter(w=>w.items.length).slice(0,draftUi.allWire?40:3);
-  let html='<h2>College wire</h2>'+(weeks.length?weeks.map(w=>'<h3 class="wirehead">'+esc(capital(weekLabel(w.week)))+'</h3><ul>'+w.items.map(it=>'<li>'+(it.kind==='game'?'<b>'+esc(it.text)+'</b>':(it.pid&&B.watch.has(it.pid))||(it.pid2&&B.watch.has(it.pid2))?'<strong>★ '+esc(it.text)+'</strong>':esc(it.text))+[it.pid,it.pid2].filter(Boolean).map(id=>' <button data-profile="'+esc(id)+'">Profile</button>').join('')+'</li>').join('')+'</ul>').join('')+
-    (D.wire.length>3?'<div class="controls"><button id="toggleWire">'+(draftUi.allWire?'Show the latest weeks':'Show every week')+'</button></div>':''):'<p>The college season starts with Week 1. The wire follows the class all fall.</p>');
+  const D=B.D,weeks=[...D.wire].reverse().filter(w=>w.items.length).slice(0,draftUi.allWire?40:3),byPid=new Map(D.prospects.map(p=>[p.id,p]));
+  const linked=it=>{let t=esc(it.text.replace('; his stock is slipping.','.'));for(const id of [it.pid,it.pid2].filter(Boolean)){const p=byPid.get(id);if(!p)continue;const n=esc(p.name);
+    t=t.replace(n,'<button class="wlink'+(B.watch.has(id)?' watched':'')+'" data-profile="'+esc(id)+'">'+(B.watch.has(id)?'★ ':'')+n+'</button>');}return t;};
+  const week=(w,i)=>{
+    const game=w.items.find(x=>x.kind==='game'),score=w.items.filter(x=>x.kind==='score');
+    const cols=['Rising','Slipping','Hurt'].map(col=>{const list=w.items.filter(x=>WIRE_KINDS[x.kind]?.[0]===col);
+      return list.length?'<div class="wcol"><h4 class="'+WIRE_KINDS[list[0].kind][2]+'">'+esc(col)+' <span>'+list.length+'</span></h4><ul>'+list.map(x=>{const [,ico,cls]=WIRE_KINDS[x.kind];
+        return '<li><i class="'+cls+'" aria-hidden="true">'+ico+'</i><span>'+linked(x)+'</span></li>';}).join('')+'</ul></div>':'';}).join('');
+    const body=(game?'<div class="wgame">'+esc(game.text.replace(/\.$/,''))+'</div>':'')+'<div class="wcols">'+cols+'</div>'+(score.length?'<small>'+score.map(x=>esc(x.text)).join(' ')+'</small>':'');
+    const title=capital(weekLabel(w.week));
+    return i?'<details class="wweek"><summary><b>'+esc(title)+'</b>'+(game?' · '+esc(game.text.replace(/\.$/,'')):'')+'</summary>'+body+'</details>':
+      '<article class="fcard wcard"><header><h3>'+esc(title)+'</h3><span class="tag info">Latest</span></header><div class="fbody">'+body+'</div></article>';};
+  let html='<h2>College wire</h2>'+(weeks.length?weeks.map(week).join('')+
+    (D.wire.length>3?'<div class="controls"><button id="toggleWire">'+(draftUi.allWire?'Show the latest weeks':'Show every week')+'</button></div>':''):'<p class="empty">The college season starts with Week 1. The wire follows the class all fall.</p>');
   const games=(D.slate??[]).filter(g=>!g.winner&&g.week>=now(S)).sort((a,b)=>a.week-b.week).slice(0,6);
-  if(games.length)html+='<h2>Big games ahead</h2><ul>'+games.map(g=>'<li>'+esc(capital(weekLabel(g.week))+': '+g.home+' vs. '+g.away+(g.name?', '+g.name:''))+'</li>').join('')+'</ul>';
+  if(games.length)html+='<h2>Big games ahead</h2><div class="wahead">'+games.map(g=>'<div><small>'+esc(capital(weekLabel(g.week)))+'</small><b>'+esc(g.home)+'</b><span>vs.</span><b>'+esc(g.away)+'</b>'+(g.name?'<small>'+esc(g.name)+'</small>':'')+'</div>').join('')+'</div>';
   return html;
 }
 function profileCard(S,B,prof){
@@ -6286,8 +6318,8 @@ function draftView(){
   if(D.status==='scouting'||D.status==='live'){
     const B=draftBook(S),v=draftUi.view;
     const prof=draftUi.profile&&[...D.prospects,...(D.nextClass??[])].find(p=>p.id===draftUi.profile);
-    if(D.status==='scouting')html+='<p>'+esc('The draft is '+weekLabel(MILESTONES.draft)+'. The consensus grade moves with the college wire; your GM grade starts from the truth, pulled toward the hype and blurred by his scouting. Each scouting visit cuts through both: the first sharpens the grade, the second reveals work ethic and durability, the third tells you whether he is overrated.')+'</p>';
-    html+='<div class="dviews" role="group" aria-label="Draft views">'+[['board','Big board'],['list','Clipboard'],['wire','College wire']].map(([id,label])=>'<button data-dview="'+id+'" aria-pressed="'+(v===id)+'">'+label+'</button>').join('')+'</div>';
+    html+='<div class="dbar"><div class="dviews" role="group" aria-label="Draft views">'+[['board','Big board'],['list','Clipboard'],['wire','College wire']].map(([id,label])=>'<button data-dview="'+id+'" aria-pressed="'+(v===id)+'">'+label+'</button>').join('')+'</div>'+
+      (D.status==='scouting'?'<span class="tag info">'+esc('Draft day: '+weekLabel(MILESTONES.draft))+'</span>'+whyBox('The consensus grade moves with the college wire; your GM grade starts from the truth, pulled toward the hype and blurred by his scouting. Each scouting visit cuts through both: the first sharpens the grade, the second reveals work ethic and durability, the third tells you whether he is overrated.'):'')+'</div>';
     html+=v==='list'?clipboard(S,B):v==='wire'?wireView(S,B):corkBoard(S,B);
     if(D.nextClass?.length)html+='<p>'+esc(D.nextClass.length+' juniors went back to school and will be in next year’s class.')+'</p>';
     if(prof)html+=profileCard(S,B,prof);
@@ -9893,6 +9925,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.profile){draftUi.profile=b.dataset.profile;if(tab!=='draft')navigate('draft');else draw();window.scrollTo?.(0,0);}
   if(b.id==='closeProfile'){draftUi.profile=null;draw();}
   if(b.id==='toggleWire'){draftUi.allWire=!draftUi.allWire;draw();}
+  if(b.dataset.dmore){draftUi.rows=(draftUi.rows??40)+40;draw();}
   if(b.dataset.dview){draftUi.view=b.dataset.dview;draw();}
   if(b.dataset.dgroup){draftUi.group=b.dataset.dgroup;draftUi.view='list';draw();}
   if(b.dataset.dsort){const k=b.dataset.dsort;if(draftUi.sort===k)draftUi.dir=-draftUi.dir;else{draftUi.sort=k;draftUi.dir=['rank','name','pos','year'].includes(k)?1:-1;}draw();}

@@ -280,6 +280,50 @@ thead th{font:800 .9rem var(--display);letter-spacing:.06em;text-transform:upper
 .units>div{background:var(--surface);padding:12px 18px;border-top:4px solid var(--turf);border-radius:0 0 6px 6px;min-width:115px}
 .units b{display:block;font:900 1.8rem/1.05 var(--display)}
 .units>div{max-width:100%}
+/* Broadcast: full-width bug, lower third, transport bar, play-by-play, box score */
+#broadcast .bug{max-width:none}
+#broadcast .bug .bugteam{flex:1 1 0}
+.mu-side .crest.big{width:72px;height:72px}
+.nowplay{min-height:0;margin:10px 0 0}
+.lower3{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;background:var(--board);color:#fff;border-radius:6px;overflow:hidden;border-left:8px solid var(--c1,var(--turf));padding:10px 16px;min-height:64px}
+.lower3 .l3-k{grid-column:2;font:700 .74rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--board-label)}
+.lower3 p{grid-column:2;margin:2px 0 0;font:600 1.15rem/1.3 var(--body)}
+.lower3 .l3-call{grid-row:1/3;align-self:stretch;display:grid;place-items:center;padding:0 14px;margin:-10px 0 -10px -16px;background:var(--c1,var(--flag));color:var(--c1-fg,#111);font:900 1.4rem var(--display);text-transform:uppercase;letter-spacing:.04em;border-right:4px solid var(--c2,transparent)}
+.lower3:not(.big) .l3-k,.lower3:not(.big) p{grid-column:1/-1}
+.bc-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px;padding:8px;background:var(--surface);border:1px solid var(--rule);border-radius:8px}
+.bc-ctrl button{width:auto;min-height:40px}
+.bc-ctrl .bc-main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);min-width:120px;font-weight:700}
+.bc-ctrl .speeds{display:inline-flex;border:1px solid var(--control-border);border-radius:6px;overflow:hidden}
+.bc-ctrl .speeds button{border:0;border-radius:0;min-width:44px}.bc-ctrl .speeds button+button{border-left:1px solid var(--control-border)}
+.bc-ctrl .speeds [aria-pressed=true]{background:var(--board);color:var(--amber)}
+.bc-ctrl .bc-log{margin-left:auto;display:flex;align-items:center;gap:6px}
+.pbp-wrap{max-height:28rem;overflow-y:auto;background:var(--surface);border:1px solid var(--rule);border-radius:8px;margin-bottom:16px}
+ol.pbp{list-style:none;margin:0;padding:0}
+ol.pbp li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--rule-soft)}
+ol.pbp li.pq{display:block;position:sticky;top:0;background:var(--rule-soft);font:400 .72rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:5px 12px;z-index:1}
+ol.pbp li.scored{background:color-mix(in srgb,var(--flag) 16%,var(--surface))}
+.pbp-t{display:grid;place-items:center;height:24px;border-radius:4px;font:800 .75rem var(--display);letter-spacing:.04em}
+ol.pbp li small{display:block}
+.pbp-s{font:900 1.1rem var(--display);background:var(--board);color:var(--amber);padding:2px 8px;border-radius:4px}
+.bx{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 16px;margin-bottom:14px}
+.bc-ctrl button.go{width:auto;padding:9px 22px}
+.bx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.bx-head>div{display:flex;align-items:center;gap:8px}.bx-head b{font:900 1.3rem var(--display)}
+.bx-head>span{font:400 .72rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bx-row{display:grid;grid-template-columns:70px 1fr 70px;grid-template-rows:auto auto;column-gap:12px;row-gap:4px;align-items:center;padding:5px 0}
+.bx-row>b{font:800 1.05rem var(--display);color:var(--muted)}.bx-row>b:last-of-type{text-align:right}
+.bx-row>b.lead{color:var(--fg)}
+.bx-row small{grid-column:2;grid-row:1;text-align:center;font:400 .7rem var(--label);letter-spacing:.12em;text-transform:uppercase}
+.bx-bar{grid-column:2;grid-row:2;display:flex;gap:3px;height:8px}
+.bx-bar span{border-radius:4px;min-width:3px}
+.bx-bar.none span{opacity:.2}
+.bx-row>b{grid-row:1/3}
+.bx-leaders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.bx-leaders ul{list-style:none;margin:0;padding:6px 14px 10px}
+.bx-leaders li{padding:6px 0;border-bottom:1px solid var(--rule-soft);font-size:.92rem}
+.bx-leaders li:last-child{border-bottom:0}
+#app .bx-leaders h3{margin:0;padding:8px 14px;font:400 .74rem var(--label);letter-spacing:.14em;text-transform:uppercase}
+@media (max-width:640px){.lower3 p{font-size:1rem}.lower3 .l3-call{font-size:1.05rem;padding:0 10px}.bc-ctrl .bc-log{margin-left:0}}
 /* Owner profile */
 .ow-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 22px;align-items:center;margin:4px 0 18px;padding:20px 24px;border-radius:8px;color:var(--c1-fg,#fff);background:linear-gradient(135deg,var(--c1),var(--c1-end,color-mix(in srgb,var(--c1) 65%,#000)));border-bottom:6px solid var(--c2)}
 .ow-face{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(0,0,0,.25);border:4px solid var(--c2);font:900 2rem var(--display);letter-spacing:.04em}
@@ -974,8 +1018,6 @@ svg.field.vertical{height:min(64vh,900px);width:auto;max-width:100%;margin:0 aut
 .nowplay small{letter-spacing:.04em}
 .speeds{display:inline-flex;gap:4px}
 .speeds [aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
-ol.pbp{list-style:none;padding:0;margin:0;max-height:28rem;overflow-y:auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px}
-ol.pbp li{display:block;padding:8px 12px}
 ol.pbp li.note{color:var(--muted);font-style:italic}
 .boxscore{max-width:520px}
 #watchLive{font:800 1.05rem var(--display);letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;min-height:48px;background:var(--flag);color:var(--flag-fg);border:0}
@@ -10035,7 +10077,7 @@ const BC_LABEL={td:'TD',inc:'INC',int:'INT',fumble:'FUM',pen:'PEN',punt:'PUNT',f
 // "along" runs goal line to goal line (0-1200 with end zones), "across" sideline to sideline.
 function bcField(B,shown,next){
   const vertical=typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 640px)').matches;
-  const L=1200,D=540,W=vertical?D:L,H=vertical?L:D;
+  const L=1200,D=vertical?540:420,W=vertical?D:L,H=vertical?L:D;
   const pt=(a,c)=>vertical?[c,L-a]:[a,c];
   const box=(a0,a1,c0,c1,attrs,inner='')=>{const [x0,y0]=pt(a0,c0),[x1,y1]=pt(a1,c1);
     return '<rect x="'+Math.min(x0,x1)+'" y="'+Math.min(y0,y1)+'" width="'+Math.abs(x1-x0)+'" height="'+Math.abs(y1-y0)+'" '+attrs+'>'+inner+'</rect>';};
@@ -10117,11 +10159,14 @@ function bcBox(B){
       wr&&wr.name+' '+wr.rec+' rec, '+wr.recYards+' yds'+(wr.recTd?', '+wr.recTd+' TD':''),
       def&&def.name+' '+[def.sacks&&def.sacks+(def.sacks===1?' sack':' sacks'),def.defInts&&def.defInts+' INT'].filter(Boolean).join(', ')].filter(Boolean);
   };
-  return '<h2>Box score</h2><div class="wide"><table class="boxscore"><thead><tr><th></th>'+teams.map(t=>'<th>'+esc(t.abbr)+'</th>').join('')+'</tr></thead><tbody>'+
-    row('Total yards',x=>x.yards)+row('Passing',x=>x.passYards)+row('Rushing',x=>x.rushYards)+row('Completions',x=>x.comp+'/'+x.passAtt)+
-    row('First downs',x=>x.firstDowns)+row('Third down',x=>x.third[1]+'/'+x.third[0])+row('Sacks allowed',x=>x.sacked)+row('Turnovers',x=>x.ints+x.fumblesLost)+
-    row('Penalties',x=>x.penalties+'–'+x.penaltyYards)+row('Possession',x=>bcClock(x.top))+'</tbody></table></div>'+
-    '<div class="tables">'+[1,0].map(i=>'<section><h3>'+esc(teamName(i===0?B.home:B.away))+'</h3><ul>'+leaders(i).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></section>').join('')+'</div>';
+  const ink=i=>{const t=teams[i===1?0:1];return color(t.primary);};
+  const bar=(label,f,num=f,lowGood=false)=>{const a=Number(num(T[1]))||0,h=Number(num(T[0]))||0,none=!(a+h),tot=a+h||1,aw=lowGood?a<h:a>h,hw=lowGood?h<a:h>a;
+    return '<div class="bx-row"><b class="'+(aw?'lead':'')+'">'+esc(String(f(T[1])))+'</b><div class="bx-bar'+(none?' none':'')+'"><span style="width:'+(none?50:a/tot*100)+'%;background:'+esc(ink(1))+'"></span><span style="width:'+(none?50:h/tot*100)+'%;background:'+esc(ink(0))+'"></span></div><b class="'+(hw?'lead':'')+'">'+esc(String(f(T[0])))+'</b><small>'+esc(label)+'</small></div>';};
+  return '<h2>Box score</h2><section class="bx"><div class="bx-head">'+[1,0].map(i=>'<div>'+crestHtml(i===0?B.home:B.away)+'<b>'+esc(teams[i===1?0:1].abbr)+'</b></div>').join('<span>Team stats</span>')+'</div>'+
+    bar('Total yards',x=>x.yards)+bar('Passing',x=>x.passYards)+bar('Rushing',x=>x.rushYards)+bar('Completions',x=>x.comp+'/'+x.passAtt,x=>x.comp)+
+    bar('First downs',x=>x.firstDowns)+bar('Third down',x=>x.third[1]+'/'+x.third[0],x=>x.third[1])+bar('Sacks allowed',x=>x.sacked,x=>x.sacked,true)+bar('Turnovers',x=>x.ints+x.fumblesLost,x=>x.ints+x.fumblesLost,true)+
+    bar('Penalties',x=>x.penalties+'–'+x.penaltyYards,x=>x.penaltyYards,true)+bar('Possession',x=>bcClock(x.top),x=>x.top)+'</section>'+
+    '<div class="bx-leaders">'+[1,0].map(i=>{const id=i===0?B.home:B.away,t=byId.get(id);return '<section class="lcard"><h3 style="background:'+esc(color(t.primary))+';color:'+esc(teamInk(t.primary).fg)+'">'+esc(teamName(id))+'</h3><ul>'+leaders(i).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>';}).join('')+'</div>';
 }
 // Game day: each club on its own color, in the uniform it wears today, with its logo and wordmark (or name) and the
 // score between them. The helmets face each other.
@@ -10132,29 +10177,49 @@ function matchupHtml(B,shown){
     const id=i===0?B.home:B.away,t=byId.get(id),logo=logoSrc(id),set=i===0?sets.home:sets.away;
     return '<div class="mu-side '+(i===0?'home':'away')+'" style="'+esc(teamVars(t.primary,t.secondary))+'">'+
       '<span class="mu-kit">'+kitSvg(t,kitsOf(id),set,{logo,mirror:i===0,label:teamName(id)+', '+KIT_SET_LABEL[set].toLowerCase()+' uniform'})+'</span>'+
-      (logo?'<img class="mu-logo" src="'+esc(logo)+'" alt="">':'<span class="chip big" aria-hidden="true"></span>')+
-      '<div class="mu-name"><small>'+esc(t.market)+'</small>'+(wordmarkHtml(id)||'<strong>'+esc(t.nickname)+'</strong>')+'</div></div>';
+      (logo?'<img class="mu-logo" src="'+esc(logo)+'" alt="">':crestHtml(id,'big'))+
+      '<div class="mu-name">'+(wordmarkHtml(id)||'<small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong>')+'</div></div>';
   };
   const status=done?'Final'+(B.ot?' · OT':''):shown?'Live':B.neutral?'Neutral site':'Kickoff';
   return '<div class="matchup">'+side(1)+'<div class="mu-mid" aria-label="'+esc(teamName(B.away)+' '+score[1]+', '+teamName(B.home)+' '+score[0])+'"><div class="mu-score"><b>'+score[1]+'</b><i>–</i><b>'+score[0]+'</b></div><small>'+esc(status)+'</small></div>'+side(0)+'</div>';
+}
+// The play just run, as a lower third in the offense's colors, with a call-out for the big moments.
+const BC_CALL={td:'Touchdown',int:'Interception',fumble:'Fumble',sack:'Sack',fg:'Field goal',miss:'No good',safety:'Safety',pen:'Flag',punt:'Punt'};
+function bcCaption(B,last,done){
+  if(!last)return '<div class="lower3"><span class="l3-k">'+esc(B.label)+'</span><p>Kickoff is coming up.</p></div>';
+  const t=last.kind==='play'?bcTeam(B,last.off):null,head=last.kind==='play'?t.abbr+' · '+bcDown(last)+' at '+bcSpot(B,last):'';
+  const call=done?'Final':BC_CALL[last.res];
+  if(done){const w=last.score[0]===last.score[1]?null:last.score[0]>last.score[1]?B.home:B.away,wt=w&&byId.get(w);
+    return '<div class="lower3 big"'+(wt?' style="'+esc(teamVars(wt.primary,wt.secondary))+'"':'')+'><span class="l3-call">Final</span><span class="l3-k">'+esc(B.label)+'</span><p>'+
+      esc(w?teamName(w)+' win '+Math.max(...last.score)+'–'+Math.min(...last.score):'Tied '+last.score[0]+'–'+last.score[1])+'</p></div>';}
+  return '<div class="lower3'+(call?' big':'')+'"'+(t?' style="'+esc(teamVars(t.primary,t.secondary))+'"':'')+'>'+(call?'<span class="l3-call">'+esc(call)+'</span>':'')+
+    '<span class="l3-k">'+esc(bcQuarter(last.q)+' '+bcClock(last.clock)+(head?' · '+head:''))+'</span><p>'+esc(last.text)+'</p></div>';
 }
 function broadcastInner(){
   const B=broadcastGame;
   const shown=Math.min(bc.i,B.plays.length),next=B.plays[shown],last=B.plays[shown-1],done=shown>=B.plays.length;
   const speeds=[1,2,4].map(n=>'<button data-bcspeed="'+n+'" aria-pressed="'+(bc.speed===n)+'">'+n+'×</button>').join('');
-  const controls=done?'<button id="bcBack">Back to the desk</button>':
-    (bc.playing?'<button id="bcPause">Pause</button>':'<button id="bcPlay">Resume</button><button id="bcNext">Next play</button>')+
-    '<span class="speeds" role="group" aria-label="Speed">'+speeds+'</span><button id="bcEnd">Skip to the final</button>';
-  const now=last?bcLine(B,last):'<small>'+esc(B.label)+'</small>Kickoff is coming up.';
-  const log=bc.showLog?'<ol class="pbp" reversed>'+B.plays.slice(0,shown).map(p=>'<li class="'+p.kind+'">'+bcLine(B,p)+'</li>').reverse().join('')+'</ol>':'';
-  return matchupHtml(B,shown)+bcBug(B,shown,next)+bcField(B,shown,next)+'<p class="nowplay" aria-live="polite">'+now+'</p>'+
-    '<div class="controls">'+controls+'<label><input type="checkbox" id="bcLog"'+(bc.showLog?' checked':'')+'> Play-by-play</label></div>'+log+(done?bcBox(B):'');
+  const controls=done?'<button id="bcBack" class="go">Back to the desk</button>':
+    (bc.playing?'<button id="bcPause" class="bc-main" aria-label="Pause">❚❚ Pause</button>':'<button id="bcPlay" class="bc-main" aria-label="Resume">▶ Resume</button><button id="bcNext">Next play ›</button>')+
+    '<span class="speeds" role="group" aria-label="Speed">'+speeds+'</span><button id="bcEnd">Skip to the final ⏭</button>';
+  let log='';
+  if(bc.showLog){
+    let q=null;const list=B.plays.slice(0,shown).map((p,k)=>({p,prev:B.plays[k-1]})).reverse();
+    log='<div class="pbp-wrap"><ol class="pbp" reversed>'+list.map(({p,prev})=>{
+      const scored=prev&&(p.score[0]!==prev.score[0]||p.score[1]!==prev.score[1]),t=p.kind==='play'?bcTeam(B,p.off):null;
+      const headQ=p.q!==q?(q=p.q,'<li class="pq">'+esc(bcQuarter(p.q))+'</li>'):'';
+      return headQ+'<li class="'+p.kind+(scored?' scored':'')+'">'+(t?'<span class="pbp-t" style="background:'+esc(color(t.primary))+';color:'+esc(teamInk(t.primary).fg)+'">'+esc(t.abbr)+'</span>':'<span class="pbp-t"></span>')+
+        '<div>'+bcLine(B,p)+'</div>'+(scored?'<b class="pbp-s">'+esc(p.score[1]+'–'+p.score[0])+'</b>':'')+'</li>';
+    }).join('')+'</ol></div>';
+  }
+  return matchupHtml(B,shown)+bcBug(B,shown,next)+bcField(B,shown,next)+'<div class="nowplay" aria-live="polite">'+bcCaption(B,last,done)+'</div>'+
+    '<div class="bc-ctrl">'+controls+'<label class="bc-log"><input type="checkbox" id="bcLog"'+(bc.showLog?' checked':'')+'> Play-by-play</label></div>'+log+(done?bcBox(B):'');
 }
 function broadcastView(){
   const B=broadcastGame;
   if(!B)return heading('GAME DAY','No game on')+'<p>Your club has not played since the page opened.</p><button data-tab="desk">Back to the desk</button>';
   const away=teamName(B.away),home=teamName(B.home);
-  return heading(B.label.toUpperCase(),away+(B.neutral?' vs. ':' at ')+home)+'<div id="broadcast">'+broadcastInner()+'</div>';
+  return heading(B.label.toUpperCase()+' · GAME DAY',away+(B.neutral?' vs. ':' at ')+home)+'<div id="broadcast">'+broadcastInner()+'</div>';
 }
 function drawBroadcast(){const el=$('#broadcast');if(el&&broadcastGame)el.innerHTML=broadcastInner();}
 // ---- Player card -------------------------------------------------------------

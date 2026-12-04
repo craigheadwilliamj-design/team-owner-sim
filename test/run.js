@@ -3668,6 +3668,28 @@ test('team colors: every club gets a shade that carries white text, and no club 
   assert.equal(api.setTeamColors({ club: null })['--team'], '#1e5b37');
 });
 
+test('the desk wears the owner club colors until it is renamed', () => {
+  const { api, S } = owned();
+  const me = api.clubs.find(t => t.id === 'club-06');
+  const v = api.setTeamColors(S);
+  assert.match(v['--club'], /^#[0-9a-f]{6}$/);
+  assert(api.contrast(v['--club'], '#ffffff') >= 4.5, 'white text reads on the club turf');
+  assert.equal(v['--team2'], me.secondary);
+  // Every club in the league gets a turf that carries white text.
+  for (const t of api.clubs) {
+    const w = api.setTeamColors({ ...S, club: t.id });
+    assert(api.contrast(w['--club'], '#ffffff') >= 4.5, t.id + ' ' + w['--club']);
+  }
+  const nick = me.nickname;
+  me.nickname = 'Steamboats';
+  try {
+    const g = api.setTeamColors(S);
+    assert.equal(g['--club'], undefined);
+    assert.equal(g['--team'], '#1e5b37');
+  } finally { me.nickname = nick; }
+  assert.match(api.setTeamColors(S)['--club'], /^#[0-9a-f]{6}$/, 'the official name back, the colors come back');
+});
+
 test('navigation: every page belongs to one section, routes round-trip through the address bar, old tab names still work', () => {
   const { api } = load();
   const pages = api.SECTIONS.flatMap(x => x.views.map(([id]) => id));
@@ -4100,7 +4122,9 @@ test('rebrand: a new name costs more, upsets the faithful, shows everywhere and 
   assert.equal(S.finance.capitalLog.at(-1).project, 'rebrand');
   assert(S.events.some(e => e.type === 'rebranded') && S.league.news.at(-1).text.includes('Cincinnati Steamboats'));
   assert(!/Unrecognized/.test(api.describeEvent(S.events.at(-1), S)));
-  assert.equal(api.setTeamColors(S)['--team2'], '#f2a541');
+  const renamed = api.setTeamColors(S);
+  assert.equal(renamed['--team2'], '#f7d117', 'a renamed club gets the generic gridiron look');
+  assert.equal(renamed['--club'], undefined);
   // Another league on screen, then this save again: the replay puts the new look back.
   api.applyIdentity({ relocations: [] });
   assert.equal(api.clubs.find(c => c.id === 'club-06').nickname, 'Centurions');

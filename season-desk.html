@@ -1621,6 +1621,7 @@ function defaultArt(id,kind,look=byId.get(id)){
   if(!src||!base||!look)return null;
   if(!sameHex(look.primary,base.primary)||!sameHex(look.secondary,base.secondary))return null;
   if(kind==='wordmark'&&String(look.nickname??'').replace(/\s+/g,' ').trim()!==base.nickname)return null;
+  if(kind==='wordmark'&&look.market!==undefined&&look.market!==base.market)return null; // the city is drawn into it too
   return src;
 }
 const logoSrc=(id,S=save,look)=>logoOf(id,S)??defaultArt(id,'logo',look);
@@ -3294,13 +3295,15 @@ function relocationPanel(S){
   const site=focusSite(S),dest=marketById(S,site.marketId),F=S.finance;
   if(u.nickname!=='keep'&&!freeNicknames().includes(u.nickname))u.nickname='keep';
   if(!(u.design in STADIUM_DESIGNS))u.design='standard';
+  const cityNames=freeMarketNames(S,dest.id);
+  if(!cityNames.includes(u.marketName))u.marketName=cityNames[0]??dest.name;
   const c=relocationCosts(S,site,true,S.club,u.design),rebrand=u.nickname!=='keep'?REBRAND_COST:0,total=round2(c.total+rebrand),plan=realignmentPlan(S,dest);
   const line=(label,v,note)=>'<tr><th>'+esc(label)+'</th><td>'+esc(v)+(note?'<small>'+esc(note)+'</small>':'')+'</td></tr>';
   const room=round2(Math.max(0,DEBT_LIMIT-F.debt));
   return card(pre+'<p class="next">'+esc('Filing for the '+site.name+' in '+dest.name+'.')+'</p>'+
     statRow([[m1(total+RELOCATION_FILING),'Total to file'],[m1(c.publicMoney),'Public money in','pos'],[m1(F.ownerCash),'Your cash'],[m1(room),'Room to borrow']])+
     tagRow([VOTE_THRESHOLD+' of 32 owners must agree',BUILD_SEASONS+designOf(u.design).seasons+' seasons to build','!Home fans turn on you',plan?'!Realigned to the '+divisionName(plan.to):'Stays in your division'])+
-    '<div class="rfields rfields3">'+rfield('Funding','<select id="relocFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding==='mix')+option('owner','Entirely from your cash',u.funding==='owner')+'</select>')+
+    '<div class="rfields rfields3">'+rfield('City name','<select id="relocMarket">'+cityNames.map(n=>option(n,n===dest.name?n+' (the city)':n,u.marketName===n)).join('')+'</select>')+rfield('Funding','<select id="relocFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding==='mix')+option('owner','Entirely from your cash',u.funding==='owner')+'</select>')+
     rfield('Stadium','<select id="relocDesign">'+Object.entries(STADIUM_DESIGNS).map(([k,d])=>option(k,d.label+' · '+designSeats(site,k).toLocaleString('en-US')+' seats · '+money(stadiumCost(site,k)),u.design===k)).join('')+'</select>')+
     rfield('Nickname','<select id="relocNickname">'+option('keep','Keep the '+byId.get(S.club).nickname,u.nickname==='keep')+freeNicknames().map(n=>option(n,'Rename to the '+n+' ('+money(REBRAND_COST)+')',u.nickname===n)).join('')+'</select>')+'</div>'+
     '<details class="fullreport"><summary>Where the money goes</summary><div class="wide"><table class="compare"><tbody>'+
@@ -3321,7 +3324,7 @@ function relocationPanel(S){
     '<button class="go" id="fileRelocation">File the application</button>');
 }
 const stadiumUi={a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''}};
+  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -3392,6 +3395,33 @@ const HOME_MARKET_INFO={buffalo:{region:'New York',potential:44},miami:{region:'
   minnesota:{city:'Minneapolis',region:'Minnesota',potential:74},atlanta:{region:'Georgia',potential:82},carolina:{city:'Charlotte',region:'North Carolina',potential:70},
   'new-orleans':{region:'Louisiana',potential:56},'tampa-bay':{city:'Tampa Bay',region:'Florida',potential:72},arizona:{city:'Phoenix',region:'Arizona',potential:80},
   'san-francisco':{region:'California',potential:86},seattle:{region:'Washington',potential:82}};
+// The names a club may play under in each market: the city first (the default, as the
+// league seeds it), then the state or region around it. A short list on purpose: the
+// owner chooses how the club presents its home, not what the home is. Clubs sharing a
+// market may share its default; every other name belongs to the first club to take it.
+const MARKET_NAMES={
+  buffalo:['Buffalo','Western New York','Niagara'],miami:['Miami','South Florida','Florida'],'new-england':['New England','Boston','Massachusetts'],
+  'new-york':['New York','New Jersey','Brooklyn','Queens','Manhattan'],baltimore:['Baltimore','Maryland','Chesapeake'],
+  cincinnati:['Cincinnati','Ohio','Ohio Valley'],cleveland:['Cleveland','Ohio','Lake Erie'],pittsburgh:['Pittsburgh','Pennsylvania','Allegheny'],
+  houston:['Houston','Texas','Gulf Coast'],indianapolis:['Indianapolis','Indiana'],jacksonville:['Jacksonville','Florida','First Coast'],
+  tennessee:['Tennessee','Nashville'],denver:['Denver','Colorado','Rocky Mountain'],'kansas-city':['Kansas City','Missouri','Kansas'],
+  'las-vegas':['Las Vegas','Nevada','Vegas'],'los-angeles':['Los Angeles','California','SoCal','South California','Hollywood','Orange County','Anaheim'],
+  dallas:['Dallas','Texas','North Texas','Fort Worth'],philadelphia:['Philadelphia','Pennsylvania','Delaware Valley'],
+  washington:['Washington','D.C.','Virginia','Maryland'],'green-bay':['Green Bay','Wisconsin'],chicago:['Chicago','Illinois','Great Lakes'],
+  detroit:['Detroit','Michigan','Motor City'],minnesota:['Minnesota','Minneapolis','Twin Cities','St. Paul'],atlanta:['Atlanta','Georgia'],
+  carolina:['Carolina','Charlotte','North Carolina','South Carolina'],'new-orleans':['New Orleans','Louisiana','Gulf Coast'],
+  'tampa-bay':['Tampa Bay','Tampa','St. Petersburg','Florida'],arizona:['Arizona','Phoenix','Southwest'],
+  'san-francisco':['San Francisco','California','NorCal','North California','Bay Area','Oakland','San Jose','Golden State'],seattle:['Seattle','Washington','Puget Sound'],
+  'san-antonio':['San Antonio','Texas','South Texas'],columbus:['Columbus','Ohio','Central Ohio'],'oklahoma-city':['Oklahoma City','Oklahoma'],
+  'mexico-city':['Mexico City','Mexico'],toronto:['Toronto','Ontario','Canada'],portland:['Portland','Oregon','Cascadia'],
+  'st-louis':['St. Louis','Missouri'],'san-diego':['San Diego','California','SoCal','South California'],montreal:['Montreal','Quebec','Canada'],
+  monterrey:['Monterrey','Nuevo León','Mexico'],guadalajara:['Guadalajara','Jalisco','Mexico'],vancouver:['Vancouver','British Columbia','Canada','Cascadia'],
+  orlando:['Orlando','Florida','Central Florida'],austin:['Austin','Texas','Central Texas'],sacramento:['Sacramento','California','NorCal','North California'],
+  'salt-lake-city':['Salt Lake City','Utah'],'hampton-roads':['Hampton Roads','Virginia','Norfolk','Tidewater'],
+  milwaukee:['Milwaukee','Wisconsin'],calgary:['Calgary','Alberta','Canada'],raleigh:['Raleigh','North Carolina','Carolina','Triangle']};
+const marketNames=id=>MARKET_NAMES[id]??[KNOWN_MARKETS.get(id)?.name??id];
+// The club already using a market name, or null. Clubs in that market may share its default.
+const marketNameHolder=(name,marketId,clubId)=>clubs.find(t=>t.id!==clubId&&t.market===name&&(t.marketId!==marketId||name!==marketNames(marketId)[0]))??null;
 const BASE_OPEN=OPEN_MARKETS.map(m=>({...m}));
 const KNOWN_MARKETS=new Map(); // every market a club could be in, including ones now taken
 const homeMetro=id=>HOME_METRO[id]??KNOWN_MARKETS.get(id)?.metro??2;
@@ -3479,6 +3509,8 @@ function relocationPay(S,amount,funding){
   return F.ownerCash>=owner+RELOCATION_FILING?{owner,debt}:null;
 }
 const freeNicknames=()=>NICKNAMES.filter(n=>!clubs.some(t=>t.nickname===n));
+// The names a club moving to a market could take there: its options no other club holds.
+const freeMarketNames=(S,marketId,clubId=S.club)=>marketNames(marketId).filter(n=>!marketNameHolder(n,marketId,clubId));
 function newAbbr(name){
   const taken=new Set(clubs.map(t=>t.abbr)),letters=name.replace(/[^A-Za-z ]/g,'').toUpperCase(),words=letters.split(' ').filter(Boolean);
   for(const c of [words.length>1?words.map(w=>w[0]).join('').slice(0,3):'',letters.replace(/ /g,'').slice(0,3),words[0].slice(0,2)+words.at(-1).slice(-1)])
@@ -3508,17 +3540,19 @@ function relocationTerms(S,siteId,opts={}){
   if(!site||site.status!=='open')return 'unavailable';
   const nickname=opts.nickname&&opts.nickname!=='keep'?opts.nickname:null,funding=opts.funding==='owner'?'owner':'mix';
   if(nickname&&!freeNicknames().includes(nickname))return 'invalid';
+  const names=marketNames(site.marketId),marketName=opts.marketName&&opts.marketName!==names[0]?opts.marketName:null;
+  if(marketName&&!freeMarketNames(S,site.marketId).includes(marketName))return 'invalidCity';
   const design=opts.design in STADIUM_DESIGNS?opts.design:'standard';
   const costs=relocationCosts(S,site,false,S.club,design),rebrand=nickname?REBRAND_COST:0,total=round2(costs.total+rebrand);
   const paid=relocationPay(S,total,funding);
   if(!paid)return 'short';
-  return {site,nickname,funding,design,costs,rebrand,total,paid,voteWeek:cur(S).tick+RELOCATION_WAIT};
+  return {site,nickname,marketName,funding,design,costs,rebrand,total,paid,voteWeek:cur(S).tick+RELOCATION_WAIT};
 }
 // Owner actions. Each returns a short status code; the page turns it into words.
 function fileRelocation(S,siteId,opts={}){
   const T=relocationTerms(S,siteId,opts);
   if(typeof T==='string')return T;
-  const s=cur(S),F=S.finance,{site,nickname,funding,design,costs,rebrand,total,paid}=T;
+  const s=cur(S),F=S.finance,{site,nickname,marketName,funding,design,costs,rebrand,total,paid}=T;
   const home=byId.get(S.club),dest={...marketById(S,site.marketId)};delete dest.officials;
   F.ownerCash=round2(F.ownerCash-paid.owner-RELOCATION_FILING);F.debt=round2(F.debt+paid.debt);
   F.contributions.capital=round2(F.contributions.capital+RELOCATION_FILING);
@@ -3526,7 +3560,7 @@ function fileRelocation(S,siteId,opts={}){
   const vacates=!clubs.some(t=>t.marketId===home.marketId&&t.id!==home.id);
   S.stadium.application={status:'pending',mover:S.club,filedSeason:s.number,filedWeek:s.tick,siteId,marketId:dest.id,siteName:site.name,destination:dest,
     from:{market:home.market,marketId:home.marketId,nickname:home.nickname,abbr:home.abbr,conference:home.conference,division:home.division},
-    fromMetro:homeMetro(home.marketId),fromCoords:marketCoords(home.marketId),vacates,nickname,realign:realignmentPlan(S,dest),
+    fromMetro:homeMetro(home.marketId),fromCoords:marketCoords(home.marketId),vacates,nickname,...(marketName?{marketName}:{}),realign:realignmentPlan(S,dest),
     costs:{...costs,rebrand,filing:RELOCATION_FILING,total},funding,paid,design};
   S.league.meeting={kind:'relocation',season:s.number,week:s.tick+RELOCATION_WAIT,sponsor:S.club,marketId:dest.id,status:'scheduled',
     callsLeft:MEETING_CALLS,lobby:{},revealed:{},playerVote:'yes',reversal:false};
@@ -3598,7 +3632,7 @@ function resolveRelocationVote(S){
 // The open market a vacated home city becomes.
 function vacatedMarket(from){
   const known=KNOWN_MARKETS.get(from.marketId),info=HOME_MARKET_INFO[from.marketId]??{},[lat,lon]=marketCoords(from.marketId);
-  return known?{...known,relocation:true}:{id:from.marketId,name:info.city??from.market,region:info.region??'',country:'US',metro:homeMetro(from.marketId),potential:info.potential??60,lat,lon,relocation:true};
+  return known?{...known,relocation:true}:{id:from.marketId,name:info.city??marketNames(from.marketId)[0],region:info.region??'',country:'US',metro:homeMetro(from.marketId),potential:info.potential??60,lat,lon,relocation:true};
 }
 // Everything a move does to the league, for the owner's club or an AI club:
 // logs it, rewires the markets and puts the club in the stadium it plays in now
@@ -3647,7 +3681,7 @@ function moveClub(S,r,entry,expireBase,lease){
 const buildOf=(S,clubId=S.club)=>(S.builds??[]).find(b=>b.club===clubId)??null;
 function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null}){
   const s=cur(S),site=siteById(S,A.siteId),dest=A.destination,design=A.design in STADIUM_DESIGNS?A.design:'standard';
-  const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
+  const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,...(A.marketName?{marketName:A.marketName}:{}),realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
     approved:s.number,opens:s.number+1+BUILD_SEASONS+designOf(design).seasons,delayed:false,bridge,moved:false,design,
     stadium:dest.name+' '+['Stadium','Field','Coliseum'][randInt(r,3)],seats:designSeats(site,design),
     temp:tempHome(r,dest)};
@@ -3669,7 +3703,9 @@ const newStadiumLease=(S,b,season)=>{const site=siteById(S,b.siteId);
 // The club becomes the new city's: name, markets, division, and the lease it plays under now.
 function moveIdentity(S,r,b,season,lease){
   const home=byId.get(b.club),dest=b.destination;
-  const to={market:dest.name,marketId:dest.id,nickname:b.nickname??home.nickname,abbr:newAbbr(dest.name),
+  // The city name chosen at filing, unless another club has taken it since.
+  const market=b.marketName&&marketNames(dest.id).includes(b.marketName)&&!marketNameHolder(b.marketName,dest.id,b.club)?b.marketName:dest.name;
+  const to={market,marketId:dest.id,nickname:b.nickname??home.nickname,abbr:market===home.market?home.abbr:newAbbr(market),
     conference:b.realign?.to.conference??home.conference,division:b.realign?.to.division??home.division};
   const swap=b.realign?{club:b.realign.swap,to:{conference:b.from.conference,division:b.from.division}}:null;
   const vacated=b.vacates?vacatedMarket(b.from):null;
@@ -4143,7 +4179,7 @@ const BRAND_PALETTES=[['#193c56','#e69e48'],['#7a1f2b','#d9b25f'],['#1f4d2e','#e
 const cleanNickname=v=>String(v??'').replace(/\s+/g,' ').trim();
 const cleanAbbr=v=>String(v??'').replace(/[^A-Za-z]/g,'').toUpperCase();
 // What the owner's club looks like now: the fields a rebrand can change.
-const brandOf=id=>{const t=byId.get(id);return {nickname:t.nickname,abbr:t.abbr,primary:color(t.primary).toLowerCase(),secondary:color(t.secondary).toLowerCase()};};
+const brandOf=id=>{const t=byId.get(id);return {market:t.market,nickname:t.nickname,abbr:t.abbr,primary:color(t.primary).toLowerCase(),secondary:color(t.secondary).toLowerCase()};};
 // A draft for the Brand page or Customize teams: the look plus the uniforms. Until the uniforms are touched, a club
 // still on its default uniforms keeps them following the draft's colors (syncKits), so the preview shows what it gets.
 const brandDraftOf=id=>({...brandOf(id),kits:kitsOf(id),kitsTouched:!!byId.get(id).kits});
@@ -4164,11 +4200,13 @@ function brandBlockText(S,code){
 }
 // The draft checked against the league: {kind:'nickname'|'look'|null, cost, error}.
 function brandPlan(S,draft,clubId=S.club){
-  const was=brandOf(clubId),to={nickname:cleanNickname(draft.nickname),abbr:cleanAbbr(draft.abbr),
+  const was=brandOf(clubId),marketId=byId.get(clubId).marketId,to={market:String(draft.market??was.market),nickname:cleanNickname(draft.nickname),abbr:cleanAbbr(draft.abbr),
     primary:String(draft.primary??'').toLowerCase(),secondary:String(draft.secondary??'').toLowerCase()};
   const others=clubs.filter(t=>t.id!==clubId);
   let error=null;
-  if(!/^[A-Za-z][A-Za-z .'-]{1,18}[A-Za-z]$/.test(to.nickname))error='nickname';
+  if(to.market!==was.market&&!marketNames(marketId).includes(to.market))error='market';
+  else if(to.market!==was.market&&marketNameHolder(to.market,marketId,clubId))error='marketTaken';
+  else if(!/^[A-Za-z][A-Za-z .'-]{1,18}[A-Za-z]$/.test(to.nickname))error='nickname';
   else if(others.some(t=>t.nickname.toLowerCase()===to.nickname.toLowerCase()))error='nicknameTaken';
   else if(!/^[A-Z]{2,3}$/.test(to.abbr))error='abbr';
   else if(others.some(t=>t.abbr===to.abbr))error='abbrTaken';
@@ -4180,12 +4218,12 @@ function brandPlan(S,draft,clubId=S.club){
     if(!kitsOk(draft.kits))error??='kits';
     else{const k=cleanKits(draft.kits,now);if(JSON.stringify(k)!==JSON.stringify(now))to.kits=k;}
   }
-  const renamed=to.nickname!==was.nickname,changed=renamed||['abbr','primary','secondary'].some(k=>to[k]!==was[k]);
+  const renamed=to.nickname!==was.nickname||to.market!==was.market,changed=renamed||['abbr','primary','secondary'].some(k=>to[k]!==was[k]);
   const kind=renamed?'nickname':changed?'look':to.kits?'uniform':null;
   return {to,was,kind,cost:kind==='nickname'?BRAND_NICKNAME_COST:kind==='look'?BRAND_LOOK_COST:kind==='uniform'?BRAND_KIT_COST:0,error:error??(kind?null:'unchanged')};
 }
 function brandErrorText(code){
-  return {nickname:'A nickname needs 3 to 20 letters (spaces, hyphens, periods and apostrophes are fine inside it).',nicknameTaken:'Another club already plays under that name.',
+  return {market:'That name is not one of this city’s options.',marketTaken:'Another club already plays under that name.',nickname:'A nickname needs 3 to 20 letters (spaces, hyphens, periods and apostrophes are fine inside it).',nicknameTaken:'Another club already plays under that name.',
     abbr:'An abbreviation is 2 or 3 letters.',abbrTaken:'Another club already uses that abbreviation.',color:'Pick both colors.',
     clash:'Those two colors are too close to tell apart on a scoreboard.',kits:'Something in the uniforms is not one of the options.',unchanged:'Nothing has changed yet.',
     short:'You do not have the cash for it.'}[code]??'';
@@ -4232,7 +4270,7 @@ function brandDraft(S){
 function brandPreviewHtml(S,d,clubId=S.club){
   const t=byId.get(clubId),p1=/^#[0-9a-f]{6}$/i.test(d.primary)?d.primary:t.primary,c2=color(d.secondary);
   const logo=logoSrc(clubId,S,d),chip=logo?'<span class="chip logo big" aria-hidden="true"><img src="'+esc(logo)+'" alt=""></span>':'<span class="chip big" aria-hidden="true"></span>';
-  return '<div class="club-head" style="'+esc(teamVars(p1,c2))+'">'+chip+'<div><small>'+esc(divisionName(t)+' · '+t.market)+'</small><h2>'+(wordmarkHtml(clubId,d)||esc(cleanNickname(d.nickname)||'—'))+'</h2></div></div>'+
+  return '<div class="club-head" style="'+esc(teamVars(p1,c2))+'">'+chip+'<div><small>'+esc(divisionName(t)+' · '+(d.market??t.market))+'</small><h2>'+(wordmarkHtml(clubId,d)||esc(cleanNickname(d.nickname)||'—'))+'</h2></div></div>'+
     '<div class="bug brand-bug"><div '+bugTeamAttrs(p1,c2)+'>'+(logo?'<img class="bug-logo" src="'+esc(logo)+'" alt="">':'')+'<span class="abbr">'+esc(cleanAbbr(d.abbr)||'—')+'</span><b>24</b></div></div>';
 }
 function brandCostHtml(S,d){
@@ -4251,7 +4289,19 @@ function artNoteHtml(S,clubId){
   if(!logo&&!wm)return '';
   const t=byId.get(clubId);
   return '<p class="note art-note">'+esc((logo&&wm?'The '+t.nickname+' logo and wordmark are':logo?'The '+t.nickname+' logo is':'The '+t.nickname+' wordmark is')+' drawn in the club’s own colors'+(wm?' and name':'')+'. '+
-    (wm?'A new name retires the wordmark'+(logo?' (the logo stays)':'')+'; new colors retire '+(logo?'both':'it')+'.':'New colors retire it.')+' Go back to the originals and '+(logo&&wm?'they return':'it returns')+'.')+'</p>';
+    (wm?'A new name or city name retires the wordmark'+(logo?' (the logo stays)':'')+'; new colors retire '+(logo?'both':'it')+'.':'New colors retire it.')+' Go back to the originals and '+(logo&&wm?'they return':'it returns')+'.')+'</p>';
+}
+// The city-name picker: the market's options, with the ones another club holds shown but disabled.
+function marketSelectHtml(id,clubId,value,dis){
+  const t=byId.get(clubId),names=marketNames(t.marketId),list=names.includes(t.market)?names:[t.market,...names];
+  return '<select id="'+id+'"'+dis+'>'+list.map(n=>{const h=n===t.market?null:marketNameHolder(n,t.marketId,clubId);
+    return '<option value="'+esc(n)+'"'+(n===value?' selected':'')+(h?' disabled':'')+'>'+esc(n+(h?' (the '+h.nickname+')':''))+'</option>';}).join('')+'</select>';
+}
+// A new city name brings the abbreviation along, unless the owner has typed one of their own.
+function followMarket(clubId,d,market){
+  const was=brandOf(clubId),abbrFor=m=>m===was.market?was.abbr:newAbbr(m);
+  if(market!==d.market&&cleanAbbr(d.abbr)===abbrFor(d.market))d.abbr=abbrFor(market);
+  d.market=market;
 }
 function brandView(){
   const S=save;
@@ -4262,28 +4312,31 @@ function brandView(){
     '<article class="fcard br-id"><header><h3>Identity</h3></header><div class="fbody">'+
     (block?'<p class="fnotice">'+esc(brandBlockText(S,block))+'</p>'+(block==='setup'?'<p><button id="teamsMine" class="primary">Set up your club for free</button></p>':''):'')+
     '<div class="controls brand-form">'+
+    '<label>City name '+marketSelectHtml('brandMarket',S.club,d.market,dis)+'</label>'+
     '<label>Nickname <input id="brandNickname" type="text" maxlength="20" autocomplete="off" value="'+esc(d.nickname)+'"'+dis+'></label>'+
     '<label>Abbreviation <input id="brandAbbr" type="text" maxlength="3" autocomplete="off" value="'+esc(d.abbr)+'"'+dis+'></label>'+
     '<label>Primary <input id="brandPrimary" type="color" value="'+esc(color(d.primary).toLowerCase())+'"'+dis+'></label>'+
     '<label>Secondary <input id="brandSecondary" type="color" value="'+esc(color(d.secondary).toLowerCase())+'"'+dis+'></label></div>'+
     '<p class="br-lbl">Color ideas</p><div class="controls palettes" aria-label="Color ideas">'+BRAND_PALETTES.map(([a,b])=>'<button class="swatch" data-palette="'+esc(a+','+b)+'" aria-label="'+esc('Primary '+a+', secondary '+b)+'" style="background:'+esc(a)+';border-color:'+esc(b)+'"'+dis+'></button>').join('')+
     '<button id="brandReset"'+dis+'>Start over</button></div>'+
-    whyBox('The name, the abbreviation, the colors and the uniforms are yours to change; the city is not (that takes a move). The league allows one change a season, in the offseason or the preseason, and it shows everywhere at once: the scoreboard, the schedule, the broadcasts and the map.')+
+    whyBox('The name, the abbreviation, the colors and the uniforms are yours to change. The city is not (that takes a move), but how the club names it is: the city itself or the region around it, from the league’s list for each market. A name another club plays under is off the table. The league allows one change a season, in the offseason or the preseason, and it shows everywhere at once: the scoreboard, the schedule, the broadcasts and the map.')+
     '</div></article></div>'+
     kitDesignerHtml(S,S.club,d,brandUi,'brand',dis)+
     (block?'':'<div class="br-deal"><div id="brandCost">'+brandCostHtml(S,d)+'</div><div class="br-go"><small>Your cash '+esc(money(S.finance.ownerCash))+'</small><button id="brandUnveil" class="primary">Unveil the new look</button></div></div>')+
     (brandUi.notice?'<p class="fnotice">'+esc(brandUi.notice)+'</p>':'');
   const past=S.brands.filter(b=>b.club===S.club&&b.kind!=='custom');
   if(past.length)html+='<h2>Past looks</h2><ul class="brand-history">'+past.map(b=>'<li><span class="chip" style="background-color:'+esc(color(b.from.primary))+';border-color:'+esc(color(b.from.secondary))+'"></span>'+
-    esc('Season '+b.season+', '+weekLabel(b.week)+': '+(b.kind==='nickname'?'the '+b.from.nickname+' ('+b.from.abbr+') became the '+b.to.nickname+' ('+b.to.abbr+')':b.kind==='uniform'?'new uniforms for the '+b.to.nickname:'new colors for the '+b.to.nickname+(b.from.abbr!==b.to.abbr?', '+b.from.abbr+' to '+b.to.abbr:''))+', '+money(b.cost)+'.')+'</li>').join('')+'</ul>';
+    esc('Season '+b.season+', '+weekLabel(b.week)+': '+(b.kind==='nickname'?'the '+(b.from.market?b.from.market+' ':'')+b.from.nickname+' ('+b.from.abbr+') became the '+(b.to.market?b.to.market+' ':'')+b.to.nickname+' ('+b.to.abbr+')':b.kind==='uniform'?'new uniforms for the '+b.to.nickname:'new colors for the '+b.to.nickname+(b.from.abbr!==b.to.abbr?', '+b.from.abbr+' to '+b.to.abbr:''))+', '+money(b.cost)+'.')+'</li>').join('')+'</ul>';
   return html;
 }
 // Typing and color picking update the preview and the cost in place, without a redraw that would take the focus away.
-const BRAND_FIELDS={brandNickname:'nickname',brandAbbr:'abbr',brandPrimary:'primary',brandSecondary:'secondary'};
+const BRAND_FIELDS={brandMarket:'market',brandNickname:'nickname',brandAbbr:'abbr',brandPrimary:'primary',brandSecondary:'secondary'};
 function brandInput(id,value){
   const k=BRAND_FIELDS[id];
   if(!k||!save.club)return false;
-  syncKits(save.club,Object.assign(brandDraft(save),{[k]:value}));brandUi.notice='';
+  if(k==='market'){followMarket(save.club,brandDraft(save),value);const a=$('#brandAbbr');if(a)a.value=brandUi.draft.abbr;}
+  else syncKits(save.club,Object.assign(brandDraft(save),{[k]:value}));
+  brandUi.notice='';
   const pv=$('#brandPreview'),cost=$('#brandCost'),row=$('#brandKits');
   if(pv)pv.innerHTML=brandPreviewHtml(save,brandUi.draft);
   if(row)row.innerHTML=kitPreviewHtml(save,save.club,brandUi.draft,brandUi,'brand',brandBlock(save)?' disabled':'');
@@ -4543,7 +4596,7 @@ function undoCustom(S,clubId){
   S.brands=kept.filter(b=>!(b.club===clubId&&b.kind==='custom'));
   applyIdentity(S);
   const me=byId.get(clubId);
-  if(clubs.some(t=>t.id!==clubId&&(t.nickname.toLowerCase()===me.nickname.toLowerCase()||t.abbr===me.abbr))){S.brands=kept;applyIdentity(S);return 'clash';}
+  if(clubs.some(t=>t.id!==clubId&&(t.nickname.toLowerCase()===me.nickname.toLowerCase()||t.abbr===me.abbr))||marketNameHolder(me.market,me.marketId,clubId)){S.brands=kept;applyIdentity(S);return 'clash';}
   return 'ok';
 }
 function setLogo(S,clubId,url){
@@ -4553,7 +4606,7 @@ function setLogo(S,clubId,url){
   return 'ok';
 }
 function clearLogo(S,clubId){if(!S.logos[clubId])return 'unchanged';delete S.logos[clubId];return 'ok';}
-const customText=code=>({owner:'Your club’s free setup is over. Its name and colors now change on the Brand page.',clash:'Another club now uses its old name or abbreviation, so it cannot go back.',
+const customText=code=>({owner:'Your club’s free setup is over. Its name and colors now change on the Brand page.',clash:'Another club now uses its old name, city name or abbreviation, so it cannot go back.',
   badLogo:'That image could not be used. Try a PNG, JPEG, WebP, GIF or SVG under 5 MB.',invalid:'Pick a club.'}[code]??brandErrorText(code));
 // Browser only: shrinks an image file to a LOGO_SIZE square (kept whole, centered) and returns a data URL.
 async function readLogo(file){
@@ -4597,6 +4650,7 @@ function teamsView(){
     '<div class="kit-row">'+kitRowHtml(S,id,t,kitsOf(id))+'</div>';
   else if(id===S.club)html+='<p><b>'+esc('Your club’s free setup: change anything you like until you play Week 1. After that it is locked, and changes go through the Brand page for money.')+'</b></p>';
   if(!mine)html+='<div class="controls brand-form">'+
+    '<label>City name '+marketSelectHtml('teamMarket',id,d.market,'')+'</label>'+
     '<label>Nickname <input id="teamNickname" type="text" maxlength="20" autocomplete="off" value="'+esc(d.nickname)+'"></label>'+
     '<label>Abbreviation <input id="teamAbbr" type="text" maxlength="3" autocomplete="off" value="'+esc(d.abbr)+'"></label>'+
     '<label>Primary <input id="teamPrimary" type="color" value="'+esc(color(d.primary).toLowerCase())+'"></label>'+
@@ -4611,11 +4665,13 @@ function teamsView(){
     (teamsUi.notice?'<p><b>'+esc(teamsUi.notice)+'</b></p>':'')+'</div>';
   return html;
 }
-const TEAM_FIELDS={teamNickname:'nickname',teamAbbr:'abbr',teamPrimary:'primary',teamSecondary:'secondary'};
+const TEAM_FIELDS={teamMarket:'market',teamNickname:'nickname',teamAbbr:'abbr',teamPrimary:'primary',teamSecondary:'secondary'};
 function teamInput(id,value){
   const k=TEAM_FIELDS[id];
   if(!k)return false;
-  syncKits(teamsUi.club,Object.assign(teamDraft(save),{[k]:value}));teamsUi.notice='';
+  if(k==='market'){followMarket(teamsUi.club,teamDraft(save),value);const a=$('#teamAbbr');if(a)a.value=teamsUi.draft.abbr;}
+  else syncKits(teamsUi.club,Object.assign(teamDraft(save),{[k]:value}));
+  teamsUi.notice='';
   const pv=$('#teamPreview'),note=$('#teamNote'),row=$('#teamKits');
   if(row)row.innerHTML=kitRowHtml(save,teamsUi.club,teamsUi.draft,teamsUi.draft.kits,{pick:'team',pressed:kitUi(teamsUi).kitSet});
   kitSyncControls('team',teamsUi.draft,teamsUi);
@@ -9394,7 +9450,7 @@ function validateSave(S){
   if(!Array.isArray(S.builds)||!S.builds.every(buildOk)||new Set(S.builds.map(b=>b.club)).size!==S.builds.length)fail('A stadium build is invalid.');
   if(!Array.isArray(S.relocations)||S.relocations.some(m=>!m||!byId.has(m.club)||!m.to||!m.destination||!isInt(m.season,2)||(m.swap&&!byId.has(m.swap.club))))fail('The relocation record is invalid.');
   const brandOk=b=>b&&byId.has(b.club)&&isInt(b.season,1)&&isInt(b.week,0,SEASON_TICKS)&&['nickname','look','uniform','custom'].includes(b.kind)&&Number.isFinite(b.cost)&&b.to&&
-    typeof b.to.nickname==='string'&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary)&&(b.to.kits===undefined||kitsOk(b.to.kits));
+    typeof b.to.nickname==='string'&&(b.to.market===undefined||typeof b.to.market==='string'&&b.to.market.length>0)&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary)&&(b.to.kits===undefined||kitsOk(b.to.kits));
   if(!Array.isArray(S.brands)||!S.brands.every(brandOk))fail('The brand record is invalid.');
   if(S.owner!==null&&(typeof S.owner!=='object'||typeof S.owner?.name!=='string'||!S.owner.name||S.owner.name.length>40||!Object.hasOwn(FORTUNES,S.owner.fortune)||(S.owner.hometown!==null&&typeof S.owner.hometown!=='string')||!isInt(S.owner.age,OWNER_AGE.min,OWNER_AGE.max)||!isInt(S.owner.ageSeason,1)||!isInt(S.owner.since,1)||
     !Object.hasOwn(REPUTATIONS,S.owner.reputation)||!Object.hasOwn(STANCES,S.owner.stance)||(S.owner.rival!==null&&!byId.has(S.owner.rival))||!Array.isArray(S.owner.past)||
@@ -10486,6 +10542,7 @@ function relocationConfirmHtml(S){
   const home=byId.get(S.club),dest=marketById(S,T.site.marketId),money=n=>'$'+round2(n)+'M';
   const lines=[
     ['Today','The news breaks in '+home.market+'. Fans there turn on the club, and withdrawing later will not win them back.'],
+    ['The name','The club would play as the '+(T.marketName??dest.name)+' '+(T.nickname??home.nickname)+'.'],
     ['Spent for good',money(RELOCATION_FILING)+' in filing and lobbying costs.'],
     ['Set aside',money(T.total)+' ('+money(T.paid.owner)+' of your cash'+(T.paid.debt?', '+money(T.paid.debt)+' borrowed':'')+'). It comes back if the owners say no or you withdraw before the vote.'],
     ['The vote','The owners vote after '+weekLabel(T.voteWeek)+' and it takes '+VOTE_THRESHOLD+' of 32. Lobbying them is optional.'],
@@ -10496,7 +10553,7 @@ function relocationConfirmHtml(S){
     '<ul>'+lines.map(([k,v])=>'<li><strong>'+esc(k)+'</strong><small>'+esc(v)+'</small></li>').join('')+'</ul>'+
     '<div class="controls"><button id="confirmBack">Not yet</button><button id="confirmGo" class="primary">File the application</button></div></div>';
 }
-const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
+const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.',invalidCity:'Another club already plays under that city name.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
 function drawHeader(){
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
   $('#brandSmall').textContent=t?t.market:league.name;
@@ -10852,6 +10909,7 @@ app.onchange=e=>{
     return;
   }
   if(e.target.id==='focusSite'){stadiumUi.focus=e.target.value;stadiumUi.notice=stadiumUi.reloc.notice=stadiumUi.land.notice=stadiumUi.talks.notice='';}
+  if(e.target.id==='relocMarket'){stadiumUi.reloc.marketName=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='relocDesign'){stadiumUi.reloc.design=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='talkAsk'){stadiumUi.talks.ask=Number(e.target.value);stadiumUi.talks.notice='';}
   if(e.target.id==='talkGive'){stadiumUi.talks.give=e.target.value;stadiumUi.talks.notice='';}

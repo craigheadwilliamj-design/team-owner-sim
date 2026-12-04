@@ -44,6 +44,7 @@ const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const v35Save = fs.readFileSync(path.join(FIX, 'v35-save.json'), 'utf8');
 const v36Save = fs.readFileSync(path.join(FIX, 'v36-save.json'), 'utf8');
+const v37Save = fs.readFileSync(path.join(FIX, 'v37-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -54,7 +55,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
-NAMES.push('newStadiumView', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
+NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumView', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
@@ -76,7 +77,8 @@ const untier = y => {
 };
 
 // v37 adds a new stadium at home and the season of a lost ballot. Upgrade tests that compare whole saves set those aside.
-const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } return y; };
+// v38 adds the other clubs' new stadiums at home.
+const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; return y; };
 
 // v33 renames the conferences (Charter, Union -> AGC, NGC) and the final (Championship Game -> NGA Championship).
 // Upgrade tests that compare whole saves put the old copy in those terms too.
@@ -819,10 +821,88 @@ test('v36 save upgrades to v37: no new stadium under way at home, no ballot lost
   assert(S.migrations.some(m => m.from === 36 && m.to === 37));
   assert.deepEqual([S.stadium.homeBuild, S.stadium.ballotSeason], [null, 0]);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.homeBuild; delete y.stadium.ballotSeason; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.homeBuild; delete y.stadium.ballotSeason; delete y.homeBuilds; return y; };
   assert.deepEqual(strip(S), strip(old));
 });
 
+
+test('AI clubs build at home: a worn building with its lease running out gets replaced, never the owner’s club', () => {
+  const { api, S } = owned(11);
+  for (const [id, L] of Object.entries(S.world.leases)) Object.assign(L, id === 'club-01' || id === 'club-06' ? { condition: 'Worn', yearsLeft: 2, opened: 1968 } : { condition: 'Modern', yearsLeft: 20, opened: 2015 });
+  assert(api.aiHomeNeed(S, 'club-01') > 2);
+  assert.equal(api.aiHomeNeed(S, 'club-06'), 0, 'the owner decides for the owner’s club');
+  assert.equal(api.aiHomeNeed(S, 'club-02'), 0, 'a modern building on a long lease is fine');
+  api.aiHomeBuilds(S);
+  assert.equal(S.homeBuilds.length, 0, 'not in the first season');
+  const s = api.cur(S);
+  let B = null;
+  for (let n = api.AI_HOME_FROM; n < 30 && !B; n++) { s.number = n; api.aiHomeBuilds(S); B = api.aiHomeBuildOf(S, 'club-01'); }
+  assert(B, 'sooner or later the club announces');
+  assert(!S.homeBuilds.some(x => x.club === 'club-06'));
+  assert.equal(api.aiHomeNeed(S, 'club-01'), 0, 'one at a time');
+  assert(!api.aiMoveCandidates(S).some(x => x.club === 'club-01'), 'a club building at home is not looking to move');
+  const e = S.events.find(x => x.type === 'aiHomeBuild');
+  assert(e && api.describeEvent(e, S).includes(B.stadium));
+  assert.deepEqual(api.validateSave(S), []);
+  if (B.status === 'vote') {
+    s.tick = B.voteWeek;
+    api.processAiHomeBuilds(S);
+    const v = S.events.find(x => x.type === 'aiHomeBallot');
+    assert(v && api.describeEvent(v, S).includes(B.stadium));
+    assert.equal(B.status, v.passed || v.alone ? 'building' : 'failed');
+    if (B.status === 'failed') { assert.equal(api.aiHomeNeed(S, 'club-01'), 0, 'turned down, it waits'); return; }
+  }
+  assert(api.clubStadiumText(S, 'club-01', false).includes(B.stadium + ' opens season ' + B.opens));
+  B.opens = s.number + 1;
+  api.openAiHomeStadiums(S);
+  const L = S.world.leases['club-01'];
+  assert.deepEqual([L.stadium, L.capacity, L.condition, L.design], [B.stadium, B.seats, 'Modern', B.design]);
+  if (B.share) assert.equal(L.stayUntil, s.number + 1 + 10, 'public money buys a promise to stay');
+  else assert(L.owned);
+  assert.equal(api.aiHomeBuildOf(S, 'club-01'), null);
+  assert.equal(api.aiHomeNeed(S, 'club-01'), 0, 'a new building needs nothing');
+  assert(!api.aiMoveCandidates(S).some(x => x.club === 'club-01'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('AI clubs build at home: ballots go both ways across leagues, and a turned-down club sometimes builds it anyway', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const { api, S } = owned(seed);
+    for (const L of Object.values(S.world.leases)) Object.assign(L, { condition: 'Worn', yearsLeft: 2, opened: 1965 });
+    api.cur(S).number = 3;
+    api.aiHomeBuilds(S);
+    const B = S.homeBuilds[0];
+    if (!B) continue;
+    seen.add(B.status === 'building' ? 'private' : 'ballot');
+    if (B.status === 'vote') { api.processAiHomeBuilds(S, true); const v = S.events.find(x => x.type === 'aiHomeBallot'); seen.add(v.passed ? 'yes' : v.alone ? 'alone' : 'no'); }
+    assert.deepEqual(api.validateSave(S), [], 'seed ' + seed);
+  }
+  for (const k of ['private', 'ballot', 'yes', 'no']) assert(seen.has(k), k);
+});
+
+test('taking over a club mid-build: its new stadium becomes the owner’s, already paid for', () => {
+  const { api } = load();
+  const S = api.newSave(11);
+  S.homeBuilds.push({ club: 'club-06', status: 'building', stadium: 'Cincinnati Park', location: 'downtown', design: 'standard', share: .25, seats: 65000, leaseYears: 30, announced: 1, approved: 1, opens: 4, delayed: false });
+  assert.equal(api.claimClub(S, 'club-06', { name: 'Test Owner', fortune: 'family' }), 'ok');
+  const H = S.stadium.homeBuild;
+  assert.deepEqual([H.status, H.stadium, H.opens, H.paid.owner], ['building', 'Cincinnati Park', 4, 0]);
+  assert.equal(S.homeBuilds.length, 0);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('v37 save upgrades to v38: no other club is building at home yet, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v37Save);
+  const S = api.upgrade(JSON.parse(v37Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 37 && m.to === 38));
+  assert.deepEqual(S.homeBuilds, []);
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.homeBuilds; return y; };
+  assert.deepEqual(strip(S), strip(old));
+});
 
 test('team facilities: the development center speeds growth, and the Finances page groups both kinds', () => {
   const { api } = load();
@@ -4543,7 +4623,7 @@ test('v22 save upgrades to v23: an approved move keeps its date, staying home un
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   const B = api.buildOf(S);
   assert.deepEqual([B.opens, B.bridge, B.moved, B.destination.name], [old.stadium.application.moveSeason, 'stay', false, 'Toronto']);
-  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['builds', 'schemaVersion', 'migrations', 'world', 'stadium']) delete y[k]; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
+  const strip = x => { const y = nga(JSON.parse(JSON.stringify(x))); for (const k of ['builds', 'homeBuilds', 'schemaVersion', 'migrations', 'world', 'stadium']) delete y[k]; for (const c of y.league?.contests ?? []) delete c.locked; for (const C of Object.values(y.staff?.clubs ?? {})) for (const q of [C.hc, C.gm]) if (q) delete q.settled; if (y.staff) delete y.staff.passed; untier(y); return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   openSeason(api, S);

@@ -594,7 +594,7 @@ test('a renovation costs more for a worn stadium, modernizes it and extends the 
   L.condition = 'Modern';
   assert(api.projectBlock(S, def));
   assert.equal(api.fundProject(S, 'renovation', 'owner'), 'unavailable');
-  assert(api.financesView().includes('The stadium is already modern.'));
+  assert(api.stadiumView().includes('The stadium is already modern.'));
   L.condition = 'Serviceable';
   const mid = api.projectCost(S, def);
   L.condition = 'Worn';
@@ -914,10 +914,11 @@ test('team facilities: the development center speeds growth, and the Finances pa
   assert.equal(api.devFactor(S, 'club-01'), other, 'only the owner’s club');
   S.finance.projects.find(p => p.id === 'rehab').status = 'active';
   assert.equal(api.injuryFactor(S), 1, 'rehab shortens absences, it does not prevent injuries');
-  const html = api.financesView();
-  assert(html.indexOf('Stadium improvements') < html.indexOf('Upper-deck expansion'));
+  const html = api.financesView(), stadium = api.stadiumView();
   assert(html.indexOf('Team facilities') < html.indexOf('Player development center'));
-  assert(api.stadiumView().includes('Improvements'));
+  assert(!html.includes('Upper-deck expansion'), 'stadium work is not on Finances');
+  assert(stadium.indexOf('Improvements') < stadium.indexOf('Upper-deck expansion'));
+  assert(stadium.includes('data-fundopen="seats"'), 'the Stadium page carries the Build button');
 });
 
 test('loss policy: borrow by default, or the owner covers the shortfall', () => {
@@ -1003,7 +1004,7 @@ test('finances page renders every state without raw markup', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   let html = api.financesView();
-  assert(html.includes('Operating report') && html.includes('Stadium improvements') && html.includes('Naming rights'));
+  assert(html.includes('Operating report') && html.includes('Team facilities') && html.includes('Naming rights'));
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + api.ownershipDesk();
@@ -3523,17 +3524,19 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.deepEqual(api.validateSave(S), []);
 });
 
-test('finances: one pane shows at a time, and Build opens a choice of who pays', () => {
+test('finances: one pane shows at a time; stadium Build opens a choice of who pays on the Stadium page', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   api.financeUi.pane = 'projects';
   let html = api.financesView();
-  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-projects" role="tabpanel">/.test(html), 'only Projects is shown');
+  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-projects" role="tabpanel">/.test(html), 'only Facilities is shown');
+  assert(html.includes('data-fundopen="facility"') && !html.includes('data-fundopen="upgrade"'), 'team facilities only');
+  html = api.stadiumView();
   assert(html.includes('data-fundopen="upgrade"') && !html.includes('data-fund="upgrade:club"'), 'cards carry one Build button');
   assert(!html.includes('id="fundPane"'));
   S.finance.clubCash = 10;
   api.financeUi.fund = { id: 'upgrade', mode: '' };
-  html = api.financesView();
+  html = api.stadiumView();
   assert(html.includes('id="fundPane"') && html.includes('Who pays?'));
   assert(/data-fund="upgrade:club" disabled/.test(html), 'the club cannot pay $60M from $10M');
   assert(/data-fund="upgrade:owner">/.test(html) && html.includes('data-decline="upgrade"'));

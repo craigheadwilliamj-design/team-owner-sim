@@ -3083,7 +3083,7 @@ function stadiumView(){
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+(B||A?'':newStadiumSection(S));
+  return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+(B||A?'':newStadiumSection(S))+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
 // land), the application, and the compare table. Each card leads with numbers and tags; the rules sit behind "?".
@@ -3163,12 +3163,10 @@ function stadiumParts(S){
   const knows='<div class="grouphead"><h2>Who knows</h2>'+(facts.length?'':'<span>Nobody outside your office, yet.</span>'+whyBox('Visits and studies you authorize appear here with everyone who knows about them.'))+'</div>'+(facts.length?'<ul>'+facts.map(f=>'<li><div><strong>'+esc(factText(S,f))+'</strong><small>'+esc((f.week?'Since '+weekLabel(f.week):'Preseason')+' · '+f.knownBy.map(w=>whoLabel(S,w)).join(', '))+'</small></div></li>').join('')+'</ul>':
     '');
 
-  const works=PROJECTS.filter(d=>d.group==='stadium').map(d=>S.finance.projects.find(p=>p.id===d.id)).filter(Boolean).map(p=>{
-    const d=projectDef(p.id),why=p.status==='proposed'&&projectBlock(S,d);
-    const state=p.status==='building'?['info','Building · '+p.weeksLeft+' wk left']:p.status==='active'?['up','In service']:p.status==='declined'?['soft','Declined']:why?['down',why]:['soft','Proposed'];
-    return rcard(d.name,'<span class="tag '+state[0]+'">'+esc(state[1])+'</span>'+statRow([[money(projectCost(S,d)),'Up front'],[d.build+' wk','To build']])+tagRow(d.tags??[]),'',p.status==='active'?' done':p.status==='building'?' busy':'');
-  }).join('');
-  const improve='<div class="grouphead"><h2>Improvements</h2><span>Work on the building you play in now. Funding decisions are on the Finances page.</span><button data-tab="finances">Finances</button></div><div class="fcards rcards">'+works+cityPanel(S)+'</div>';
+  // Stadium projects: the same cards and funding dialog Finances used to carry.
+  const PP=projectParts(S);
+  const improve='<div class="grouphead"><h2>Improvements</h2><span>'+esc(lease.stadium+' · '+lease.capacity.toLocaleString('en-US')+' seats · '+lease.condition.toLowerCase()+'. Stays with the building if the club moves.')+'</span></div>'+PP.notice+
+    PP.group('stadium').replace(/<\/div>$/,cityPanel(S)+'</div>');
   return {summary,improve,compare,visit,knows};
 }
 // The New stadium section of the Stadium page, laid out like Relocation: the plan in big numbers, a card for each
@@ -5700,7 +5698,7 @@ function financeEventText(e){
 // ---------------------------------------------------------------------------
 const m1=n=>(n<0?'−':'')+'$'+Math.abs(n).toFixed(1)+'M';
 const financeUi={notice:'',mandate:null,pane:'money',fund:null};
-const FINANCE_PANES=[['money','Money'],['projects','Projects'],['life','Club life']];
+const FINANCE_PANES=[['money','Money'],['projects','Facilities'],['life','Club life']];
 // Finances shows three panes (Money, Projects, Club life), all rendered, one shown. Numbers and short tags lead;
 // the longer explanations sit behind a "?" that opens in place. Funding a project opens a choice of who pays.
 const whyBox=text=>'<details class="why"><summary aria-label="How this works" title="How this works">?</summary><p>'+esc(text)+'</p></details>';
@@ -5710,6 +5708,85 @@ const costRow=(up,yearly,weeks)=>'<div class="costrow"><div><b>'+(up?m1(up):'—
   '<div><b>'+(weeks?weeks+' wk':'Now')+'</b><small>To build</small></div></div>';
 const signedM=v=>(v<0?'−':'+')+m1(Math.abs(v));
 const buildBar=(left,total,text)=>'<div class="buildbar" role="img" aria-label="'+esc(text)+'"><span style="width:'+Math.round(100*Math.max(0,Math.min(1,1-left/(total||1))))+'%"></span></div><small>'+esc(text)+'</small>';
+// Project cards and the who-pays dialog. Stadium projects show on the Stadium page, team facilities on Finances;
+// both open the same dialog.
+function projectParts(S){
+  const F=S.finance,s=cur(S);
+  // Projects: one card per project, one button; who pays is chosen in the dialog.
+  const paidBy=p=>p.funding&&projectDef(p.id).cost!==0?' · paid by '+{club:'the club',debt:'borrowing',owner:'you'}[p.funding]:'';
+  const card=p=>{
+    const d=projectDef(p.id);
+    if(d.tiers)return tierCard(p,d);
+    const cost=projectCost(S,d),blocked=p.status==='proposed'&&projectBlock(S,d);
+    let foot='',state='';
+    if(blocked)foot='<small class="blocked">'+esc(blocked)+'</small>';
+    else if(p.status==='proposed'){
+      foot+='<button class="go" data-fundopen="'+d.id+'">'+(d.build?'Build':'Approve')+'</button>';
+    }else if(p.status==='declined'){state=' off';foot='<small>Declined</small><button data-reopen="'+d.id+'">Reconsider</button>';}
+    else if(p.status==='building'){state=' busy';foot=buildBar(p.weeksLeft,d.build,'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left'+paidBy(p));}
+    else{state=' done';foot='<span class="tag info">In service</span><small>'+esc(m1(d.recurring)+' a season'+paidBy(p))+'</small>';}
+    return '<article class="fcard'+state+'"><header><h3>'+esc(d.name)+'</h3></header><div class="fbody">'+tagRow(d.tags)+costRow(cost,d.recurring,d.build)+
+      (d.id==='renovation'&&S.stadium.city?.status==='agreed'?'<span class="tag info">'+esc('After the city’s $'+S.stadium.city.offer.amount+'M share')+'</span>':'')+
+      whyBox(d.effect+(d.note?' '+d.note:''))+'</div><footer>'+foot+'</footer></article>';
+  };
+  // A tiered facility: what is in service, and the next tier up.
+  const tierCard=(p,d)=>{
+    const lv=levelOf(S,d.id),works=tierOf(S,d.id),max=d.tiers.length,next=lv<max?d.tiers[lv]:null,building=p.status==='building';
+    const pips='<span class="pips" aria-label="'+esc('Tier '+lv+' of '+max)+'">'+d.tiers.map((_,i)=>'<i class="'+(i<works?'on':i<lv?'dim':'')+'"></i>').join('')+'</span>';
+    let body='',foot='',state='';
+    if(lv){
+      const t=d.tiers[lv-1];
+      body+='<p class="insvc"><span class="tag info">In service</span> '+esc(t.name+' · '+m1(t.recurring)+' a season')+'</p>';
+      if(d.ages){const W=d.ages,age=ageOf(S,p),soon=W.dated.find(n=>age<n),what=W===WEAR.equipment?'Installed':'Built or renovated';
+        body+='<small'+(works<lv?' class="blocked"':'')+'>'+esc((age?what+' '+age+' season'+(age===1?'':'s')+' ago':what+' this season')+
+        (works<lv?'. It is '+W.worn+' and works like tier '+works+' now.':soon?'. It starts to show its age in '+(soon-age)+' season'+(soon-age===1?'':'s')+'.':'.'))+'</small>';}
+    }
+    if(building){state=' busy';const weeks=p.refresh?d.ages.weeks:d.tiers[lv]?.build??p.weeksLeft;
+      if(!p.refresh&&d.tiers[lv])body+='<p class="next">'+esc('Coming: '+d.tiers[lv].name)+'</p>'+tagRow(d.tiers[lv].tags);
+      foot=buildBar(p.weeksLeft,weeks,(p.refresh?(d.ages===WEAR.equipment?'Replacing the equipment':'Renovating'):'Building tier '+(lv+1)+': '+d.tiers[lv].name)+' · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left. What is in service keeps working.');}
+    else if(p.status==='declined'){state=' off';body+=tagRow(next.tags)+whyBox(next.effect);foot='<small>Declined</small><button data-reopen="'+d.id+'">Reconsider</button>';}
+    else{
+      if(next){
+        body+=(next.name===d.name?'':'<p class="next">'+esc((lv?'Next: ':'')+next.name)+'</p>')+tagRow(next.tags)+costRow(projectCost(S,d),next.recurring,next.build)+whyBox(next.effect+(d.note?' '+d.note:''));
+        foot+='<button class="go" data-fundopen="'+d.id+'">'+(lv?'Build tier '+(lv+1):'Build')+'</button>';
+      }else{state=' done';body+='<span class="tag up">Top tier</span>';}
+      // Equipment can be replaced any time; a building is offered for renovation when it is close to wearing.
+      if(d.ages&&lv&&(d.ages===WEAR.equipment||ageOf(S,p)>=d.ages.dated[0]-2))
+        foot+='<button class="go alt" data-fundopen="'+d.id+':refresh">'+esc(d.ages.verb+' at tier '+lv+' · '+m1(projectCost(S,d,true)))+'</button>';
+    }
+    if(d.id==='facility')body+=facilityNaming();
+    return '<article class="fcard'+state+'"><header><h3>'+esc(d.name)+'</h3>'+pips+'</header><div class="fbody">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':'')+'</article>';
+  };
+  const facilityNaming=()=>{
+    const FN=F.facilityNaming,o=facilityNamingOffer(S);
+    if(FN?.status==='signed'){const d=FN.deal;return '<p><b>'+esc('Named the '+d.newName)+'.</b> '+esc(m1(d.annual)+' a year, '+d.years+' year'+(d.years===1?'':'s')+' left.')+'</p>';}
+    if(!o)return FN?.declinedSeason===s.number?'<small>You passed on naming rights this year. Another sponsor will call next league year.</small>':'';
+    return '<div class="offer"><p>'+esc(o.company+' offers '+m1(o.annual)+' a year for '+o.years+' years to call it the '+o.newName+'.')+'</p>'+
+      '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div></div>';
+  };
+  const group=g=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
+  // The funding dialog: the project's numbers and three ways to pay, each showing where the money ends up.
+  const fundDialog=()=>{
+    const f=financeUi.fund,d=f&&projectDef(f.id),p=d&&projectOf(S,d.id);
+    if(!p||!(p.status==='proposed'||p.status==='active'&&d.tiers))return '';
+    const refresh=f.mode==='refresh',t=tierFor(S,d,refresh);if(!t)return '';
+    const cost=projectCost(S,d,refresh),m=refresh?':refresh':'',weeks=refresh?d.ages.weeks:t.build;
+    const title=refresh?d.ages.verb+' the '+d.name.toLowerCase():d.tiers&&t.name!==d.name?d.name+': '+t.name:d.name;
+    const choice=(how,label,line,note,ok)=>'<button class="choice" data-fund="'+d.id+':'+how+m+'"'+(ok?'':' disabled')+'><b>'+label+'</b><span>'+esc(line)+'</span><small>'+esc(ok?note:'Not possible: '+note.toLowerCase())+'</small></button>';
+    const pay=cost>0?'<h3>Who pays?</h3><div class="choices">'+
+      choice('club','Club cash',m1(F.clubCash)+' → '+m1(F.clubCash-cost),F.clubCash>=cost?'The club account pays.':'The club account is short.',F.clubCash>=cost)+
+      choice('debt','Borrow','Debt '+m1(F.debt)+' → '+m1(F.debt+cost),F.debt+cost<=DEBT_LIMIT?'Adds to the weekly debt payments.':'Over the league debt limit.',F.debt+cost<=DEBT_LIMIT)+
+      choice('owner','Your money',m1(F.ownerCash)+' → '+m1(F.ownerCash-cost),F.ownerCash>=cost?'Out of your own pocket.':'You do not have that much.',F.ownerCash>=cost)+'</div>':
+      '<div class="choices"><button class="choice" data-fund="'+d.id+':club'+m+'"><b>Approve</b><span>'+esc(m1(t.recurring)+' a season')+'</span><small>Starts the day you approve it.</small></button></div>';
+    return '<div id="fundPane"><div role="dialog" aria-modal="true" aria-labelledby="fundTitle"><header><h2 id="fundTitle">'+esc(title)+'</h2><button class="x" data-fundclose="1" aria-label="Close">✕</button></header>'+
+      '<div class="fdbody">'+(refresh?'<p>'+esc('Brings it back to working at tier '+levelOf(S,d.id)+'.')+'</p>':tagRow(t.tags))+costRow(cost,refresh?0:t.recurring,weeks)+
+      (financeUi.notice?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'')+pay+'</div>'+
+      '<footer><button data-fundclose="1">Not now</button>'+(!refresh&&!levelOf(S,d.id)?'<button data-decline="'+d.id+'">Turn it down</button>':'')+'</footer></div></div>';
+  };
+
+  const notice=financeUi.notice&&!financeUi.fund?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'';
+  return {group,fundDialog,notice};
+}
 function financesView(){
   const S=save,id=S.club;
   if(!id)return heading('FINANCES','Choose a club first')+'<p>Take ownership on the Owner desk to open the books.</p>';
@@ -5757,83 +5834,10 @@ function financesView(){
     '<small>'+esc(F.lossPolicy==='owner'?'Your own cash covers any shortfall while you have it.':'The club borrows on its credit line, up to the league limit.')+'</small></div>'+
     '</div></section>';
 
-  // Projects: one card per project, one button; who pays is chosen in the dialog.
-  const paidBy=p=>p.funding&&projectDef(p.id).cost!==0?' · paid by '+{club:'the club',debt:'borrowing',owner:'you'}[p.funding]:'';
-  const card=p=>{
-    const d=projectDef(p.id);
-    if(d.tiers)return tierCard(p,d);
-    const cost=projectCost(S,d),blocked=p.status==='proposed'&&projectBlock(S,d);
-    let foot='',state='';
-    if(blocked)foot='<small class="blocked">'+esc(blocked)+'</small>';
-    else if(p.status==='proposed'){
-      if(d.id==='renovation'&&!cityBlock(S)&&S.stadium.city?.status!=='agreed')foot+='<button class="go city" data-tab="stadium">Ask the city first</button>';
-      foot+='<button class="go" data-fundopen="'+d.id+'">'+(d.build?'Build':'Approve')+'</button>';
-    }else if(p.status==='declined'){state=' off';foot='<small>Declined</small><button data-reopen="'+d.id+'">Reconsider</button>';}
-    else if(p.status==='building'){state=' busy';foot=buildBar(p.weeksLeft,d.build,'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left'+paidBy(p));}
-    else{state=' done';foot='<span class="tag info">In service</span><small>'+esc(m1(d.recurring)+' a season'+paidBy(p))+'</small>';}
-    return '<article class="fcard'+state+'"><header><h3>'+esc(d.name)+'</h3></header><div class="fbody">'+tagRow(d.tags)+costRow(cost,d.recurring,d.build)+
-      (d.id==='renovation'&&S.stadium.city?.status==='agreed'?'<span class="tag info">'+esc('After the city’s $'+S.stadium.city.offer.amount+'M share')+'</span>':'')+
-      whyBox(d.effect+(d.note?' '+d.note:''))+'</div><footer>'+foot+'</footer></article>';
-  };
-  // A tiered facility: what is in service, and the next tier up.
-  const tierCard=(p,d)=>{
-    const lv=levelOf(S,d.id),works=tierOf(S,d.id),max=d.tiers.length,next=lv<max?d.tiers[lv]:null,building=p.status==='building';
-    const pips='<span class="pips" aria-label="'+esc('Tier '+lv+' of '+max)+'">'+d.tiers.map((_,i)=>'<i class="'+(i<works?'on':i<lv?'dim':'')+'"></i>').join('')+'</span>';
-    let body='',foot='',state='';
-    if(lv){
-      const t=d.tiers[lv-1];
-      body+='<p class="insvc"><span class="tag info">In service</span> '+esc(t.name+' · '+m1(t.recurring)+' a season')+'</p>';
-      if(d.ages){const W=d.ages,age=ageOf(S,p),soon=W.dated.find(n=>age<n),what=W===WEAR.equipment?'Installed':'Built or renovated';
-        body+='<small'+(works<lv?' class="blocked"':'')+'>'+esc((age?what+' '+age+' season'+(age===1?'':'s')+' ago':what+' this season')+
-        (works<lv?'. It is '+W.worn+' and works like tier '+works+' now.':soon?'. It starts to show its age in '+(soon-age)+' season'+(soon-age===1?'':'s')+'.':'.'))+'</small>';}
-    }
-    if(building){state=' busy';const weeks=p.refresh?d.ages.weeks:d.tiers[lv]?.build??p.weeksLeft;
-      if(!p.refresh&&d.tiers[lv])body+='<p class="next">'+esc('Coming: '+d.tiers[lv].name)+'</p>'+tagRow(d.tiers[lv].tags);
-      foot=buildBar(p.weeksLeft,weeks,(p.refresh?(d.ages===WEAR.equipment?'Replacing the equipment':'Renovating'):'Building tier '+(lv+1)+': '+d.tiers[lv].name)+' · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left. What is in service keeps working.');}
-    else if(p.status==='declined'){state=' off';body+=tagRow(next.tags)+whyBox(next.effect);foot='<small>Declined</small><button data-reopen="'+d.id+'">Reconsider</button>';}
-    else{
-      if(next){
-        body+=(next.name===d.name?'':'<p class="next">'+esc((lv?'Next: ':'')+next.name)+'</p>')+tagRow(next.tags)+costRow(projectCost(S,d),next.recurring,next.build)+whyBox(next.effect+(d.note?' '+d.note:''));
-        foot+='<button class="go" data-fundopen="'+d.id+'">'+(lv?'Build tier '+(lv+1):'Build')+'</button>';
-      }else{state=' done';body+='<span class="tag up">Top tier</span>';}
-      // Equipment can be replaced any time; a building is offered for renovation when it is close to wearing.
-      if(d.ages&&lv&&(d.ages===WEAR.equipment||ageOf(S,p)>=d.ages.dated[0]-2))
-        foot+='<button class="go alt" data-fundopen="'+d.id+':refresh">'+esc(d.ages.verb+' at tier '+lv+' · '+m1(projectCost(S,d,true)))+'</button>';
-    }
-    if(d.id==='facility')body+=facilityNaming();
-    return '<article class="fcard'+state+'"><header><h3>'+esc(d.name)+'</h3>'+pips+'</header><div class="fbody">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':'')+'</article>';
-  };
-  const facilityNaming=()=>{
-    const FN=F.facilityNaming,o=facilityNamingOffer(S);
-    if(FN?.status==='signed'){const d=FN.deal;return '<p><b>'+esc('Named the '+d.newName)+'.</b> '+esc(m1(d.annual)+' a year, '+d.years+' year'+(d.years===1?'':'s')+' left.')+'</p>';}
-    if(!o)return FN?.declinedSeason===s.number?'<small>You passed on naming rights this year. Another sponsor will call next league year.</small>':'';
-    return '<div class="offer"><p>'+esc(o.company+' offers '+m1(o.annual)+' a year for '+o.years+' years to call it the '+o.newName+'.')+'</p>'+
-      '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div></div>';
-  };
-  const group=g=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
-  const notice=financeUi.notice&&!financeUi.fund?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'';
-  const projects='<section class="fpane" id="fp-projects" role="tabpanel"'+shown('projects')+'>'+notice+
-    '<div class="grouphead"><h2>Stadium improvements</h2><span>'+esc(lease.stadium+' · '+lease.capacity.toLocaleString('en-US')+' seats · '+lease.condition.toLowerCase()+'. Stays with the building if the club moves.')+'</span></div>'+group('stadium')+
-    '<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays.</span></div>'+group('team')+'</section>';
-
-  // The funding dialog: the project's numbers and three ways to pay, each showing where the money ends up.
-  const fundDialog=()=>{
-    const f=financeUi.fund,d=f&&projectDef(f.id),p=d&&projectOf(S,d.id);
-    if(!p||!(p.status==='proposed'||p.status==='active'&&d.tiers))return '';
-    const refresh=f.mode==='refresh',t=tierFor(S,d,refresh);if(!t)return '';
-    const cost=projectCost(S,d,refresh),m=refresh?':refresh':'',weeks=refresh?d.ages.weeks:t.build;
-    const title=refresh?d.ages.verb+' the '+d.name.toLowerCase():d.tiers&&t.name!==d.name?d.name+': '+t.name:d.name;
-    const choice=(how,label,line,note,ok)=>'<button class="choice" data-fund="'+d.id+':'+how+m+'"'+(ok?'':' disabled')+'><b>'+label+'</b><span>'+esc(line)+'</span><small>'+esc(ok?note:'Not possible: '+note.toLowerCase())+'</small></button>';
-    const pay=cost>0?'<h3>Who pays?</h3><div class="choices">'+
-      choice('club','Club cash',m1(F.clubCash)+' → '+m1(F.clubCash-cost),F.clubCash>=cost?'The club account pays.':'The club account is short.',F.clubCash>=cost)+
-      choice('debt','Borrow','Debt '+m1(F.debt)+' → '+m1(F.debt+cost),F.debt+cost<=DEBT_LIMIT?'Adds to the weekly debt payments.':'Over the league debt limit.',F.debt+cost<=DEBT_LIMIT)+
-      choice('owner','Your money',m1(F.ownerCash)+' → '+m1(F.ownerCash-cost),F.ownerCash>=cost?'Out of your own pocket.':'You do not have that much.',F.ownerCash>=cost)+'</div>':
-      '<div class="choices"><button class="choice" data-fund="'+d.id+':club'+m+'"><b>Approve</b><span>'+esc(m1(t.recurring)+' a season')+'</span><small>Starts the day you approve it.</small></button></div>';
-    return '<div id="fundPane"><div role="dialog" aria-modal="true" aria-labelledby="fundTitle"><header><h2 id="fundTitle">'+esc(title)+'</h2><button class="x" data-fundclose="1" aria-label="Close">✕</button></header>'+
-      '<div class="fdbody">'+(refresh?'<p>'+esc('Brings it back to working at tier '+levelOf(S,d.id)+'.')+'</p>':tagRow(t.tags))+costRow(cost,refresh?0:t.recurring,weeks)+
-      (financeUi.notice?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'')+pay+'</div>'+
-      '<footer><button data-fundclose="1">Not now</button>'+(!refresh&&!levelOf(S,d.id)?'<button data-decline="'+d.id+'">Turn it down</button>':'')+'</footer></div></div>';
-  };
+  // Projects: the team's own facilities. Stadium work is on the Stadium page.
+  const PP=projectParts(S);
+  const projects='<section class="fpane" id="fp-projects" role="tabpanel"'+shown('projects')+'>'+PP.notice+
+    '<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays. Stadium work is on the Stadium page.</span><button data-tab="stadium">Stadium</button></div>'+PP.group('team')+'</section>';
 
   // Club life: the cafeteria, where the club stands on appeal, and stadium naming rights.
   const C=F.cafeteria,net=cafeteriaNet(C),pct=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
@@ -5877,7 +5881,7 @@ function financesView(){
   }
   naming+='</div>';
   const life='<section class="fpane" id="fp-life" role="tabpanel"'+shown('life')+'><div class="flife">'+cafeteria+appeal+naming+'</div></section>';
-  return heading('FINANCES',teamName(id))+units+paneTabs+money+projects+life+fundDialog();
+  return heading('FINANCES',teamName(id))+units+paneTabs+money+projects+life+PP.fundDialog();
 }
 
 

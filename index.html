@@ -474,6 +474,31 @@ button.wlink.watched{color:var(--warn)}
 .wahead{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .wahead div{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:10px 12px;display:flex;flex-direction:column;gap:1px}
 .wahead b{font:800 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}.wahead span,.wahead small{color:var(--muted);font-size:.8rem}
+/* Owners and votes: the room as a bar, the vote as pips against the line, one card an owner. */
+.ofloor{background:var(--surface);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.ofloor .cm-top b{font:900 clamp(2.2rem,6vw,3rem)/1 var(--display)}.ofloor sub{font-size:1rem;color:var(--muted);vertical-align:baseline;margin-left:2px}
+.orel{display:flex;height:18px;border-radius:5px;overflow:hidden;gap:2px}
+.orel .warm,.cm-legend i.warm,.ometer .warm{background:var(--gain)}.orel .friendly,.cm-legend i.friendly,.ometer .friendly{background:color-mix(in srgb,var(--gain) 55%,var(--surface))}
+.orel .neutral,.cm-legend i.neutral,.ometer .neutral{background:var(--rule-strong)}.orel .cool,.cm-legend i.cool,.ometer .cool{background:color-mix(in srgb,var(--loss) 55%,var(--surface))}
+.orel .hostile,.cm-legend i.hostile,.ometer .hostile{background:var(--loss)}
+.opips{position:relative;display:grid;grid-template-columns:repeat(32,1fr);gap:3px;padding:6px 0}
+.opips i{height:22px;border-radius:3px;background:var(--rule-soft)}
+.opips i.yes{background:var(--gain)}.opips i.no{background:var(--loss)}.opips i.you{outline:3px solid var(--flag);outline-offset:-3px}
+.othresh{position:absolute;top:0;bottom:0;width:3px;background:var(--flag);border-radius:2px}
+.ometing{margin-bottom:12px}.ometing h2{margin-top:0}
+.ostatus{color:var(--muted)}
+.ocards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.ocard{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ocard .ohead{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.ocard .ohead .club{font-weight:700;text-align:left}
+.oname{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ometer{position:relative;height:8px;background:var(--rule-soft);border-radius:4px;overflow:hidden}
+.ometer::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--surface)}
+.ometer span{position:absolute;top:0;bottom:0}
+.orelabel{font-weight:700}.orelabel.warm,.orelabel.friendly{color:var(--gain)}.orelabel.cool,.orelabel.hostile{color:var(--loss)}.orelabel.neutral{color:var(--muted)}
+.cm-side b.owk{font-size:1.3rem;line-height:2.2}
+.omem{margin:0;font-size:.85rem}.omem span{color:var(--muted)}
+.ocard .pbtns button{font-size:.85rem;padding:6px 8px}
 .bignum{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font:900 2.4rem/1.05 var(--display);margin:4px 0}.bignum small{font-size:1rem;color:var(--muted)}
 fieldset.exclude{border:1px solid var(--rule);border-radius:6px;display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 16px;padding:10px 12px;color:var(--muted)}
 .clock{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
@@ -5435,8 +5460,10 @@ function ownersView(){
   const S=save,L=S.league,V=L.meeting;
   let html=heading('LEAGUE OFFICE','Owners and votes');
   if(!S.club)return html+'<p>Take ownership on the Owner desk to join the league’s business.</p>';
+  const P=V?.proposal,reloc=V?.kind==='relocation';
   if(V){
-    const sponsor=L.owners[V.sponsor],name=KNOWN_MARKETS.get(V.marketId).name,reloc=V.kind==='relocation',A=S.stadium.application,P=V.proposal;
+    const sponsor=L.owners[V.sponsor],name=KNOWN_MARKETS.get(V.marketId).name,A=S.stadium.application;
+    html+='<div class="fpanel ometing">';
     if(V.kind==='move')html+='<h2>League meeting</h2><p>'+esc(sponsor.name+' asks the owners to let the '+P.from.market+' '+P.from.nickname+' move to '+name+', '+(P.reason==='free'?'on a public offer that pays for nearly the whole stadium':'a market '+P.ratio+' times the size')+'. Passing needs '+VOTE_THRESHOLD+' of 32 votes.')+'</p>'+
       '<p><b>Effect on your club:</b> '+esc(moveImpact(S,P).join(' '))+'</p>'+
       (V.status==='scheduled'&&!V.playerVote?'<p>'+esc('If you do not vote, your staff votes '+playerAiVote(S,P)+', because '+autoVoteReason(S,P)+'. Vote before calling other owners.')+'</p>':'');
@@ -5446,24 +5473,40 @@ function ownersView(){
       '<p><b>Effect on your club:</b> '+esc((V.reversal?name+' would go back to '+byId.get(V.sponsor).market+'. You would lose preferred coverage there and about $'+round1(adValue(V.marketId,L.markets[V.marketId].fans[S.club]??0)-(L.markets[V.marketId].fee??0))+'M a year net. ':'')+'From then on, a club holding a market could keep it at renewal by matching any offer up to a quarter above its own, which protects the markets you hold and makes the others harder to take.')+'</p>';
     if(V.status==='scheduled'){
       const mine=V.playerVote??(V.kind==='move'?playerAiVote(S,P):playerOpposes(S)?'no':'yes');
-      html+='<p>'+esc('The vote is after '+weekLabel(V.week)+'. Calls left before the meeting: '+V.callsLeft+'. A call tells you where an owner stands and nudges them your way; a promise moves them further and is recorded.')+'</p>'+
-        (reloc?'':'<div class="controls"><label>Your vote <select id="playerVote">'+option('no','No',mine==='no')+option('yes','Yes',mine==='yes')+'</select></label></div>');
-    }else html+='<p>'+esc('Result: '+V.yes+'–'+(32-V.yes)+', '+(V.passed?'passed':'failed')+'.')+'</p>';
-    html+='<div class="wide"><table class="owners"><thead><tr><th>Club</th><th>Owner</th><th>Toward you</th><th>'+(V.status==='scheduled'?'Where they stand':'Vote')+'</th><th>What they remember</th><th></th></tr></thead><tbody>'+
-      clubs.filter(t=>t.id!==S.club).map(t=>{
-        const o=L.owners[t.id],m=o.memory.at(-1);
-        const stand=V.status==='decided'?(V.votes[t.id]==='yes'?'Yes':'No'):t.id===V.sponsor?'Sponsor':t.id in V.revealed?leanLabel(V.revealed[t.id]):'Unknown';
-        const calls=V.status==='scheduled'&&t.id!==V.sponsor&&V.callsLeft>0&&(V.kind!=='move'||V.playerVote)?'<button data-call="'+t.id+'">Call</button><button data-promise="'+t.id+'">Promise support</button>':'';
-        return '<tr><td>'+club(t.id)+'</td><td>'+esc(o.name)+'<small>'+esc(o.style)+'</small></td><td>'+relationLabel(o.relation)+'</td><td>'+esc(stand)+'</td><td>'+(m?esc(m.text):'<small>Nothing in particular</small>')+'</td><td class="calls">'+calls+'</td></tr>';
-      }).join('')+'</tbody></table></div>';
-  }else{
-    html+='<p>No vote is scheduled. How the other owners feel about you, and what they remember:</p>'+
-      '<div class="wide"><table class="owners"><thead><tr><th>Club</th><th>Owner</th><th>Toward you</th><th>What they remember</th></tr></thead><tbody>'+
-      clubs.filter(t=>t.id!==S.club).map(t=>{
-        const o=L.owners[t.id],m=o.memory.at(-1);
-        return '<tr><td>'+club(t.id)+'</td><td>'+esc(o.name)+'<small>'+esc(o.style)+'</small></td><td>'+relationLabel(o.relation)+'</td><td>'+(m?esc(m.text):'<small>Nothing in particular</small>')+'</td></tr>';
-      }).join('')+'</tbody></table></div>';
+      html+=(reloc?'':'<div class="fpolicy"><b>Your vote</b><div class="seg" role="group" aria-label="Your vote">'+[['yes','Yes'],['no','No']].map(([k,l])=>'<button data-pvote="'+k+'" aria-pressed="'+(mine===k)+'">'+l+'</button>').join('')+'</div></div>');
+    }
+    html+='</div>';
   }
+  // The room: one card an owner, with the relationship as a meter. During a vote, a tracker and the calls.
+  const others=clubs.filter(t=>t.id!==S.club),scheduled=V?.status==='scheduled',decided=V?.status==='decided';
+  const standOf=t=>!V?null:decided?(V.votes[t.id]==='yes'?'Yes':'No'):t.id===V.sponsor?'Sponsor':t.id in V.revealed?leanLabel(V.revealed[t.id]):'Unknown';
+  const side=st=>['Yes','Leaning yes','Sponsor'].includes(st)?'yes':['No','Leaning no'].includes(st)?'no':'open';
+  const REL=[['Warm','warm'],['Friendly','friendly'],['Neutral','neutral'],['Cool','cool'],['Hostile','hostile']];
+  const relCls=v=>REL.find(([l])=>l===relationLabel(v))[1];
+  const counts=REL.map(([l,c])=>[l,c,others.filter(t=>relationLabel(L.owners[t.id].relation)===l).length]).filter(x=>x[2]);
+  html+='<section class="ofloor"><div class="cm-top"><div><small>Friends in the room</small><b>'+counts.filter(([,c])=>c==='warm'||c==='friendly').reduce((a,x)=>a+x[2],0)+'<sub>/'+others.length+'</sub></b><span>'+esc('A vote needs '+VOTE_THRESHOLD+' of 32')+'</span></div></div>'+
+    '<div class="orel">'+counts.map(([l,c,n])=>'<span class="'+c+'" style="flex:'+n+'" title="'+esc(n+' '+l.toLowerCase())+'"></span>').join('')+'</div>'+
+    '<div class="cm-legend">'+counts.map(([l,c,n])=>'<span><i class="'+c+'"></i>'+esc(n+' '+l.toLowerCase())+'</span>').join('')+'</div></section>';
+  if(V){
+    const mine=scheduled?(V.playerVote??(V.kind==='move'?playerAiVote(S,P):reloc?'yes':playerOpposes(S)?'no':'yes')):V.votes?.[S.club]??null;
+    const pips=others.map(t=>[t,side(standOf(t))]),yes=decided?V.yes:pips.filter(x=>x[1]==='yes').length+(mine==='yes'?1:0),no=pips.filter(x=>x[1]==='no').length+(!decided&&mine==='no'?1:0);
+    const order={yes:0,open:1,no:2},row=[...pips].sort((a,b)=>order[a[1]]-order[b[1]]);
+    html+='<section class="ofloor"><div class="cm-top"><div><small>'+(decided?'Result':'Counted yes so far')+'</small><b class="'+(yes>=VOTE_THRESHOLD?'pos':'')+'">'+yes+'<sub>/'+VOTE_THRESHOLD+' needed</sub></b><span>'+esc(decided?'Result: '+V.yes+'–'+(32-V.yes)+', '+(V.passed?'passed':'failed')+'.':'Counting only owners you have heard from'+(mine?' and your own vote':'')+'.')+'</span></div>'+
+      (scheduled?'<div class="cm-side"><span><small>Calls left</small><b>'+V.callsLeft+'</b></span><span><small>Vote after</small><b class="owk">'+esc(weekLabel(V.week))+'</b></span><span><small>Against so far</small><b class="neg">'+no+'</b></span></div>':'')+'</div>'+
+      '<div class="opips" role="img" aria-label="'+esc(yes+' yes, '+no+' no')+'">'+(mine?'<i class="'+(mine==='yes'?'yes':'no')+' you" title="You"></i>':'')+row.map(([t,sd])=>'<i class="'+sd+'" title="'+esc(teamName(t.id))+'"></i>').join('')+'<b class="othresh" style="left:calc('+(VOTE_THRESHOLD/32*100)+'% - 1px)" title="'+VOTE_THRESHOLD+' votes"></b></div>'+
+      (scheduled?whyBox('A call tells you where an owner stands and nudges them your way; a promise moves them further and is recorded. The vote is after '+weekLabel(V.week)+'.'):'')+'</section>';
+  }
+  const canCall=scheduled&&V.callsLeft>0&&(V.kind!=='move'||V.playerVote);
+  const sorted=[...others].sort((a,b)=>V?({yes:0,open:1,no:2}[side(standOf(a))]-{yes:0,open:1,no:2}[side(standOf(b))])||L.owners[b.id].relation-L.owners[a.id].relation:L.owners[b.id].relation-L.owners[a.id].relation);
+  html+='<div class="grouphead"><h2>The owners</h2><span>'+esc(V?'Grouped by where they stand, friendliest first':'Friendliest first')+' · What they remember is on each card</span></div><div class="ocards">'+sorted.map(t=>{
+    const o=L.owners[t.id],m=o.memory.at(-1),st=standOf(t),rv=Math.max(-100,Math.min(100,o.relation));
+    return '<article class="ocard"><div class="ohead">'+club(t.id)+(st?'<span class="tag '+(side(st)==='yes'?'up':side(st)==='no'?'down':'soft')+'">'+esc(st)+'</span>':'')+'</div>'+
+      '<div class="oname"><b>'+esc(o.name)+'</b><span class="tag soft">'+esc(o.style)+'</span></div>'+
+      '<div class="ometer" role="img" aria-label="'+esc(relationLabel(o.relation)+' toward you')+'"><span class="'+relCls(o.relation)+'" style="'+(rv>=0?'left:50%;width:'+rv/2:'right:50%;width:'+(-rv)/2)+'%"></span></div>'+
+      '<small class="orelabel '+relCls(o.relation)+'">'+esc(relationLabel(o.relation)+' toward you')+'</small>'+
+      '<p class="omem">'+(m?esc(m.text):'<span>Nothing in particular</span>')+'</p>'+
+      (canCall&&t.id!==V.sponsor?'<div class="pbtns"><button data-call="'+t.id+'">Call</button><button data-promise="'+t.id+'">Promise support</button></div>':'')+'</article>';}).join('')+'</div>';
+  if(!V)html=html.replace('<section class="ofloor">','<p class="ostatus">No vote is scheduled. What they remember stays with them for the next one.</p><section class="ofloor">');
   return html;
 }
 function newsView(){return heading('LEAGUE OFFICE','News')+headlines(save)+leagueTrades(save);}
@@ -9881,6 +9924,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.settle||b.dataset.unsettle){settleInterim(save,b.dataset.settle??b.dataset.unsettle,!!b.dataset.settle);commit();}
   if(b.dataset.lockrights){const v=b.dataset.lockrights;if(v==='open')unlockRights(save);else lockRights(save,v==='all'?null:v);commit();}
   if(b.dataset.call||b.dataset.promise){callOwner(save,b.dataset.call??b.dataset.promise,!!b.dataset.promise);commit();}
+  if(b.dataset.pvote){setPlayerVote(save,b.dataset.pvote);commit();}
   if(b.id==='importNo'){pendingImport=null;draw();}
   if(b.id==='watchLive'&&save.club&&canWatch(save)){
     const before=broadcastGame;advance(save);viewed=latestView();

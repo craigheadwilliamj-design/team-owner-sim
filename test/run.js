@@ -3700,6 +3700,16 @@ test('league office pages split the old League tab without losing anything', () 
   assert(whole.length > 0);
 });
 
+test('owners page shows 31 owner cards and the friends-in-the-room bar', () => {
+  const { api, S } = owned();
+  api.save.club = S.club;
+  const html = api.ownersView();
+  assert.equal((html.match(/class="ocard"/g) || []).length, 31);
+  assert.match(html, /Friends in the room/);
+  assert.match(html, /No vote is scheduled/);
+  assert.doesNotMatch(html, /class="opips"/, 'no vote tracker without a vote');
+});
+
 test('Advance lists exactly the offers and proposals that lapse when the clock moves', () => {
   const { api, S } = owned(5);
   let checked = 0;

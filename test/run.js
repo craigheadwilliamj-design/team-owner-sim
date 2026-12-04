@@ -54,7 +54,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
-NAMES.push('homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
+NAMES.push('newStadiumView', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
@@ -699,8 +699,9 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   Object.assign(L, { condition: 'Worn', yearsLeft: 8 });
   S.finance.naming = { status: 'none' };
   api.stadiumUi().home.share = 0;
-  const html = api.stadiumView();
-  assert(html.includes('A new stadium at home') && html.includes('Break ground'));
+  const html = api.newStadiumView();
+  assert(html.includes('Your choices') && html.includes('Break ground') && html.includes('Replacing ' + L.stadium));
+  assert(!api.stadiumView().includes('data-tab="newstadium"'), 'nothing under way, nothing to point to');
   const T = api.homeBuildTerms(S, homePlan());
   assert.equal(typeof T, 'object');
   assert.equal(T.costs.publicMoney, 0);
@@ -720,7 +721,9 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   assert.equal(api.projectBlock(S, api.projectDef('facility')), null, 'team facilities are not the building');
   assert.equal(api.announceHomeBuild(S, homePlan()), 'busy');
   assert(api.waitingItems(S).some(x => x.id === 'homebuild'));
-  assert(api.stadiumView().includes('under construction'));
+  assert(api.newStadiumView().includes('Under construction'));
+  assert(api.stadiumView().includes('data-tab="newstadium"'), 'the Stadium page points to it');
+  assert.equal(api.waitingItems(S).find(x => x.id === 'homebuild').route, 'newstadium');
   assert.deepEqual(api.validateSave(S), []);
   // Skip to the rollover before it opens.
   const old = L.stadium;
@@ -755,7 +758,8 @@ test('home stadium: public money goes on the ballot; a yes builds it on a long l
   const H = S.stadium.homeBuild;
   assert.equal(H.status, 'vote');
   assert(api.waitingItems(S).some(x => x.id === 'ballot'));
-  assert(api.stadiumView().includes('On the ballot'));
+  assert(api.newStadiumView().includes('On the ballot'));
+  assert(api.newStadiumView().includes('Take it off the ballot'));
   assert.deepEqual(api.validateSave(S), []);
   for (let i = 0; i < api.REFERENDUM_WEEKS; i++) api.advance(S);
   const e = S.events.find(x => x.type === 'homeBallot');

@@ -44,14 +44,14 @@ const v33Save = fs.readFileSync(path.join(FIX, 'v33-save.json'), 'utf8');
 const v34Save = fs.readFileSync(path.join(FIX, 'v34-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
-  'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION',
+  'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
-  'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
+  'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
@@ -4706,13 +4706,13 @@ test('club art: the shipped list points at files beside the page, each path carr
   assert(agc.length === 16 && agc.every(t => api.CLUB_ART[t.id]?.logo && api.CLUB_ART[t.id]?.wordmark), 'every AGC club has a logo and a wordmark');
 });
 
-test('club art: none inside the Claude viewer, where nothing sits beside the page', () => {
+test('club art shows inside the Claude viewer too: the artifact is published with assets/ beside the page', () => {
   const { api } = load({ window: { claude: {} } });
   const S = api.newSave(42); S.club = 'club-06';
   api.CLUB_ART['club-01'] = { ...ART };
   api.applyIdentity(S);
-  assert.equal(api.defaultArt('club-01', 'logo'), null);
-  assert.equal(api.wordmarkHtml('club-01'), '');
+  assert.equal(api.defaultArt('club-01', 'logo'), ART.logo);
+  assert(api.wordmarkHtml('club-01').includes(ART.wordmark));
 });
 
 test('choose your club: a logo card per club, by division, and picking one fills in the claim', () => {
@@ -4727,6 +4727,62 @@ test('choose your club: a logo card per club, by division, and picking one fills
   assert.equal(elements.get('#claimTeam').value, 'club-06');
   assert.equal(elements.get('#claimPicked').textContent, 'Your pick: Cincinnati Centurions');
   assert(api.claimPickerHtml().includes('data-claimpick="club-06" aria-pressed="true"'));
+});
+
+test('football pages: depth chart by pane, trade targets as cards, staff instructions as chips, scores as bugs', () => {
+  const { api, S } = ownedLive();
+  for (let i = 0; i < 3; i++) api.advance(S);
+  let html = api.depthView();
+  assert.equal((html.match(/data-dpane=/g) || []).length, api.DEPTH_PANES.length);
+  assert(html.includes('class="dpos"') && html.includes('data-dir="rosterMoves"') && html.includes('Medical report'));
+  api.depthUi.pane = 'practice';
+  html = api.depthView();
+  assert(html.includes('data-promote=') && !html.includes('class="dpos"'), 'the practice squad pane shows only the practice squad');
+  api.depthUi.pane = 'offense';
+  html = api.tradesView();
+  if (api.tradeWindow(S)) assert(html.includes('data-quote="') && html.includes('data-scout="QB"'), 'targets ask for a price from their card');
+  assert(html.includes('class="pickchip'));
+  html = api.staffView();
+  for (const key of ['focus', 'approach', 'tradeAuthority', 'approvalOver']) assert(html.includes('data-dir="' + key + '"'), key);
+  assert.equal((html.match(/data-dir="tradeAuthority"[^>]*aria-pressed="true"/g) || []).length, 1, 'one trade setting is on');
+  html = api.scoreboard();
+  assert(html.includes('class="sbug') && html.includes('data-week="1"') && html.includes('class="sbug mine"'));
+  assert(!/<script|onerror/i.test(html + api.depthView() + api.staffView()));
+});
+
+test('owner desk: the next game face to face, a division ladder, and staff reports grouped by week and tagged', () => {
+  const { api, S } = ownedLive();
+  for (let i = 0; i < 4; i++) api.advance(S);
+  const html = api.ownershipDesk();
+  assert(html.includes('class="dk-hero"') && html.includes('Next opponent') && html.includes('Last game'));
+  assert.match(html, /<span class="dk-wl [wlt]">[WLT]<\/span>/);
+  const ladder = html.slice(html.indexOf('class="dk-ladder"'), html.indexOf('</ol>'));
+  assert.equal((ladder.match(/<li/g) || []).length, 4, 'four clubs in the division');
+  assert.equal((ladder.match(/class="me"/g) || []).length, 1, 'your club stands out');
+  for (const label of ['Division standing', 'Game day', 'Head coach']) assert(html.includes(label), label);
+  if (S.events.length) assert(html.includes('class="dk-feed"') && html.includes('<h3>After W'), 'reports grouped under the week');
+  assert.deepEqual(api.eventTag({ type: 'injury' }).slice(1), ['Injury', 'inj']);
+  assert.equal(api.eventTag({ type: 'faSigned' })[1], 'Contracts');
+  assert.equal(api.eventTag({ type: 'somethingNew' })[1], 'Report');
+  const disc = api.crestHtml('club-20');
+  assert(disc.includes('class="crest') && (disc.includes('<img') || disc.includes('>' + api.clubs.find(t => t.id === 'club-20').abbr + '<')), 'a logo, or a disc with the abbreviation');
+  assert(!/<script|onerror/i.test(html));
+});
+
+test('choose your club: a scouting card for the pick, and a second step for the owner', () => {
+  const { api } = load();
+  let html = api.ownershipDesk();
+  assert(html.includes('Pick a club') && html.includes('data-claimstep="owner" disabled'), 'step two waits for a pick');
+  api.pickClaim('club-06');
+  html = api.ownershipDesk();
+  assert(html.includes('class="cscout"') && html.includes('Centurions') && html.includes('Offense') && html.includes('Cap room'));
+  const rivals = html.slice(html.indexOf('Division rivals'), html.indexOf('</aside>'));
+  for (const abbr of ['BAL', 'CLE', 'PIT']) assert(rivals.includes(abbr), 'AGC North rival ' + abbr);
+  assert(!rivals.includes('GB') && !rivals.includes('CHI'), 'no NGC North club among the rivals');
+  api.ownerUi().step = 'owner';
+  html = api.ownershipDesk();
+  assert(html.includes('id="claim"') && html.includes('data-fortune='));
+  api.ownerUi().step = 'club';
 });
 
 test('game day: both clubs either side of the score, live then final, with logo and wordmark where there is art', () => {

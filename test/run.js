@@ -49,7 +49,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
-  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
+  'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
@@ -704,7 +704,7 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   const html = api.stadiumView();
   assert(html.indexOf('Improvements') < html.indexOf('id="new-stadium"'), 'a section of the Stadium page, after the improvements');
   assert(html.includes('Break ground') && html.includes('Replacing ' + L.stadium));
-  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'relocation', 'brand'], 'no tab of its own');
+  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'facilities', 'relocation', 'brand'], 'no tab of its own');
   assert.equal(api.routeOf('newstadium'), 'stadium', 'an old link lands on the Stadium page');
   const T = api.homeBuildTerms(S, homePlan());
   assert.equal(typeof T, 'object');
@@ -914,9 +914,9 @@ test('team facilities: the development center speeds growth, and the Finances pa
   assert.equal(api.devFactor(S, 'club-01'), other, 'only the owner’s club');
   S.finance.projects.find(p => p.id === 'rehab').status = 'active';
   assert.equal(api.injuryFactor(S), 1, 'rehab shortens absences, it does not prevent injuries');
-  const html = api.financesView(), stadium = api.stadiumView();
+  const html = api.facilitiesView(), stadium = api.stadiumView();
   assert(html.indexOf('Team facilities') < html.indexOf('Player development center'));
-  assert(!html.includes('Upper-deck expansion'), 'stadium work is not on Finances');
+  assert(!html.includes('Upper-deck expansion') && !api.financesView().includes('Player development center'), 'each on its own page');
   assert(stadium.indexOf('Improvements') < stadium.indexOf('Upper-deck expansion'));
   assert(stadium.includes('data-fundopen="seats"'), 'the Stadium page carries the Build button');
 });
@@ -1004,10 +1004,12 @@ test('finances page renders every state without raw markup', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   let html = api.financesView();
-  assert(html.includes('Operating report') && html.includes('Team facilities') && html.includes('Naming rights'));
+  assert(html.includes('Operating report') && html.includes('Player cafeteria'));
+  assert(!html.includes('delegateNaming') && !html.includes('Team facilities'), 'Finances is money, budgets and prices');
+  assert(api.stadiumView().includes('Naming rights') && api.stadiumView().includes('delegateNaming'));
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
-  html = api.financesView() + api.ownershipDesk();
+  html = api.financesView() + api.stadiumView() + api.facilitiesView() + api.ownershipDesk();
   assert(html.includes('Sign the deal') && html.includes('Needs your decision'));
   assert(!/<script|onerror/i.test(html));
 });
@@ -3355,7 +3357,7 @@ test('training equipment dates: a tier lower after three seasons, two after five
   assert(api.devFactor(S, 'club-06') < grow);
   P.installed = season - 5;
   assert.equal(api.tierOf(S, 'equipment'), 0);
-  assert(api.financesView().includes('It is dated and works like tier 0 now.'));
+  assert(api.facilitiesView().includes('It is dated and works like tier 0 now.'));
   const cost = api.projectCost(S, api.projectDef('equipment'), true);
   assert.equal(cost, Math.round(18 * .6 * 10) / 10, 'replacing costs 60% of the tier');
   assert.equal(api.fundProject(S, 'equipment', 'owner', 'refresh'), 'ok');
@@ -3388,7 +3390,8 @@ test('the cafeteria: break even by default, which annoys players a little; bette
   api.playWeek(S);
   assert(Math.abs(S.finance.ledger.at(-1).lines.cafeteria + Math.round(6 / 18 * 100) / 100) < 1e-9);
   const html = api.financesView();
-  assert(html.includes('Player cafeteria') && html.includes('Club appeal') && html.includes('id="cafPrice"'));
+  assert(html.includes('Player cafeteria') && html.includes('id="cafPrice"'));
+  assert(api.facilitiesView().includes('Club appeal'));
 });
 
 test('club appeal: the family center pulls family men, and the club’s own players ask less to stay', () => {
@@ -3409,7 +3412,7 @@ test('club appeal: the family center pulls family men, and the club’s own play
   const plain = api.utility(S, fam, t, 'club-06', market), asFa = api.utility(S, fam, t, 'club-06', market, true);
   assert(Math.abs(asFa - plain - .07) < 1e-3, 'free agents weigh the appeal on top of the money');
   assert(Math.abs(api.utility(S, fam, t, 'club-01', market, true) - api.utility(S, fam, t, 'club-01', market) - api.clubAppeal(S, fam, 'club-01')) < 1e-3, 'other clubs’ appeal counts too');
-  const html = api.financesView();
+  const html = api.facilitiesView();
   assert(html.includes('Family center') && html.includes('Players with young families'));
 });
 
@@ -3443,12 +3446,12 @@ test('buildings wear: a tier lower after eight seasons, two after twelve, and a 
   const P = S.finance.projects.find(p => p.id === 'rehab'), season = api.cur(S).number;
   Object.assign(P, { status: 'active', level: 2, installed: season });
   assert.equal(api.tierOf(S, 'rehab'), 2);
-  assert(!api.financesView().includes('Renovate at tier 2'), 'not offered while it is new');
+  assert(!api.facilitiesView().includes('Renovate at tier 2'), 'not offered while it is new');
   P.installed = season - 6;
-  assert(api.financesView().includes('Renovate at tier 2'), 'offered as it nears wear');
+  assert(api.facilitiesView().includes('Renovate at tier 2'), 'offered as it nears wear');
   P.installed = season - 8;
   assert.equal(api.tierOf(S, 'rehab'), 1);
-  assert(api.financesView().includes('It is worn and works like tier 1 now.'));
+  assert(api.facilitiesView().includes('It is worn and works like tier 1 now.'));
   P.installed = season - 12;
   assert.equal(api.tierOf(S, 'rehab'), 0);
   assert.equal(api.projectCost(S, api.projectDef('rehab'), true), Math.round(35 * .4 * 10) / 10, 'renovating costs 40% of the tier');
@@ -3511,7 +3514,7 @@ test('naming the training facility: an offer once it is built, steady through th
   const o = api.facilityNamingOffer(S);
   assert(o && o.annual > 0 && o.years === 8 && o.newName.endsWith('Performance Center'));
   assert.deepEqual(api.facilityNamingOffer(S), o, 'the same offer however often you look');
-  assert(api.financesView().includes(o.newName));
+  assert(api.facilitiesView().includes(o.newName));
   api.declineFacilityNaming(S);
   assert.equal(api.facilityNamingOffer(S), null, 'no second offer this season');
   assert.equal(api.signFacilityNaming(S), 'unavailable');
@@ -3520,16 +3523,19 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.equal(S.finance.facilityNaming.deal.company, o.company);
   api.playWeek(S);
   assert(Math.abs(S.finance.ledger.at(-1).lines.facilityNaming - Math.round(o.annual / 18 * 100) / 100) < 1e-9);
-  assert(api.financesView().includes('Named the ' + o.newName));
+  assert(api.facilitiesView().includes('Named the ' + o.newName));
   assert.deepEqual(api.validateSave(S), []);
 });
 
 test('finances: one pane shows at a time; stadium Build opens a choice of who pays on the Stadium page', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
-  api.financeUi.pane = 'projects';
+  api.financeUi.pane = 'life';
   let html = api.financesView();
-  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-projects" role="tabpanel">/.test(html), 'only Facilities is shown');
+  assert(/id="fp-money" role="tabpanel" hidden/.test(html) && /id="fp-life" role="tabpanel">/.test(html), 'only Cafeteria is shown');
+  api.financeUi.pane = 'projects';
+  assert(/id="fp-money" role="tabpanel">/.test(api.financesView()), 'an old pane falls back to Money');
+  html = api.facilitiesView();
   assert(html.includes('data-fundopen="facility"') && !html.includes('data-fundopen="upgrade"'), 'team facilities only');
   html = api.stadiumView();
   assert(html.includes('data-fundopen="upgrade"') && !html.includes('data-fund="upgrade:club"'), 'cards carry one Build button');
@@ -4027,7 +4033,7 @@ test('one list of pending items drives the desk inbox, the nav badges and the Ad
   for (let i = 0; i < 6 && !S.staff.proposals.some(P => P.kind === 'trade' || P.kind === 'offer'); i++) api.playWeek(S);
   S.finance.naming = { status: 'awaiting', expiresWeek: api.now(S) + 2, offer: { company: 'Ohio Valley <b>Bank</b>' } };
   const items = api.pendingItems(S);
-  assert(items.some(x => x.route === 'finances'), 'the naming offer is waiting');
+  assert(items.some(x => x.id === 'naming' && x.route === 'stadium'), 'the naming offer is waiting on the Stadium page');
   for (const x of items) {
     assert(typeof x.title === 'string' && x.title && api.VIEWS[x.route], x.id);
     assert(x.actions.length > 0, x.id + ' can be acted on');

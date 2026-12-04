@@ -5410,19 +5410,33 @@ function drawMap(canvas,S){
     if(contested.has(p.id)||p.id===home){ctx.beginPath();ctx.setLineDash(contested.has(p.id)?[3,3]:[]);ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.strokeStyle=fg;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);}
   }
   ctx.lineJoin='round';
-  for(const l of mapLabels(pts,t=>ctx.measureText(t).width,home)){
-    ctx.lineWidth=3;ctx.strokeStyle=bg;ctx.strokeText(l.p.label,l.x,l.y);ctx.fillStyle=fg;ctx.fillText(l.p.label,l.x,l.y);
+  const nameFont=ctx.font,chipFont='800 9.5px '+token('--body','sans-serif');
+  const measure=(t,chip)=>{ctx.font=chip?chipFont:nameFont;const w=ctx.measureText(t).width;ctx.font=nameFont;return w;};
+  for(const l of mapLabels(pts,measure,home)){
+    if(l.chip){
+      const t=byId.get(l.p.holders[0]),ink=teamInk(color(t.primary)),{x,y,w,h}=l.box;
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(x+2,y+1,w-4,h-2,4):ctx.rect(x+2,y+1,w-4,h-2);
+      ctx.fillStyle=l.p.holders.length>1?fg:ink.bg;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=l.p.holders.length>1?bg:color(t.secondary);ctx.stroke();
+      ctx.font=chipFont;ctx.fillStyle=l.p.holders.length>1?bg:ink.fg;ctx.fillText(l.text,x+6,l.y);ctx.font=nameFont;
+    }else{ctx.lineWidth=3;ctx.strokeStyle=bg;ctx.strokeText(l.text,l.x,l.y);ctx.fillStyle=fg;ctx.fillText(l.text,l.x,l.y);}
   }
 }
-// Places city labels: above right of the dot if there is room, else the first
-// of below right, above left or below left that overlaps no earlier label.
+// Places labels: every market gets one. Open markets (and your home) show the city's name; other club
+// cities show the clubs' abbreviations on a chip in club colors, the map's key. Each label tries spots
+// around its dot, nearest first, and takes the first that overlaps nothing placed before it.
 function mapLabels(pts,measure,home=null){
   const placed=[],hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
-  for(const p of pts.filter(p=>p.open||p.id===home)){
-    const w=measure(p.label);
-    const spots=[[p.x+8,p.y-9],[p.x+8,p.y+10],[p.x-8-w,p.y-9],[p.x-8-w,p.y+10]].map(([x,y])=>({p,x,y,box:{x:x-2,y:y-7,w:w+4,h:14}}));
+  const named=p=>p.open||p.id===home;
+  const order=[...pts.filter(named),...pts.filter(p=>!named(p))];
+  for(const p of order){
+    const chip=!named(p),text=chip?p.holders.map(id=>byId.get(id).abbr).join(' · '):p.label,w=measure(text,chip)+(chip?8:0),h=chip?14:14;
+    const spots=[];
+    for(const r of [8,16,26,36,48])spots.push([p.x+r,p.y-h/2-r*.4],[p.x+r,p.y+r*.4-1],[p.x-r-w,p.y-h/2-r*.4],[p.x-r-w,p.y+r*.4-1],[p.x-w/2,p.y-h-r*.6],[p.x-w/2,p.y+r*.6]);
+    const cand=spots.map(([x,y])=>({p,chip,text,x,y:y+h/2,box:{x:x-2,y:y-1,w:w+4,h:h+2}}));
     const fits=l=>l.box.x>=0&&l.box.x+l.box.w<=MAP.w&&l.box.y>=0&&l.box.y+l.box.h<=MAP.h&&!placed.some(q=>hit(l.box,q.box));
-    placed.push(spots.find(fits)??spots[0]);
+    const inMap=l=>l.box.x>=0&&l.box.x+l.box.w<=MAP.w&&l.box.y>=0&&l.box.y+l.box.h<=MAP.h;
+    const clash=l=>placed.reduce((t,q)=>t+Math.max(0,Math.min(l.box.x+l.box.w,q.box.x+q.box.w)-Math.max(l.box.x,q.box.x))*Math.max(0,Math.min(l.box.y+l.box.h,q.box.y+q.box.h)-Math.max(l.box.y,q.box.y)),0);
+    placed.push(cand.find(fits)??cand.filter(inMap).sort((a,b)=>clash(a)-clash(b))[0]??cand[0]);
   }
   return placed;
 }
@@ -5443,7 +5457,7 @@ function marketsView(){
   let html=heading('LEAGUE OFFICE','Broadcast rights');
   const open=S.club?openContests(S):[],decided=S.club?L.contests.filter(C=>C.status==='decided'&&C.season===s.number):[];
   if(open.length)html+=bidDesk(S,open);
-  html+='<div class="grouphead"><h2>The map</h2><span>Who airs where</span>'+whyBox('Each city’s area takes the fill color of the club with broadcast control and that club’s secondary color as its border. Striped areas are shared home markets and gray ones unclaimed. Thin white lines are state and province lines, dashed ones national borders. Open circles are open markets'+(S.club?'; the solid ring is your home, the dashed rings markets up for renewal':'')+'.')+'</div>'+
+  html+='<div class="grouphead"><h2>The map</h2><span>Who airs where</span>'+whyBox('Each city’s area takes the fill color of the club with broadcast control and that club’s secondary color as its border. Striped areas are shared home markets and gray ones unclaimed. Thin white lines are state and province lines, dashed ones national borders. Colored tags mark the clubs’ home cities. Open circles are open markets'+(S.club?'; the solid ring is your home, the dashed rings markets up for renewal':'')+'.')+'</div>'+
     '<figure class="map"><canvas id="marketMap" role="img" aria-label="Map of broadcast markets. Each market city’s area is filled with the color of the club that holds its broadcast rights."></canvas></figure>';
   if(decided.length)html+=rightsDecidedHtml(S,decided);
   const live=new Set(open.map(C=>C.marketId)),rank=m=>{const M=L.markets[m.id];return M.holder===S.club&&S.club?0:live.has(m.id)?1:2;};

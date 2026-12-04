@@ -3082,9 +3082,8 @@ function stadiumView(){
   const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S),lease=S.world.leases[S.club];
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
-  const H=homeBuildOf(S);
-  const replacing=H?'<p class="setup-note">'+esc(H.status==='vote'?'We have asked the voters to help pay for '+H.stadium+'; they decide after '+weekLabel(H.voteWeek)+'.':H.stadium+' is going up; it opens for season '+H.opens+'. Nothing more goes into this building.')+' <button data-tab="newstadium">New stadium</button></p>':'';
-  return heading('BUSINESS','Stadium')+P.summary+leaving+replacing+(B?'':P.improve); // improvements are on hold in a building we are leaving
+  // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
+  return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+(B||A?'':newStadiumSection(S));
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
 // land), the application, and the compare table. Each card leads with numbers and tags; the rules sit behind "?".
@@ -3172,30 +3171,29 @@ function stadiumParts(S){
   const improve='<div class="grouphead"><h2>Improvements</h2><span>Work on the building you play in now. Funding decisions are on the Finances page.</span><button data-tab="finances">Finances</button></div><div class="fcards rcards">'+works+cityPanel(S)+'</div>';
   return {summary,improve,compare,visit,knows};
 }
-// The New stadium page, laid out like Relocation: the plan in big numbers, a card for each choice, then the build
-// itself. Once it is announced the page is the ballot or the construction.
-function newStadiumView(){
-  const S=save;
-  if(!S.club)return heading('NEW STADIUM','Choose a club first')+'<p>Take ownership on the Owner desk to open your stadium file.</p>';
+// The New stadium section of the Stadium page, laid out like Relocation: the plan in big numbers, a card for each
+// choice, then the build itself. Once it is announced the section is the ballot or the construction.
+function newStadiumSection(S){
+  const head=sub=>'<div class="grouphead" id="new-stadium"><h2>New stadium</h2><span>'+esc(sub)+'</span></div>';
   const H=homeBuildOf(S),u=stadiumUi.home,F=S.finance,lease=S.world.leases[S.club],president=S.staff.president.name,market=byId.get(S.club).market,pct=x=>Math.round(x*100)+'%';
   const rules=whyBox('No league vote is needed to build at home. Built with your own money, the stadium is the club’s: no rent beyond upkeep and no strings, but you buy your way out of the years left on the old lease. Ask the public to pay part and it goes on the ballot: the voters decide after '+REFERENDUM_WEEKS+' weeks, swayed by how they feel about the club, how much you ask, your campaign, and whether they fear losing the club. With public money the city owns it, you sign a long lease, and the league will not hear a move from you for '+HOME_BOND_SEASONS+' seasons after it opens. Either way it takes '+(1+BUILD_SEASONS)+' to '+(2+BUILD_SEASONS)+' seasons, and the club plays in the old building until it opens.');
   const hero=(label,title,sub,stats,tags)=>'<section class="rtarget"><div class="rt-top"><div><small class="rt-label">'+esc(label)+'</small><h2>'+esc(title)+'</h2><span>'+esc(sub)+'</span></div></div>'+statRow(stats)+tagRow(tags)+rules+'</section>';
   const build=(body,foot='',cls='')=>rcard('The build',body,foot,' rmove'+cls);
   const was='Replacing '+lease.stadium+' (opened '+lease.opened+', '+lease.condition.toLowerCase()+')';
-  if(H?.status==='building')return heading('NEW STADIUM',H.stadium)+
+  if(H?.status==='building')return head('Under construction. The club moves in when it opens.')+
     hero('Under construction',H.stadium,designOf(H.design).label+' build, '+homeSite(H.location).label.toLowerCase()+' · '+was,
       [['Season '+H.opens,H.delayed?'Opens (a season late)':'Opens'],[H.seats.toLocaleString('en-US'),'Seats'],[m1(H.costs.owner),'Our share'],[m1(H.costs.publicMoney),'Public money','pos']],
       [H.share?'!City owns it, '+H.leaseYears+'-year lease':'The club owns it',H.share?'!No move for '+HOME_BOND_SEASONS+' seasons after it opens':'No strings'])+
     build('<p>'+esc(H.stadium+' is going up'+(H.share?', with $'+H.costs.publicMoney+'M of public money':', on our own money')+'. We play in '+lease.stadium+' until it opens for season '+H.opens+'. Nothing more goes into the old building.')+'</p>','',' busy');
   if(H?.status==='vote'){const lean=ballotLean(S,H.share,H.campaign);
-    return heading('NEW STADIUM','On the ballot')+
+    return head('On the ballot. The voters decide.')+
       hero('On the ballot',H.stadium,designOf(H.design).label+' build, '+homeSite(H.location).label.toLowerCase()+' · '+H.seats.toLocaleString('en-US')+' seats',
         [['$'+H.costs.publicMoney+'M','Asked of voters','pos'],[weekLabel(H.voteWeek),'Vote after'],[ballotRead(lean),president+'’s read'],[m1(H.paid.owner+H.paid.debt),'Set aside']],
         [HOME_CAMPAIGNS[H.campaign].cost?HOME_CAMPAIGNS[H.campaign].label:'!No campaign'])+
       build('<p>'+esc('We have asked '+market+' voters to put $'+H.costs.publicMoney+'M, '+pct(H.share)+' of the cost, into '+H.stadium+'. Our share is set aside until they decide; if they say no it comes back, less the campaign.')+'</p>'+
         (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),'<button id="withdrawHomeBuild">Take it off the ballot</button>',' busy');}
   const block=homeBuildBlock(S);
-  if(block)return heading('NEW STADIUM','Not now')+build('<span class="tag info">Locked</span><p class="rlock">'+esc(homeBuildBlockText(block))+'</p>'+rules,'',' off');
+  if(block)return head('Replace the building without leaving town.')+build('<span class="tag info">Locked</span><p class="rlock">'+esc(homeBuildBlockText(block))+'</p>'+rules,'',' off');
   if(!(u.location in HOME_SITES))u.location='nextdoor';
   if(!(u.design in STADIUM_DESIGNS))u.design='standard';
   if(!HOME_SHARES.includes(u.share))u.share=.25;
@@ -3216,11 +3214,11 @@ function newStadiumView(){
     '<div class="rfields">'+rfield('Ask the public for','<select id="homeShare">'+HOME_SHARES.map(x=>option(x,x?pct(x)+' of the cost':'Nothing: we pay for it all',u.share===x)).join('')+'</select>')+
     (u.share?rfield('Campaign','<select id="homeCampaign">'+Object.entries(HOME_CAMPAIGNS).map(([k,x])=>option(k,x.label,u.campaign===k)).join('')+'</select>'):'')+'</div>'+
     '<p class="dk-empty">'+esc(u.share?'The voters decide after '+REFERENDUM_WEEKS+' weeks. A campaign helps; a sour city or a big ask hurts.':'No ballot: we break ground the day we announce it.')+'</p>');
-  return heading('NEW STADIUM','Replacing '+lease.stadium)+
+  return head('Replace the building without leaving town. The plan follows your choices.')+
     hero('The plan',(u.share?'':'Our own ')+d.label+' stadium, '+site.label.toLowerCase(),was,
       [[m1(c.owner),'Our share'],[m1(c.publicMoney),'Public money','pos'],[c.seats.toLocaleString('en-US'),'Seats'],['Season '+(cur(S).number+c.seasons),u.share?'Opens, if voters agree':'Opens']],
       [u.share?'Goes on the ballot':'No vote needed',c.seats>lease.capacity?(c.seats-lease.capacity).toLocaleString('en-US')+' more seats':c.seats<lease.capacity?'!'+(lease.capacity-c.seats).toLocaleString('en-US')+' fewer seats':'~Same seats'])+
-    '<div class="grouphead"><h2>Your choices</h2><span>The plan above follows them.</span></div><div class="fcards rcards">'+where+kind+pub+'</div>'+
+    '<div class="fcards rcards">'+where+kind+pub+'</div>'+
     build('<div class="rfields">'+rfield('Funding','<select id="homeFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding!=='owner')+option('owner','Entirely from your cash',u.funding==='owner')+'</select>')+'</div>'+
       statRow([[m1(c.owner),'Our share'],[m1(F.ownerCash),'Your cash'],[m1(room),'Room to borrow']])+
       '<details class="fullreport"><summary>Where the money goes</summary><div class="wide"><table class="compare"><tbody>'+
@@ -7176,9 +7174,9 @@ function relocationWorks(S){
   }
   const H=homeBuildOf(S);
   if(H?.status==='vote')out.push({id:'ballot',title:'Ballot on '+H.stadium,detail:byId.get(S.club).market+' voters decide whether to put $'+H.costs.publicMoney+'M into it. '+S.staff.president.name+' calls it '+ballotRead(ballotLean(S,H.share,H.campaign)).toLowerCase()+'.',
-    route:'newstadium',deadline:H.voteWeek,when:soon(H.voteWeek,'Voters decide'),actions:[['New stadium','tab','newstadium']]});
+    route:'stadium',deadline:H.voteWeek,when:soon(H.voteWeek,'Voters decide'),actions:[['Stadium page','tab','stadium']]});
   if(H?.status==='building')out.push({id:'homebuild',title:H.stadium+' under construction',detail:'It opens for season '+H.opens+(H.delayed?', a season late':'')+'. We play in '+S.world.leases[S.club].stadium+' until then.',
-    route:'newstadium',deadline:null,when:'Opens season '+H.opens,actions:[['New stadium','tab','newstadium']]});
+    route:'stadium',deadline:null,when:'Opens season '+H.opens,actions:[['Stadium page','tab','stadium']]});
   const B=buildOf(S);
   if(B){
     const nick=B.nickname??byId.get(S.club).nickname,next=cur(S).number+1;
@@ -7203,8 +7201,8 @@ const DECIDED={
   relocated:e=>['Moved','You are the '+e.to,true,e.temp?'relocation':'stadium',e.temp?'Relocation':'Your new stadium'],
   stadiumOpened:e=>['Opened',e.stadium,true,'stadium','Your new stadium'],
   homeStadiumOpened:e=>['Opened',e.stadium,true,'stadium','Your new stadium'],
-  homeBallot:e=>[e.passed?'Passed':'Voted down','Public money for '+e.stadium,e.passed,'newstadium','New stadium'],
-  homeBuildDelayed:e=>['Delayed',e.stadium,false,'newstadium','New stadium'],
+  homeBallot:e=>[e.passed?'Passed':'Voted down','Public money for '+e.stadium,e.passed,'stadium','Stadium page'],
+  homeBuildDelayed:e=>['Delayed',e.stadium,false,'stadium','Stadium page'],
   talksRefused:e=>['Refused',e.official+' on the '+e.siteName,false,'relocation','Relocation'],
   talksLapsed:e=>['Lapsed',e.official+' on the '+e.siteName,false,'relocation','Relocation'],
   siteExpired:e=>['Expired','The '+e.marketName+' '+e.siteName.toLowerCase()+' offer',false,'relocation','Relocation'],
@@ -10846,18 +10844,18 @@ function playerView(){
 const SECTIONS=[
   {id:'desk',label:'Desk',views:[['desk','Owner desk'],['owner','You']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
-  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['newstadium','New stadium'],['relocation','Relocation'],['brand','Brand']]},
+  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
   {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
-  finances:()=>financesView(),stadium:()=>stadiumView(),newstadium:()=>newStadiumView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
+  finances:()=>financesView(),stadium:()=>stadiumView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),standings:()=>standingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
-const LEGACY_TABS={'Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
+const LEGACY_TABS={newstadium:'stadium','Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
   Scoreboard:'scoreboard',Standings:'standings','Team schedule':'club',Rosters:'club','Club directory':'clubs',Game:'game',schedule:'club',rosters:'club'};
 const routeOf=v=>typeof v!=='string'?null:Object.hasOwn(VIEWS,v)?v:Object.hasOwn(LEGACY_TABS,v)?LEGACY_TABS[v]:null;
 const hashOf=(route,pid=cardPlayer)=>{if(route==='player')return '#player/'+encodeURIComponent(pid??'');if(route==='club')return '#club/'+encodeURIComponent(selected??'');const sec=sectionOf(route);return '#'+(!sec||sec.id===route?route:sec.id+'/'+route);};

@@ -4331,8 +4331,8 @@ const HELMET_ART={
   horns:'M70,40 C60,31 45,29 33,23 C27,20 23,14 23,6 C16,16 17,29 27,37 C35,43 45,48 56,50 C63,50 68,46 70,40 Z',
   wings:'M93,24 C72,13 44,11 18,24 L31,27 L20,33 L37,33 L28,40 L47,37 C64,33 80,29 93,24 Z',
   bolt:'M75,7 L45,34 L58,34 L33,61 L81,26 L64,26 L82,7 Z',
-  flames:'M97,14 C84,14 76,16 60,8 C70,20 84,24 97,24 Z M97,22 C84,22 58,24 42,16 C52,28 84,32 97,32 Z M97,30 C84,30 46,32 30,24 C40,36 84,40 97,40 Z M97,38 C84,38 60,40 44,32 C54,44 84,48 97,48 Z M97,45 C84,45 78,47 62,39 C72,51 84,55 97,55 Z',
-  claws:'M30,15 C43,27 47,40 43,55 C41,42 35,30 24,19 Z M45,11 C58,23 62,36 58,51 C56,38 50,26 39,15 Z M60,9 C73,21 77,34 73,49 C71,36 65,24 54,13 Z'
+  flames:'M82,13 C70,8 58,10 44,7 C58,13 68,17 78,21 C60,18 40,22 24,20 C40,27 58,30 74,31 C54,32 34,37 18,35 C36,42 56,42 76,41 C62,44 48,48 34,50 C50,57 72,58 84,53 C93,49 96,40 95,31 C94,21 91,15 82,13 Z',
+  claws:'M28,6 C41,18 45,31 41,46 C39,33 33,21 22,10 Z M43,2 C56,14 60,27 56,42 C54,29 48,17 37,6 Z M58,0 C71,12 75,25 71,40 C69,27 63,15 52,4 Z'
 };
 const kitStar=(cx,cy,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1);}).join(' ');
 // Smooth curves through points (Catmull-Rom, as cubic Béziers), closed or open.
@@ -4368,6 +4368,7 @@ const JERSEY_CAMO='M6,40 C14,32 24,38 22,46 C18,54 6,52 6,40 Z M40,20 C52,14 60,
 // The left cuff's hem runs from (16,62) down toward the armpit. Sleeve trim is drawn in a frame along it (x along the
 // hem, 0–24.7, y negative up the sleeve) and mirrored for the right sleeve.
 const CUFF='translate(16,62) rotate(28.8) scale(.46)';
+const KIT_CHEVRON='M17.6,61 L21.7,55.6 L25.8,62.4';  // on the left sleeve, in the drawing's own frame
 // Leg stripes on the left leg, mirrored for the right: [C stripe color or B between, left x, right x].
 const LEG_BANDS={single:[['C',32,34.5]],double:[['C',31.5,35.5],['B',33,34]],triple:[['C',31.5,36.5],['B',32.6,33.6],['B',34.4,35.4]],flame:[['C',32,34.5,112]],bolt:[]};
 const LEG_FLAME='M34.5,111 L32,111 C29.5,115 31.6,118 30.6,122 C32.4,120 33.6,122 32.6,127 C35.2,123.5 35.6,119.5 34.1,117 C36.2,115 35.6,112.6 34.5,111 Z';
@@ -4391,9 +4392,12 @@ const KIT_JERSEY=symPath([50,35.5],[['L',42,35.5],['L',41.3,36.5],['L',30,36.5],
 const KIT_SLEEVE_L='M16.8,42.2C19.5,45,22,47,24.8,49.2L28,54.5L28.2,67.6L25.4,67.2L16.4,61.7C15.7,60.3,15.1,58.6,14.8,56.5C14.5,54,14.6,49.5,15.3,46C15.6,44.6,16.1,43.3,16.8,42.2Z';
 const KIT_SLEEVE=KIT_SLEEVE_L+mirrorPath(KIT_SLEEVE_L);
 // Paths given to mirrorPath use absolute x,y pairs only (no H or V).
-// Inside the jersey: the shoulder seams, the sides under the arms, the top of the cuffs.
-const KIT_SEAMS_L='M16.9,42.6C19.5,45.2,22,47.2,24.8,49.2M28,54.6L28.2,67.4M16.2,59.7L27.9,64.7';
+// Inside the jersey: the shoulder seams and the sides under the arms; and the top of the cuffs, drawn only on a plain
+// sleeve (trim marks the cuff by itself, and a seam line would cut across it).
+const KIT_SEAMS_L='M16.9,42.6C19.5,45.2,22,47.2,24.8,49.2M28,54.6L28.2,67.4';
 const KIT_SEAMS=KIT_SEAMS_L+mirrorPath(KIT_SEAMS_L);
+const KIT_CUFF_SEAM_L='M16.2,59.7L27.9,64.7';
+const KIT_CUFF_SEAM=KIT_CUFF_SEAM_L+mirrorPath(KIT_CUFF_SEAM_L);
 // The V collar: a band between the neckline's V and a smaller one inside it.
 const KIT_COLLAR='M42,35.5H58L58.7,36.6L50,45.6L41.3,36.6ZM44.6,37.5H55.4L50,43Z';
 const kitRect=(x,y,w,h,r)=>'M'+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+','+(x+w)+','+(y+r)+'V'+(y+h-r)+'Q'+(x+w)+','+(y+h)+','+(x+w-r)+','+(y+h)+
@@ -4438,9 +4442,12 @@ function kitSvg(look,kits,set,o={}){
   else if(J.pattern==='hex'){defs+='<pattern id="'+id+'hx" width="5.2" height="9" patternUnits="userSpaceOnUse"><path d="M0,1.5 L2.6,0 L5.2,1.5 L5.2,4.5 L2.6,6 L0,4.5 Z M2.6,6 L2.6,9" fill="none" stroke="'+pc+'" stroke-width=".6"/></pattern>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'hx)" opacity="'+(bold?.75:.4)+'"/>';}
   else if(J.pattern==='camo')pat='<path transform="'+JERSEY_AT+'" d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
   else if(J.pattern==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
-  const cuff=cuffArt(J.sleeve,c(J.trim)),cuffs=cuff?'<g'+clip('sleeve')+'><g transform="'+CUFF+'">'+cuff+'</g>'+mirrorX('<g transform="'+CUFF+'">'+cuff+'</g>')+'</g>':'';
+  // The chevron stands upright on the sleeve (in the cuff's slanted frame one arm would lie flat); the rest follow the cuff.
+  const cuff=J.sleeve==='chevron'?'<path d="'+KIT_CHEVRON+'" fill="none" stroke="'+c(J.trim)+'" stroke-width="1.9" stroke-linejoin="miter"/>':
+    (x=>x&&'<g transform="'+CUFF+'">'+x+'</g>')(cuffArt(J.sleeve,c(J.trim)));
+  const cuffs=cuff?'<g'+clip('sleeve')+'>'+cuff+mirrorX(cuff)+'</g>':'';
   const jersey=use('jersey',c(J.base))+use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+clip('jersey')+'>'+pat+'</g>':'')+
-    (J.yoke!=='none'?'<g'+clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+line(KIT_SEAMS)+
+    (J.yoke!=='none'?'<g'+clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+line(KIT_SEAMS+(J.sleeve==='plain'?KIT_CUFF_SEAM:''))+
     '<path d="'+KIT_COLLAR+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
     '<path d="'+KIT_NUM+'" fill="'+c(J.num)+'" fill-rule="evenodd"'+(J.numOut!=='none'?' stroke="'+c(J.numOut)+'" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"':'')+'/>'+edge('jersey','#111');
   // Pants and socks
@@ -4460,9 +4467,8 @@ function cuffArt(kind,tc){
   if(kind==='stripe1')return bar(5,4);
   if(kind==='stripe2')return bar(4,2.6)+bar(8.5,2.6);
   if(kind==='stripe3')return bar(3.5,2)+bar(7,2)+bar(10.5,2);
-  if(kind==='chevron')return '<path d="M0,-14 L12.35,-4 L24.7,-14" fill="none" stroke="'+tc+'" stroke-width="3.6" stroke-linejoin="miter"/>';
-  if(kind==='tiger')return [4,12,20].map(x=>'<path d="M'+(x-3.5)+',2 L'+(x+3.5)+',2 L'+(x+1.5)+',-15 Z" fill="'+tc+'"/>').join('');
-  if(kind==='checker'){let s='';for(let i=-2;i<10;i++)for(let r=0;r<2;r++)if((i+r)%2===0)s+='<rect x="'+i*3+'" y="'+(-(r+1)*3)+'" width="3" height="3" fill="'+tc+'"/>';return s;}
+  if(kind==='tiger')return [1.5,8,14.5,21].map(x=>'<path d="M'+(x-4)+',2 L'+(x+4)+',2 L'+(x+1.5)+',-17 Z" fill="'+tc+'"/>').join('');
+  if(kind==='checker'){let s='';for(let i=-1;i<7;i++)for(let r=0;r<2;r++)if((i+r)%2===0)s+='<rect x="'+(i*4)+'" y="'+(-(r+1)*4-.6)+'" width="4" height="4" fill="'+tc+'"/>';return s;}
   return '';
 }
 // A club's sets side by side, each with its name. sets: which to show; o.pressed marks one as picked (a button).

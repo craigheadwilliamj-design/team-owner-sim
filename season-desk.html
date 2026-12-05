@@ -733,6 +733,25 @@ button.go.alt{background:var(--surface);color:var(--fg);border:1px solid var(--c
 .choice small{color:var(--muted);font-weight:400}
 #fundPane footer{display:flex;justify-content:space-between;gap:10px;padding:0 18px 16px}
 .flife{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.flife.narrow{grid-template-columns:minmax(0,640px)}
+/* Game day: one row a price, a slider with the typical price marked, and what sold last home game. */
+.gdrows{background:var(--surface);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:4px 16px}
+.gdrow{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(140px,2fr) 72px minmax(90px,.9fr);gap:14px;align-items:center;padding:10px 0}
+.gdrow+.gdrow{border-top:1px solid var(--rule-soft)}
+.gdname{display:flex;flex-direction:column}.gdname b{font-weight:700}.gdname small,.gdlast small{color:var(--muted);font-size:.78rem}
+.gdslide{position:relative;padding-bottom:8px}
+.gdslide input{-webkit-appearance:none;appearance:none;width:100%;margin:0;height:22px;background:none;border:0;padding:0;cursor:pointer}
+.gdslide input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--rule-soft)}
+.gdslide input::-moz-range-track{height:6px;border-radius:3px;background:var(--rule-soft)}
+.gdslide input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--flag);border:2px solid var(--fg)}
+.gdslide input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--flag);border:2px solid var(--fg)}
+.gdslide input:disabled{cursor:not-allowed}.gdslide input:disabled::-webkit-slider-thumb{background:var(--rule)}.gdslide input:disabled::-moz-range-thumb{background:var(--rule)}
+.gdtyp{position:absolute;bottom:0;width:3px;height:8px;margin-left:-1px;background:var(--gain);border-radius:1px}
+.gdval{font:900 1.5rem/1 var(--display);text-align:right}
+.gdlast{display:flex;flex-direction:column;align-items:flex-end}.gdlast b{font:800 1.05rem var(--display);white-space:nowrap}
+.gdlegend{margin:10px 0 6px}.gdlegend i.typ{background:var(--gain)}
+#fp-food .fpolicy,#fp-tickets .costrow,#fp-parking .costrow{margin-bottom:10px}
+@media (max-width:600px){.gdrow{grid-template-columns:1fr 72px}.gdslide{grid-column:1/-1;grid-row:2}.gdlast{grid-column:1/-1;flex-direction:row;gap:8px;justify-content:flex-end}}
 .opts{display:grid;gap:6px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--rule);border-radius:6px;padding:8px 10px;text-align:left}
 .opt span{display:flex;flex-direction:column}.opt small{color:var(--muted);font-weight:400}
@@ -1558,7 +1577,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=38;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=39;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3083,7 +3102,9 @@ function stadiumView(){
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+(B||A?'':newStadiumSection(S));
+  return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+
+    '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+
+    (B||A?'':newStadiumSection(S))+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
 // land), the application, and the compare table. Each card leads with numbers and tags; the rules sit behind "?".
@@ -3163,12 +3184,10 @@ function stadiumParts(S){
   const knows='<div class="grouphead"><h2>Who knows</h2>'+(facts.length?'':'<span>Nobody outside your office, yet.</span>'+whyBox('Visits and studies you authorize appear here with everyone who knows about them.'))+'</div>'+(facts.length?'<ul>'+facts.map(f=>'<li><div><strong>'+esc(factText(S,f))+'</strong><small>'+esc((f.week?'Since '+weekLabel(f.week):'Preseason')+' · '+f.knownBy.map(w=>whoLabel(S,w)).join(', '))+'</small></div></li>').join('')+'</ul>':
     '');
 
-  const works=PROJECTS.filter(d=>d.group==='stadium').map(d=>S.finance.projects.find(p=>p.id===d.id)).filter(Boolean).map(p=>{
-    const d=projectDef(p.id),why=p.status==='proposed'&&projectBlock(S,d);
-    const state=p.status==='building'?['info','Building · '+p.weeksLeft+' wk left']:p.status==='active'?['up','In service']:p.status==='declined'?['soft','Declined']:why?['down',why]:['soft','Proposed'];
-    return rcard(d.name,'<span class="tag '+state[0]+'">'+esc(state[1])+'</span>'+statRow([[money(projectCost(S,d)),'Up front'],[d.build+' wk','To build']])+tagRow(d.tags??[]),'',p.status==='active'?' done':p.status==='building'?' busy':'');
-  }).join('');
-  const improve='<div class="grouphead"><h2>Improvements</h2><span>Work on the building you play in now. Funding decisions are on the Finances page.</span><button data-tab="finances">Finances</button></div><div class="fcards rcards">'+works+cityPanel(S)+'</div>';
+  // Stadium projects: the same cards and funding dialog Finances used to carry.
+  const PP=projectParts(S);
+  const improve='<div class="grouphead"><h2>Improvements</h2><span>'+esc(lease.stadium+' · '+lease.capacity.toLocaleString('en-US')+' seats · '+lease.condition.toLowerCase()+'. Stays with the building if the club moves.')+'</span></div>'+PP.notice+
+    PP.group('stadium').replace(/<\/div>$/,cityPanel(S)+'</div>');
   return {summary,improve,compare,visit,knows};
 }
 // The New stadium section of the Stadium page, laid out like Relocation: the plan in big numbers, a card for each
@@ -3257,7 +3276,7 @@ function cityPanel(S){
     return rcard(title,'<span class="tag info">'+esc(capital(cityMayor(S))+' answered')+'</span>'+statRow([['$'+o.amount+'M','City pays','pos'],['$'+(gross-o.amount)+'M','Left for us'],[o.extraYears?'+'+o.extraYears+' yrs':'—','Extra lease']])+
       whyBox(cityMayor(S)+' offers $'+o.amount+'M, '+pct(o.share)+' of the cost'+(o.extraYears?', if we add '+o.extraYears+' years to the lease beyond the usual '+RENOVATION_LEASE_YEARS:'')+'. That leaves $'+(gross-o.amount)+'M for us. The offer stands through '+weekLabel(o.expiresWeek)+'.'),
       '<button id="acceptCity" class="go">Accept the city’s money</button><button id="declineCity">Turn it down</button>');}
-  if(C.status==='agreed')return rcard(title,statRow([['$'+C.offer.amount+'M','City pays','pos'],[C.offer.extraYears?'+'+C.offer.extraYears+' yrs':'—','Extra lease']])+'<p>'+esc('The city has agreed to put $'+C.offer.amount+'M into the renovation'+(C.offer.extraYears?', for '+C.offer.extraYears+' more lease years':'')+'. Fund the rest on the Finances page.')+'</p>','',' done');
+  if(C.status==='agreed')return rcard(title,statRow([['$'+C.offer.amount+'M','City pays','pos'],[C.offer.extraYears?'+'+C.offer.extraYears+' yrs':'—','Extra lease']])+'<p>'+esc('The city has agreed to put $'+C.offer.amount+'M into the renovation'+(C.offer.extraYears?', for '+C.offer.extraYears+' more lease years':'')+'. Fund the rest from the renovation card.')+'</p>','',' done');
   if(C.status==='committed')return rcard(title,'<p>'+esc('The city is paying $'+C.offer.amount+'M of the renovation now under way.')+'</p>','',' done');
   if(block==='season')return rcard(title,'<p>'+esc(cityMayor(S)[0].toUpperCase()+cityMayor(S).slice(1)+' will not reopen the question this season. You can ask again next season.')+'</p>');
   const L=cityLeverage(S);
@@ -4800,6 +4819,7 @@ function claimClub(S,clubId,profile={}){
   if(!Object.hasOwn(STANCES,stance))return 'stance';
   const f=FORTUNES[fortune],R=REPUTATIONS[reputation],F=S.finance,L=S.league,s=cur(S);
   S.club=clubId;
+  F.gameDay=defaultGameDay(S,clubId);
   inheritFacilities(S,clubId);
   inheritHomeBuild(S,clubId);
   S.owner={name,fortune,hometown,age,ageSeason:s.number,since:s.number,reputation,stance,rival:null,outreach:0,succession:null,past:[]};
@@ -5272,16 +5292,16 @@ const CATEGORY_LABEL={bank:'Bank',insurance:'Insurance',airline:'Airline',teleco
 const NAMING_ROUNDS=3;
 const LINE_LABELS={
   nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',
-  tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions and parking',visitorShare:'Gate sharing (34% goes to the visitor)',
+  tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions (after food costs)',parking:'Parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
-const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','tickets','premium','concessions','visitorShare'];
+const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','tickets','premium','concessions','parking','visitorShare'];
 const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
     lossPolicy:'borrow',projects:PROJECTS.map(p=>({id:p.id,status:'proposed',level:0})),ledger:[],capitalLog:[],
-    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'},facilityNaming:{status:'none'}};
+    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'},facilityNaming:{status:'none'},gameDay:null};
 }
 // The players' cafeteria. The club sets what it spends on food and what it charges players for it. Players think food
 // at work should be free, so any charge annoys them; better food makes up for it, and the best keeps them healthier.
@@ -5296,6 +5316,106 @@ function setCafeteria(S,quality,price){
   const C=S.finance.cafeteria;
   if(quality!==undefined&&isInt(quality,0,CAFETERIA_QUALITY.length-1))C.quality=quality;
   if(price!==undefined&&Object.hasOwn(CAFETERIA_PRICES,price))C.price=price;
+}
+
+// ---------------------------------------------------------------------------
+// Game day: what the owner charges at the stadium. Seat prices are set for the season, in the offseason or the
+// preseason; food and parking can change any week. Every price has a typical one, what fans in the market are used
+// to. How many buy at a price is never shown, only what sold at the last home game. Prices well over typical sour the
+// city a little each home game, prices under it warm it; the supplier's food counts too.
+// The numbers are first guesses, not from the design bible.
+// ---------------------------------------------------------------------------
+const SEAT_TIERS=[
+  {id:'lower',name:'Lower sideline',share:.22,mult:1.6,e:1},
+  {id:'lowerEnd',name:'Lower end zone',share:.18,mult:1,e:1.2},
+  {id:'mezz',name:'Mezzanine',share:.12,mult:1.25,e:1.1},
+  {id:'upper',name:'Upper sideline',share:.32,mult:.65,e:1.5},
+  {id:'upperEnd',name:'Upper end zone',share:.16,mult:.45,e:1.8}];
+const TIER_NORM=SEAT_TIERS.reduce((a,x)=>a+x.share*x.mult,0);
+const MENU=[
+  {id:'hotdog',name:'Hot dog',cost:1.5,typical:7,rate:.5,e:1.4},
+  {id:'beer',name:'Beer',cost:2.2,typical:12,rate:.6,e:.7},
+  {id:'soda',name:'Soda',cost:.6,typical:6,rate:.55,e:1.3},
+  {id:'water',name:'Bottled water',cost:.4,typical:5,rate:.4,e:2},
+  {id:'nachos',name:'Nachos',cost:1.6,typical:9,rate:.25,e:1.3},
+  {id:'pretzel',name:'Pretzel',cost:1.1,typical:7,rate:.2,e:1.4},
+  {id:'popcorn',name:'Popcorn',cost:.5,typical:6,rate:.2,e:1.2},
+  {id:'sandwich',name:'Signature sandwich',cost:4.5,typical:16,rate:.15,e:1.1}];
+const SUPPLIERS={budget:{name:'Budget',cost:.75,draw:.92,mood:-1},standard:{name:'Standard',cost:1,draw:1,mood:0},local:{name:'Local premium',cost:1.6,draw:1.12,mood:1}};
+const PARKING_PER_SEAT=.3,FANS_PER_CAR=3,PREMIUM_PARKING_MAX=.5;
+// Each price may go from this share of typical to this multiple of it.
+const PRICE_RANGE=[.4,2.5];
+const typicalSeat=(clubId,tier)=>Math.round((90+12*Math.sqrt(localMetro(byId.get(clubId))))*tier.mult/TIER_NORM);
+const typicalParking=clubId=>{const g=Math.round(30+3*Math.sqrt(localMetro(byId.get(clubId))));return {general:g,premium:Math.round(g*2.5)};};
+const parkingSpaces=lease=>Math.round(lease.capacity*PARKING_PER_SEAT/100)*100;
+function defaultGameDay(S,clubId=S.club){
+  const P=typicalParking(clubId);
+  return {seats:Object.fromEntries(SEAT_TIERS.map(x=>[x.id,typicalSeat(clubId,x)])),menu:Object.fromEntries(MENU.map(x=>[x.id,x.typical])),
+    supplier:'standard',parking:{premiumShare:.15,general:P.general,premium:P.premium},last:null,flagged:0};
+}
+// Seat prices lock once the regular season starts and open again after the playoffs.
+const ticketsOpen=(S=save)=>{const s=cur(S);return s.completed===0||s.tick>=22;};
+const priceOk=(v,typ)=>Number.isFinite(v)&&v>=Math.floor(typ*PRICE_RANGE[0])&&v<=Math.ceil(typ*PRICE_RANGE[1]);
+// Sets one game-day price. kind is seat, menu, general or premium (parking); share sets the premium lot's share.
+function setGameDay(S,kind,id,value){
+  if(!S.club)return 'unavailable';
+  const G=S.finance.gameDay??=defaultGameDay(S);
+  const v=Number(value);
+  if(kind==='seat'){const T=SEAT_TIERS.find(x=>x.id===id);if(!T||!Number.isInteger(v)||!priceOk(v,typicalSeat(S.club,T)))return 'invalid';if(!ticketsOpen(S))return 'locked';G.seats[id]=v;return 'ok';}
+  if(kind==='menu'){const M=MENU.find(x=>x.id===id);if(!M||!priceOk(v,M.typical)||Math.round(v*4)!==v*4)return 'invalid';G.menu[id]=v;return 'ok';}
+  if(kind==='supplier'){if(!Object.hasOwn(SUPPLIERS,id))return 'invalid';G.supplier=id;return 'ok';}
+  const P=typicalParking(S.club);
+  if(kind==='general'||kind==='premium'){if(!Number.isInteger(v)||!priceOk(v,P[kind]))return 'invalid';G.parking[kind]=v;return 'ok';}
+  if(kind==='share'){if(!(v>=0&&v<=PREMIUM_PARKING_MAX)||Math.round(v*20)!==v*20)return 'invalid';G.parking.premiumShare=v;return 'ok';}
+  return 'invalid';
+}
+// One home game at the owner's prices: what sold in each section, at each stand and in each lot.
+// interest is how full the stadium would be at typical prices (above 1, more fans want in than there are seats).
+function gameDaySales(S,interest,attendanceBoost){
+  const G=S.finance.gameDay??defaultGameDay(S),lease=S.world.leases[S.club],sup=SUPPLIERS[G.supplier]??SUPPLIERS.standard;
+  const seats=SEAT_TIERS.map(T=>{
+    const n=Math.round(lease.capacity*T.share),price=G.seats[T.id],typ=typicalSeat(S.club,T);
+    const sold=Math.round(n*Math.min(1,interest*Math.pow(price/typ,-T.e)));
+    return {id:T.id,seats:n,sold,price,typical:typ,revenue:sold*price/1e6};
+  });
+  const attendance=seats.reduce((a,x)=>a+x.sold,0);
+  const menu=MENU.map(M=>{
+    const price=G.menu[M.id],cost=round2(M.cost*sup.cost);
+    const sold=Math.round(attendance*M.rate*sup.draw*attendanceBoost*Math.min(2.5,Math.pow(price/M.typical,-M.e)));
+    return {id:M.id,price,cost,typical:M.typical,sold,profit:sold*(price-cost)/1e6};
+  });
+  const P=G.parking,typ=typicalParking(S.club),spaces=parkingSpaces(lease),premSpaces=Math.round(spaces*P.premiumShare),genSpaces=spaces-premSpaces;
+  const cars=attendance/FANS_PER_CAR,metro=localMetro(byId.get(S.club));
+  const premSold=Math.round(Math.min(premSpaces,cars*(.12+.03*Math.sqrt(metro))*Math.pow(P.premium/typ.premium,-1.3)));
+  const genSold=Math.round(Math.min(genSpaces,(cars-premSold)*Math.min(1.2,Math.pow(P.general/typ.general,-.9))));
+  const parking={spaces,premSpaces,genSpaces,premSold,genSold,revenue:(premSold*P.premium+genSold*P.general)/1e6};
+  // What fans think of the prices: each kind against typical, weighted by what it is to them.
+  const wavg=rows=>{const n=rows.reduce((a,x)=>a+x.w,0);return n?rows.reduce((a,x)=>a+x.w*x.r,0)/n:1;};
+  const ticketRatio=wavg(seats.map(x=>({w:x.seats,r:x.price/x.typical}))),foodRatio=wavg(MENU.map(M=>({w:M.rate,r:G.menu[M.id]/M.typical})));
+  const parkRatio=wavg([{w:1-P.premiumShare,r:P.general/typ.general},{w:P.premiumShare,r:P.premium/typ.premium}]);
+  const ratio=.5*ticketRatio+.3*foodRatio+.2*parkRatio;
+  const mood=Math.max(-3,Math.min(2,Math.round((1-ratio)*8+sup.mood*.5)));
+  return {attendance,seats,menu,parking,ticketRatio,foodRatio,parkRatio,mood,
+    tickets:seats.reduce((a,x)=>a+x.revenue,0),concessions:menu.reduce((a,x)=>a+x.profit,0),parkingRevenue:parking.revenue};
+}
+// After a home game: keep the report for the Finances page, and let the city react to the prices.
+// The first home game of a season with prices far over typical makes the news.
+function afterHomeGame(S,G){
+  const D=G.detail;
+  if(!D)return;
+  const GD=S.finance.gameDay??=defaultGameDay(S);
+  const s=cur(S);
+  // Each line: how many sold, and the money it made ($M; food after what it cost).
+  GD.last={season:s.number,week:s.tick,attendance:D.attendance,mood:D.mood,
+    seats:Object.fromEntries(D.seats.map(x=>[x.id,[x.sold,round2(x.revenue)]])),menu:Object.fromEntries(D.menu.map(x=>[x.id,[x.sold,round2(x.profit)]])),
+    parking:{general:[D.parking.genSold,round2(D.parking.genSold*GD.parking.general/1e6)],premium:[D.parking.premSold,round2(D.parking.premSold*GD.parking.premium/1e6)]}};
+  S.stadium.homeMood=Math.max(0,Math.min(100,S.stadium.homeMood+D.mood));
+  if(GD.flagged===s.number)return;
+  const lease=S.world.leases[S.club],worst=[...D.menu].sort((a,b)=>b.price/b.typical-a.price/a.typical)[0];
+  const say=D.ticketRatio>=1.35?'Ticket prices at '+lease.stadium+' are among the steepest fans there have seen':
+    worst.price/worst.typical>=1.6?'$'+worst.price.toFixed(2).replace(/\.00$/,'')+' '+(MENU.find(M=>M.id===worst.id).name.toLowerCase())+' at '+lease.stadium+' draws complaints':
+    D.parkRatio>=1.6?'Parking at '+lease.stadium+' costs more than fans can remember':null;
+  if(say){GD.flagged=s.number;news(S,teamName(S.club)+': '+say);}
 }
 // Club appeal: how players weigh the owner's club beyond the money, as a share of salary (.01 is worth 1% more pay).
 // It moves free agents' read of an offer and the asks of the club's own players. Players 27 and older often have
@@ -5398,10 +5518,19 @@ function gate(S,clubId){
   // and in the one it is borrowing a stadium in, unless it wins big.
   const limbo=buildOf(S,clubId)?Math.min(.9,LIMBO_DEMAND+Math.max(0,win-.6)):1;
   const demand=(66000+2500*Math.sqrt(metro))*Math.max(.5,Math.min(1.12,1+(win-.5)*.4+(mood-60)/200))*limbo;
+  const premium=designOf(lease.design).premium*Math.min(lease.capacity,72000)/1000*.09*({Modern:1.15,Worn:.85,Temporary:.5}[lease.condition]??1)*(upgraded?1.12:1)*(suites?1.25:1);
+  const share=(lease.parking??0)/8.5; // a new stadium's parking share, spread over the home games
+  // The owner's club sells at the owner's prices (typical ones until the owner sets any); every other club at what its
+  // market is used to.
+  if(owned&&S.finance){
+    const boost=(upgraded?1.12:1)*(plaza?1.08:1)*designOf(lease.design).concessions;
+    const raw=Math.max(.55,.8+(win-.5)*.3+(mood-60)/300+(upgraded?.02:0)+(plaza?.015:0)+({Modern:.03,Worn:-.03}[lease.condition]??0));
+    const D=gameDaySales(S,Math.min(raw,demand/lease.capacity),boost);
+    return {attendance:D.attendance,tickets:D.tickets,premium,concessions:D.concessions,parking:D.parkingRevenue+share,detail:D};
+  }
   const attendance=Math.min(lease.capacity*fill,demand),price=90+12*Math.sqrt(metro);
-  return {attendance,tickets:attendance*price/1e6,
-    premium:designOf(lease.design).premium*Math.min(lease.capacity,72000)/1000*.09*({Modern:1.15,Worn:.85,Temporary:.5}[lease.condition]??1)*(upgraded?1.12:1)*(suites?1.25:1),
-    concessions:(attendance*32/1e6*(upgraded?1.12:1)+(lease.parking??0)/8.5)*(plaza?1.08:1)*designOf(lease.design).concessions}; // a new stadium's parking share, spread over the home games
+  return {attendance,tickets:attendance*price/1e6,premium,
+    concessions:attendance*32/1e6*(upgraded?1.12:1)*(plaza?1.08:1)*designOf(lease.design).concessions,parking:share*(plaza?1.08:1)*designOf(lease.design).concessions};
 }
 const salaryRaw=p=>.9+playerValue(p)*.06;
 // Cash salaries for a season. Signing bonuses were paid in cash when signed.
@@ -5412,12 +5541,12 @@ function weekLines(S,g){
   const id=S.club,team=byId.get(id),lease=S.world.leases[id],F=S.finance,metro=localMetro(team);
   const L={nationalTV:perWeek(300),localMedia:perWeek((40+18*Math.sqrt(metro))*(1+(fortuneOf(S)?.localMedia??0))),sponsorship:perWeek((25+10*Math.sqrt(metro))*(1+brandLift(S)+(fortuneOf(S)?.sponsorship??0))),
     namingRights:F.naming.status==='signed'?perWeek(F.naming.deal.annual):0,facilityNaming:F.facilityNaming?.status==='signed'?perWeek(F.facilityNaming.deal.annual):0,
-    marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,visitorShare:0,
+    marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,parking:0,visitorShare:0,
     payroll:-perWeek(payroll(S,id)),footballOps:-perWeek(54+(S.staff?.clubs?(hcOf(S,id).contract.salary+gmOf(S,id).contract.salary):16)),businessOps:-perWeek(45),travel:-perWeek(effectActive(S,'plane')?3:8),
     stadiumRent:-perWeek(leaseRent(lease)),gameDay:0,
     projects:-perWeek(PROJECTS.reduce((sum,d)=>sum+recurringOf(S,d),0)),cafeteria:F.cafeteria?perWeek(cafeteriaNet(F.cafeteria)):0,
     debtService:-perWeek(F.debt*F.rate+(F.debt>0?12:0))};
-  if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,gameDay:-2.5,visitorShare:-.34*G.tickets});}
+  if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});}
   else if(g)L.visitorShare=.34*gate(S,g.home).tickets;
   return Object.fromEntries(Object.entries(L).map(([k,v])=>[k,round2(v)]));
 }
@@ -5429,6 +5558,7 @@ function processFinance(S){
   const s=cur(S),F=S.finance,week=s.completed;
   const g=s.weeks[week-1].find(x=>x.home===S.club||x.away===S.club);
   const lines=weekLines(S,g),result=sumLines(lines);
+  if(g?.home===S.club)afterHomeGame(S,gate(S,S.club));
   F.clubCash=round2(F.clubCash+result);
   if(F.debt>0)F.debt=round2(Math.max(0,F.debt-perWeek(12)));
   let ownerIncome=0,ownerOperating=0,borrowed=0;
@@ -5574,11 +5704,11 @@ function cityEventText(e){
     case 'cityOffer':return (e.bluff?mayor+' does not believe we would leave, and said so. ':'')+mayor+' will put $'+e.amount+'M toward the renovation, '+pct(e.share)+' of $'+e.gross+'M'+(e.share<e.ask?', short of the '+pct(e.ask)+' we asked for':', what we asked for')+'. '+
       (e.extraYears?'In return the city wants '+e.extraYears+' more years on the lease, on top of the usual extension. ':'')+'The offer stands through '+weekLabel(e.expiresWeek)+'; it is on the Stadium page.';
     case 'cityRefused':return (e.bluff?mayor+' called our bluff: nobody at City Hall believes we have anywhere to go. ':'')+mayor+' turned down our request for '+pct(e.ask)+' of the renovation. The council will not take it up again this season.'+(e.approach!=='partner'?' The way we asked did not help us at home.':'');
-    case 'cityAgreed':return 'We accepted. The city puts $'+e.amount+'M into the renovation'+(e.extraYears?' and the lease grows by '+e.extraYears+' more years when the work is done':'')+'. Fund the rest on the Finances page.';
+    case 'cityAgreed':return 'We accepted. The city puts $'+e.amount+'M into the renovation'+(e.extraYears?' and the lease grows by '+e.extraYears+' more years when the work is done':'')+'. Fund the rest on the Stadium page.';
     case 'cityDeclined':return 'I told '+mayor+' we will pass on the $'+e.amount+'M.';
     case 'cityLapsed':return 'The city’s $'+e.amount+'M offer for the renovation lapsed without an answer.';
     case 'cityRetention':return mayor+' came to us: the city will put $'+e.amount+'M, '+pct(e.share)+', into renovating the stadium if we sign '+e.extraYears+' more years and stay'+(e.filed?', and withdraw the application':'')+'. The offer stands through '+weekLabel(e.expiresWeek)+'.';
-    case 'cityStay':return 'We are staying in '+e.market+'. The city puts $'+e.amount+'M into the renovation and the lease grows by '+e.extraYears+' years when the work is done'+(e.withdrew?'; the application is withdrawn':'')+'. The league will not hear a move from us before season '+e.until+'. Fund the rest on the Finances page.';
+    case 'cityStay':return 'We are staying in '+e.market+'. The city puts $'+e.amount+'M into the renovation and the lease grows by '+e.extraYears+' years when the work is done'+(e.withdrew?'; the application is withdrawn':'')+'. The league will not hear a move from us before season '+e.until+'. Fund the rest on the Stadium page.';
   }
   return '';
 }
@@ -5685,8 +5815,8 @@ function financeEventText(e){
       e.tier?def.tiers[e.tier-1].name+' is open: the '+def.name.toLowerCase()+' is now tier '+e.tier+' of '+def.tiers.length+'.':def.name+' is finished.');
     case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.';}
     case 'namingAwaiting':{const o=e.offer;return e.outside?
-      'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Finances page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
-      o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Finances page through '+weekLabel(e.expiresWeek)+'.';}
+      'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Stadium page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
+      o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Stadium page through '+weekLabel(e.expiresWeek)+'.';}
     case 'namingLapsed':return possessive(e.company)+' naming offer lapsed without an answer.';
     case 'facilityNamed':return 'Signed: the training facility is now the '+e.deal.newName+', for $'+e.deal.annual+'M a year over '+e.deal.years+' years.';
     case 'facilityNamingEnded':return possessive(e.company)+' naming deal for the training facility has run out. Another sponsor will call.';
@@ -5700,8 +5830,8 @@ function financeEventText(e){
 // ---------------------------------------------------------------------------
 const m1=n=>(n<0?'−':'')+'$'+Math.abs(n).toFixed(1)+'M';
 const financeUi={notice:'',mandate:null,pane:'money',fund:null};
-const FINANCE_PANES=[['money','Money'],['projects','Projects'],['life','Club life']];
-// Finances shows three panes (Money, Projects, Club life), all rendered, one shown. Numbers and short tags lead;
+const FINANCE_PANES=[['money','Money'],['tickets','Tickets'],['food','Concessions'],['parking','Parking'],['life','Cafeteria']];
+// Finances shows five panes (Money, Tickets, Concessions, Parking, Cafeteria), all rendered, one shown. Numbers and short tags lead;
 // the longer explanations sit behind a "?" that opens in place. Funding a project opens a choice of who pays.
 const whyBox=text=>'<details class="why"><summary aria-label="How this works" title="How this works">?</summary><p>'+esc(text)+'</p></details>';
 // Tags read good by default; a leading ! marks a downside and a leading ~ a neutral fact.
@@ -5709,54 +5839,13 @@ const tagRow=tags=>tags?.length?'<div class="tags">'+tags.map(t=>t[0]==='!'?'<sp
 const costRow=(up,yearly,weeks)=>'<div class="costrow"><div><b>'+(up?m1(up):'—')+'</b><small>Up front</small></div><div><b>'+(yearly?m1(yearly):'—')+'</b><small>Per season</small></div>'+
   '<div><b>'+(weeks?weeks+' wk':'Now')+'</b><small>To build</small></div></div>';
 const signedM=v=>(v<0?'−':'+')+m1(Math.abs(v));
+// Game-day slider values: d whole dollars, c dollars and cents, p a percent.
+const gdFmt=(f,v)=>f==='p'?Math.round(v*100)+'%':f==='c'?'$'+Number(v).toFixed(2):'$'+Math.round(v);
 const buildBar=(left,total,text)=>'<div class="buildbar" role="img" aria-label="'+esc(text)+'"><span style="width:'+Math.round(100*Math.max(0,Math.min(1,1-left/(total||1))))+'%"></span></div><small>'+esc(text)+'</small>';
-function financesView(){
-  const S=save,id=S.club;
-  if(!id)return heading('FINANCES','Choose a club first')+'<p>Take ownership on the Owner desk to open the books.</p>';
-  const s=cur(),F=S.finance,season=F.ledger.filter(x=>x.season===s.number),last=season.at(-1),lease=S.world.leases[id];
-  const total=k=>round2(season.reduce((sum,x)=>sum+(x.lines[k]??0),0));
-  const result=round2(season.reduce((sum,x)=>sum+x.result,0));
-  const ownerCapital=round2(F.capitalLog.filter(x=>x.season===s.number&&x.funding==='owner').reduce((a,x)=>a+x.amount,0));
-  const ownerOperating=round2(season.reduce((a,x)=>a+x.ownerOperating,0));
-  const nextDist=(Math.floor(now(S)/4)+1)*4;
-  const units='<div class="units">'+
-    '<div><small>Your cash</small><b>'+m1(F.ownerCash)+'</b>'+'+'+m1(round2(F.distributionAnnual*4/SEASON_TICKS))+' after '+weekLabel(nextDist)+'</div>'+
-    '<div><small>Club cash</small><b>'+m1(F.clubCash)+'</b>Operating account</div>'+
-    '<div><small>Club debt</small><b>'+m1(F.debt)+'</b><span class="debtbar" role="img" aria-label="'+Math.round(100*F.debt/DEBT_LIMIT)+'% of the league limit"><span style="width:'+Math.min(100,Math.round(100*F.debt/DEBT_LIMIT))+'%"></span></span>League limit '+m1(DEBT_LIMIT)+'</div>'+
-    '<div><small>Season result</small><b class="'+(result<0?'neg':'pos')+'">'+signedM(result)+'</b>'+(last?signedM(last.result)+' last week':'Before owner money')+'</div></div>';
-  const pane=financeUi.pane,shown=p=>p===pane?'':' hidden';
-  const paneTabs='<div class="fpanes" role="tablist" aria-label="Finances">'+FINANCE_PANES.map(([p,label])=>'<button role="tab" data-fpane="'+p+'" aria-selected="'+(p===pane)+'" aria-controls="fp-'+p+'">'+label+'</button>').join('')+'</div>';
-
-  // Money: the season in two bars, the lines that carry money, and the full report on request.
-  const row=k=>'<tr><td>'+LINE_LABELS[k]+'</td><td>'+(last?m1(last.lines[k]??0):'—')+'</td><td>'+(season.length?m1(total(k)):'—')+'</td></tr>';
-  const sub=(label,keys)=>{const t=round2(keys.reduce((a,k)=>a+total(k),0)),l=last?round2(keys.reduce((a,k)=>a+(last.lines[k]??0),0)):null;
-    return '<tr class="sum"><th>'+label+'</th><th>'+(l===null?'—':m1(l))+'</th><th>'+(season.length?m1(t):'—')+'</th></tr>';};
-  const fullReport=more=>'<details class="fullreport"><summary>Operating report: every line, last week and season'+(more>0?' ('+more+' more at $0)':'')+'</summary><div class="wide"><table class="ledger"><thead><tr><th>Line</th><th>Last week</th><th>Season</th></tr></thead><tbody>'+
-    RECEIPT_LINES.map(row).join('')+sub('Receipts',RECEIPT_LINES)+EXPENSE_LINES.map(row).join('')+sub('Expenses',EXPENSE_LINES)+
-    '<tr class="sum"><th>Operating result</th><th>'+(last?m1(last.result):'—')+'</th><th>'+(season.length?m1(result):'—')+'</th></tr>'+
-    '<tr><td>Your money into the club: projects</td><td colspan="2">'+m1(ownerCapital)+'</td></tr>'+
-    '<tr><td>Your money into the club: covering losses</td><td colspan="2">'+m1(ownerOperating)+'</td></tr>'+
-    '</tbody></table></div></details>';
-  const carried=(keys,sign)=>keys.map(k=>[k,total(k)*sign]).filter(([,v])=>v>=.05).sort((a,b)=>b[1]-a[1]);
-  const ins=carried(RECEIPT_LINES,1),outs=carried(EXPENSE_LINES,-1),sumOf=rows=>round2(rows.reduce((a,[,v])=>a+v,0));
-  const shade=(i,n)=>Math.round(100-i*72/Math.max(1,n-1));
-  const bar=(rows,color)=>{const t=sumOf(rows)||1;return '<div class="stack" aria-hidden="true">'+rows.map(([k,v],i)=>'<span title="'+esc(LINE_LABELS[k]+' '+m1(v))+'" style="width:'+(100*v/t).toFixed(2)+'%;background:color-mix(in srgb,'+color+' '+shade(i,rows.length)+'%,var(--surface))"></span>').join('')+'</div>';};
-  const lineList=(rows,color,sign)=>'<ul class="flines">'+rows.map(([k,v],i)=>'<li><i style="background:color-mix(in srgb,'+color+' '+shade(i,rows.length)+'%,var(--surface))"></i><span>'+esc(LINE_LABELS[k])+'</span><b>'+sign+m1(v)+'</b></li>').join('')+'</ul>';
-  const others=season.length?RECEIPT_LINES.length+EXPENSE_LINES.length-ins.length-outs.length:0;
-  const money='<section class="fpane" id="fp-money" role="tabpanel"'+shown('money')+'><div class="fpanel">'+
-    '<div class="fresult"><h2>Season so far</h2><b class="'+(result<0?'neg':'pos')+'">'+(season.length?signedM(result):'—')+'</b><span>'+
-    esc(season.length?season.length+' week'+(season.length===1?'':'s')+' recorded'+(season[0].week>1?', starting after week '+season[0].week:''):'The first report arrives after your next game.')+'</span>'+
-    whyBox('The club’s fiscal year runs with the 18-week season. Payroll follows the roster, so trades change it. Money you put into the club is counted below the operating result.')+'</div>'+
-    (season.length?'<div class="barhead"><span>Money in</span><span>'+m1(sumOf(ins))+'</span></div>'+bar(ins,'var(--gain)')+
-      '<div class="barhead"><span>Money out</span><span>'+m1(sumOf(outs))+'</span></div>'+bar(outs,'var(--loss)')+
-      '<div class="flinecols">'+lineList(ins,'var(--gain)','+')+lineList(outs,'var(--loss)','−')+'</div>'+
-      (ownerCapital||ownerOperating?'<p class="terms">'+esc('Your money into the club this season: '+m1(ownerCapital)+' for projects, '+m1(ownerOperating)+' covering losses.')+'</p>':''):'')+
-    fullReport(others)+
-    '<div class="fpolicy"><b>When club cash runs out</b><div class="seg" role="group" aria-label="When club cash runs out">'+
-    [['borrow','Borrow'],['owner','I cover it']].map(([k,label])=>'<button data-losspolicy="'+k+'" aria-pressed="'+(F.lossPolicy===k)+'">'+label+'</button>').join('')+'</div>'+
-    '<small>'+esc(F.lossPolicy==='owner'?'Your own cash covers any shortfall while you have it.':'The club borrows on its credit line, up to the league limit.')+'</small></div>'+
-    '</div></section>';
-
+// Project cards and the who-pays dialog. Stadium projects show on the Stadium page, team facilities on Facilities;
+// both open the same dialog.
+function projectParts(S){
+  const F=S.finance,s=cur(S);
   // Projects: one card per project, one button; who pays is chosen in the dialog.
   const paidBy=p=>p.funding&&projectDef(p.id).cost!==0?' · paid by '+{club:'the club',debt:'borrowing',owner:'you'}[p.funding]:'';
   const card=p=>{
@@ -5766,7 +5855,6 @@ function financesView(){
     let foot='',state='';
     if(blocked)foot='<small class="blocked">'+esc(blocked)+'</small>';
     else if(p.status==='proposed'){
-      if(d.id==='renovation'&&!cityBlock(S)&&S.stadium.city?.status!=='agreed')foot+='<button class="go city" data-tab="stadium">Ask the city first</button>';
       foot+='<button class="go" data-fundopen="'+d.id+'">'+(d.build?'Build':'Approve')+'</button>';
     }else if(p.status==='declined'){state=' off';foot='<small>Declined</small><button data-reopen="'+d.id+'">Reconsider</button>';}
     else if(p.status==='building'){state=' busy';foot=buildBar(p.weeksLeft,d.build,'Under construction · '+p.weeksLeft+' week'+(p.weeksLeft===1?'':'s')+' left'+paidBy(p));}
@@ -5811,11 +5899,6 @@ function financesView(){
       '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div></div>';
   };
   const group=g=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
-  const notice=financeUi.notice&&!financeUi.fund?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'';
-  const projects='<section class="fpane" id="fp-projects" role="tabpanel"'+shown('projects')+'>'+notice+
-    '<div class="grouphead"><h2>Stadium improvements</h2><span>'+esc(lease.stadium+' · '+lease.capacity.toLocaleString('en-US')+' seats · '+lease.condition.toLowerCase()+'. Stays with the building if the club moves.')+'</span></div>'+group('stadium')+
-    '<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays.</span></div>'+group('team')+'</section>';
-
   // The funding dialog: the project's numbers and three ways to pay, each showing where the money ends up.
   const fundDialog=()=>{
     const f=financeUi.fund,d=f&&projectDef(f.id),p=d&&projectOf(S,d.id);
@@ -5835,14 +5918,12 @@ function financesView(){
       '<footer><button data-fundclose="1">Not now</button>'+(!refresh&&!levelOf(S,d.id)?'<button data-decline="'+d.id+'">Turn it down</button>':'')+'</footer></div></div>';
   };
 
-  // Club life: the cafeteria, where the club stands on appeal, and stadium naming rights.
-  const C=F.cafeteria,net=cafeteriaNet(C),pct=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
-  const cafeteria='<div class="fpanel"><h3>Player cafeteria'+whyBox('Players eat at the facility every day. Charging them anything for it annoys them; better food softens that, and the top two kitchens keep them a little healthier.')+'</h3>'+
-    '<div class="opts">'+CAFETERIA_QUALITY.map((q,i)=>'<button class="opt" data-cafq="'+i+'" aria-pressed="'+(i===C.quality)+'"><span><b>'+esc(q.name)+'</b><small>'+esc(m1(q.cost)+' a season')+'</small></span>'+
-      tagRow([FOOD_APPEAL[i]?'Appeal +'+(FOOD_APPEAL[i]*100).toFixed(1)+'%':'',FOOD_INJURY[i]<1?'Injuries −'+Math.round((1-FOOD_INJURY[i])*100)+'%':''].filter(Boolean))+'</button>').join('')+'</div>'+
-    '<label class="frow">Players pay <select id="cafPrice">'+Object.entries(CAFETERIA_PRICES).map(([k,v])=>option(k,v.label,k===C.price)).join('')+'</select></label>'+
-    '<p class="terms">'+esc(net<0?'Costs the club '+m1(-net)+' a season.':net>0?'Makes the club '+m1(net)+' a season.':'Costs the club nothing: players cover the food bill.')+'</p>'+
-    (C.price!=='free'?tagRow(['!'+(C.price==='gouge'?'Players are openly angry about lunch prices':C.price==='profit'?'Players grumble the club profits off lunch':'Players grumble about paying for lunch')]):'')+'</div>';
+  const notice=financeUi.notice&&!financeUi.fund?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'';
+  return {group,fundDialog,notice};
+}
+// Club appeal: where the club stands with players, beyond the money. Facilities are most of it.
+function appealPanel(S){
+  const pct=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
   const rankBox=family=>{const A=appealStanding(S,family),parts=appealParts(S,family),v=parts.reduce((a,x)=>a+x.v,0),n=clubs.length;
     const cls=A.rank<=Math.ceil(n/4)?'pos':A.rank>n-Math.ceil(n/4)?'neg':'';
     return '<div class="rankbox"><small>'+(family?'Players with young families':'Everyone else')+'</small><b class="'+cls+'">'+A.rank+'<sub>/'+n+'</sub></b>'+
@@ -5854,8 +5935,13 @@ function financesView(){
     '<details class="fullreport"><summary>What adds up to it</summary><div class="wide"><table class="appeal"><tbody>'+appealRow(true)+appealRow(false)+'</tbody></table></div></details>'+
     '<div class="tags"><span class="tag info">Raise it: family center, cafeteria, training facility</span></div></div>';
 
+  return appeal;
+}
+// Stadium naming rights: the president's talks with sponsors, within the owner's terms.
+function namingPanel(S){
+  const F=S.finance,lease=S.world.leases[S.club];
   const N=F.naming,president=S.staff.president.name;
-  let naming='<div class="fpanel"><h3>Naming rights</h3>';
+  let naming='<div class="fpanel">';
   if(N.status==='signed'){const d=N.deal;naming+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.newName+': '+d.company+' pays $'+d.annual+'M a year for '+d.years+' years. '+(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.')+'</p>';}
   else if(N.status==='negotiating'){
     const m=N.mandate;
@@ -5876,8 +5962,108 @@ function financesView(){
       '<button id="delegateNaming" class="go">Hand it to '+esc(president)+'</button>';
   }
   naming+='</div>';
-  const life='<section class="fpane" id="fp-life" role="tabpanel"'+shown('life')+'><div class="flife">'+cafeteria+appeal+naming+'</div></section>';
-  return heading('FINANCES',teamName(id))+units+paneTabs+money+projects+life+fundDialog();
+  return naming;
+}
+// The Facilities page: the team's own buildings and staff, which go with the club wherever it plays.
+function facilitiesView(){
+  const S=save;
+  if(!S.club)return heading('FACILITIES','Choose a club first')+'<p>Take ownership on the Owner desk to see the club’s facilities.</p>';
+  const PP=projectParts(S);
+  return heading('BUSINESS','Facilities')+PP.notice+'<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays.</span></div>'+PP.group('team')+
+    '<div class="grouphead"><h2>Where players rank us</h2></div><div class="flife">'+appealPanel(S)+'</div>'+PP.fundDialog();
+}
+function financesView(){
+  const S=save,id=S.club;
+  if(!id)return heading('FINANCES','Choose a club first')+'<p>Take ownership on the Owner desk to open the books.</p>';
+  const s=cur(),F=S.finance,season=F.ledger.filter(x=>x.season===s.number),last=season.at(-1),lease=S.world.leases[id];
+  const total=k=>round2(season.reduce((sum,x)=>sum+(x.lines[k]??0),0));
+  const result=round2(season.reduce((sum,x)=>sum+x.result,0));
+  const ownerCapital=round2(F.capitalLog.filter(x=>x.season===s.number&&x.funding==='owner').reduce((a,x)=>a+x.amount,0));
+  const ownerOperating=round2(season.reduce((a,x)=>a+x.ownerOperating,0));
+  const nextDist=(Math.floor(now(S)/4)+1)*4;
+  const units='<div class="units">'+
+    '<div><small>Your cash</small><b>'+m1(F.ownerCash)+'</b>'+'+'+m1(round2(F.distributionAnnual*4/SEASON_TICKS))+' after '+weekLabel(nextDist)+'</div>'+
+    '<div><small>Club cash</small><b>'+m1(F.clubCash)+'</b>Operating account</div>'+
+    '<div><small>Club debt</small><b>'+m1(F.debt)+'</b><span class="debtbar" role="img" aria-label="'+Math.round(100*F.debt/DEBT_LIMIT)+'% of the league limit"><span style="width:'+Math.min(100,Math.round(100*F.debt/DEBT_LIMIT))+'%"></span></span>League limit '+m1(DEBT_LIMIT)+'</div>'+
+    '<div><small>Season result</small><b class="'+(result<0?'neg':'pos')+'">'+signedM(result)+'</b>'+(last?signedM(last.result)+' last week':'Before owner money')+'</div></div>';
+  if(!FINANCE_PANES.some(([p])=>p===financeUi.pane))financeUi.pane='money';
+  const pane=financeUi.pane,shown=p=>p===pane?'':' hidden';
+  const paneTabs='<div class="fpanes" role="tablist" aria-label="Finances">'+FINANCE_PANES.map(([p,label])=>'<button role="tab" data-fpane="'+p+'" aria-selected="'+(p===pane)+'" aria-controls="fp-'+p+'">'+label+'</button>').join('')+'</div>';
+
+  // Money: the season in two bars, the lines that carry money, and the full report on request.
+  const row=k=>'<tr><td>'+LINE_LABELS[k]+'</td><td>'+(last?m1(last.lines[k]??0):'—')+'</td><td>'+(season.length?m1(total(k)):'—')+'</td></tr>';
+  const sub=(label,keys)=>{const t=round2(keys.reduce((a,k)=>a+total(k),0)),l=last?round2(keys.reduce((a,k)=>a+(last.lines[k]??0),0)):null;
+    return '<tr class="sum"><th>'+label+'</th><th>'+(l===null?'—':m1(l))+'</th><th>'+(season.length?m1(t):'—')+'</th></tr>';};
+  const fullReport=more=>'<details class="fullreport"><summary>Operating report: every line, last week and season'+(more>0?' ('+more+' more at $0)':'')+'</summary><div class="wide"><table class="ledger"><thead><tr><th>Line</th><th>Last week</th><th>Season</th></tr></thead><tbody>'+
+    RECEIPT_LINES.map(row).join('')+sub('Receipts',RECEIPT_LINES)+EXPENSE_LINES.map(row).join('')+sub('Expenses',EXPENSE_LINES)+
+    '<tr class="sum"><th>Operating result</th><th>'+(last?m1(last.result):'—')+'</th><th>'+(season.length?m1(result):'—')+'</th></tr>'+
+    '<tr><td>Your money into the club: projects</td><td colspan="2">'+m1(ownerCapital)+'</td></tr>'+
+    '<tr><td>Your money into the club: covering losses</td><td colspan="2">'+m1(ownerOperating)+'</td></tr>'+
+    '</tbody></table></div></details>';
+  const carried=(keys,sign)=>keys.map(k=>[k,total(k)*sign]).filter(([,v])=>v>=.05).sort((a,b)=>b[1]-a[1]);
+  const ins=carried(RECEIPT_LINES,1),outs=carried(EXPENSE_LINES,-1),sumOf=rows=>round2(rows.reduce((a,[,v])=>a+v,0));
+  const shade=(i,n)=>Math.round(100-i*72/Math.max(1,n-1));
+  const bar=(rows,color)=>{const t=sumOf(rows)||1;return '<div class="stack" aria-hidden="true">'+rows.map(([k,v],i)=>'<span title="'+esc(LINE_LABELS[k]+' '+m1(v))+'" style="width:'+(100*v/t).toFixed(2)+'%;background:color-mix(in srgb,'+color+' '+shade(i,rows.length)+'%,var(--surface))"></span>').join('')+'</div>';};
+  const lineList=(rows,color,sign)=>'<ul class="flines">'+rows.map(([k,v],i)=>'<li><i style="background:color-mix(in srgb,'+color+' '+shade(i,rows.length)+'%,var(--surface))"></i><span>'+esc(LINE_LABELS[k])+'</span><b>'+sign+m1(v)+'</b></li>').join('')+'</ul>';
+  const others=season.length?RECEIPT_LINES.length+EXPENSE_LINES.length-ins.length-outs.length:0;
+  const money='<section class="fpane" id="fp-money" role="tabpanel"'+shown('money')+'><div class="fpanel">'+
+    '<div class="fresult"><h2>Season so far</h2><b class="'+(result<0?'neg':'pos')+'">'+(season.length?signedM(result):'—')+'</b><span>'+
+    esc(season.length?season.length+' week'+(season.length===1?'':'s')+' recorded'+(season[0].week>1?', starting after week '+season[0].week:''):'The first report arrives after your next game.')+'</span>'+
+    whyBox('The club’s fiscal year runs with the 18-week season. Payroll follows the roster, so trades change it. Money you put into the club is counted below the operating result.')+'</div>'+
+    (season.length?'<div class="barhead"><span>Money in</span><span>'+m1(sumOf(ins))+'</span></div>'+bar(ins,'var(--gain)')+
+      '<div class="barhead"><span>Money out</span><span>'+m1(sumOf(outs))+'</span></div>'+bar(outs,'var(--loss)')+
+      '<div class="flinecols">'+lineList(ins,'var(--gain)','+')+lineList(outs,'var(--loss)','−')+'</div>'+
+      (ownerCapital||ownerOperating?'<p class="terms">'+esc('Your money into the club this season: '+m1(ownerCapital)+' for projects, '+m1(ownerOperating)+' covering losses.')+'</p>':''):'')+
+    fullReport(others)+
+    '<div class="fpolicy"><b>When club cash runs out</b><div class="seg" role="group" aria-label="When club cash runs out">'+
+    [['borrow','Borrow'],['owner','I cover it']].map(([k,label])=>'<button data-losspolicy="'+k+'" aria-pressed="'+(F.lossPolicy===k)+'">'+label+'</button>').join('')+'</div>'+
+    '<small>'+esc(F.lossPolicy==='owner'?'Your own cash covers any shortfall while you have it.':'The club borrows on its credit line, up to the league limit.')+'</small></div>'+
+    '</div></section>';
+
+  // Game day: a slider for every price, the typical price marked on it, and what sold at the lastGame home game.
+  const GD=F.gameDay??defaultGameDay(S),lastGame=GD.last,lastLabel=lastGame?'At '+weekLabel(lastGame.week)+(lastGame.season===s.number?'':', lastGame season'):'';
+  const gdPane=(p,body)=>'<section class="fpane" id="fp-'+p+'" role="tabpanel"'+shown(p)+'>'+(GD?body:'<p>Choose a club first.</p>')+'</section>';
+  const k=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'K':String(Math.round(v));
+  const lastCell=(cell,of)=>cell?'<span class="gdlast"><b>'+k(cell[0])+(of?'<small> / '+k(of)+'</small>':'')+'</b><small>'+(cell[1]<0?'−':'+')+(Math.abs(cell[1])>=1?m1(Math.abs(cell[1])):'$'+Math.round(Math.abs(cell[1])*1000)+'K')+'</small></span>':'<span class="gdlast"><small>No game yet</small></span>';
+  const slider=(key,label,value,typ,step,lo,hi,fmt,locked)=>{
+    const pct=v=>((v-lo)/(hi-lo)*100).toFixed(1);
+    return '<div class="gdslide"><input type="range" data-gd="'+key+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+value+'" aria-label="'+esc(label)+'"'+(locked?' disabled':'')+' data-fmt="'+fmt+'">'+
+      '<i class="gdtyp" style="left:calc(10px + (100% - 20px) * '+(pct(typ)/100).toFixed(3)+')" title="'+esc('Typical '+gdFmt(fmt,typ))+'"></i></div><output class="gdval">'+esc(gdFmt(fmt,value))+'</output>';
+  };
+  const range=(typ,step)=>[Math.floor(typ*PRICE_RANGE[0]/step)*step,Math.ceil(typ*PRICE_RANGE[1]/step)*step];
+  const legend='<div class="cm-legend gdlegend"><span><i class="typ"></i>Typical in '+esc(byId.get(id).market)+'</span>'+(lastGame?'<span>'+esc(lastLabel)+'</span>':'')+'</div>';
+  let tickets='',food='',parking='';
+  if(GD){
+    const open=ticketsOpen(S),seatsN=SEAT_TIERS.map(T=>Math.round(lease.capacity*T.share));
+    tickets=statRow([[lastGame?k(lastGame.attendance):'—','Attendance, last home game'],[lastGame?(lastGame.mood>0?'+':'')+lastGame.mood:'—','City mood from prices'],[open?'Open':'Locked',open?'Set before week 1':'Until the offseason']])+legend+
+      '<div class="gdrows">'+SEAT_TIERS.map((T,i)=>{const typ=typicalSeat(id,T),[lo,hi]=range(typ,1);
+        return '<div class="gdrow"><div class="gdname"><b>'+esc(T.name)+'</b><small>'+esc(seatsN[i].toLocaleString('en-US')+' seats')+'</small></div>'+
+          slider('seat:'+T.id,T.name+' ticket price',GD.seats[T.id],typ,1,lo,hi,'d',!open)+lastCell(lastGame?.seats[T.id],seatsN[i])+'</div>';}).join('')+'</div>';
+    const sup=SUPPLIERS[GD.supplier];
+    food='<div class="fpolicy"><b>Supplier</b><div class="seg" role="group" aria-label="Supplier">'+Object.entries(SUPPLIERS).map(([key,x])=>'<button data-gdsupplier="'+key+'" aria-pressed="'+(key===GD.supplier)+'">'+esc(x.name)+'</button>').join('')+'</div></div>'+
+      legend+'<div class="gdrows">'+MENU.map(M=>{const [lo,hi]=range(M.typical,.25),cost=round2(M.cost*sup.cost);
+        return '<div class="gdrow"><div class="gdname"><b>'+esc(M.name)+'</b><small>'+esc('Costs $'+cost.toFixed(2))+'</small></div>'+
+          slider('menu:'+M.id,M.name+' price',GD.menu[M.id],M.typical,.25,lo,hi,'c',false)+lastCell(lastGame?.menu[M.id])+'</div>';}).join('')+'</div>';
+    const P=GD.parking,typ=typicalParking(id),spaces=parkingSpaces(lease),prem=Math.round(spaces*P.premiumShare);
+    const [glo,ghi]=range(typ.general,1),[plo,phi]=range(typ.premium,1);
+    parking=statRow([[spaces.toLocaleString('en-US'),'Spaces'],[prem.toLocaleString('en-US'),'Premium'],[(spaces-prem).toLocaleString('en-US'),'General']])+legend+
+      '<div class="gdrows"><div class="gdrow"><div class="gdname"><b>Premium share</b><small>Of the lot</small></div>'+
+        slider('share:lot','Premium share of the lot',P.premiumShare,.15,.05,0,PREMIUM_PARKING_MAX,'p',false)+'<span class="gdlast"></span></div>'+
+      '<div class="gdrow"><div class="gdname"><b>Premium</b><small>Closest to the gates</small></div>'+slider('premium:lot','Premium parking price',P.premium,typ.premium,1,plo,phi,'d',false)+lastCell(lastGame?.parking.premium,prem)+'</div>'+
+      '<div class="gdrow"><div class="gdname"><b>General</b><small>Everything else</small></div>'+slider('general:lot','General parking price',P.general,typ.general,1,glo,ghi,'d',false)+lastCell(lastGame?.parking.general,spaces-prem)+'</div></div>';
+  }
+  const gameDayPanes=gdPane('tickets',tickets)+gdPane('food',food)+gdPane('parking',parking);
+
+  // Cafeteria: what the club spends on food and what it charges the players.
+  const C=F.cafeteria,net=cafeteriaNet(C);
+  const cafeteria='<div class="fpanel"><h3>Player cafeteria'+whyBox('Players eat at the facility every day. Charging them anything for it annoys them; better food softens that, and the top two kitchens keep them a little healthier.')+'</h3>'+
+    '<div class="opts">'+CAFETERIA_QUALITY.map((q,i)=>'<button class="opt" data-cafq="'+i+'" aria-pressed="'+(i===C.quality)+'"><span><b>'+esc(q.name)+'</b><small>'+esc(m1(q.cost)+' a season')+'</small></span>'+
+      tagRow([FOOD_APPEAL[i]?'Appeal +'+(FOOD_APPEAL[i]*100).toFixed(1)+'%':'',FOOD_INJURY[i]<1?'Injuries −'+Math.round((1-FOOD_INJURY[i])*100)+'%':''].filter(Boolean))+'</button>').join('')+'</div>'+
+    '<label class="frow">Players pay <select id="cafPrice">'+Object.entries(CAFETERIA_PRICES).map(([k,v])=>option(k,v.label,k===C.price)).join('')+'</select></label>'+
+    '<p class="terms">'+esc(net<0?'Costs the club '+m1(-net)+' a season.':net>0?'Makes the club '+m1(net)+' a season.':'Costs the club nothing: players cover the food bill.')+'</p>'+
+    (C.price!=='free'?tagRow(['!'+(C.price==='gouge'?'Players are openly angry about lunch prices':C.price==='profit'?'Players grumble the club profits off lunch':'Players grumble about paying for lunch')]):'')+'</div>';
+  const life='<section class="fpane" id="fp-life" role="tabpanel"'+shown('life')+'><div class="flife">'+cafeteria+'</div></section>';
+  return heading('FINANCES',teamName(id))+units+paneTabs+money+gameDayPanes+life;
 }
 
 
@@ -6649,7 +6835,7 @@ function playPostseasonRound(S,r){
 }
 function postseasonFinance(S,g){
   const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).map(k=>[k,0]));
-  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,gameDay:-2.5,visitorShare:-.34*G.tickets});}
+  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});afterHomeGame(S,G);}
   else if(!g.neutral)lines.visitorShare=.34*gate(S,g.home).tickets;
   for(const k in lines)lines[k]=round2(lines[k]);
   const result=sumLines(lines);
@@ -7046,7 +7232,7 @@ function pendingItems(S){
   }
   const N=S.finance.naming;
   if(N.status==='awaiting')add({id:'naming',title:'Naming-rights offer from '+N.offer.company,detail:'Your negotiator has terms for you to sign or turn down.',
-    route:'finances',deadline:N.expiresWeek,fate:'The offer lapses.',actions:[['Review the deal','tab','finances']]});
+    route:'stadium',deadline:N.expiresWeek,fate:'The offer lapses.',actions:[['Review the deal','tab','stadium']]});
   const CD=S.stadium.city;
   if(CD?.status==='offer')add({id:'city',title:CD.offer.retention?byId.get(S.club).market+' offers $'+CD.offer.amount+'M to keep the club':'City offer: $'+CD.offer.amount+'M toward the renovation',
     detail:CD.offer.retention?'Mayor '+CD.mayor+' will fund '+Math.round(CD.offer.share*100)+'% of a renovation if you sign '+CD.offer.extraYears+' more years and stay. Taking it '+(S.stadium.application?.status==='pending'?'withdraws your application and ':'')+'rules out a move for '+STAY_SEASONS+' seasons.':
@@ -9282,6 +9468,7 @@ const migrations={
   35:migrateV35,
   36:migrateV36,
   37:migrateV37,
+  38:migrateV38,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -9316,6 +9503,13 @@ const V34_AGC_COLORS={'club-01':['#193c56','#e69e48'],'club-02':['#16534f','#ffa
 const V35_NICKNAMES={'club-17':'Bulls','club-18':'Knights','club-19':'Bucks','club-20':'Stars'};
 // v36 -> v37: an owner can build a new stadium at home. Nobody has one under way or a ballot lost yet.
 // v37 -> v38: AI clubs build new stadiums at home too. None has one under way yet.
+// v38 -> v39: the owner sets game-day prices. An owner starts at what the market is used to, with no game sold yet.
+function migrateV38(old){
+  if(old.finance)old.finance.gameDay=old.club&&byId.has(old.club)?defaultGameDay(old,old.club):null;
+  old.schemaVersion=39;
+  (old.migrations??=[]).push({from:38,to:39,at:new Date().toISOString()});
+  return old;
+}
 function migrateV37(old){
   old.homeBuilds=[];
   old.schemaVersion=38;
@@ -9891,6 +10085,9 @@ function validateSave(S){
     if(F.projects.some(p=>!projectDef(p?.id)||!['proposed','declined','building','active'].includes(p.status)||(p.status==='building'&&!isInt(p.weeksLeft,1))||
       !isInt(p.level,0,maxLevel(projectDef(p.id)))||(p.status==='active'&&p.level<1)))fail('A funding project is invalid.');
     if(!F.cafeteria||!isInt(F.cafeteria.quality,0,CAFETERIA_QUALITY.length-1)||!Object.hasOwn(CAFETERIA_PRICES,F.cafeteria.price))fail('The cafeteria settings are invalid.');
+    const GD=F.gameDay,pos=v=>Number.isFinite(v)&&v>0;
+    if(GD===undefined||GD!==null&&(!SEAT_TIERS.every(x=>pos(GD.seats?.[x.id]))||!MENU.every(x=>pos(GD.menu?.[x.id]))||!Object.hasOwn(SUPPLIERS,GD.supplier)||
+      !pos(GD.parking?.general)||!pos(GD.parking?.premium)||!(GD.parking.premiumShare>=0&&GD.parking.premiumShare<=PREMIUM_PARKING_MAX)||!isInt(GD.flagged,0)))fail('The game-day prices are invalid.');
     const FN=F.facilityNaming;
     if(!FN||!['none','signed'].includes(FN.status)||(FN.status==='signed'&&!(Number.isFinite(FN.deal?.annual)&&isInt(FN.deal.years,1)&&typeof FN.deal.newName==='string')))fail('The training facility naming deal is invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
@@ -10844,14 +11041,14 @@ function playerView(){
 const SECTIONS=[
   {id:'desk',label:'Desk',views:[['desk','Owner desk'],['owner','You']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
-  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['relocation','Relocation'],['brand','Brand']]},
+  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
   {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
-  finances:()=>financesView(),stadium:()=>stadiumView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
+  finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),standings:()=>standingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
@@ -11167,6 +11364,7 @@ document.addEventListener('click',e=>{
     financeUi.notice={clubShort:'The club account cannot cover that.',ownerShort:'You do not have that much cash on hand.',debtLimit:'That would put the club over the league debt limit.'}[result]??'';
     if(result==='ok'){financeUi.fund=null;commit();}else draw();
   }
+  if(b.dataset.gdsupplier){setGameDay(save,'supplier',b.dataset.gdsupplier);commit();}
   if(b.dataset.fpane&&FINANCE_PANES.some(([p])=>p===b.dataset.fpane)){financeUi.pane=b.dataset.fpane;financeUi.fund=null;financeUi.notice='';draw();}
   if(b.dataset.fundopen){const [project,mode]=b.dataset.fundopen.split(':');if(projectDef(project)){financeUi.fund={id:project,mode:mode??''};financeUi.notice='';draw();$('#fundPane .choice:not([disabled])')?.focus?.();}}
   if(b.dataset.fundclose){financeUi.fund=null;financeUi.notice='';draw();}
@@ -11322,6 +11520,7 @@ app.onchange=e=>{
   if(e.target.id==='lossPolicy'){setLossPolicy(save,e.target.value);commit();return;}
   if(e.target.id==='cafQuality'){setCafeteria(save,Number(e.target.value));commit();return;}
   if(e.target.id==='cafPrice'){setCafeteria(save,undefined,e.target.value);commit();return;}
+  if(e.target.dataset?.gd){const gd=e.target.dataset.gd,[kind,key]=gd.split(':');setGameDay(save,kind,key,e.target.value);commit();$('[data-gd="'+gd+'"]')?.focus?.();return;}
   if(e.target.id==='playerVote'){setPlayerVote(save,e.target.value);commit();return;}
   if(e.target.id==='gmHandles'){setGmHandles(save,e.target.value==='gm');commit();return;}
   if(e.target.id==='scoutAssign'){setScoutAssign(save,e.target.value);commit();return;}
@@ -11407,6 +11606,7 @@ function start(data){
   draw();
 }
 document.addEventListener('input',e=>{
+  if(e.target.dataset?.gd){const out=e.target.closest('.gdrow')?.querySelector('.gdval');if(out)out.textContent=gdFmt(e.target.dataset.fmt,Number(e.target.value));return;}
   if(e.target.id==='draftFind'){draftUi.q=e.target.value;draw();const el=$('#draftFind');if(el){el.focus();const n=el.value.length;el.setSelectionRange?.(n,n);}return;}
   if(e.target.id!=='findPlayer')return;
   const res=$('#findResults'),q=e.target.value.trim(),hits=findPlayers(save,q);

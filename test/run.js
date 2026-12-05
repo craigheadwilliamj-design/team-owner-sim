@@ -60,7 +60,7 @@ const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
-  'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
+  'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES', 'KIT_ART', 'kitArtOptions');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -5285,6 +5285,52 @@ test('uniforms: the drawing is an SVG made only of known shapes, with the abbrev
   // Every piece is there, as a shape each drawing names for itself.
   for (const piece of ['shell', 'jersey', 'sleeve', 'pants', 'socks'])
     assert(new RegExp('<path id="kit\\d+' + piece + '" d="M[\\d.]+,[\\d.]+').test(a), piece);
+});
+
+test('kit art: the shipped table passes the Kit Lab checks, and splicing it back changes nothing', () => {
+  const kitArt = require('../scripts/kit-art');
+  const html = fs.readFileSync(GAME, 'utf8'), { art } = kitArt.readArt(html);
+  assert.deepEqual(kitArt.check(art, art), []);
+  assert.equal(kitArt.splice(html, art), html);
+  const { api } = load();
+  assert.deepEqual(api.KIT_ART, art, 'the page runs the table it ships');
+  // Each drawn option is in its list after the list's own entries, in the table's order.
+  assert.deepEqual(Object.keys(api.KIT_OPTIONS.decal), ['none', 'logo', 'sub1', 'sub2', 'abbr', ...Object.keys(art.decal)]);
+  assert.deepEqual(Object.keys(api.KIT_OPTIONS.collar), Object.keys(art.collar));
+});
+
+test('kit art: a Kit Lab export ships a new option into the designer; a bad one is refused whole', () => {
+  const kitArt = require('../scripts/kit-art');
+  const html = fs.readFileSync(GAME, 'utf8'), { art } = kitArt.readArt(html);
+  const next = JSON.parse(JSON.stringify(art));
+  next.decal.arrow = { label: 'Arrow', layers: [{ d: 'M20,40L60,20L58,30L90,30L90,50L58,50L60,60Z', outline: 4 }] };
+  next.sleeve.dots = { label: 'Dots', seam: true, layers: [{ d: 'M18,58L20,58L20,60L18,60Z', color: 'w' }] };
+  const out = kitArt.splice(html, next), file = path.join(require('os').tmpdir(), 'kit-art-' + process.pid + '.html');
+  fs.writeFileSync(file, out);
+  try {
+    const { api } = loadGame(file, { exportNames: NAMES });
+    assert.equal(api.KIT_OPTIONS.decal.arrow, 'Arrow');
+    const t = api.byId.get('club-06'), k = api.kitsOf('club-06');
+    k.home.helmet.decal = 'arrow'; k.home.jersey.sleeve = 'dots';
+    assert(api.kitsOk(k), 'a save may wear it');
+    const svg = api.kitSvg(t, k, 'home');
+    assert(svg.includes('d="M20,40L60,20') && svg.includes('stroke-width="4"'), 'the decal and its outline');
+    assert(svg.includes('fill="#f5f5f2"'), 'a layer may take a fixed slot');
+  } finally { fs.unlinkSync(file); }
+  const refused = mutate => { const x = JSON.parse(JSON.stringify(art)); mutate(x); assert.throws(() => kitArt.splice(html, x), /cannot ship/); };
+  refused(x => { x.decal.horns.layers[0].d = 'M0,0"/><script>'; });
+  refused(x => { delete x.sleeve.tiger; });
+  refused(x => { x.legs.single.layers[0].color = 'red'; });
+  refused(x => { x.sock.Bad = { label: 'Bad', layers: [{ d: 'M0,0L1,1' }] }; });
+  refused(x => { x.decal.wings.label = '<b>'; });
+});
+
+test('kit lab: the build gives the lab the game’s uniform code and clubs', () => {
+  const lab = fs.readFileSync(path.join(__dirname, '..', 'kit-lab.html'), 'utf8'), html = fs.readFileSync(GAME, 'utf8');
+  const code = html.match(/\/\/ KIT-RENDER:BEGIN[^\n]*\n([\s\S]*?)\/\/ KIT-RENDER:END/)[1];
+  assert(lab.includes(code), 'kit-lab.html is out of date: run npm run build');
+  assert(!lab.includes('/*@KIT-'), 'every marker is filled');
+  assert(lab.includes('"id":"club-06"'));
 });
 
 test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {

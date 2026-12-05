@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit Lab</title>
+<!-- Generated from tools/kit-lab.html and season-desk.html by scripts/build.js. Edit those, then run: npm run build.
+     Source note: scripts/build.js puts the game's uniform code (season-desk.html, KIT-RENDER block) and the
+     clubs in where the markers are, so the lab draws exactly what the game draws. Edit this file, then npm run build. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
+<style>
+/* VOICE: an equipment-room workbench: calm, exact, every control a tool on the bench.
+   IDEA: the cutting table where a uniform's pieces are patterned: turf-green mat, chalk grid, the garment laid on it.
+   PICTURE: the uniform itself, zoomed onto the piece being cut, with the pattern's points to pull.
+   COLOUR and TYPE: charcoal bench, turf mat, chalk white, one flag orange for what is picked; the game's Big Shoulders and Barlow.
+   LAYOUT: options rail left, the mat in the middle, the piece's settings and the full uniform right; stacked on a phone. */
+:root{color-scheme:dark;--bg:#14181c;--panel:#1c2228;--panel2:#232a31;--rule:#323b44;--ink:#e9edf0;--muted:#97a3ad;--turf:#2b6a3d;--turf2:#235a33;
+  --flag:#ff7a1a;--chalk:rgba(255,255,255,.16);--chalk2:rgba(255,255,255,.34);--display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;--body:'Barlow',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;min-height:34px;cursor:pointer}
+button:hover{border-color:var(--muted)}button:disabled{opacity:.4;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--flag);border-color:var(--flag);color:#1a1006}
+button.primary{background:var(--flag);border-color:var(--flag);color:#1a1006;font-weight:700}
+:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{background:#11161a;border:1px solid var(--rule);border-radius:6px;padding:6px 8px;min-height:34px;font-size:16px}
+input[type=number]{width:4.6em;padding:4px 6px}
+textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+h1,h2,h3{font-family:var(--display);font-weight:800;margin:0;letter-spacing:.02em}
+h1{font-size:26px}h2{font-size:18px}h3{font-size:15px;color:var(--muted)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--rule);background:var(--panel)}
+header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}
+header .acts{display:flex;gap:6px;flex-wrap:wrap}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;height:calc(100vh - 58px);min-height:560px}
+.rail,.side{overflow:auto;background:var(--panel);padding:12px}
+.rail{border-right:1px solid var(--rule)}.side{border-left:1px solid var(--rule);display:flex;flex-direction:column;gap:14px}
+.cats{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.cats button{text-align:left;border:0;background:none;padding:7px 10px;min-height:32px;border-radius:6px}
+.cats button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 3px 0 0 var(--flag)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 4px;position:relative;font-size:12px;line-height:1.2}
+.opt svg{width:100%;height:64px;display:block;border-radius:4px;background:var(--turf2)}
+.opt[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 2px var(--flag)}
+.opt .tag{position:absolute;top:3px;right:3px;font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--flag);color:#1a1006}
+.opt .tag.ed{background:#5fb3ff}
+.rail .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rail .row button{padding:5px 8px}
+.mat{position:relative;display:flex;flex-direction:column;background:var(--turf);min-height:0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:rgba(0,0,0,.28)}
+.tools .sep{width:1px;height:24px;background:var(--rule);margin:0 2px}
+.tools label{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.btn{display:inline-flex;align-items:center;background:var(--panel2);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;min-height:34px;cursor:pointer}
+.btn:focus-within{outline:2px solid var(--flag)}
+#refCtl{display:inline-flex;gap:6px;align-items:center}#refCtl[hidden]{display:none}
+.stage{position:relative;flex:1;min-height:320px;touch-action:none}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.stage>svg.pan{cursor:grab}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:rgba(255,255,255,.75);pointer-events:none;max-width:70%}
+.coord{position:absolute;right:10px;bottom:8px;font:12px ui-monospace,monospace;color:rgba(255,255,255,.75);pointer-events:none}
+.box{background:var(--panel2);border:1px solid var(--rule);border-radius:8px;padding:10px}
+.box>h2,.box>h3{margin-bottom:8px}
+.f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:14px}
+.f>span:first-child{color:var(--muted);min-width:5.5em}
+.f input[type=text]{flex:1}
+.layers{display:flex;flex-direction:column;gap:6px}
+.layer{border:1px solid var(--rule);border-radius:6px;padding:6px 8px;background:#191f24}
+.layer.on{border-color:var(--flag)}
+.layer .top{display:flex;gap:6px;align-items:center}
+.layer .top b{flex:1;font-weight:600;cursor:pointer}
+.layer .top button{min-height:28px;padding:2px 7px}
+.small{font-size:12px;color:var(--muted)}
+.err{color:#ff8f8f;font-size:12px}
+.preview{display:flex;gap:10px;align-items:flex-start}
+.preview .fig{flex:0 0 120px;background:radial-gradient(ellipse at 50% 30%,#3d8a52,var(--turf2) 75%);border-radius:8px;padding:8px}
+.preview .fig svg{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.preview .ctl{flex:1;display:flex;flex-direction:column;gap:6px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
+.dress{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;font-size:12px;margin-top:6px}
+.dress select{min-height:28px;padding:2px 4px;font-size:13px}
+.dress h4{grid-column:1/-1;margin:8px 0 0;font:700 13px var(--display);color:var(--muted)}
+.bands{width:100%;border-collapse:collapse}.bands td{padding:2px}.bands input{width:4.2em}.bands select{width:100%;max-width:9em}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;width:min(720px,94vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+dialog ul{margin:6px 0;padding-left:20px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--flag);color:#1a1006;padding:8px 14px;border-radius:6px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr) 300px}}
+@media (max-width:860px){
+  header p{display:none}
+  .app{display:flex;flex-direction:column;height:auto}
+  .rail,.side{border:0;overflow:visible}
+  .mat{order:-1;height:62vh;min-height:360px;position:sticky;top:0;z-index:3}
+  .opts{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .cats{flex-direction:row;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kit Lab</h1>
+  <p>Draw the decals, trims, stripes and patterns the uniform designer offers. Everything here is drawn by the game’s own uniform code; Export hands your work back to the game.</p>
+  <div class="acts">
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    <button id="importBtn">Import</button><button id="exportBtn" class="primary">Export</button>
+  </div>
+</header>
+<div class="app">
+  <nav class="rail" aria-label="Options">
+    <div class="cats" id="cats"></div>
+    <h3 id="optHead">Options</h3>
+    <div class="opts" id="opts"></div>
+    <div class="row"><button id="newOpt">+ New</button><button id="dupOpt">Duplicate</button><button id="upOpt" title="Earlier in the game’s list">↑</button><button id="downOpt" title="Later in the game’s list">↓</button></div>
+    <div class="row"><button id="revertOpt">Revert to shipped</button><button id="delOpt">Delete</button></div>
+  </nav>
+  <section class="mat" aria-label="Drawing mat">
+    <div class="tools" id="tools">
+      <button data-tool="select" title="Select and drag points (V)">Select</button>
+      <button data-tool="pen" title="Add straight points (P)">Pen</button>
+      <button data-tool="curve" title="Add curved points; drag to pull the curve (C)">Curve</button>
+      <span class="sep"></span>
+      <button id="delNode" title="Delete the picked point (Delete)">Delete point</button>
+      <button id="toggleCurve" title="Make the segment into the picked point straight or curved">Straight ⇄ curve</button>
+      <button id="closePath" title="Close or open the picked point’s outline">Close ⇄ open</button>
+      <span class="sep"></span>
+      <label><input type="checkbox" id="snap"> Snap</label>
+      <label><input type="checkbox" id="gridOn" checked> Grid</label>
+      <button id="zoomIn" title="Zoom in">+</button><button id="zoomOut" title="Zoom out">−</button><button id="zoomFit">Fit</button>
+      <span class="sep"></span>
+      <label class="btn" title="Lay a picture on the mat to trace over">Trace…<input type="file" id="refFile" accept="image/*" hidden></label>
+      <span id="refCtl" hidden><label title="Drag the mat to move the picture, wheel to size it"><input type="checkbox" id="refMove"> Move picture</label>
+        <input type="range" id="refOp" min=".1" max="1" step=".05" value=".45" aria-label="Picture strength" style="width:80px"><button id="refClear">Remove</button></span>
+    </div>
+    <div class="stage" id="stage"><svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg><div class="hint" id="hint"></div><div class="coord" id="coord"></div></div>
+  </section>
+  <aside class="side">
+    <div class="box" id="optBox"></div>
+    <div class="box" id="layerBox"></div>
+    <div class="box">
+      <h2>On the uniform</h2>
+      <div class="preview">
+        <div class="fig" id="previewFig"></div>
+        <div class="ctl">
+          <label class="f"><span>Club</span><select id="club"></select></label>
+          <div class="f" id="setBtns"></div>
+          <label class="f"><span>Primary</span><input type="color" id="cP"></label>
+          <label class="f"><span>Secondary</span><input type="color" id="cS"></label>
+          <label class="f"><span>Accent</span><input type="color" id="cA"></label>
+          <button id="resetDress">Club’s own uniform</button>
+        </div>
+      </div>
+      <details><summary>Dress the rest of the uniform</summary><div class="dress" id="dress"></div></details>
+    </div>
+  </aside>
+</div>
+<dialog id="exportDlg">
+  <h2>Export to the game</h2>
+  <p class="small">Copy this and paste it to Claude in a chat about the game (“splice this Kit Lab export in”), or save it as a file and run <code>npm run kit-art -- file.json</code>. It is the whole table: every option, shipped and yours.</p>
+  <div id="changes"></div>
+  <textarea id="exportText" rows="10" readonly></textarea>
+  <div class="row"><button class="primary" id="copyExport">Copy</button><button id="downloadExport">Download file</button><button id="closeExport">Close</button></div>
+</dialog>
+<dialog id="importDlg">
+  <h2>Import</h2>
+  <p class="small">Paste a Kit Lab export (or open its file). It replaces what is on the bench; Undo brings it back.</p>
+  <textarea id="importText" rows="10"></textarea>
+  <div class="row"><input type="file" id="importFile" accept=".json,application/json"><span class="err" id="importErr"></span></div>
+  <div class="row"><button class="primary" id="doImport">Load</button><button id="resetAll">Start over from the shipped table</button><button id="closeImport">Close</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+{
+// ---------------------------------------------------------------------------------------------------------------
+// What the game's uniform code expects around it.
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const color=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#888888';
+const luminance=hex=>{const ch=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*ch[0]+.7152*ch[1]+.0722*ch[2];};
+const contrast=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
+const sameHex=(a,b)=>String(a??'').toLowerCase()===String(b??'').toLowerCase();
+const round2=n=>Math.round(n*100)/100;
+const cleanAbbr=v=>String(v??'').replace(/[^A-Za-z]/g,'').toUpperCase();
+const CLUBS=[{"id":"club-01","market":"Buffalo","nickname":"Thunder","abbr":"BUF","primary":"#1E7BFF","secondary":"#5F6B78","accent":"#D4A017"},{"id":"club-02","market":"Miami","nickname":"Makos","abbr":"MIA","primary":"#00D9D0","secondary":"#F43891","accent":"#171B29"},{"id":"club-03","market":"New England","nickname":"Admirals","abbr":"NEN","primary":"#10243D","secondary":"#C5A052","accent":"#23645A"},{"id":"club-04","market":"New York","nickname":"Express","abbr":"NYE","primary":"#F57921","secondary":"#174D65","accent":"#BFC5CC"},{"id":"club-05","market":"Baltimore","nickname":"Blueclaws","abbr":"BAL","primary":"#002B5C","secondary":"#D71920","accent":"#FFB81C"},{"id":"club-06","market":"Cincinnati","nickname":"Centurions","abbr":"CIN","primary":"#A6192E","secondary":"#D4AF37"},{"id":"club-07","market":"Cleveland","nickname":"Bulldogs","abbr":"CLE","primary":"#800020","secondary":"#C0C0C0"},{"id":"club-08","market":"Pittsburgh","nickname":"Riveters","abbr":"PIT","primary":"#71797E","secondary":"#171717","accent":"#FFB612"},{"id":"club-09","market":"Houston","nickname":"Apollos","abbr":"HOU","primary":"#F9B233","secondary":"#D94B20"},{"id":"club-10","market":"Indianapolis","nickname":"Mustangs","abbr":"IND","primary":"#00543D","secondary":"#C0C0C0"},{"id":"club-11","market":"Jacksonville","nickname":"Snappers","abbr":"JAX","primary":"#687D32","secondary":"#60452D","accent":"#D4A72C"},{"id":"club-12","market":"Tennessee","nickname":"Ramblers","abbr":"TEN","primary":"#91603E","secondary":"#79B5D6","accent":"#F2E5CC"},{"id":"club-13","market":"Denver","nickname":"Bobcats","abbr":"DEN","primary":"#5A3E8B","secondary":"#8FD3FF","accent":"#B8C2CC"},{"id":"club-14","market":"Kansas City","nickname":"Scouts","abbr":"KC","primary":"#8E1F25","secondary":"#B56A3C","accent":"#D8C3A0"},{"id":"club-15","market":"Las Vegas","nickname":"Desperados","abbr":"LV","primary":"#171717","secondary":"#C8102E"},{"id":"club-16","market":"Los Angeles","nickname":"Aftershocks","abbr":"LAA","primary":"#F5D000","secondary":"#171717","accent":"#92979C"},{"id":"club-17","market":"Dallas","nickname":"Toros","abbr":"DAL","primary":"#244B51","secondary":"#C6A573"},{"id":"club-18","market":"New York","nickname":"Sentinels","abbr":"NYK","primary":"#273F5C","secondary":"#FB876B"},{"id":"club-19","market":"Philadelphia","nickname":"Hornets","abbr":"PHI","primary":"#49446B","secondary":"#ECC578"},{"id":"club-20","market":"Washington","nickname":"Bombardiers","abbr":"WAS","primary":"#293B60","secondary":"#AEC8D2"},{"id":"club-23","market":"Green Bay","nickname":"Pikes","abbr":"GB","primary":"#24455D","secondary":"#9BDAD9"},{"id":"club-21","market":"Chicago","nickname":"Tigers","abbr":"CHI","primary":"#215467","secondary":"#F58C60"},{"id":"club-22","market":"Detroit","nickname":"Wolves","abbr":"DET","primary":"#363E52","secondary":"#A8D17C"},{"id":"club-24","market":"Minnesota","nickname":"Mammoths","abbr":"MIN","primary":"#3B544B","secondary":"#E9B777"},{"id":"club-25","market":"Atlanta","nickname":"Phoenix","abbr":"ATL","primary":"#702F46","secondary":"#FCB974"},{"id":"club-26","market":"Carolina","nickname":"Copperheads","abbr":"CAR","primary":"#2B5143","secondary":"#F1CE91"},{"id":"club-27","market":"New Orleans","nickname":"Herons","abbr":"NO","primary":"#493D67","secondary":"#F3A781"},{"id":"club-28","market":"Tampa Bay","nickname":"Tridents","abbr":"TB","primary":"#285E66","secondary":"#E5C882"},{"id":"club-29","market":"Arizona","nickname":"Diablos","abbr":"ARI","primary":"#823F36","secondary":"#ECCA85"},{"id":"club-30","market":"Los Angeles","nickname":"Grizzlies","abbr":"LAG","primary":"#373E67","secondary":"#F1A573"},{"id":"club-31","market":"San Francisco","nickname":"Golden Eagles","abbr":"SF","primary":"#294D58","secondary":"#F9987F"},{"id":"club-32","market":"Seattle","nickname":"Sockeye","abbr":"SEA","primary":"#294361","secondary":"#89D3B2"}];
+const BASE_TEAMS=new Map(CLUBS.map(t=>[t.id,{...t}])),byId=new Map(CLUBS.map(t=>[t.id,{...t}]));
+// Uniforms
+//
+// Every club has home and away uniforms and may add up to three alternates, each with a name of its own. A set is a
+// helmet, a jersey, and pants with socks, drawn on the lines of Wikipedia's
+// uniform template, with a library of decals and patterns set into its spots. The only images are the club's logo
+// and its two secondary logos (checked raster data or shipped art), placed at fixed spots; every other piece is a
+// known shape at a known spot. Colors are slots, or any color picked for one spot: the club's
+// primary and secondary, an accent of its own, and white, black and silver. A
+// recolor therefore carries straight onto the uniforms.
+//
+// A club nobody has designed for wears a default set made from its id and its
+// colors (defaultKits), and nothing about that is saved. Designed uniforms ride
+// in S.brands with the rest of the look (to.kits), so applyIdentity replays them
+// onto club.kits. For the owner's club they are part of the brand: the Brand
+// page, once a season, for money. Customize teams designs any other club free.
+// A simmed game is home against away (the visitors switch to their home set if the two clash). When the owner watches
+// their club live they pick what it wears, and the other club answers with home or away (gameKits).
+// ---------------------------------------------------------------------------
+const KIT_SETS=['home','away','alt1','alt2','alt3'];
+const KIT_ALTS=['alt1','alt2','alt3'];
+const KIT_SET_LABEL={home:'Home',away:'Away',alt1:'Alternate 1',alt2:'Alternate 2',alt3:'Alternate 3'};
+const KIT_NAME_MAX=20;
+// A set's name: an alternate's own name if it has one, else its slot's.
+const kitSetLabel=(kits,set)=>KIT_ALTS.includes(set)&&kits?.[set]?.name?kits[set].name:KIT_SET_LABEL[set]??'';
+const cleanKitName=v=>String(v??'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,KIT_NAME_MAX);
+const KIT_FIXED={w:'#f5f5f2',k:'#17191b',g:'#a7adb2'};
+const KIT_SLOTS={p:'Primary',s:'Secondary',a:'Accent',w:'White',k:'Black',g:'Silver'};
+const KIT_OPTIONS={
+  stripe:{none:'No stripe'},
+  decal:{none:'Bare shell',logo:'Club logo',sub1:'Secondary logo 1',sub2:'Secondary logo 2',abbr:'Letters'},
+  size:{small:'Small',standard:'Standard',large:'Large'},
+  finish:{gloss:'Gloss',matte:'Matte',satin:'Satin',chrome:'Chrome',flake:'Metal flake'},
+  mask:{},
+  collar:{},
+  font:{block:'Block',college:'Collegiate',rounded:'Rounded',italic:'Modern italic'},
+  logo:{none:'None',logo:'Club logo',sub1:'Secondary logo 1',sub2:'Secondary logo 2'},
+  sock:{solid:'Solid'},
+  sleeve:{plain:'Plain'},
+  pattern:{none:'No pattern'},
+  strength:{subtle:'Subtle',bold:'Bold'},
+  legs:{none:'No stripe'}
+};
+// The drawn options: decals, helmet stripes, facemasks, collars, sleeve trims, patterns, leg stripes and socks. Each
+// is a label and its art, which the lists above take in this order after their own entries (kitArtOptions). The table
+// is written by the Kit Lab (tools/kit-lab.html, built to kit-lab.html): design there, export, and splice it in with
+// npm run kit-art -- <file>. Keys are what saves hold, so a shipped key stays even if its art changes.
+//
+// Art is drawn on the uniform's own 100x170 canvas: sleeve trims on the left sleeve, leg stripes on the left leg and
+// sock art on the left sock (each mirrored for the right and clipped to its piece), collars and facemasks where they
+// sit, patterns on the jersey (in a repeating tile when the option has one). Decals have a frame of their own,
+// centered on (54,32), set on the shell through HELMET_DECAL_AT. A layer is {d: path, color: a role (KIT_ART_ROLES)
+// or a club slot, stroke: a width to draw it as a line, outline: a trim stroke underneath, evenodd, join, cap}.
+// Helmet stripes are bands along the crown: [depth below the edge, width, role].
+// KIT-ART:BEGIN
+const KIT_ART={
+"decal":{
+  "horns":{"label":"Horns","layers":[{"d":"M70,40 C60,31 45,29 33,23 C27,20 23,14 23,6 C16,16 17,29 27,37 C35,43 45,48 56,50 C63,50 68,46 70,40 Z","outline":5}]},
+  "wings":{"label":"Wings","layers":[{"d":"M93,24 C72,13 44,11 18,24 L31,27 L20,33 L37,33 L28,40 L47,37 C64,33 80,29 93,24 Z","outline":5}]},
+  "bolt":{"label":"Lightning bolt","layers":[{"d":"M75,7 L45,34 L58,34 L33,61 L81,26 L64,26 L82,7 Z","outline":5}]},
+  "flames":{"label":"Flames","layers":[{"d":"M82,13 C70,8 58,10 44,7 C58,13 68,17 78,21 C60,18 40,22 24,20 C40,27 58,30 74,31 C54,32 34,37 18,35 C36,42 56,42 76,41 C62,44 48,48 34,50 C50,57 72,58 84,53 C93,49 96,40 95,31 C94,21 91,15 82,13 Z","outline":5}]},
+  "stars":{"label":"Stars","layers":[{"d":"M38,22L40.12,27.09L45.61,27.53L41.42,31.11L42.7,36.47L38,33.6L33.3,36.47L34.58,31.11L30.39,27.53L35.88,27.09ZM54,14L56.12,19.09L61.61,19.53L57.42,23.11L58.7,28.47L54,25.6L49.3,28.47L50.58,23.11L46.39,19.53L51.88,19.09ZM70,22L72.12,27.09L77.61,27.53L73.42,31.11L74.7,36.47L70,33.6L65.3,36.47L66.58,31.11L62.39,27.53L67.88,27.09Z","outline":2.2,"join":"miter"}]},
+  "claws":{"label":"Claw marks","layers":[{"d":"M28,6 C41,18 45,31 41,46 C39,33 33,21 22,10 Z M43,2 C56,14 60,27 56,42 C54,29 48,17 37,6 Z M58,0 C71,12 75,25 71,40 C69,27 63,15 52,4 Z","outline":5}]}
+},
+"stripe":{
+  "single":{"label":"Single stripe","bands":[[1.3,2.6,"main"]]},
+  "double":{"label":"Double stripe","bands":[[2.2,4.4,"between"],[0.8,1.6,"main"],[3.6,1.6,"main"]]},
+  "triple":{"label":"Triple stripe","bands":[[2.4,4.8,"between"],[0.6,1.2,"main"],[2.4,1.2,"main"],[4.2,1.2,"main"]]},
+  "wide":{"label":"Wide stripe","bands":[[2.1,4.2,"main"]]}
+},
+"mask":{
+  "classic":{"label":"Classic","layers":[{"d":"M54,20.5 H64.3 Q65.6,20.5 65.6,21.8 V27.2 Q65.6,28.5 64.3,28.5 H59.6 V24.5 M55,24.5 H65.6"}]},
+  "twobar":{"label":"Two-bar","layers":[{"d":"M54,20.5 H64.3 Q65.6,20.5 65.6,21.8 V24.5 H55.2"}]},
+  "cage":{"label":"Full cage","layers":[{"d":"M54,20.5 H64.3 Q65.6,20.5 65.6,21.8 V27.2 Q65.6,28.5 64.3,28.5 H57.4 V22.4 M55,24.5 H65.6 M55.8,22.4 H65.6 M57.4,26.5 H65.6 M61.6,20.5 V28.5"}]}
+},
+"collar":{
+  "v":{"label":"V-neck","layers":[{"d":"M42,35.5H58L58.7,36.6L50,45.6L41.3,36.6ZM44.6,37.5H55.4L50,43Z","evenodd":true}]},
+  "crew":{"label":"Crew","layers":[{"d":"M42,35.5H58L58.7,36.6C57,41.8,43,41.8,41.3,36.6ZM44.4,37.3H55.6C54.2,39.7,45.8,39.7,44.4,37.3Z","evenodd":true}]},
+  "notch":{"label":"Notched","layers":[{"d":"M42,35.5H58L58.7,36.6C57.6,40.2,54.4,41.6,51.6,41.9L50,44.6L48.4,41.9C45.6,41.6,42.4,40.2,41.3,36.6ZM44.4,37.3H55.6C54.2,39.7,45.8,39.7,44.4,37.3Z","evenodd":true}]}
+},
+"sleeve":{
+  "stripe1":{"label":"One stripe","layers":[{"d":"M13.52,56.96L31.66,66.93L30.77,68.55L12.63,58.57Z"}]},
+  "stripe2":{"label":"Two stripes","layers":[{"d":"M13.14,57.65L31.28,67.62L30.71,68.67L12.57,58.7ZM14.14,55.83L32.28,65.81L31.7,66.85L13.56,56.88Z"}]},
+  "stripe3":{"label":"Three stripes","layers":[{"d":"M12.97,57.97L31.11,67.94L30.66,68.75L12.52,58.78ZM13.74,56.56L31.88,66.53L31.44,67.34L13.3,57.37ZM14.52,55.15L32.66,65.12L32.21,65.93L14.07,55.95Z"}]},
+  "chevron":{"label":"Chevron","layers":[{"d":"M17.6,61 L21.7,55.6 L25.8,62.4","stroke":1.9,"join":"miter"}]},
+  "tiger":{"label":"Tiger cut","layers":[{"d":"M14.55,62.25L17.77,64.03L20.98,55.81ZM17.17,63.69L20.39,65.47L23.6,57.25ZM19.79,65.13L23.01,66.91L26.22,58.69ZM22.41,66.57L25.63,68.35L28.84,60.13Z"}]},
+  "checker":{"label":"Checker band","layers":[{"d":"M16.29,57.65L17.91,58.53L17.02,60.15L15.41,59.26ZM17.02,60.15L18.63,61.03L17.75,62.64L16.13,61.76ZM19.52,59.42L21.13,60.31L20.24,61.92L18.63,61.03ZM20.24,61.92L21.86,62.81L20.97,64.42L19.36,63.53ZM22.74,61.19L24.36,62.08L23.47,63.69L21.86,62.81ZM23.47,63.69L25.08,64.58L24.19,66.19L22.58,65.3ZM25.97,62.97L27.58,63.85L26.69,65.46L25.08,64.58ZM26.69,65.46L28.31,66.35L27.42,67.96L25.81,67.08Z"}]}
+},
+"pattern":{
+  "pinstripe":{"label":"Pinstripe","tile":[3.5,4],"opacity":[0.45,0.8],"layers":[{"d":"M1.4,0L2,0L2,4L1.4,4Z"}]},
+  "camo":{"label":"Camo","opacity":[0.28,0.6],"layers":[{"d":"M17.6,60.6 C22.4,54.68 28.4,59.12 27.2,65.04 C24.8,70.96 17.6,69.48 17.6,60.6 Z M38,45.8 C45.2,41.36 50,48.76 46.4,54.68 C42.8,59.12 35.6,53.2 38,45.8 Z M56,68 C63.2,63.56 69.2,69.48 65.6,76.88 C60.8,82.8 53.6,76.88 56,68 Z M32,76.88 C36.8,73.92 42.8,78.36 40.4,84.28 C36.8,88.72 29.6,84.28 32,76.88 Z M64.4,41.36 C69.2,38.4 75.2,44.32 71.6,50.24 C68,53.2 62,48.76 64.4,41.36 Z M46.4,63.56 C50,60.6 53.6,65.04 51.2,68 C48.8,70.96 44,68 46.4,63.56 Z M74,56.16 C77.6,53.2 81.2,57.64 78.8,62.08 C76.4,65.04 72.8,60.6 74,56.16 Z M20,36.92 C23.6,33.96 28.4,38.4 26,42.84 C23.6,45.8 18.8,41.36 20,36.92 Z"}]},
+  "fade":{"label":"Fade","special":"fade","opacity":[0.6,0.95],"layers":[]},
+  "hex":{"label":"Hex","tile":[5.2,9],"opacity":[0.4,0.75],"layers":[{"d":"M0,1.5L2.6,0L5.2,1.5L5.2,4.5L2.6,6L0,4.5Z M2.6,6L2.6,9","stroke":0.6,"join":"miter"}]}
+},
+"legs":{
+  "single":{"label":"Single stripe","layers":[{"d":"M32,89L34.5,89L34.5,150L32,150Z"}]},
+  "double":{"label":"Double stripe","layers":[{"d":"M31.5,89L35.5,89L35.5,150L31.5,150Z"},{"d":"M33,89L34,89L34,150L33,150Z","color":"between"}]},
+  "triple":{"label":"Triple stripe","layers":[{"d":"M31.5,89L36.5,89L36.5,150L31.5,150Z"},{"d":"M32.6,89L33.6,89L33.6,150L32.6,150Z","color":"between"},{"d":"M34.4,89L35.4,89L35.4,150L34.4,150Z","color":"between"}]},
+  "flame":{"label":"Stripe with a flame","layers":[{"d":"M32,89L34.5,89L34.5,112L32,112Z"},{"d":"M34.5,111 L32,111 C29.5,115 31.6,118 30.6,122 C32.4,120 33.6,122 32.6,127 C35.2,123.5 35.6,119.5 34.1,117 C36.2,115 35.6,112.6 34.5,111 Z"}]},
+  "bolt":{"label":"Bolt stripe","layers":[{"d":"M34.6,89 L32.6,105 L35.2,105.5 L32,121 L34.4,121.5 L31.8,138","stroke":1.5}]}
+},
+"sock":{
+  "bands":{"label":"Two bands","layers":[{"d":"M28,152.6H46V155.2H28ZM28,157H46V159.6H28Z"}]},
+  "hoops":{"label":"Hoops","layers":[{"d":"M28,152.2H46V153.6H28ZM28,155.4H46V156.8H28ZM28,158.6H46V160H28Z"}]},
+  "stirrup":{"label":"Stirrups","layers":[{"d":"M30.2,171L30.6,163.5C32.6,157.5,40.6,157.5,42.6,163.5L42.8,171Z"}]}
+}
+};
+// KIT-ART:END
+// What each role reads from the set (kitSvg); a role a piece lacks falls back to main.
+const KIT_ART_ROLES={decal:{main:'Decal color',trim:'Decal trim'},stripe:{main:'Stripe color',between:'Between stripes'},mask:{main:'Facemask'},
+  collar:{main:'Collar'},sleeve:{main:'Trim color'},pattern:{main:'Pattern color'},legs:{main:'Stripe color',between:'Between stripes'},sock:{main:'Sock stripes'}};
+const KIT_ART_BASE=Object.fromEntries(Object.keys(KIT_ART).map(c=>[c,{...KIT_OPTIONS[c]}]));
+function kitArtOptions(){
+  for(const c of Object.keys(KIT_ART))KIT_OPTIONS[c]={...KIT_ART_BASE[c],...Object.fromEntries(Object.entries(KIT_ART[c]).map(([k,v])=>[k,v.label]))};
+}
+kitArtOptions();
+// Each piece's fields as [key, kind, label]: kind 'slot' is a color slot, 'slot?' a slot or 'none', anything else a
+// KIT_OPTIONS list.
+const KIT_FIELDS={
+  helmet:[['shell','slot','Shell'],['finish','finish','Finish'],['mask','slot','Facemask'],['maskStyle','mask','Facemask style'],['stripe','stripe','Stripe'],['stripeC','slot','Stripe color'],
+    ['stripeC2','slot?','Between stripes','Same as shell'],['decal','decal','Decal'],['decalSize','size','Decal size'],['decalC','slot','Decal color'],['decalC2','slot','Decal trim']],
+  jersey:[['base','slot','Body'],['arms','slot?','Sleeves','Same as body'],['sleeve','sleeve','Sleeve trim'],['trim','slot','Trim color'],['yoke','slot?','Shoulder yoke'],
+    ['collarStyle','collar','Collar style'],['collar','slot','Collar'],['numFont','font','Number font'],['num','slot','Numbers'],['numOut','slot?','Number outline'],['numOut2','slot?','Second outline'],
+    ['chestLogo','logo','Chest logo'],['sleeveLogo','logo','Sleeve logo'],['pattern','pattern','Pattern'],['patternC','slot','Pattern color'],['strength','strength','Pattern strength']],
+  pants:[['base','slot','Pants'],['legs','legs','Leg stripe'],['legsC','slot','Stripe color'],['legsC2','slot?','Between stripes','Same as pants'],['hipLogo','logo','Hip logo'],
+    ['socks','slot','Socks'],['sockStyle','sock','Sock style'],['socksC2','slot','Sock stripes']]
+};
+// What a set saved before these fields existed wore, so an old design looks the same after the upgrade.
+const KIT_PLAIN={helmet:{maskStyle:'classic',decalSize:'standard'},jersey:{collarStyle:'v',numFont:'block',numOut2:'none',chestLogo:'none',sleeveLogo:'none'},
+  pants:{hipLogo:'none',sockStyle:'solid',socksC2:'w'}};
+// What a field set to 'none' shows instead (for the color picker beside it).
+const KIT_LOGO_KINDS=['logo','sub1','sub2'];
+const KIT_SAME={stripeC2:'shell',arms:'base',legsC2:'base',yoke:'base',numOut:'num',numOut2:'numOut'};
+const KIT_PIECES={helmet:'Helmet',jersey:'Jersey',pants:'Pants and socks'};
+const BRAND_KIT_COST=2;  // new uniforms under the same name and colors
+const ALT_KIT_LIFT=.02;  // sponsorship and merchandise, every season the club has an alternate
+const ALT_KIT_LIFTS=[ALT_KIT_LIFT,.01,.005];  // the first alternate, the second, the third: each sells a little less
+const KIT_CLASH=1.8;     // jerseys closer than this contrast are too alike to share a field
+// A color field holds a slot, or a color of its own as #rrggbb.
+const kitColorOk=v=>Object.hasOwn(KIT_SLOTS,v)||/^#[0-9a-f]{6}$/.test(v);
+const kitFieldOk=(kind,v)=>typeof v==='string'&&(kind==='slot'?kitColorOk(v):kind==='slot?'?v==='none'||kitColorOk(v):Object.hasOwn(KIT_OPTIONS[kind],v));
+const kitSetOk=x=>!!x&&typeof x==='object'&&typeof x.name==='string'&&x.name===cleanKitName(x.name)&&
+  Object.entries(KIT_FIELDS).every(([piece,fields])=>!!x[piece]&&typeof x[piece]==='object'&&fields.every(([k,kind])=>kitFieldOk(kind,x[piece][k])));
+const kitsOk=k=>!!k&&typeof k==='object'&&/^#[0-9a-f]{6}$/i.test(k.accent)&&kitSetOk(k.home)&&kitSetOk(k.away)&&KIT_ALTS.every(a=>k[a]===null||kitSetOk(k[a]));
+// A clean copy holding only the known fields; anything unknown or missing takes the same field of the fallback.
+function cleanKitSet(x,fb,named){
+  const out={name:named?cleanKitName(x?.name):''};
+  for(const [piece,fields] of Object.entries(KIT_FIELDS)){
+    out[piece]={};
+    for(const [k,kind] of fields){const v=x?.[piece]?.[k];out[piece][k]=kitFieldOk(kind,v)?v:fb[piece][k];}
+  }
+  return out;
+}
+function cleanKits(k,fb){
+  const out={accent:/^#[0-9a-f]{6}$/i.test(k?.accent)?k.accent.toLowerCase():fb.accent,home:cleanKitSet(k?.home,fb.home),away:cleanKitSet(k?.away,fb.away)};
+  for(const a of KIT_ALTS)out[a]=k?.[a]?cleanKitSet(k[a],fb[a]??fb.home,true):null;
+  return out;
+}
+const kitAlts=k=>KIT_ALTS.filter(a=>k?.[a]);
+// What n alternates add to sponsorship every season.
+const altLift=n=>round2(ALT_KIT_LIFTS.slice(0,n).reduce((a,b)=>a+b,0));
+const listJoin=a=>a.length<3?a.join(' or '):a.slice(0,-1).join(', ')+' or '+a.at(-1);
+const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
+// A slot's color for a club look ({primary, secondary}) and its uniforms.
+const kitHex=(look,kits,slot)=>/^#[0-9a-f]{6}$/.test(slot)?slot:slot==='p'?color(look.primary).toLowerCase():slot==='s'?color(look.secondary).toLowerCase():slot==='a'?color(kits?.accent).toLowerCase():KIT_FIXED[slot]??'#888888';
+// The first slot in the list that reads against the background slot, or failing that the one that reads best.
+function kitInk(look,kits,bg,list){
+  const c=x=>contrast(kitHex(look,kits,x),kitHex(look,kits,bg)),cand=list.filter(x=>x!==bg);
+  return cand.find(x=>c(x)>=3)??cand.reduce((a,b)=>c(b)>c(a)?b:a);
+}
+// What a club wears until somebody designs its uniforms: worked out from its id and colors, so the 32 clubs differ.
+function defaultKits(id,look=byId.get(id)){
+  const n=parseInt(String(id).replace(/\D/g,''),10)||0,pick=(list,salt)=>list[(n*7+salt*5)%list.length];
+  // A club on its default colors wears its palette's accent: between helmet and pants stripes, and in the designer.
+  const base=BASE_TEAMS.get(id),own=!!base?.accent&&sameHex(look.primary,base.primary)&&sameHex(look.secondary,base.secondary);
+  const k={accent:own?color(base.accent).toLowerCase():shade(color(look.primary).toLowerCase(),.55)};
+  const ink=(bg,list)=>kitInk(look,k,bg,list);
+  const shell=pick(['p','p','s','p','p','k'],1);
+  const helmet={shell,mask:pick(['g','k','w','g','s'],2),maskStyle:pick(['classic','cage','classic','twobar','classic'],11),finish:pick(['gloss','gloss','matte','gloss','satin'],3),
+    stripe:pick(['single','double','triple','none','wide','double'],4),stripeC:ink(shell,['s','w','p','k']),stripeC2:own?'a':'none',decal:'logo',decalSize:'standard',
+    decalC:ink(shell,['s','w','p','k']),decalC2:ink(shell,['w','k'])};
+  const sleeve=pick(['stripe2','stripe1','stripe3','plain','stripe2','chevron'],5),outline=pick([true,false,true],6);
+  const numFont=pick(['block','college','block','rounded','italic','college'],12),collarStyle=pick(['v','v','crew','v','notch'],13),sockStyle=pick(['solid','bands','solid','hoops','stirrup'],14);
+  const jersey=base=>{const num=ink(base,base==='w'?['p','s','k']:['w','s','k']),out=ink(num,base==='w'?['s','p','k']:['s','p','w','k']);
+    const trim=ink(base,base==='w'?['p','s','k']:['s','w','k']);
+    return {base,arms:'none',sleeve,trim,yoke:'none',collarStyle,collar:trim,numFont,num,numOut:outline&&out!==base?out:'none',numOut2:'none',chestLogo:'none',sleeveLogo:'none',
+      pattern:'none',patternC:trim,strength:'subtle'};};
+  const pants=(base,legs)=>{const socks=base==='p'?ink('p',['s','k','w']):'p';
+    return {base,legs,legsC:ink(base,['p','s','k']),legsC2:own?'a':'none',hipLogo:'none',socks,sockStyle,socksC2:ink(socks,['w','s','k'])};};
+  k.home={helmet,jersey:jersey('p'),pants:pants(pick(['w','s','g','w','s'],7),pick(['single','double','none','triple','double'],8))};
+  k.away={helmet:{...helmet},jersey:jersey('w'),pants:pants(pick(['p','w','s','g'],9),pick(['double','single','triple','none'],10))};
+  for(const a of KIT_ALTS)k[a]=null;
+  k.home.name=k.away.name='';
+  return cleanKits(k,k);
+}
+// The club's uniforms as they are now: its own if it has any, else the defaults. Always a fresh copy.
+const kitsOf=(id,look=byId.get(id))=>{const fb=defaultKits(id,look);return look.kits?cleanKits(look.kits,fb):fb;};
+const cloneKits=k=>JSON.parse(JSON.stringify(k));
+// A starting alternate: the home set in another body color, a different one for each slot.
+function altFrom(look,kits,slot='alt1'){
+  const alt=cloneKits(kits.home),J=alt.jersey,taken=[J.base,kits.away.jersey.base,...kitAlts(kits).map(a=>kits[a].jersey.base)];
+  const base=['s','k','a','g','w','p'].find(x=>!taken.includes(x))??'k';
+  alt.name='';J.base=base;J.num=kitInk(look,kits,base,['w','p','k']);J.trim=J.collar=kitInk(look,kits,base,['p','w','k']);
+  if(J.numOut===J.num||J.numOut===base)J.numOut='none';
+  if(J.numOut2===J.numOut||J.numOut2===base)J.numOut2='none';
+  return alt;
+}
+// Which sets meet on game day: {home, away}. The home club wears home and the visitors away, unless that clashes, when
+// the visitors wear their home set. pick {club, set} is the owner's choice for a game they watch live: that club wears
+// it, and the other club answers with home or away, whichever stands out against it (its own side's set if both do).
+function gameKits(homeId,awayId,pick=null){
+  const H=byId.get(homeId),A=byId.get(awayId),hk=kitsOf(homeId),ak=kitsOf(awayId),jersey=(t,k,s)=>kitHex(t,k,k[s].jersey.base);
+  const answer=(t,k,own,other,vs)=>{const c=s=>contrast(jersey(t,k,s),vs);return c(own)>=KIT_CLASH||c(own)>=c(other)?own:other;};
+  if(pick?.club===homeId&&hk[pick.set])return {home:pick.set,away:answer(A,ak,'away','home',jersey(H,hk,pick.set))};
+  if(pick?.club===awayId&&ak[pick.set])return {home:answer(H,hk,'home','away',jersey(A,ak,pick.set)),away:pick.set};
+  return {home:'home',away:answer(A,ak,'away','home',jersey(H,hk,'home'))};
+}
+
+// Drawing. The uniform follows Wikipedia's American football template (its PNGs are kept in scripts/kit-template/ for
+// reference): every piece sits where the template puts it on a 100x170 canvas, its outline measured off the
+// template's pixels and redrawn as curves, since a template 100 pixels wide does not scale up cleanly. Each spot is
+// filled with its color, the decals, stripes, trims and patterns are drawn into the spots they belong to, and the
+// outlines go on top. Every shape is fixed here; the
+// save only picks among them and among the color slots, so nothing from a save reaches the markup but checked hex
+// colors, the club's abbreviation (escaped) and its logo's checked source.
+// Uniform art adapted from Wikipedia's American football uniform template by Rolando (CC BY-SA 3.0); socks by Louis
+// Alberto Guel (public domain).
+let kitSeq=0;
+// Decals are drawn in a frame of their own centered on (54,32), and set on the shell through this.
+const HELMET_DECAL_AT='translate(44.6,12.4) scale(.3) translate(-57,-32)';
+// Smooth curves through points (Catmull-Rom, as cubic Béziers), closed or open.
+function kitCurve(pts,closed){
+  const n=pts.length,P=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))],f=v=>+v.toFixed(2);
+  let d='M'+f(pts[0][0])+','+f(pts[0][1]);
+  for(let i=0;i<(closed?n:n-1);i++){
+    const [a,b,c,e]=[P(i-1),P(i),P(i+1),P(i+2)];
+    d+='C'+f(b[0]+(c[0]-a[0])/6)+','+f(b[1]+(c[1]-a[1])/6)+','+f(c[0]-(e[0]-b[0])/6)+','+f(c[1]-(e[1]-b[1])/6)+','+f(c[0])+','+f(c[1]);
+  }
+  return d+(closed?'Z':'');
+}
+// The shell in profile, facing right, on the template helmet's outline: crown, the face opening above the mask,
+// the jaw, and the step at the back of the neck.
+const HELMET_SHELL=kitCurve([[44,.3],[49,.2],[53.5,.9],[57,2.6],[59.8,5.4],[61.4,8.6],[61.5,11.6],[60,13.6],[57.6,15.2],[56.6,17.2],[56.8,19.6],
+  [56.2,22.4],[54.8,25],[52.6,27.6],[48.6,28.7],[45.3,28.1],[43.6,26.4],[41.8,25],[38,24.8],[35.4,24.3],[33.8,22.4],[32.8,19.2],[32.4,15.4],
+  [32.8,11.4],[34.2,7.4],[36.6,4.1],[39.8,1.7]],true);
+// Stripes run along the crown at a depth below the edge: the crown's points moved inward by that much.
+const HELMET_CROWN=[[32.6,18.5],[32.5,15.4],[32.9,11.4],[34.2,7.4],[36.6,4.1],[39.8,1.7],[44,.3],[49,.2],[53.5,.9],[57,2.6],[59.8,5.4],[61,7.6]];
+const crownAt=depth=>kitCurve(HELMET_CROWN.map((p,i,a)=>{
+  const q=a[Math.min(a.length-1,i+1)],o=a[Math.max(0,i-1)],tx=q[0]-o[0],ty=q[1]-o[1],L=Math.hypot(tx,ty);
+  return [p[0]-ty/L*depth,p[1]+tx/L*depth];
+}),false);
+const HELMET_GLOSS='M37.5,9 C40,6 43.5,4.6 47.5,4.6';
+// The jersey, pants and socks, drawn as curves on the template's own geometry (its pixels measured, then redrawn:
+// a 100-pixel template does not trace cleanly at this size). symPath draws the left half from the center top to
+// the center bottom and mirrors it for the right; segments are ['L',x,y] or ['C',x1,y1,x2,y2,x,y].
+function symPath(start,segs){
+  const f=v=>+v.toFixed(2),pts=[start];
+  let d='M'+start.join(',');
+  for(const s of segs){d+=s[0]+s.slice(1).join(',');pts.push(s.slice(-2));}
+  for(let i=segs.length-1;i>=0;i--){
+    const s=segs[i],[x,y]=pts[i];
+    d+=s[0]==='C'?'C'+f(100-s[3])+','+s[4]+','+f(100-s[1])+','+s[2]+','+f(100-x)+','+y:'L'+f(100-x)+','+y;
+  }
+  return d+'Z';
+}
+const mirrorPath=d=>d.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>+(100-x).toFixed(2)+','+y);
+const KIT_JERSEY=symPath([50,35.5],[['L',42,35.5],['L',41.3,36.5],['L',30,36.5],['C',22,36.6,16.6,39.6,15.3,46],['C',14.6,49.5,14.5,54,14.8,56.5],
+  ['C',15.1,58.6,15.7,60.3,16.4,61.7],['L',25.4,67.2],['L',29.3,67.6],['C',29.5,75,29.9,83,30.4,89.6],['L',50,89.6]]);
+const KIT_SLEEVE_L='M16.8,42.2C19.5,45,22,47,24.8,49.2L28,54.5L28.2,67.6L25.4,67.2L16.4,61.7C15.7,60.3,15.1,58.6,14.8,56.5C14.5,54,14.6,49.5,15.3,46C15.6,44.6,16.1,43.3,16.8,42.2Z';
+const KIT_SLEEVE=KIT_SLEEVE_L+mirrorPath(KIT_SLEEVE_L);
+// Paths given to mirrorPath use absolute x,y pairs only (no H or V).
+// Inside the jersey: the shoulder seams and the sides under the arms; and the top of the cuffs, drawn only on a plain
+// sleeve (trim marks the cuff by itself, and a seam line would cut across it).
+const KIT_SEAMS_L='M16.9,42.6C19.5,45.2,22,47.2,24.8,49.2M28,54.6L28.2,67.4';
+const KIT_SEAMS=KIT_SEAMS_L+mirrorPath(KIT_SEAMS_L);
+const KIT_CUFF_SEAM_L='M16.2,59.7L27.9,64.7';
+const KIT_CUFF_SEAM=KIT_CUFF_SEAM_L+mirrorPath(KIT_CUFF_SEAM_L);
+const KIT_PANTS=symPath([50,90.5],[['L',30.5,90.5],['C',30,100,29.6,112,29.3,120],['L',29,149.6],['L',46.2,149.6],['L',47.4,141],['L',48.6,130],['L',50,127.2]]);
+const KIT_PANTS_LINES='M45,90.5H55V93.6H45ZM50,121V127.4';  // the belt and the seam above the legs (never mirrored)
+const KIT_SOCK_L='M29.4,149.2L30.3,158L30.7,170.5L42.6,170.5L42.9,158L44.4,149.2Z';
+const KIT_SOCKS=KIT_SOCK_L+mirrorPath(KIT_SOCK_L);
+const mirrorX=g=>'<g transform="translate(100,0) scale(-1,1)">'+g+'</g>';
+const KIT_DECAL_SIZE={small:.78,standard:1,large:1.2};
+// Numbers: each digit a skeleton of strokes in a unit box (x right, y down), drawn as a thick line. The font decides
+// the corners (square, cut, round), the caps and the slant; outlines are wider strokes of the same line underneath.
+const KIT_DIGITS={0:[[[0,0],[1,0],[1,1],[0,1],'z']],1:[[[.15,.16],[.58,0],[.58,1]]],2:[[[0,0],[1,0],[1,.45],[0,.56],[0,1],[1,1]]],
+  3:[[[0,0],[1,0],[1,1],[0,1]],[[.3,.5],[1,.5]]],4:[[[.74,1],[.74,0],[0,.68],[1,.68]]],5:[[[1,0],[0,0],[0,.46],[1,.46],[1,1],[0,1]]],
+  6:[[[1,0],[0,0],[0,1],[1,1],[1,.47],[0,.47]]],7:[[[0,0],[1,0],[.32,1]]],8:[[[0,0],[1,0],[1,1],[0,1],'z'],[[0,.5],[1,.5]]],
+  9:[[[0,1],[1,1],[1,0],[0,0],[0,.53],[1,.53]]]};
+const KIT_FONTS={block:{corner:0,cap:'butt',join:'miter'},college:{corner:.3,cut:true,cap:'butt',join:'miter'},rounded:{corner:.5,cap:'round',join:'round'},
+  italic:{corner:0,cap:'butt',join:'miter',slant:-12}};
+// One digit's line in the box (x,y,w,h), its corners treated for the font.
+function kitDigitPath(d,font,x,y,w,h){
+  const F=KIT_FONTS[font]??KIT_FONTS.block,f=v=>+v.toFixed(2),r=F.corner*w;
+  return (KIT_DIGITS[d]??[]).map(line=>{
+    const closed=line.at(-1)==='z',pts=(closed?line.slice(0,-1):line).map(([u,v])=>[x+u*w,y+v*h]),n=pts.length;
+    const at=(p,q,k)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]),t=Math.min(k,L/2)/L;return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];};
+    const corner=i=>{const v=pts[i],a=pts[(i-1+n)%n],b=pts[(i+1)%n];if(!r)return 'L'+f(v[0])+','+f(v[1]);
+      const p1=at(v,a,r),p2=at(v,b,r);return 'L'+f(p1[0])+','+f(p1[1])+(F.cut?'L':'Q'+f(v[0])+','+f(v[1])+' ')+f(p2[0])+','+f(p2[1]);};
+    if(!closed)return 'M'+f(pts[0][0])+','+f(pts[0][1])+pts.slice(1,-1).map((_,i)=>corner(i+1)).join('')+'L'+f(pts[n-1][0])+','+f(pts[n-1][1]);
+    const s0=r?at(pts[0],pts[1],r):pts[0];
+    return 'M'+f(s0[0])+','+f(s0[1])+pts.slice(1).map((_,i)=>corner(i+1)).join('')+corner(0)+'Z';
+  }).join('');
+}
+// The number a club's uniforms show, from its abbreviation: always two digits, 10 to 99.
+const kitNumber=abbr=>String(10+[...String(abbr??'')].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%997,7)%90);
+const KIT_NUM_W=4.1,KIT_NUM_OUT=1.15;  // the number's stroke, and each outline's width
+// The two digits, drawn with their outlines; boxes shrink so outlines stay apart and on the chest.
+function kitNumberSvg(text,font,fill,out1,out2){
+  const F=KIT_FONTS[font]??KIT_FONTS.block,o=(out1?KIT_NUM_OUT:0)+(out2?KIT_NUM_OUT:0),pad=KIT_NUM_W/2+o;
+  const d=[...text].map((ch,i)=>{const x0=i?50.6:33.4,x1=i?66.6:49.4;return kitDigitPath(ch,font,x0+pad,49+pad,x1-x0-2*pad,27.5-2*pad);}).join('');
+  const st=(c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w.toFixed(2)+'" stroke-linecap="'+F.cap+'" stroke-linejoin="'+F.join+'" stroke-miterlimit="3"/>';
+  const g=(out2?st(out2,KIT_NUM_W+4*KIT_NUM_OUT):'')+(out1?st(out1,KIT_NUM_W+2*KIT_NUM_OUT):'')+st(fill,KIT_NUM_W);
+  return F.slant?'<g transform="translate(50,62.5) skewX('+F.slant+') translate(-50,-62.5)">'+g+'</g>':g;
+}
+// Logo spots: [x, y, size] of each image. The sleeve's comes in a pair, the second on the right sleeve.
+const KIT_LOGO_AT={chest:[[50,47.4,4.6]],sleeve:[[21.4,54,5.6],[78.6,54,5.6]],hip:[[40.6,100.5,6.2]]};
+// An option's layers (KIT_ART) as SVG; col gives a role's or a slot's color. edge outlines filled layers (collars).
+// The paths are the shipped table's, never a save's.
+function kitArtSvg(layers,col,edge){
+  return (layers??[]).map(L=>{
+    const d=L.d,j=L.join??'round',rule=L.evenodd?' fill-rule="evenodd"':'';
+    // An outline goes underneath as a wider stroke, so shapes that overlap are outlined only outside.
+    const under=L.outline?'<path d="'+d+'" fill="'+col('trim')+'" stroke="'+col('trim')+'" stroke-width="'+L.outline+'" stroke-linejoin="'+j+'"'+rule+'/>':'';
+    return under+(L.stroke?'<path d="'+d+'" fill="none" stroke="'+col(L.color??'main')+'" stroke-width="'+L.stroke+'" stroke-linejoin="'+j+'" stroke-linecap="'+(L.cap??'butt')+'"/>':
+      '<path d="'+d+'" fill="'+col(L.color??'main')+'"'+rule+(edge?' stroke="#111" stroke-width=".9" stroke-linejoin="round"':'')+'/>');
+  }).join('');
+}
+// look: {primary, secondary, abbr}. o: {mirror (helmet faces left), logos ({logo, sub1, sub2}: checked image sources),
+// logo (the club logo alone, for older callers), label}.
+function kitSvg(look,kits,set,o={}){
+  const K=kits[set]??kits.home,id='kit'+(++kitSeq),c=slot=>kitHex(look,kits,slot),H=K.helmet,J=K.jersey,L=K.pants,logos=o.logos??{logo:o.logo};
+  const use=(name,fill,extra='')=>'<use href="#'+id+name+'" fill="'+fill+'"'+extra+'/>',clip=name=>' clip-path="url(#'+id+'c'+name+')"';
+  const shapes={shell:HELMET_SHELL,jersey:KIT_JERSEY,sleeve:KIT_SLEEVE,pants:KIT_PANTS,socks:KIT_SOCKS};
+  let defs=Object.entries(shapes).map(([n,d])=>'<path id="'+id+n+'" d="'+d+'" fill-rule="evenodd" clip-rule="evenodd"/>').join('')+
+    ['shell','sleeve','jersey','pants','socks'].map(n=>'<clipPath id="'+id+'c'+n+'"><use href="#'+id+n+'"/></clipPath>').join('');
+  // The outer outline: a stroke along the piece's silhouette, over the colors and the lines inside.
+  const edge=(n,g)=>'<use href="#'+id+n+'" fill="none" stroke="'+g+'" stroke-width="1.05" stroke-linejoin="round"/>';
+  const line=d=>'<path d="'+d+'" fill="none" stroke="#111" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>';
+  const img=(src,x,y,sz,extra='')=>'<image href="'+esc(src)+'" x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" preserveAspectRatio="xMidYMid meet"'+extra+'/>';
+  // Helmet
+  const unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
+  let art='';
+  // A piece's art colors: a role reads the set's field for it, a club slot stays itself.
+  const role=map=>x=>c(Object.hasOwn(KIT_SLOTS,x)?x:map[x]??map.main);
+  const decalLogo=KIT_LOGO_KINDS.includes(H.decal)?logos[H.decal]:null,decal=KIT_LOGO_KINDS.includes(H.decal)?(decalLogo?'logo':'abbr'):H.decal,dc=c(H.decalC),dc2=c(H.decalC2);
+  if(decal==='logo')art=img(decalLogo,54,32,36,unflip);
+  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(look.abbr).length>2?17:21)+'" font-weight="700" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.6" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(look.abbr))+'</text>';
+  else if(KIT_ART.decal[decal])art=kitArtSvg(KIT_ART.decal[decal].layers,role({main:H.decalC,trim:H.decalC2}));
+  const ds=KIT_DECAL_SIZE[H.decalSize]??1;
+  if(art)art='<g transform="'+HELMET_DECAL_AT+(ds!==1?' translate(54,32) scale('+ds+') translate(-54,-32)':'')+'">'+art+'</g>';
+  const sc=role({main:H.stripeC,between:H.stripeC2==='none'?H.shell:H.stripeC2});
+  const stripe=(KIT_ART.stripe[H.stripe]?.bands??[]).map(([dp,w,x])=>'<path d="'+crownAt(dp)+'" fill="none" stroke="'+sc(x)+'" stroke-width="'+w+'"/>').join('');
+  let shine='';
+  if(H.finish==='gloss')shine='<path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>';
+  else if(H.finish==='satin')shine='<path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2.6" stroke-linecap="round"/>';
+  else if(H.finish==='chrome'){shine='<rect x="30" width="40" height="31" fill="url(#'+id+'cr)"/>';
+    defs+='<linearGradient id="'+id+'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>';}
+  else if(H.finish==='flake'){shine='<rect x="30" width="40" height="31" fill="url(#'+id+'fk)"/><path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>';
+    defs+='<pattern id="'+id+'fk" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".7" r=".28" fill="#fff" fill-opacity=".45"/><circle cx="1.9" cy="1.8" r=".22" fill="#000" fill-opacity=".3"/><circle cx="1.8" cy=".4" r=".16" fill="#fff" fill-opacity=".3"/></pattern>';}
+  const maskD=(KIT_ART.mask[H.maskStyle]??KIT_ART.mask.classic).layers.map(l=>l.d).join('');
+  const helmet='<g'+(o.mirror?' transform="translate(99,0) scale(-1,1)"':'')+'><path d="'+maskD+'" fill="none" stroke="#4a4a4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="'+maskD+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    use('shell',c(H.shell))+'<g'+clip('shell')+'>'+stripe+art+shine+'</g>'+
+    '<circle cx="46.6" cy="17.6" r="1.5" fill="'+shade(c(H.shell),.35)+'" stroke="#111" stroke-width=".6"/>'+edge('shell','#111')+'</g>';
+  // Jersey
+  const pc=c(J.patternC),PA=KIT_ART.pattern[J.pattern],op=PA?.opacity?.[J.strength==='bold'?1:0]??.5;
+  let pat='';
+  if(PA?.special==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'fd)" opacity="'+op+'"/>';}
+  else if(PA?.tile){defs+='<pattern id="'+id+'pt" width="'+PA.tile[0]+'" height="'+PA.tile[1]+'" patternUnits="userSpaceOnUse">'+kitArtSvg(PA.layers,role({main:J.patternC}))+'</pattern>';
+    pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'pt)" opacity="'+op+'"/>';}
+  else if(PA)pat='<g opacity="'+op+'">'+kitArtSvg(PA.layers,role({main:J.patternC}))+'</g>';
+  const SL=KIT_ART.sleeve[J.sleeve],cuff=SL?kitArtSvg(SL.layers,role({main:J.trim})):'';
+  const cuffs=cuff?'<g'+clip('sleeve')+'>'+cuff+mirrorX(cuff)+'</g>':'';
+  const spot=(kind,where)=>{const src=KIT_LOGO_KINDS.includes(kind)?logos[kind]:null;return src?KIT_LOGO_AT[where].map(([x,y,sz])=>img(src,x,y,sz)).join(''):'';};
+  const num=kitNumberSvg(o.number??kitNumber(look.abbr),J.numFont,c(J.num),J.numOut!=='none'?c(J.numOut):null,J.numOut!=='none'&&J.numOut2!=='none'?c(J.numOut2):null);
+  const jersey=use('jersey',c(J.base))+use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+clip('jersey')+'>'+pat+'</g>':'')+
+    (J.yoke!=='none'?'<g'+clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+line(KIT_SEAMS+(!SL||SL.seam?KIT_CUFF_SEAM:''))+
+    kitArtSvg((KIT_ART.collar[J.collarStyle]??KIT_ART.collar.v).layers,role({main:J.collar}),true)+
+    num+spot(J.chestLogo,'chest')+spot(J.sleeveLogo,'sleeve')+edge('jersey','#111');
+  // Pants and socks
+  const leg=kitArtSvg(KIT_ART.legs[L.legs]?.layers,role({main:L.legsC,between:L.legsC2==='none'?L.base:L.legsC2}));
+  const sock=kitArtSvg(KIT_ART.sock[L.sockStyle]?.layers,role({main:L.socksC2}));
+  const pants=use('socks',c(L.socks))+(sock?'<g'+clip('socks')+'>'+sock+mirrorX(sock)+'</g>':'')+edge('socks','#111')+use('pants',c(L.base))+(leg?'<g'+clip('pants')+'>'+leg+mirrorX(leg)+'</g>':'')+
+    '<path d="'+KIT_PANTS_LINES+'" fill="#111" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'+spot(L.hipLogo,'hip')+edge('pants','#111');
+  const label=o.label?'<title>'+esc(o.label)+'</title>':'';
+  return '<svg class="kit" viewBox="13 0 74 170" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+label+'<defs>'+defs+'</defs>'+
+    helmet+pants+jersey+'</svg>';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+const $=s=>document.querySelector(s);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const SHIPPED=clone(KIT_ART);
+const CATS={decal:'Decals',stripe:'Helmet stripes',mask:'Facemasks',collar:'Collars',sleeve:'Sleeve trim',pattern:'Patterns',legs:'Leg stripes',sock:'Socks'};
+const FIELD={decal:['helmet','decal'],stripe:['helmet','stripe'],mask:['helmet','maskStyle'],collar:['jersey','collarStyle'],sleeve:['jersey','sleeve'],pattern:['jersey','pattern'],legs:['pants','legs'],sock:['pants','sockStyle']};
+// The part of the 100x170 uniform each kind is drawn on: [x, y, width, height].
+const ZONE={decal:[30,-3,40,35],stripe:[30,-3,40,35],mask:[42,10,28,22],collar:[36,30,28,20],sleeve:[9,37,26,36],pattern:[10,29,80,64],legs:[24,86,30,68],sock:[24,145,26,28]};
+const HINT={decal:'Decals have their own frame, centered on the shell. Fill shapes in the decal color; an outline adds the decal trim around them.',
+  stripe:'Helmet stripes are bands along the crown: how deep below the edge, how wide, and which color.',
+  mask:'Facemask bars are lines, drawn in the facemask color over a darker edge.',
+  collar:'Collars are filled shapes with a dark edge. Draw holes with “Even-odd” on.',
+  sleeve:'Draw on the left sleeve; the right one is mirrored for you. Art outside the sleeve is trimmed off.',
+  pattern:'A pattern with a tile repeats it across the jersey; without one, draw it on the jersey as it is.',
+  legs:'Draw on the left leg; the right is mirrored. Art outside the pants is trimmed off.',
+  sock:'Draw on the left sock; the right is mirrored. Art outside the sock is trimmed off.'};
+const SLOT_NAMES=KIT_SLOTS;
+const KEY_OK=/^[a-z][a-z0-9]{0,19}$/;
+const PATH_OK=/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
+const f2=v=>{const r=Math.round(v*100)/100;return Object.is(r,-0)?0:r;};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Paths: parsed into subpaths of absolute segments, so every point can be pulled; written back out short.
+// A subpath is {m:[x,y], segs:[{t:'L',p} | {t:'C',a,b,p} | {t:'Q',a,p}], z}.
+function arcToCubics(x1,y1,rx,ry,phi,fa,fs,x2,y2){
+  const out=[];if(!rx||!ry){out.push({t:'L',p:[x2,y2]});return out;}
+  rx=Math.abs(rx);ry=Math.abs(ry);const s=Math.sin(phi*Math.PI/180),c=Math.cos(phi*Math.PI/180);
+  const dx=(x1-x2)/2,dy=(y1-y2)/2,x1p=c*dx+s*dy,y1p=-s*dx+c*dy;
+  let L=x1p*x1p/(rx*rx)+y1p*y1p/(ry*ry);if(L>1){rx*=Math.sqrt(L);ry*=Math.sqrt(L);}
+  let num=rx*rx*ry*ry-rx*rx*y1p*y1p-ry*ry*x1p*x1p;num=Math.max(0,num);
+  let k=Math.sqrt(num/(rx*rx*y1p*y1p+ry*ry*x1p*x1p));if(fa===fs)k=-k;
+  const cxp=k*rx*y1p/ry,cyp=-k*ry*x1p/rx,cx=c*cxp-s*cyp+(x1+x2)/2,cy=s*cxp+c*cyp+(y1+y2)/2;
+  const ang=(ux,uy,vx,vy)=>{const a=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy);return a;};
+  let t1=ang(1,0,(x1p-cxp)/rx,(y1p-cyp)/ry),dt=ang((x1p-cxp)/rx,(y1p-cyp)/ry,(-x1p-cxp)/rx,(-y1p-cyp)/ry);
+  if(!fs&&dt>0)dt-=2*Math.PI;else if(fs&&dt<0)dt+=2*Math.PI;
+  const n=Math.ceil(Math.abs(dt)/(Math.PI/2)),d=dt/n,kk=4/3*Math.tan(d/4);
+  const pt=t=>[cx+rx*Math.cos(t)*c-ry*Math.sin(t)*s,cy+rx*Math.cos(t)*s+ry*Math.sin(t)*c];
+  const dv=t=>[-rx*Math.sin(t)*c-ry*Math.cos(t)*s,-rx*Math.sin(t)*s+ry*Math.cos(t)*c];
+  for(let i=0;i<n;i++){const a=t1+i*d,b=a+d,p0=pt(a),p1=pt(b),d0=dv(a),d1=dv(b);
+    out.push({t:'C',a:[p0[0]+kk*d0[0],p0[1]+kk*d0[1]],b:[p1[0]-kk*d1[0],p1[1]-kk*d1[1]],p:p1});}
+  return out;
+}
+function parsePath(d){
+  const tok=String(d??'').match(/[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)??[];
+  const subs=[];let i=0,cmd='',cur=[0,0],start=[0,0],sp=null,last=null;
+  const num=()=>{const v=parseFloat(tok[i++]);if(!isFinite(v))throw new Error('a number is missing');return v;};
+  while(i<tok.length){
+    if(/^[A-Za-z]$/.test(tok[i]))cmd=tok[i++];else if(!cmd)throw new Error('a path starts with M');
+    const rel=cmd===cmd.toLowerCase()&&cmd!=='z'&&cmd!=='Z',C=cmd.toUpperCase();
+    const P=(x,y)=>rel?[cur[0]+x,cur[1]+y]:[x,y];
+    if(C==='Z'){if(sp){sp.z=true;cur=start.slice();}sp=null;last=null;continue;}
+    if(C==='M'){const p=P(num(),num());sp={m:p,segs:[],z:false};subs.push(sp);cur=p;start=p.slice();cmd=rel?'l':'L';last=null;continue;}
+    if(!sp){sp={m:cur.slice(),segs:[],z:false};subs.push(sp);start=cur.slice();}
+    let seg;
+    if(C==='L')seg={t:'L',p:P(num(),num())};
+    else if(C==='H'){const x=num();seg={t:'L',p:[rel?cur[0]+x:x,cur[1]]};}
+    else if(C==='V'){const y=num();seg={t:'L',p:[cur[0],rel?cur[1]+y:y]};}
+    else if(C==='C')seg={t:'C',a:P(num(),num()),b:P(num(),num()),p:P(num(),num())};
+    else if(C==='S'){const a=last?.t==='C'?[2*cur[0]-last.b[0],2*cur[1]-last.b[1]]:cur.slice();seg={t:'C',a,b:P(num(),num()),p:P(num(),num())};}
+    else if(C==='Q')seg={t:'Q',a:P(num(),num()),p:P(num(),num())};
+    else if(C==='T'){const a=last?.t==='Q'?[2*cur[0]-last.a[0],2*cur[1]-last.a[1]]:cur.slice();seg={t:'Q',a,p:P(num(),num())};}
+    else if(C==='A'){const rx=num(),ry=num(),ph=num(),fa=num(),fs=num(),p=P(num(),num());
+      for(const s of arcToCubics(cur[0],cur[1],rx,ry,ph,fa?1:0,fs?1:0,p[0],p[1]))sp.segs.push(s);cur=p;last=sp.segs.at(-1);continue;}
+    else throw new Error('unknown command '+cmd);
+    sp.segs.push(seg);cur=seg.p;last=seg;
+  }
+  return subs;
+}
+const pt=p=>f2(p[0])+','+f2(p[1]);
+const writePath=subs=>subs.map(s=>'M'+pt(s.m)+s.segs.map(g=>g.t==='L'?'L'+pt(g.p):g.t==='C'?'C'+pt(g.a)+' '+pt(g.b)+' '+pt(g.p):'Q'+pt(g.a)+' '+pt(g.p)).join('')+(s.z?'Z':'')).join(' ');
+// Every point of a subpath list, for moving them all at once.
+const eachPoint=(subs,fn)=>{for(const s of subs){fn(s.m);for(const g of s.segs){if(g.a)fn(g.a);if(g.b)fn(g.b);fn(g.p);}}};
+function bbox(subs){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;eachPoint(subs,p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);});return x0>x1?null:[x0,y0,x1,y1];}
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function segAt(from,g,t){
+  if(g.t==='L')return lerp(from,g.p,t);
+  if(g.t==='Q'){const a=lerp(from,g.a,t),b=lerp(g.a,g.p,t);return lerp(a,b,t);}
+  const a=lerp(from,g.a,t),b=lerp(g.a,g.b,t),c=lerp(g.b,g.p,t),d=lerp(a,b,t),e=lerp(b,c,t);return lerp(d,e,t);
+}
+function splitSeg(from,g,t){
+  if(g.t==='L'){const m=lerp(from,g.p,t);return [{t:'L',p:m},{t:'L',p:g.p}];}
+  if(g.t==='Q'){const a=lerp(from,g.a,t),b=lerp(g.a,g.p,t),m=lerp(a,b,t);return [{t:'Q',a,p:m},{t:'Q',a:b,p:g.p}];}
+  const a=lerp(from,g.a,t),b=lerp(g.a,g.b,t),c=lerp(g.b,g.p,t),d=lerp(a,b,t),e=lerp(b,c,t),m=lerp(d,e,t);
+  return [{t:'C',a,b:d,p:m},{t:'C',a:e,b:c,p:g.p}];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2D transforms, for the decal frame: [a,b,c,d,e,f] as in SVG's matrix().
+const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+function parseTransform(s){
+  let m=[1,0,0,1,0,0];
+  for(const [,fn,args] of String(s??'').matchAll(/(\w+)\(([^)]*)\)/g)){
+    const v=args.split(/[\s,]+/).filter(Boolean).map(Number);
+    if(fn==='translate')m=mul(m,[1,0,0,1,v[0],v[1]??0]);
+    else if(fn==='scale')m=mul(m,[v[0],0,0,v[1]??v[0],0,0]);
+  }
+  return m;
+}
+const apply=(m,p)=>[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];
+const invert=m=>{const det=m[0]*m[3]-m[1]*m[2];return [m[3]/det,-m[1]/det,-m[2]/det,m[0]/det,(m[2]*m[5]-m[3]*m[4])/det,(m[1]*m[4]-m[0]*m[5])/det];};
+
+// ---------------------------------------------------------------------------------------------------------------
+// State. lib is the table on the bench; KIT_ART follows it, so the game's code draws what is here.
+const STORE='kit-lab.v1';
+let lib=clone(SHIPPED);
+const ui={cat:'decal',key:null,layer:0,node:null,tool:'select',snap:false,grid:true,view:null,club:'club-06',set:'home',look:null,kits:null,ref:null};
+let undo=[],redo=[];
+function load(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(STORE)??'null');}catch{}
+  if(!saved?.lib)return;
+  // Options left as they were shipped then take what ships now; what was changed or added stays.
+  const was=saved.base??{},out={};
+  for(const c of Object.keys(SHIPPED)){
+    out[c]={};const mine=saved.lib[c]??{};
+    for(const [k,v] of Object.entries(mine))out[c][k]=was[c]?.[k]&&JSON.stringify(v)===JSON.stringify(was[c][k])&&SHIPPED[c][k]?clone(SHIPPED[c][k]):v;
+    for(const [k,v] of Object.entries(SHIPPED[c]))if(!(k in out[c])&&!(was[c]&&k in was[c]))out[c][k]=clone(v);
+  }
+  lib=out;Object.assign(ui,{cat:CATS[saved.cat]?saved.cat:'decal',key:saved.key??null,club:byId.has(saved.club)?saved.club:'club-06'});
+}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify({lib,base:SHIPPED,cat:ui.cat,key:ui.key,club:ui.club}));}catch{}}
+function sync(){for(const c of Object.keys(KIT_ART))KIT_ART[c]=lib[c];kitArtOptions();}
+function snapshot(){undo.push(JSON.stringify(lib));if(undo.length>150)undo.shift();redo=[];}
+function change(fn){snapshot();fn();sync();persist();render();}
+const opt=()=>lib[ui.cat][ui.key];
+const layerOf=()=>opt()?.layers?.[ui.layer];
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800);}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The uniform the work is shown on.
+function resetLook(){const t=byId.get(ui.club);ui.look={primary:t.primary,secondary:t.secondary,abbr:t.abbr};ui.kits=defaultKits(ui.club,ui.look);}
+function kitsNow(){
+  const k=clone(ui.kits),[pc,f]=FIELD[ui.cat];
+  for(const s of KIT_SETS)if(k[s]&&ui.key)k[s][pc][f]=ui.key;
+  if(!k[ui.set])ui.set='home';
+  return k;
+}
+function nestedKit(k,set,vb){
+  const svg=kitSvg(ui.look,k,set,{});
+  return svg.replace('<svg class="kit" viewBox="13 0 74 170"','<svg x="13" y="0" width="74" height="170" viewBox="13 0 74 170"');
+}
+// The frame art is drawn in: the decal's own, a pattern tile's, or the uniform's.
+function frame(){
+  const o=opt();
+  if(ui.cat==='decal'){const ds=KIT_DECAL_SIZE[ui.kits?.[ui.set]?.helmet?.decalSize]??1;
+    return {m:parseTransform(HELMET_DECAL_AT+(ds!==1?' translate(54,32) scale('+ds+') translate(-54,-32)':'')),grid:2,major:10,mid:54};}
+  if(ui.cat==='pattern'&&o?.tile)return {m:[1,0,0,1,0,0],grid:.1,major:1,tile:o.tile,mid:o.tile[0]/2};
+  return {m:[1,0,0,1,0,0],grid:.5,major:5,mid:50};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rendering
+function render(){renderCats();renderOpts();renderOptBox();renderLayerBox();renderCanvas();renderPreview();renderButtons();}
+function renderCats(){$('#cats').innerHTML=Object.entries(CATS).map(([c,l])=>'<button data-cat="'+c+'" aria-pressed="'+(c===ui.cat)+'">'+esc(l)+' <span class="small">'+Object.keys(lib[c]).length+'</span></button>').join('');}
+function thumb(key){
+  const k=clone(ui.kits),[pc,f]=FIELD[ui.cat];k.home[pc][f]=key;
+  if(ui.cat==='pattern'&&k.home.jersey.patternC===k.home.jersey.base)k.home.jersey.patternC='w';
+  const z=ZONE[ui.cat];
+  return '<svg viewBox="'+z.join(' ')+'" aria-hidden="true">'+nestedKit(k,'home')+'</svg>';
+}
+function status(c,k){const s=SHIPPED[c][k];return !s?'new':JSON.stringify(s)!==JSON.stringify(lib[c][k])?'edited':'';}
+function renderOpts(){
+  const keys=Object.keys(lib[ui.cat]);
+  if(!keys.includes(ui.key))ui.key=keys[0]??null;
+  $('#optHead').textContent=CATS[ui.cat];
+  $('#opts').innerHTML=keys.map(k=>{const st=status(ui.cat,k);
+    return '<button class="opt" data-key="'+esc(k)+'" aria-pressed="'+(k===ui.key)+'">'+thumb(k)+'<span>'+esc(lib[ui.cat][k].label)+'</span>'+(st?'<span class="tag'+(st==='edited'?' ed':'')+'">'+st+'</span>':'')+'</button>';}).join('')||'<p class="small">None yet. Start one with New.</p>';
+}
+function renderButtons(){
+  const k=ui.key,shipped=!!(k&&SHIPPED[ui.cat][k]),keys=Object.keys(lib[ui.cat]);
+  $('#delOpt').disabled=!k||shipped;$('#delOpt').title=shipped?'Shipped options stay (saves use them); change their art instead':'';
+  $('#revertOpt').disabled=!shipped||status(ui.cat,k)!=='edited';
+  $('#dupOpt').disabled=!k;$('#upOpt').disabled=!k||keys[0]===k;$('#downOpt').disabled=!k||keys.at(-1)===k;
+  $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;
+  for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===ui.tool));
+  const art=hasLayers();for(const id of ['#delNode','#toggleCurve','#closePath'])$(id).disabled=!art||!ui.node;
+  for(const b of document.querySelectorAll('[data-tool]'))b.disabled=!art;
+}
+const hasLayers=()=>!!opt()&&ui.cat!=='stripe'&&opt().special!=='fade';
+function colorChoices(sel){
+  const roles=KIT_ART_ROLES[ui.cat]??{main:'Main'};
+  return Object.entries(roles).map(([k,l])=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(l)+'</option>').join('')+
+    '<optgroup label="Always">'+Object.entries(SLOT_NAMES).map(([k,l])=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(l)+'</option>').join('')+'</optgroup>';
+}
+function renderOptBox(){
+  const o=opt(),box=$('#optBox');
+  if(!o){box.innerHTML='<h2>'+esc(CATS[ui.cat])+'</h2><p class="small">Nothing picked.</p>';return;}
+  const shipped=!!SHIPPED[ui.cat][ui.key];
+  let h='<h2>'+esc(o.label)+'</h2>'+
+    '<label class="f"><span>Name</span><input type="text" id="oLabel" maxlength="24" value="'+esc(o.label)+'"></label>'+
+    '<label class="f"><span>Key</span><input type="text" id="oKey" maxlength="20" value="'+esc(ui.key)+'"'+(shipped?' disabled title="Saves hold this key, so a shipped option keeps it"':'')+'></label>'+
+    '<p class="small">'+esc(HINT[ui.cat])+'</p>';
+  if(ui.cat==='pattern'){
+    if(o.special==='fade')h+='<p class="small">Fade is a gradient the game draws itself; only its name and strength change here.</p>';
+    else h+='<label class="f"><span>Tile</span><input type="checkbox" id="oTile"'+(o.tile?' checked':'')+'> repeat'+(o.tile?' <input type="number" step=".1" min=".5" max="40" id="oTileW" value="'+o.tile[0]+'"> × <input type="number" step=".1" min=".5" max="40" id="oTileH" value="'+o.tile[1]+'">':'')+'</label>';
+    h+='<div class="f"><span>Strength</span>subtle <input type="number" step=".05" min=".05" max="1" id="oOp0" value="'+(o.opacity?.[0]??.4)+'"> bold <input type="number" step=".05" min=".05" max="1" id="oOp1" value="'+(o.opacity?.[1]??.75)+'"></div>';
+  }
+  if(ui.cat==='sleeve')h+='<label class="f"><span>Cuff seam</span><input type="checkbox" id="oSeam"'+(o.seam?' checked':'')+'> draw the line across the cuff too</label>';
+  if(ui.cat==='stripe'){
+    const roles=KIT_ART_ROLES.stripe;
+    h+='<table class="bands"><thead><tr><th class="small">Depth</th><th class="small">Width</th><th class="small">Color</th><th></th></tr></thead><tbody>'+
+      o.bands.map((b,i)=>'<tr><td><input type="number" step=".1" min="0" max="12" data-band="'+i+'" data-bi="0" value="'+b[0]+'"></td><td><input type="number" step=".1" min=".2" max="12" data-band="'+i+'" data-bi="1" value="'+b[1]+'"></td><td><select data-band="'+i+'" data-bi="2">'+
+        colorChoices(b[2]).replace('<optgroup','<optgroup')+'</select></td><td><button data-dropband="'+i+'" title="Remove">×</button></td></tr>').join('')+
+      '</tbody></table><div class="f"><button id="addBand">+ Band</button><span class="small">Bands are drawn in order: put wide “between” bands first.</span></div>';
+    void roles;
+  }
+  box.innerHTML=h;
+}
+function renderLayerBox(){
+  const box=$('#layerBox'),o=opt();
+  if(!hasLayers()){box.hidden=true;return;}
+  box.hidden=false;
+  const L=o.layers,line=ui.cat==='mask';
+  if(ui.layer>=L.length)ui.layer=Math.max(0,L.length-1);
+  let h='<h2>Layers</h2><div class="layers">'+L.map((l,i)=>{
+    const on=i===ui.layer,name=line?'Bars':(l.stroke?'Line':'Shape')+' · '+esc((KIT_ART_ROLES[ui.cat]?.[l.color??'main'])??SLOT_NAMES[l.color]??l.color);
+    let body='';
+    if(on&&!line){
+      body+='<label class="f"><span>Color</span><select data-lp="color">'+colorChoices(l.color??'main')+'</select></label>'+
+        '<div class="f"><span>Draw as</span><select data-lp="kind"><option value="fill"'+(l.stroke?'':' selected')+'>Filled shape</option><option value="line"'+(l.stroke?' selected':'')+'>Line</option></select>'+
+        (l.stroke?' width <input type="number" step=".1" min=".1" max="20" data-lp="stroke" value="'+l.stroke+'">':'')+'</div>';
+      if(ui.cat==='decal')body+='<label class="f"><span>Outline</span><input type="number" step=".1" min="0" max="20" data-lp="outline" value="'+(l.outline??0)+'"> <span class="small">in the decal trim</span></label>';
+      body+='<div class="f"><span>Corners</span><select data-lp="join">'+['round','miter','bevel'].map(j=>'<option'+((l.join??'round')===j?' selected':'')+'>'+j+'</option>').join('')+'</select>'+
+        (l.stroke?' ends <select data-lp="cap">'+['butt','round','square'].map(j=>'<option'+((l.cap??'butt')===j?' selected':'')+'>'+j+'</option>').join('')+'</select>':' <label><input type="checkbox" data-lp="evenodd"'+(l.evenodd?' checked':'')+'> Even-odd (holes)</label>')+'</div>';
+    }
+    if(on)body+='<div class="f"><button data-lx="flipH" title="Flip left to right">⇋</button><button data-lx="flipV" title="Flip top to bottom">⇵</button><button data-lx="rotL" title="Rotate left 15°">⟲</button><button data-lx="rotR" title="Rotate right 15°">⟳</button><button data-lx="grow" title="10% bigger">＋</button><button data-lx="shrink" title="10% smaller">－</button><button data-lx="mirror" title="Add a mirrored copy across the center line">Mirror copy</button></div>'+
+      '<label class="small">Path <span class="small">(SVG path data; paste from Inkscape or Figma)</span></label><textarea data-lp="d" rows="3">'+esc(l.d)+'</textarea><div class="err" id="pathErr"></div>';
+    return '<div class="layer'+(on?' on':'')+'"><div class="top"><b data-pick="'+i+'">'+(i+1)+'. '+name+'</b><button data-lm="up:'+i+'" title="Draw earlier">↑</button><button data-lm="down:'+i+'" title="Draw later">↓</button><button data-lm="dup:'+i+'" title="Duplicate">⧉</button><button data-lm="del:'+i+'" title="Delete">×</button></div>'+body+'</div>';
+  }).join('')+'</div>';
+  h+='<div class="f" style="margin-top:8px"><span>Add</span><button data-add="blank">Empty</button><button data-add="rect">Rectangle</button><button data-add="ellipse">Ellipse</button><button data-add="tri">Triangle</button><button data-add="star">Star</button><button data-add="line">Line</button></div>';
+  box.innerHTML=h;
+}
+function stageSize(){const r=$('#stage').getBoundingClientRect();return [Math.max(50,r.width),Math.max(50,r.height)];}
+function renderCanvas(){
+  const svg=$('#canvas'),o=opt(),F=frame(),[W,H]=stageSize();
+  if(!ui.view)ui.view=F.tile?[-F.tile[0],-F.tile[1],F.tile[0]*3,F.tile[1]*3]:ZONE[ui.cat].slice();
+  const v=ui.view,ppu=Math.min(W/v[2],H/v[3]);  // screen pixels per uniform unit
+  const sc=Math.hypot(F.m[0],F.m[1]),px=1/(ppu*sc);  // local units per screen pixel
+  svg.setAttribute('viewBox',v.join(' '));
+  let h='';
+  if(F.tile){
+    // The tile, repeated on the jersey color, with its edges marked.
+    const K=kitsNow()[ui.set],jc=kitHex(ui.look,ui.kits,K.jersey.base),pc=role=>kitHex(ui.look,ui.kits,Object.hasOwn(KIT_SLOTS,role)?role:K.jersey.patternC);
+    h+='<defs><pattern id="labTile" width="'+F.tile[0]+'" height="'+F.tile[1]+'" patternUnits="userSpaceOnUse">'+kitArtSvg(o.layers,pc)+'</pattern></defs>'+
+      '<rect x="'+(v[0]-v[2])+'" y="'+(v[1]-v[3])+'" width="'+v[2]*3+'" height="'+v[3]*3+'" fill="'+jc+'"/><rect x="'+(v[0]-v[2])+'" y="'+(v[1]-v[3])+'" width="'+v[2]*3+'" height="'+v[3]*3+'" fill="url(#labTile)"/>';
+  }else h+=nestedKit(kitsNow(),ui.set);
+  if(ui.ref){const r=ui.ref;h+='<image href="'+esc(r.src)+'" x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" opacity="'+r.op+'" preserveAspectRatio="none" style="pointer-events:none"/>';}
+  // Overlay in the art's own frame.
+  let g='';
+  if(ui.grid){
+    g+='<g pointer-events="none">';
+    const inv=invert(F.m),c=[[v[0],v[1]],[v[0]+v[2],v[1]],[v[0],v[1]+v[3]],[v[0]+v[2],v[1]+v[3]]].map(p=>apply(inv,p));
+    const x0=Math.min(...c.map(p=>p[0])),x1=Math.max(...c.map(p=>p[0])),y0=Math.min(...c.map(p=>p[1])),y1=Math.max(...c.map(p=>p[1]));
+    let step=F.grid;while((x1-x0)/step>160)step*=2;
+    let lines='',major='';
+    for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){const s='M'+f2(x)+','+f2(y0)+'V'+f2(y1);if(Math.abs(x/F.major-Math.round(x/F.major))<1e-6)major+=s;else lines+=s;}
+    for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){const s='M'+f2(x0)+','+f2(y)+'H'+f2(x1);if(Math.abs(y/F.major-Math.round(y/F.major))<1e-6)major+=s;else lines+=s;}
+    g+='<path d="'+lines+'" stroke="rgba(255,255,255,.13)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/><path d="'+major+'" stroke="rgba(255,255,255,.32)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/>';
+    g+='<path d="M'+f2(F.mid)+','+f2(y0)+'V'+f2(y1)+'" stroke="rgba(255,190,120,.45)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+    if(F.tile)g+='<rect x="0" y="0" width="'+F.tile[0]+'" height="'+F.tile[1]+'" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+
+    g+='</g>';
+  }
+  if(hasLayers()){
+    o.layers.forEach((l,i)=>{if(i===ui.layer)return;g+='<path d="'+esc(l.d)+'" fill="transparent" stroke="rgba(255,255,255,.35)" stroke-width="1" vector-effect="non-scaling-stroke" data-layer="'+i+'" style="cursor:pointer"/>';});
+    const l=layerOf();
+    if(l){
+      let subs=[];try{subs=parsePath(l.d);}catch{}
+      g+='<path d="'+esc(l.d)+'" fill="'+(l.stroke||ui.cat==='mask'?'none':'rgba(255,122,26,.12)')+'" stroke="#ff7a1a" stroke-width="1.6" vector-effect="non-scaling-stroke" data-layer="'+ui.layer+'" data-self="1" style="cursor:move"'+(l.stroke||ui.cat==='mask'?' pointer-events="stroke"':'')+'/>';
+      const r=5*px,hr=4*px;let hs='';
+      subs.forEach((s,si)=>{
+        let prev=s.m;
+        s.segs.forEach((sg,gi)=>{
+          if(sg.a){hs+='<line x1="'+prev[0]+'" y1="'+prev[1]+'" x2="'+sg.a[0]+'" y2="'+sg.a[1]+'" stroke="#9fd8ff" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+            hs+='<circle cx="'+sg.a[0]+'" cy="'+sg.a[1]+'" r="'+hr+'" class="h" data-h="c:'+si+':'+gi+':a" fill="'+(sel('c',si,gi,'a')?'#ff7a1a':'#9fd8ff')+'" stroke="#123" stroke-width="1" vector-effect="non-scaling-stroke"/>';}
+          if(sg.b){hs+='<line x1="'+sg.p[0]+'" y1="'+sg.p[1]+'" x2="'+sg.b[0]+'" y2="'+sg.b[1]+'" stroke="#9fd8ff" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+            hs+='<circle cx="'+sg.b[0]+'" cy="'+sg.b[1]+'" r="'+hr+'" class="h" data-h="c:'+si+':'+gi+':b" fill="'+(sel('c',si,gi,'b')?'#ff7a1a':'#9fd8ff')+'" stroke="#123" stroke-width="1" vector-effect="non-scaling-stroke"/>';}
+          prev=sg.p;
+        });
+        const anchors=[s.m,...s.segs.map(sg=>sg.p)];
+        anchors.forEach((p,ai)=>{const on=sel('a',si,ai);hs+='<rect x="'+(p[0]-r)+'" y="'+(p[1]-r)+'" width="'+2*r+'" height="'+2*r+'" class="h" data-h="a:'+si+':'+ai+'" fill="'+(on?'#ff7a1a':ai===0?'#fff27a':'#fff')+'" stroke="#123" stroke-width="1" vector-effect="non-scaling-stroke"/>';});
+      });
+      g+=hs;
+    }
+  }
+  h+='<g id="ov" transform="matrix('+F.m.join(' ')+')">'+g+'</g>';
+  svg.innerHTML=h;
+  svg.classList.toggle('pan',ui.tool==='select');
+  $('#hint').textContent=hasLayers()?(ui.tool==='select'?'Drag points or handles. Drag the picked shape to move it. Double-click its outline to add a point. Drag empty mat to pan; wheel to zoom.':
+    ui.tool==='pen'?'Click to add points. Click the first (yellow) point to close. Shift-click starts a new outline.':'Click to add a curved point; drag before letting go to pull the curve.'):'';
+}
+const sel=(kind,si,i,w)=>{const n=ui.node;return !!n&&n.kind===kind&&n.si===si&&n.i===i&&(kind==='a'||n.w===w);};
+function renderPreview(){
+  const k=kitsNow();
+  $('#previewFig').innerHTML=kitSvg(ui.look,k,ui.set,{label:kitSetLabel(k,ui.set)+' uniform'});
+  $('#setBtns').innerHTML=KIT_SETS.filter(s=>k[s]).map(s=>'<button data-set="'+s+'" aria-pressed="'+(s===ui.set)+'">'+esc(kitSetLabel(k,s))+'</button>').join('');
+  $('#cP').value=color(ui.look.primary).toLowerCase();$('#cS').value=color(ui.look.secondary).toLowerCase();$('#cA').value=color(ui.kits.accent).toLowerCase();
+  const K=k[ui.set],[fp,ff]=FIELD[ui.cat];
+  $('#dress').innerHTML=Object.entries(KIT_FIELDS).map(([pc,fields])=>'<h4>'+esc(KIT_PIECES[pc])+'</h4>'+fields.map(([key,kind,label,none])=>{
+    const v=K[pc][key],lock=pc===fp&&key===ff;
+    const opts=kind==='slot'||kind==='slot?'?(kind==='slot?'?[['none',none??'None']]:[]).concat(Object.entries(KIT_SLOTS)):Object.entries(KIT_OPTIONS[kind]);
+    return '<span>'+esc(label)+'</span><select data-dress="'+pc+'.'+key+'"'+(lock?' disabled title="Shows the option you are drawing"':'')+'>'+opts.map(([x,l])=>'<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(l)+'</option>').join('')+(/^#/.test(v)?'<option selected>'+esc(v)+'</option>':'')+'</select>';
+  }).join('')).join('');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Editing the picked layer's path.
+function editPath(fn,push=true){
+  const l=layerOf();if(!l)return;
+  let subs;try{subs=parsePath(l.d);}catch{return;}
+  if(push)snapshot();
+  fn(subs);l.d=writePath(subs.filter(s=>s.segs.length||subs.length===1));sync();persist();
+}
+function transformLayer(fn){editPath(subs=>{const b=bbox(subs);if(!b)return;const c=[(b[0]+b[2])/2,(b[1]+b[3])/2];eachPoint(subs,p=>{const q=fn(p,c);p[0]=q[0];p[1]=q[1];});});render();}
+function shapeAt(kind){
+  const F=frame(),inv=invert(F.m),v=ui.view,c=apply(inv,[v[0]+v[2]/2,v[1]+v[3]/2]),s=Math.min(v[2],v[3])/Math.hypot(F.m[0],F.m[1])*.18;
+  const P=(x,y)=>f2(c[0]+x*s)+','+f2(c[1]+y*s);
+  if(kind==='rect')return 'M'+P(-1,-.6)+'L'+P(1,-.6)+'L'+P(1,.6)+'L'+P(-1,.6)+'Z';
+  if(kind==='ellipse'){const k=.5523;return 'M'+P(1,0)+'C'+P(1,k)+' '+P(k,1)+' '+P(0,1)+'C'+P(-k,1)+' '+P(-1,k)+' '+P(-1,0)+'C'+P(-1,-k)+' '+P(-k,-1)+' '+P(0,-1)+'C'+P(k,-1)+' '+P(1,-k)+' '+P(1,0)+'Z';}
+  if(kind==='tri')return 'M'+P(0,-1)+'L'+P(.9,.7)+'L'+P(-.9,.7)+'Z';
+  if(kind==='star')return 'M'+Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?.45:1;return P(q*Math.cos(a),q*Math.sin(a));}).join('L')+'Z';
+  if(kind==='line')return 'M'+P(-1,0)+'L'+P(1,0);
+  return '';
+}
+function localPoint(ev){
+  const g=$('#ov'),p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(g.getScreenCTM().inverse());
+  let q=[p.x,p.y];
+  if(ui.snap){const st=frame().grid;q=q.map(v=>Math.round(v/st)*st);}
+  return q;
+}
+function nodeRef(subs,n){
+  const s=subs[n.si];if(!s)return null;
+  if(n.kind==='a')return n.i===0?s.m:s.segs[n.i-1]?.p;
+  return s.segs[n.i]?.[n.w];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pointer work on the mat.
+let drag=null;
+const svgEl=$('#canvas');
+svgEl.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0&&ev.pointerType==='mouse')return;
+  const t=ev.target;
+  const start=localPoint(ev);
+  const pen=hasLayers()&&(ui.tool==='pen'||ui.tool==='curve');
+  // With the pen, clicking the first point of the open outline closes it.
+  if(pen&&t.dataset?.h){const [kind,si,i]=t.dataset.h.split(':'),l=layerOf();let subs=[];try{subs=parsePath(l.d);}catch{}
+    const s=subs[+si];if(kind==='a'&&+i===0&&s&&!s.z&&s.segs.length>=2&&+si===subs.length-1){snapshot();s.z=true;l.d=writePath(subs);ui.node=null;sync();persist();render();return;}}
+  if(hasLayers()&&t.dataset?.h){
+    const [kind,si,i,w]=t.dataset.h.split(':');ui.node={kind,si:+si,i:+i,w};snapshot();
+    drag={type:'node',last:start};svgEl.setPointerCapture(ev.pointerId);renderCanvas();renderButtons();return;
+  }
+  if(pen){
+    const o=opt();
+    if(!o.layers.length)o.layers.push({d:''});
+    const l=layerOf()??o.layers[o.layers.length-1];
+    let subs=[];try{subs=parsePath(l.d);}catch{}
+    snapshot();
+    const lastS=subs.at(-1);
+    if(!lastS||lastS.z||ev.shiftKey){subs.push({m:start,segs:[],z:false});ui.node={kind:'a',si:subs.length-1,i:0};}
+    else{
+      const prev=lastS.segs.length?lastS.segs.at(-1).p:lastS.m;
+      if(ui.tool==='curve'){lastS.segs.push({t:'C',a:lerp(prev,start,1/3),b:lerp(prev,start,2/3),p:start});ui.node={kind:'a',si:subs.length-1,i:lastS.segs.length};drag={type:'pull',si:subs.length-1,gi:lastS.segs.length-1,at:start};}
+      else{lastS.segs.push({t:'L',p:start});ui.node={kind:'a',si:subs.length-1,i:lastS.segs.length};}
+    }
+    l.d=writePath(subs);sync();persist();
+    if(drag)svgEl.setPointerCapture(ev.pointerId);
+    render();return;
+  }
+  if(hasLayers()&&t.dataset?.layer!==undefined){
+    const i=+t.dataset.layer;
+    if(i!==ui.layer){ui.layer=i;ui.node=null;render();return;}
+    snapshot();drag={type:'layer',last:start};svgEl.setPointerCapture(ev.pointerId);return;
+  }
+  // Empty mat: move the traced picture, or pan.
+  if(ui.ref&&$('#refMove').checked){drag={type:'ref',x:ev.clientX,y:ev.clientY,at:[ui.ref.x,ui.ref.y]};svgEl.setPointerCapture(ev.pointerId);return;}
+  ui.node=null;
+  drag={type:'pan',x:ev.clientX,y:ev.clientY,view:ui.view.slice()};svgEl.setPointerCapture(ev.pointerId);renderCanvas();renderButtons();
+});
+let raf=0;
+const soon=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderCanvas();renderPreview();});};
+svgEl.addEventListener('pointermove',ev=>{
+  let p=null;try{p=localPoint(ev);}catch{}
+  if(p)$('#coord').textContent=f2(p[0])+', '+f2(p[1]);
+  if(!drag)return;
+  drag.moved=true;
+  if(drag.type==='ref'){const [W,H]=stageSize(),ppu=Math.min(W/ui.view[2],H/ui.view[3]);ui.ref.x=drag.at[0]+(ev.clientX-drag.x)/ppu;ui.ref.y=drag.at[1]+(ev.clientY-drag.y)/ppu;soon();return;}
+  if(drag.type==='pan'){const [W,H]=stageSize(),ppu=Math.min(W/drag.view[2],H/drag.view[3]);ui.view=[drag.view[0]-(ev.clientX-drag.x)/ppu,drag.view[1]-(ev.clientY-drag.y)/ppu,drag.view[2],drag.view[3]];soon();return;}
+  const l=layerOf();if(!l||!p)return;
+  let subs;try{subs=parsePath(l.d);}catch{return;}
+  if(drag.type==='node'){
+    const n=ui.node,dx=p[0]-drag.last[0],dy=p[1]-drag.last[1];drag.last=p;
+    const mv=q=>{if(q){q[0]+=dx;q[1]+=dy;}};
+    if(n.kind==='a'){
+      const s=subs[n.si];if(!s)return;
+      const at=nodeRef(subs,n);
+      // Handles beside the point come with it; a closed outline's end on top of its start moves with it.
+      mv(at);
+      if(n.i>0)mv(s.segs[n.i-1].b);
+      mv(s.segs[n.i]?.a);
+      if(n.i===0&&s.z&&s.segs.length){const e=s.segs.at(-1);if(Math.hypot(e.p[0]-at[0]+dx,e.p[1]-at[1]+dy)<.02){mv(e.p);mv(e.b);}}
+    }else mv(nodeRef(subs,n));
+  }else if(drag.type==='layer'){const dx=p[0]-drag.last[0],dy=p[1]-drag.last[1];drag.last=p;eachPoint(subs,q=>{q[0]+=dx;q[1]+=dy;});}
+  else if(drag.type==='pull'){const g=subs[drag.si]?.segs[drag.gi];if(g)g.b=[2*drag.at[0]-p[0],2*drag.at[1]-p[1]];}
+  l.d=writePath(subs);sync();soon();
+});
+// A press that moved nothing redraws nothing, so a double-click lands on the same outline twice.
+const endDrag=()=>{if(!drag)return;const {type,moved}=drag;drag=null;
+  if(type==='node'||type==='layer'||type==='pull'){if(moved){persist();render();}else if(type!=='node')undo.pop();}};
+svgEl.addEventListener('pointerup',endDrag);svgEl.addEventListener('pointercancel',endDrag);
+svgEl.addEventListener('dblclick',ev=>{
+  // Pointer capture aims the event at the mat itself, so look at what is under the pointer.
+  if(!hasLayers()||document.elementFromPoint(ev.clientX,ev.clientY)?.dataset?.self!=='1')return;
+  const p=localPoint(ev);
+  editPath(subs=>{
+    let best=null;
+    subs.forEach((s,si)=>{let prev=s.m;const segs=s.z&&s.segs.length?[...s.segs]:s.segs;
+      segs.forEach((g,gi)=>{for(let k=1;k<40;k++){const t=k/40,q=segAt(prev,g,t),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,si,gi,t,from:prev.slice()};}prev=g.p;});
+      if(s.z){const g={t:'L',p:s.m};for(let k=1;k<40;k++){const t=k/40,q=segAt(prev,g,t),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!best||d<best.d)best={d,si,gi:s.segs.length,t,from:prev.slice(),close:true};}}});
+    if(!best)return;
+    const s=subs[best.si];
+    if(best.close){s.segs.push({t:'L',p:lerp(best.from,s.m,best.t)});ui.node={kind:'a',si:best.si,i:s.segs.length};return;}
+    const [a,b]=splitSeg(best.from,s.segs[best.gi],best.t);s.segs.splice(best.gi,1,a,b);ui.node={kind:'a',si:best.si,i:best.gi+1};
+  });
+  render();
+});
+svgEl.addEventListener('wheel',ev=>{
+  ev.preventDefault();
+  const r=svgEl.getBoundingClientRect(),v=ui.view,[W,H]=stageSize(),ppu=Math.min(W/v[2],H/v[3]);
+  const ox=(W-v[2]*ppu)/2,oy=(H-v[3]*ppu)/2,mx=v[0]+(ev.clientX-r.left-ox)/ppu,my=v[1]+(ev.clientY-r.top-oy)/ppu;
+  const k=Math.exp(ev.deltaY*.0015);
+  if(ui.ref&&$('#refMove').checked){const r2=ui.ref;r2.x=mx-(mx-r2.x)/k;r2.y=my-(my-r2.y)/k;r2.w/=k;r2.h/=k;renderCanvas();return;}
+  zoom(k,mx,my);
+},{passive:false});
+function zoom(k,mx,my){const v=ui.view;if(mx==null){mx=v[0]+v[2]/2;my=v[1]+v[3]/2;}const w=Math.min(400,Math.max(.4,v[2]*k)),s=w/v[2];ui.view=[mx-(mx-v[0])*s,my-(my-v[1])*s,v[2]*s,v[3]*s];renderCanvas();}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Buttons and fields.
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.cat){ui.cat=d.cat;ui.key=null;ui.layer=0;ui.node=null;ui.view=null;persist();render();return;}
+  if(d.key!==undefined){ui.key=d.key;ui.layer=0;ui.node=null;ui.view=null;persist();render();return;}
+  if(d.tool){ui.tool=d.tool;render();return;}
+  if(d.set){ui.set=d.set;render();return;}
+  if(d.add){change(()=>{const o=opt();o.layers.push(d.add==='line'?{d:shapeAt('line'),color:'main',stroke:1.2}:{d:shapeAt(d.add),color:'main'});ui.layer=o.layers.length-1;ui.node=null;if(d.add==='blank')ui.tool='pen';});return;}
+  if(d.lm){const [act,i]=d.lm.split(':'),j=+i;change(()=>{const L=opt().layers;
+    if(act==='del'){L.splice(j,1);ui.node=null;}
+    else if(act==='dup'){L.splice(j+1,0,clone(L[j]));ui.layer=j+1;}
+    else if(act==='up'&&j>0){[L[j-1],L[j]]=[L[j],L[j-1]];ui.layer=j-1;}
+    else if(act==='down'&&j<L.length-1){[L[j+1],L[j]]=[L[j],L[j+1]];ui.layer=j+1;}});return;}
+  if(d.lx){const F=frame(),mid=F.mid;
+    if(d.lx==='flipH')transformLayer((p,c)=>[2*c[0]-p[0],p[1]]);
+    else if(d.lx==='flipV')transformLayer((p,c)=>[p[0],2*c[1]-p[1]]);
+    else if(d.lx==='rotL'||d.lx==='rotR'){const a=(d.lx==='rotL'?-15:15)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);transformLayer((p,c)=>[c[0]+(p[0]-c[0])*cs-(p[1]-c[1])*sn,c[1]+(p[0]-c[0])*sn+(p[1]-c[1])*cs]);}
+    else if(d.lx==='grow'||d.lx==='shrink'){const k=d.lx==='grow'?1.1:1/1.1;transformLayer((p,c)=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k]);}
+    else if(d.lx==='mirror'){editPath(subs=>{const m=clone(subs);eachPoint(m,p=>{p[0]=2*mid-p[0];});subs.push(...m);});render();}
+    return;}
+  if(d.dropband!==undefined){change(()=>opt().bands.splice(+d.dropband,1));return;}
+});
+document.addEventListener('mousedown',ev=>{const b=ev.target.closest('[data-pick]');if(b){ui.layer=+b.dataset.pick;ui.node=null;render();}});
+document.addEventListener('click',ev=>{if(ev.target.id==='addBand')change(()=>opt().bands.push([1.5,1.5,'main']));});
+document.addEventListener('change',ev=>{
+  const t=ev.target,o=opt();
+  if(t.dataset.dress){const [pc,k]=t.dataset.dress.split('.');ui.kits[ui.set][pc][k]=t.value;render();return;}
+  if(t.dataset.band!==undefined){change(()=>{const b=o.bands[+t.dataset.band],i=+t.dataset.bi;b[i]=i===2?t.value:Math.max(0,+t.value||0);});return;}
+  if(t.id==='oTile'){change(()=>{if(t.checked){const b=bbox(o.layers.flatMap(l=>{try{return parsePath(l.d);}catch{return [];}}));o.tile=b?[f2(Math.max(1,b[2])),f2(Math.max(1,b[3]))]:[4,4];}else delete o.tile;ui.view=null;});return;}
+  if(t.id==='oTileW'||t.id==='oTileH'){change(()=>{o.tile[t.id==='oTileW'?0:1]=Math.min(40,Math.max(.5,+t.value||1));ui.view=null;});return;}
+  if(t.id==='oOp0'||t.id==='oOp1'){change(()=>{o.opacity=o.opacity??[.4,.75];o.opacity[t.id==='oOp0'?0:1]=Math.min(1,Math.max(.05,+t.value||.5));});return;}
+  if(t.id==='oSeam'){change(()=>{if(t.checked)o.seam=true;else delete o.seam;});return;}
+  if(t.id==='oLabel'){const v=t.value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);if(v)change(()=>{o.label=v;});else render();return;}
+  if(t.id==='oKey'){const v=t.value.trim();
+    if(!KEY_OK.test(v)){toast('A key is lowercase letters and digits, starting with a letter');render();return;}
+    if(v!==ui.key&&(lib[ui.cat][v]||KIT_ART_BASE[ui.cat][v])){toast('That key is taken');render();return;}
+    change(()=>{lib[ui.cat]=Object.fromEntries(Object.entries(lib[ui.cat]).map(([k,x])=>[k===ui.key?v:k,x]));ui.key=v;});return;}
+  const lp=t.dataset.lp,l=layerOf();
+  if(lp&&l&&lp!=='d'){change(()=>{
+    if(lp==='color')l.color=t.value;
+    else if(lp==='kind'){if(t.value==='line')l.stroke=l.stroke||1.2;else{delete l.stroke;delete l.cap;}}
+    else if(lp==='stroke')l.stroke=Math.max(.1,+t.value||1);
+    else if(lp==='outline'){const v=+t.value||0;if(v>0)l.outline=v;else delete l.outline;}
+    else if(lp==='join'){if(t.value==='round')delete l.join;else l.join=t.value;}
+    else if(lp==='cap'){if(t.value==='butt')delete l.cap;else l.cap=t.value;}
+    else if(lp==='evenodd'){if(t.checked)l.evenodd=true;else delete l.evenodd;}
+  });return;}
+  if(t.id==='club'){ui.club=t.value;resetLook();persist();render();return;}
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.dataset.lp==='d'){const l=layerOf(),err=$('#pathErr');
+    if(!PATH_OK.test(t.value)){err.textContent='Only path letters and numbers belong here.';return;}
+    try{parsePath(t.value);}catch(e){err.textContent='Not a path yet: '+e.message;return;}
+    err.textContent='';if(!input.pushed){snapshot();input.pushed=true;}l.d=writePath(parsePath(t.value));sync();persist();renderCanvas();renderPreview();renderOpts();return;}
+  if(t.id==='cP'||t.id==='cS'){ui.look[t.id==='cP'?'primary':'secondary']=t.value;renderCanvas();renderPreview();return;}
+  if(t.id==='cA'){ui.kits.accent=t.value;renderCanvas();renderPreview();return;}
+});
+const input={pushed:false};
+document.addEventListener('focusout',ev=>{if(ev.target.dataset?.lp==='d'&&input.pushed){input.pushed=false;render();}});
+$('#club').innerHTML=CLUBS.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.market+' '+t.nickname)+'</option>').join('');
+$('#resetDress').onclick=()=>{resetLook();render();};
+$('#snap').onchange=e=>{ui.snap=e.target.checked;};
+$('#gridOn').onchange=e=>{ui.grid=e.target.checked;renderCanvas();};
+$('#zoomIn').onclick=()=>zoom(1/1.4);$('#zoomOut').onclick=()=>zoom(1.4);$('#zoomFit').onclick=()=>{ui.view=null;renderCanvas();};
+$('#delNode').onclick=()=>deleteNode();
+$('#toggleCurve').onclick=()=>{const n=ui.node;if(!n)return;editPath(subs=>{const s=subs[n.si];const gi=n.kind==='a'?n.i-1:n.i;const g=s?.segs[gi];if(!g)return;const from=gi?s.segs[gi-1].p:s.m;
+  if(g.t==='L')s.segs[gi]={t:'C',a:lerp(from,g.p,1/3),b:lerp(from,g.p,2/3),p:g.p};else s.segs[gi]={t:'L',p:g.p};ui.node={kind:'a',si:n.si,i:gi+1};});render();};
+$('#closePath').onclick=()=>{const n=ui.node;if(!n)return;editPath(subs=>{const s=subs[n.si];if(s)s.z=!s.z;});render();};
+function deleteNode(){
+  const n=ui.node;if(!n||!layerOf())return;
+  editPath(subs=>{const s=subs[n.si];if(!s)return;
+    if(n.kind==='a'){if(n.i===0){if(s.segs.length){s.m=s.segs[0].p;s.segs.shift();}else subs.splice(n.si,1);}else s.segs.splice(n.i-1,1);}
+    else{const g=s.segs[n.i];if(g){if(g.t==='C'){if(n.w==='a')g.a=n.i?s.segs[n.i-1].p.slice():s.m.slice();else g.b=g.p.slice();}else if(g.t==='Q')s.segs[n.i]={t:'L',p:g.p};}}
+    if(!s.segs.length&&subs.length>1&&subs.includes(s))subs.splice(subs.indexOf(s),1);
+  });
+  ui.node=null;render();
+}
+// Options: new, duplicate, order, revert, delete.
+function freshKey(base){let i=1,k=base;while(lib[ui.cat][k]||KIT_ART_BASE[ui.cat][k])k=base+(++i);return k;}
+$('#newOpt').onclick=()=>change(()=>{const k=freshKey('new'+ui.cat);
+  lib[ui.cat][k]=ui.cat==='stripe'?{label:'New stripe',bands:[[1.3,2.6,'main']]}:ui.cat==='pattern'?{label:'New pattern',tile:[4,4],opacity:[.4,.75],layers:[]}:{label:'New '+CATS[ui.cat].toLowerCase().replace(/s$/,''),layers:[]};
+  ui.key=k;ui.layer=0;ui.node=null;ui.view=null;ui.tool='pen';});
+$('#dupOpt').onclick=()=>change(()=>{const k=freshKey(ui.key.replace(/\d+$/,'')||'copy'),x=clone(opt());x.label=(x.label+' copy').slice(0,24);delete x.special;
+  if(x.special===undefined&&opt().special==='fade'){x.layers=[];x.tile=[4,4];}lib[ui.cat][k]=x;ui.key=k;ui.view=null;});
+const move=dir=>change(()=>{const e=Object.entries(lib[ui.cat]),i=e.findIndex(([k])=>k===ui.key),j=i+dir;if(j<0||j>=e.length)return;[e[i],e[j]]=[e[j],e[i]];lib[ui.cat]=Object.fromEntries(e);});
+$('#upOpt').onclick=()=>move(-1);$('#downOpt').onclick=()=>move(1);
+$('#revertOpt').onclick=()=>change(()=>{lib[ui.cat][ui.key]=clone(SHIPPED[ui.cat][ui.key]);ui.node=null;});
+$('#delOpt').onclick=()=>{if(SHIPPED[ui.cat][ui.key])return;change(()=>{delete lib[ui.cat][ui.key];ui.key=null;});};
+$('#undo').onclick=()=>{if(!undo.length)return;redo.push(JSON.stringify(lib));lib=JSON.parse(undo.pop());ui.node=null;sync();persist();render();};
+$('#redo').onclick=()=>{if(!redo.length)return;undo.push(JSON.stringify(lib));lib=JSON.parse(redo.pop());ui.node=null;sync();persist();render();};
+document.addEventListener('keydown',ev=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!typing){ev.preventDefault();$(ev.shiftKey?'#redo':'#undo').click();return;}
+  if(typing||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  const k=ev.key;
+  if(k==='v'||k==='V'){ui.tool='select';render();}
+  else if(k==='p'||k==='P'){ui.tool='pen';render();}
+  else if(k==='c'||k==='C'){ui.tool='curve';render();}
+  else if((k==='Delete'||k==='Backspace')&&ui.node){ev.preventDefault();deleteNode();}
+  else if(k==='Escape'){ui.node=null;ui.tool='select';render();}
+  else if(k.startsWith('Arrow')&&hasLayers()&&layerOf()){
+    ev.preventDefault();const st=frame().grid*(ev.shiftKey?5:1)/(ev.shiftKey?1:2),dx=k==='ArrowLeft'?-st:k==='ArrowRight'?st:0,dy=k==='ArrowUp'?-st:k==='ArrowDown'?st:0;
+    editPath(subs=>{if(ui.node){const n=ui.node,q=nodeRef(subs,n);if(!q)return;q[0]+=dx;q[1]+=dy;if(n.kind==='a'){const s=subs[n.si];for(const h of [n.i>0?s.segs[n.i-1].b:null,s.segs[n.i]?.a])if(h){h[0]+=dx;h[1]+=dy;}}}else eachPoint(subs,p=>{p[0]+=dx;p[1]+=dy;});});
+    renderCanvas();renderPreview();
+  }
+});
+// A picture to trace over, laid across the view; drag with the Select tool does not move it, so it stays put.
+$('#refFile').onchange=e=>{const file=e.target.files?.[0];if(!file)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
+  const v=ui.view,a=img.width/img.height,w=Math.min(v[2],v[3]*a)*.9,h=w/a;ui.ref={src:r.result,x:v[0]+(v[2]-w)/2,y:v[1]+(v[3]-h)/2,w,h,op:.45};$('#refCtl').hidden=false;$('#refOp').value=.45;renderCanvas();toast('Picture laid on the mat. Tick “Move picture” to place it.');};img.src=r.result;};r.readAsDataURL(file);};
+
+$('#refOp').oninput=e=>{if(ui.ref){ui.ref.op=+e.target.value;renderCanvas();}};
+$('#refClear').onclick=()=>{ui.ref=null;$('#refCtl').hidden=true;$('#refMove').checked=false;$('#refFile').value='';renderCanvas();};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Export and import.
+function cleanLib(x){
+  const out={};
+  for(const c of Object.keys(SHIPPED)){
+    out[c]={};
+    for(const [k,o] of Object.entries(x[c]??{})){
+      if(!KEY_OK.test(k))continue;
+      const y={label:String(o.label??k).slice(0,24)};
+      if(c==='stripe'){y.bands=(o.bands??[]).map(b=>[f2(+b[0]||0),f2(+b[1]||1),String(b[2]??'main')]);}
+      else{
+        if(o.special==='fade')y.special='fade';
+        if(o.tile)y.tile=[f2(o.tile[0]),f2(o.tile[1])];
+        if(o.opacity)y.opacity=[f2(o.opacity[0]),f2(o.opacity[1])];
+        if(o.seam)y.seam=true;
+        y.layers=(o.layers??[]).filter(l=>l.d&&PATH_OK.test(l.d)).map(l=>{let d=l.d;try{d=writePath(parsePath(l.d));}catch{}
+          const z={d};for(const f of ['color','stroke','outline','evenodd','join','cap'])if(l[f]!==undefined&&!(f==='color'&&l[f]==='main'))z[f]=l[f];return z;});
+      }
+      out[c][k]=y;
+    }
+  }
+  return out;
+}
+function changesHtml(){
+  const rows=[];
+  for(const c of Object.keys(SHIPPED)){
+    for(const k of Object.keys(lib[c])){const st=status(c,k);if(st)rows.push(esc(CATS[c])+': '+esc(lib[c][k].label)+' ('+esc(k)+') <span class="small">'+st+'</span>');}
+    const order=Object.keys(lib[c]).filter(k=>SHIPPED[c][k]).join(),was=Object.keys(SHIPPED[c]).join();if(order!==was)rows.push(esc(CATS[c])+': order changed');
+  }
+  return rows.length?'<h3>Changes from the shipped table</h3><ul>'+rows.map(r=>'<li>'+r+'</li>').join('')+'</ul>':'<p class="small">No changes from the shipped table yet.</p>';
+}
+const exportText=()=>JSON.stringify({kitLab:1,art:cleanLib(lib)},null,1);
+$('#exportBtn').onclick=()=>{$('#changes').innerHTML=changesHtml();$('#exportText').value=exportText();$('#exportDlg').showModal();};
+$('#closeExport').onclick=()=>$('#exportDlg').close();
+$('#copyExport').onclick=async()=>{const t=$('#exportText');try{await navigator.clipboard.writeText(t.value);toast('Copied');}catch{t.select();try{document.execCommand('copy');toast('Copied');}catch{toast('Select the text and copy it');}}};
+$('#downloadExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportText()],{type:'application/json'}));a.download='kit-art.json';document.body.append(a);a.click();a.remove();};
+// Inside a viewer's frame (the Claude artifact viewer) downloads are refused, so only Copy is offered there.
+try{if(window.self!==window.top)$('#downloadExport').hidden=true;}catch{$('#downloadExport').hidden=true;}
+$('#importBtn').onclick=()=>{$('#importErr').textContent='';$('#importDlg').showModal();};
+$('#closeImport').onclick=()=>$('#importDlg').close();
+$('#importFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;f.text().then(t=>{$('#importText').value=t;});};
+$('#doImport').onclick=()=>{
+  let x;try{x=JSON.parse($('#importText').value);}catch{ $('#importErr').textContent='That is not a Kit Lab export (not JSON).';return;}
+  const art=x?.art??x;if(!art||typeof art!=='object'||!Object.keys(SHIPPED).some(c=>art[c])){$('#importErr').textContent='No uniform options found in it.';return;}
+  change(()=>{const c=cleanLib(art);for(const cat of Object.keys(SHIPPED))for(const k of Object.keys(SHIPPED[cat]))if(!c[cat][k])c[cat][k]=clone(SHIPPED[cat][k]);lib=c;ui.key=null;ui.node=null;});
+  $('#importDlg').close();toast('Loaded');
+};
+$('#resetAll').onclick=()=>{change(()=>{lib=clone(SHIPPED);ui.key=null;ui.node=null;});$('#importDlg').close();toast('Back to the shipped table (Undo to return)');};
+
+// ---------------------------------------------------------------------------------------------------------------
+load();sync();resetLook();$('#club').value=ui.club;
+new ResizeObserver(()=>renderCanvas()).observe($('#stage'));
+render();
+}
+</script>
+</body>
+</html>

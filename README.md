@@ -125,15 +125,35 @@ Needs Python 3 with Pillow. Files it cannot place are reported and skipped.
 Inside the Claude artifact viewer the page has nothing beside it, so clubs keep
 their colors there.
 
+## Kit Lab: designing uniform options
+
+The decals, helmet stripes, facemasks, collars, sleeve trims, patterns, leg
+stripes and socks the uniform designer offers are one table in
+`season-desk.html` (`KIT_ART`, between the `KIT-ART` markers). The Kit Lab,
+`kit-lab.html` (on GitHub Pages beside the game), edits that table with the
+game's own drawing code: pick an option or start a new one, pull its points on
+the uniform, add shapes, trace over a picture, and see it on any club's set.
+Export gives the whole table as JSON; hand it to Claude, or splice it in
+yourself:
+
+```
+npm run kit-art -- kit-art.json   # checks the export, then rewrites the table
+npm run build && npm test
+```
+
+A shipped option keeps its key (saves hold it): change its name and art
+freely, but it cannot be deleted. The lab's source is `tools/kit-lab.html`;
+`npm run build` fills in the game's uniform code and clubs.
+
 ## Development
 
 The whole game is one file, `season-desk.html`. `index.html` is generated
-from it for GitHub Pages.
+from it for GitHub Pages, and `kit-lab.html` from it and `tools/kit-lab.html`.
 
 ```
 npm test        # headless test suite (Node 20+)
-npm run build   # regenerate index.html after editing season-desk.html
-npm run check   # confirm index.html is up to date (CI runs this)
+npm run build   # regenerate index.html and kit-lab.html after editing
+npm run check   # confirm both are up to date (CI runs this)
 npm run calibrate  # engine stats vs NFL averages and the old win curve
 npm run pbp        # print one simulated game, play by play
 ```

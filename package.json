@@ -8,7 +8,8 @@
     "check": "node scripts/build.js --check",
     "calibrate": "node scripts/calibrate.js",
     "pbp": "node scripts/calibrate.js --pbp",
-    "art": "python3 scripts/art.py"
+    "art": "python3 scripts/art.py",
+    "kit-art": "node scripts/kit-art.js"
   },
   "engines": {
     "node": ">=20"

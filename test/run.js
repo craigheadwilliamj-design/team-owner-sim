@@ -49,6 +49,7 @@ const v38Save = fs.readFileSync(path.join(FIX, 'v38-save.json'), 'utf8');
 const v39Save = fs.readFileSync(path.join(FIX, 'v39-save.json'), 'utf8');
 const v40Save = fs.readFileSync(path.join(FIX, 'v40-save.json'), 'utf8');
 const v41Save = fs.readFileSync(path.join(FIX, 'v41-save.json'), 'utf8');
+const v42Save = fs.readFileSync(path.join(FIX, 'v42-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -5645,7 +5646,8 @@ test('names: the NGC East clubs are the Toros, Sentinels, Hornets and Bombardier
   api.applyIdentity({ relocations: [] });
   for (const t of api.clubs) {
     const was = before.get(t.id), renamed = NGC_EAST_RENAMES[t.id] ?? DETROIT_RENAME[t.id];
-    assert.deepEqual({ ...t, nickname: null, kits: null }, { ...was, nickname: null, kits: null }, t.id);
+    const plain = x => ({ ...x, nickname: null, kits: null, ...(x.conference === 'NGC' ? { primary: null, secondary: null, accent: null } : {}) }); // v43 recolors the NGC
+    assert.deepEqual(plain(t), plain(was), t.id);
     assert.equal(t.nickname, renamed ? renamed[1] : was.nickname, t.id);
     if (renamed) assert.equal(was.nickname, renamed[0]);
   }
@@ -5672,7 +5674,7 @@ test('v34 save upgrades to v35: records that kept an AGC club\u2019s old default
   assert.equal(rename.from.primary, rename.to.primary, 'a rename still changes only the name');
 });
 
-test('palettes: the AGC clubs wear their new colors, the NGC clubs are as they were, and every banner reads', () => {
+test('palettes: the AGC clubs wear their new colors, and every banner reads', () => {
   const { api } = load();
   const seedOf = file => JSON.parse(fs.readFileSync(file, 'utf8').match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/)[1]).teams;
   const before = new Map(seedOf(path.join(FIX, 'v34-season-desk.html')).map(t => [t.id, t]));
@@ -5680,12 +5682,10 @@ test('palettes: the AGC clubs wear their new colors, the NGC clubs are as they w
   for (const t of api.clubs) {
     const was = before.get(t.id);
     for (const k of ['market', 'nickname', 'abbr', 'conference', 'division', 'marketId']) if (k !== 'nickname' || !(NGC_EAST_RENAMES[t.id] || DETROIT_RENAME[t.id])) assert.equal(t[k], was[k], t.id + ' ' + k);
-    if (t.conference === 'NGC') assert.deepEqual([t.primary, t.secondary, t.accent], [was.primary, was.secondary, undefined], t.id + ' unchanged');
-    else assert.notEqual(t.primary, was.primary, t.id + ' has its new primary');
+    if (t.conference === 'AGC') assert.notEqual(t.primary, was.primary, t.id + ' has its new primary');
     if (want[t.id]) assert.equal(t.primary, want[t.id]);
     const k = api.teamInk(t.primary);
     assert(api.contrast(k.bg, k.fg) >= 4.5, t.id + ' banner text reads');
-    if (t.conference === 'NGC') assert.equal(k.fg, '#ffffff');
   }
   for (const id of ['club-02', 'club-04', 'club-09', 'club-16']) {
     const t = api.byId.get(id), k = api.teamInk(t.primary);
@@ -5695,9 +5695,87 @@ test('palettes: the AGC clubs wear their new colors, the NGC clubs are as they w
   assert.equal(api.defaultKits('club-01').accent, '#d4a017', 'Buffalo\u2019s gold is its uniform accent');
   assert.equal(api.defaultKits('club-01').home.helmet.stripeC2, 'a');
   assert.equal(api.defaultKits('club-01', { ...api.byId.get('club-01'), primary: '#226622' }).home.helmet.stripeC2, 'none', 'recolored, the palette accent goes');
-  assert.equal(api.defaultKits('club-20').home.helmet.stripeC2, 'none');
+  assert.equal(api.defaultKits('club-20').home.helmet.stripeC2, 'none', 'Washington’s third color is white: no accent');
   const bug = api.matchupHtml({ home: 'club-16', away: 'club-01', neutral: false, ot: false, score: [7, 3], plays: [{ score: [7, 3] }] }, 1);
   assert(bug.includes('--c1:#f5d000;--c1-fg:#171717'), 'LA\u2019s banner on Hazard Yellow with dark text');
+});
+
+// The NGC palettes (v43): [primary, secondary, accent]. The accent is the first palette color beyond white and black;
+// clubs whose only other color is white (or none) carry none.
+const NGC_PALETTES = {
+  'club-17': ['#041C54', '#84040C', '#FCF4DC'], 'club-18': ['#54647C', '#440C5C', '#C4041C'], 'club-19': ['#044484', '#FCBC04', '#FCECDC'], 'club-20': ['#041C34', '#DC041C', undefined],
+  'club-21': ['#FFFFFF', '#2C2454', '#B4B4BC'], 'club-22': ['#041C0C', '#1C747C', '#D4DCE4'], 'club-23': ['#044424', '#043CDC', undefined], 'club-24': ['#6C0C1C', '#84D4FC', '#941C34'],
+  'club-25': ['#CC0C14', '#FC7C04', '#340424'], 'club-26': ['#042C2C', '#D46C2C', undefined], 'club-27': ['#FFFFFF', '#340434', '#FCB404'], 'club-28': ['#00ADAB', '#00594C', undefined],
+  'club-29': ['#C81048', '#C0C0C0', '#04ACBC'], 'club-30': ['#340C3C', '#F4641C', '#FCC43C'], 'club-31': ['#FCAC14', '#000000', '#FCECCC'], 'club-32': ['#DC1C24', '#1C543C', '#FCECDC'],
+};
+
+test('palettes: the NGC clubs wear their new colors, the AGC clubs and everything else are as they were in v42', () => {
+  const { api } = load();
+  const seedOf = file => JSON.parse(fs.readFileSync(file, 'utf8').match(/<script id="seed" type="application\/json">([\s\S]*?)<\/script>/)[1]).teams;
+  const before = new Map(seedOf(path.join(FIX, 'v42-season-desk.html')).map(t => [t.id, t]));
+  api.applyIdentity({ relocations: [] });
+  assert.equal(Object.keys(NGC_PALETTES).length, 16);
+  for (const t of api.clubs) {
+    const was = before.get(t.id), want = NGC_PALETTES[t.id];
+    assert.equal(!!want, t.conference === 'NGC', t.id);
+    const { kits, ...now } = t;
+    if (!want) { assert.deepEqual(now, was, t.id + ' (AGC) unchanged'); continue; }
+    assert.deepEqual({ ...now, primary: 0, secondary: 0, accent: 0 }, { ...was, primary: 0, secondary: 0, accent: 0 }, t.id + ' only its colors change');
+    assert.deepEqual([t.primary, t.secondary, t.accent], want, t.id);
+    const k = api.teamInk(t.primary);
+    assert(api.contrast(k.bg, k.fg) >= 4.5, t.id + ' banner text reads');
+    assert.equal(k.bg, t.primary.toLowerCase(), t.id + ' banner wears the official primary, not a darkened one');
+  }
+  assert.notEqual(api.byId.get('club-30').primary, api.byId.get('club-16').primary, 'the two Los Angeles clubs keep their own colors');
+  assert.equal(api.byId.get('club-16').primary, '#F5D000');
+  // White and gold primaries keep their palettes: dark text on them, and the desk's turf (white text) is the secondary.
+  for (const id of ['club-21', 'club-27', 'club-31']) {
+    const t = api.byId.get(id), k = api.teamInk(t.primary);
+    assert.deepEqual([k.bg, k.fg, k.light], [t.primary.toLowerCase(), '#171717', true], id);
+  }
+  const turf = id => api.setTeamColors({ club: id });
+  assert.equal(turf('club-21')['--club'], '#2c2454', 'Chicago’s desk turf is its indigo');
+  assert.equal(turf('club-27')['--club'], '#340434', 'New Orleans’ its purple');
+  assert.equal(turf('club-31')['--club'], '#000000', 'San Francisco’s its black');
+  assert.equal(turf('club-28')['--club'], '#00594c', 'Tampa Bay’s its deep sea green');
+  // Uniforms: the palette accent, never a gold for Tampa Bay, and a white club's two sets differ.
+  assert.equal(api.defaultKits('club-24').accent, '#941c34');
+  const tb = api.defaultKits('club-28');
+  assert.equal(tb.home.helmet.stripeC2, 'none', 'Tampa Bay carries two colors only');
+  for (const id of ['club-21', 'club-27']) {
+    const k = api.defaultKits(id);
+    assert.equal(k.home.jersey.base, 's', id + ' wears its secondary at home');
+    assert.equal(k.away.jersey.base, 'w');
+  }
+  assert.equal(api.defaultKits('club-16').home.jersey.base, 'p', 'LA’s yellow is no white: the Aftershocks keep their home set');
+  const sets = api.gameKits('club-21', 'club-27');
+  assert.notEqual(api.kitHex(api.byId.get('club-21'), api.kitsOf('club-21'), api.kitsOf('club-21')[sets.home].jersey.base),
+    api.kitHex(api.byId.get('club-27'), api.kitsOf('club-27'), api.kitsOf('club-27')[sets.away].jersey.base), 'Chicago and New Orleans never both wear white');
+  const mu = api.matchupHtml({ home: 'club-21', away: 'club-31', neutral: false, ot: false, score: [7, 3], plays: [{ score: [7, 3] }] }, 1);
+  assert(mu.includes('--c1:#ffffff;--c1-fg:#171717;--c2:#2C2454'), 'Chicago’s banner on white with dark text and its indigo trim');
+  assert(mu.includes('--c1:#fcac14;--c1-fg:#171717;--c2:#000000'), 'San Francisco’s on gold, black trim');
+});
+
+test('v42 save upgrades to v43: records that kept an NGC club’s old default colors take the new palette, chosen colors stay', () => {
+  const { api } = load();
+  const old = JSON.parse(v42Save);
+  const S = api.upgrade(JSON.parse(v42Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 42 && m.to === 43));
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; return y; };
+  assert.deepEqual(strip(S), strip(old), 'only brand records change');
+  assert.equal(S.brands.length, old.brands.length);
+  api.applyIdentity(S);
+  const chi = api.byId.get('club-21'), gb = api.byId.get('club-23');
+  assert.equal(chi.nickname, 'Cougars');
+  assert.deepEqual([chi.primary, chi.secondary], ['#ffffff', '#2c2454'], 'a rename that kept the old colors wears the new ones');
+  const rename = S.brands.find(b => b.club === 'club-21');
+  assert.deepEqual([rename.from.primary, rename.from.secondary], [rename.to.primary, rename.to.secondary], 'a rename still changes only the name');
+  assert.deepEqual([gb.primary, gb.secondary], ['#0b3d91', '#ff6f61'], 'colors the player chose stay');
+  assert.deepEqual([S.brands.find(b => b.club === 'club-23').from.primary], ['#044424'], 'and what Green Bay wore before is its new default');
+  api.playWeek(S);
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 test('v33 save upgrades to v34: every club on its default uniforms, nothing else changes', () => {

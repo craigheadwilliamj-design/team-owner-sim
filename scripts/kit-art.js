@@ -40,17 +40,23 @@ function check(art, shipped) {
       if (cat === 'stripe') {
         if (!Array.isArray(o.bands)) { errs.push(at + ': needs bands'); continue; }
         o.bands.forEach((b, i) => { if (!Array.isArray(b) || !num(b[0], 0, 12) || !num(b[1], 0.1, 12) || !colorOk(b[2])) errs.push(at + ' band ' + (i + 1) + ': [depth 0-12, width 0.1-12, color]'); });
+        if (o.side !== undefined && !num(o.side, 0.2, 6)) errs.push(at + ': side (the sliver in profile) is 0.2-6 wide');
+        for (const f of Object.keys(o)) if (!['label', 'bands', 'side'].includes(f)) errs.push(at + ': unknown field ' + f);
         continue;
       }
       if (o.special !== undefined && !(cat === 'pattern' && o.special === 'fade')) errs.push(at + ': unknown special');
       if (o.tile !== undefined && !(cat === 'pattern' && Array.isArray(o.tile) && num(o.tile[0], 0.5, 40) && num(o.tile[1], 0.5, 40))) errs.push(at + ': tile is [width, height], 0.5-40');
       if (o.opacity !== undefined && !(cat === 'pattern' && Array.isArray(o.opacity) && num(o.opacity[0], 0.05, 1) && num(o.opacity[1], 0.05, 1))) errs.push(at + ': opacity is [subtle, bold], 0.05-1');
       if (o.seam !== undefined && !(cat === 'sleeve' && o.seam === true)) errs.push(at + ': seam is for sleeves');
+      if (o.center !== undefined && !(cat === 'legs' && num(o.center, 20, 50))) errs.push(at + ': center is for leg stripes, an x from 20 to 50');
+      if (o.sliver !== undefined && !(cat === 'legs' && num(o.sliver, 92, 150))) errs.push(at + ': sliver is for leg stripes, a y from 92 to 150');
       if (!Array.isArray(o.layers)) { errs.push(at + ': needs layers'); continue; }
       if (!o.layers.length && o.special !== 'fade') errs.push(at + ': has no art');
-      if ((cat === 'mask' || cat === 'collar') && !o.layers.length) errs.push(at + ': has no art');
-      o.layers.forEach((l, i) => {
-        const li = at + ' layer ' + (i + 1);
+      if (cat === 'mask' && !(Array.isArray(o.front) && o.front.length)) errs.push(at + ': a facemask needs its front view too');
+      if (o.front !== undefined && !(['mask', 'sleeve'].includes(cat) && Array.isArray(o.front))) errs.push(at + ': front is for facemasks and sleeve trim');
+      const views = [['layer', o.layers], ['front layer', Array.isArray(o.front) ? o.front : []]];
+      for (const [what, layers] of views) layers.forEach((l, i) => {
+        const li = at + ' ' + what + ' ' + (i + 1);
         if (typeof l?.d !== 'string' || !l.d.trim() || !PATH.test(l.d) || !/^\s*[Mm]/.test(l.d)) errs.push(li + ': path data only, starting with M');
         if (!colorOk(l.color)) errs.push(li + ': color is ' + ROLES[cat].join(', ') + ' or a club slot (' + SLOTS.join(' ') + ')');
         if (l.stroke !== undefined && !num(l.stroke, 0.05, 20)) errs.push(li + ': stroke width 0.05-20');
@@ -60,7 +66,7 @@ function check(art, shipped) {
         if (l.cap !== undefined && !['butt', 'round', 'square'].includes(l.cap)) errs.push(li + ': cap is butt, round or square');
         for (const f of Object.keys(l)) if (!['d', 'color', 'stroke', 'outline', 'evenodd', 'join', 'cap'].includes(f)) errs.push(li + ': unknown field ' + f);
       });
-      for (const f of Object.keys(o)) if (!['label', 'layers', 'tile', 'opacity', 'seam', 'special'].includes(f)) errs.push(at + ': unknown field ' + f);
+      for (const f of Object.keys(o)) if (!['label', 'layers', 'front', 'tile', 'opacity', 'seam', 'special', 'center', 'sliver'].includes(f)) errs.push(at + ': unknown field ' + f);
     }
   }
   return errs;

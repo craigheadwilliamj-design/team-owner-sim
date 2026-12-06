@@ -132,7 +132,9 @@ stripes and socks the uniform designer offers are one table in
 `season-desk.html` (`KIT_ART`, between the `KIT-ART` markers). The Kit Lab,
 `kit-lab.html` (on GitHub Pages beside the game), edits that table with the
 game's own drawing code: pick an option or start a new one, pull its points on
-the uniform, add shapes, trace over a picture, and see it on any club's set.
+the uniform sheet (front, side and back, the way the designer shows it: facemasks
+in profile and from the front, sleeve trim flat and on the cuff, leg stripes
+from the side), add shapes, trace over a picture, and see it on any club's set.
 Export gives the whole table as JSON; hand it to Claude, or splice it in
 yourself:
 

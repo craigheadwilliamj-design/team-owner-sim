@@ -48,6 +48,7 @@ header .acts{display:flex;gap:6px;flex-wrap:wrap}
 .rail .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rail .row button{padding:5px 8px}
 .mat{position:relative;display:flex;flex-direction:column;background:var(--turf);min-height:0}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:rgba(0,0,0,.28)}
+.seg{display:inline-flex;gap:4px;align-items:center}.seg:empty{display:none}
 .tools .sep{width:1px;height:24px;background:var(--rule);margin:0 2px}
 .tools label{display:inline-flex;align-items:center;gap:5px;font-size:13px}
 .btn{display:inline-flex;align-items:center;background:var(--panel2);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;min-height:34px;cursor:pointer}
@@ -72,7 +73,9 @@ header .acts{display:flex;gap:6px;flex-wrap:wrap}
 .small{font-size:12px;color:var(--muted)}
 .err{color:#ff8f8f;font-size:12px}
 .preview{display:flex;gap:10px;align-items:flex-start}
-.preview .fig{flex:0 0 120px;background:radial-gradient(ellipse at 50% 30%,#3d8a52,var(--turf2) 75%);border-radius:8px;padding:8px}
+.sheet{background:radial-gradient(ellipse at 50% 30%,#3d8a52,var(--turf2) 75%);border-radius:8px;padding:6px;margin-bottom:10px}
+.sheet .kit-sheet{display:flex;flex-direction:column;gap:2px}.sheet svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.preview .fig{flex:0 0 84px;background:radial-gradient(ellipse at 50% 30%,#3d8a52,var(--turf2) 75%);border-radius:8px;padding:8px}
 .preview .fig svg{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 .preview .ctl{flex:1;display:flex;flex-direction:column;gap:6px}
 details summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
@@ -117,6 +120,7 @@ dialog ul{margin:6px 0;padding-left:20px;font-size:14px}
   </nav>
   <section class="mat" aria-label="Drawing mat">
     <div class="tools" id="tools">
+      <span id="views" class="seg"></span>
       <button data-tool="select" title="Select and drag points (V)">Select</button>
       <button data-tool="pen" title="Add straight points (P)">Pen</button>
       <button data-tool="curve" title="Add curved points; drag to pull the curve (C)">Curve</button>
@@ -140,8 +144,9 @@ dialog ul{margin:6px 0;padding-left:20px;font-size:14px}
     <div class="box" id="layerBox"></div>
     <div class="box">
       <h2>On the uniform</h2>
+      <div class="sheet" id="previewSheet"></div>
       <div class="preview">
-        <div class="fig" id="previewFig"></div>
+        <div class="fig" id="previewFig" title="The single figure the game uses for thumbnails and game day"></div>
         <div class="ctl">
           <label class="f"><span>Club</span><select id="club"></select></label>
           <div class="f" id="setBtns"></div>
@@ -190,16 +195,26 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const SHIPPED=clone(KIT_ART);
 const CATS={decal:'Decals',stripe:'Helmet stripes',mask:'Facemasks',collar:'Collars',sleeve:'Sleeve trim',pattern:'Patterns',legs:'Leg stripes',sock:'Socks'};
 const FIELD={decal:['helmet','decal'],stripe:['helmet','stripe'],mask:['helmet','maskStyle'],collar:['jersey','collarStyle'],sleeve:['jersey','sleeve'],pattern:['jersey','pattern'],legs:['pants','legs'],sock:['pants','sockStyle']};
-// The part of the 100x170 uniform each kind is drawn on: [x, y, width, height].
-const ZONE={decal:[30,-3,40,35],stripe:[30,-3,40,35],mask:[42,10,28,22],collar:[36,30,28,20],sleeve:[9,37,26,36],pattern:[10,29,80,64],legs:[24,86,30,68],sock:[24,145,26,28]};
-const HINT={decal:'Decals have their own frame, centered on the shell. Fill shapes in the decal color; an outline adds the decal trim around them.',
-  stripe:'Helmet stripes are bands along the crown: how deep below the edge, how wide, and which color.',
-  mask:'Facemask bars are lines, drawn in the facemask color over a darker edge.',
-  collar:'Collars are filled shapes with a dark edge. Draw holes with “Even-odd” on.',
-  sleeve:'Draw on the left sleeve; the right one is mirrored for you. Art outside the sleeve is trimmed off.',
-  pattern:'A pattern with a tile repeats it across the jersey; without one, draw it on the jersey as it is.',
-  legs:'Draw on the left leg; the right is mirrored. Art outside the pants is trimmed off.',
-  sock:'Draw on the left sock; the right is mirrored. Art outside the sock is trimmed off.'};
+// Each kind's views on the uniform sheet (the game's KIT_SHEET_DRAW, all three rows in one drawing, 172 wide): which
+// layers a view edits (field), the frame its art is drawn in (at, a transform in sheet units, or a function of the
+// option), the part of the sheet it shows (zone: x, y, width, height), its grid, and the line a mirrored copy flips on.
+const SIDE_LEG=o=>'translate(86,0) scale(1.3,1) translate('+(-(o?.center??33.5))+',0)';
+const VIEWS={
+  decal:[{id:'side',label:'Profile',field:'layers',at:()=>KIT_SHEET_AT.hside+' '+HELMET_DECAL_AT+decalScale(),zone:[60,-3,46,42],grid:2,major:10,mid:57,
+    hint:'Decals sit on the helmet in profile, in a frame of their own. Fill shapes in the decal color; an outline puts the decal trim around them.'}],
+  stripe:[{id:'sheet',label:'Helmet',zone:[0,-3,172,44],thumb:[14,-2,44,44],hint:'Helmet stripes are bands along the crown: how deep below the edge, how wide, and which color. The front and back views lay them side by side; in profile only a sliver shows along the top.'}],
+  mask:[{id:'side',label:'Profile',field:'layers',at:()=>KIT_SHEET_AT.hside,zone:[74,10,40,32],grid:.5,major:5,mid:60,hint:'The bars in profile, as lines in the facemask color over a darker edge.'},
+    {id:'front',label:'Front',field:'front',at:()=>KIT_SHEET_AT.hfront,zone:[14,-2,44,44],grid:.5,major:5,mid:0,hint:'The bars seen from the front, centered on the dashed line.'}],
+  collar:[{id:'front',label:'Front',field:'layers',at:()=>KIT_SHEET_AT.front,zone:[22,30,28,20],grid:.5,major:5,mid:50,hint:'Collars are filled shapes with a dark edge, seen from the front (the back is always a plain band). Turn on Even-odd for holes.'}],
+  sleeve:[{id:'side',label:'Side',field:'layers',at:()=>KIT_SIDE_CUFF,zone:[73,40,26,20],grid:1,major:5,mid:12.35,hint:'Sleeve trim is drawn flat along the hem: x runs 0 to 24.7 along it, up the sleeve is up. The side view shows it as drawn.'},
+    {id:'front',label:'Front',field:o=>o.front?'front':'layers',at:o=>KIT_SHEET_AT.front+(o.front?'':' '+CUFF),zone:[-5,37,26,36],grid:o=>o.front?.5:1,major:5,mid:o=>o.front?50:12.35,
+      hint:'From the front the trim follows the slanted cuff of the left sleeve (the right is mirrored). Draw the front separately when it should stand some other way.'}],
+  pattern:[{id:'front',label:'Jersey',field:'layers',at:()=>KIT_SHEET_AT.front,zone:[-4,29,80,64],grid:.5,major:5,mid:50,hint:'A pattern with a tile repeats it across the jersey; without one, draw it on the jersey as it is. It shows front, side and back.'}],
+  legs:[{id:'side',label:'Side',field:'layers',at:o=>SIDE_LEG(o),zone:[72,86,28,68],grid:.5,major:5,mid:o=>o?.center??33.5,
+    hint:'Leg stripes run down the outer seam, so they show in full only from the side. From the front a sliver of the stripe color runs down the seam.'}],
+  sock:[{id:'front',label:'Front',field:'layers',at:()=>KIT_SHEET_AT.front,zone:[10,145,26,28],grid:.5,major:5,mid:36.5,hint:'Draw on the left sock; the right is mirrored. Art outside the sock is trimmed off.'}]
+};
+const val=(v,o)=>typeof v==='function'?v(o):v;
 const SLOT_NAMES=KIT_SLOTS;
 const KEY_OK=/^[a-z][a-z0-9]{0,19}$/;
 const PATH_OK=/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
@@ -279,6 +294,7 @@ function parseTransform(s){
     const v=args.split(/[\s,]+/).filter(Boolean).map(Number);
     if(fn==='translate')m=mul(m,[1,0,0,1,v[0],v[1]??0]);
     else if(fn==='scale')m=mul(m,[v[0],0,0,v[1]??v[0],0,0]);
+    else if(fn==='rotate'){const a=v[0]*Math.PI/180;m=mul(m,[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]);}
   }
   return m;
 }
@@ -289,7 +305,7 @@ const invert=m=>{const det=m[0]*m[3]-m[1]*m[2];return [m[3]/det,-m[1]/det,-m[2]/
 // State. lib is the table on the bench; KIT_ART follows it, so the game's code draws what is here.
 const STORE='kit-lab.v1';
 let lib=clone(SHIPPED);
-const ui={cat:'decal',key:null,layer:0,node:null,tool:'select',snap:false,grid:true,view:null,club:'club-06',set:'home',look:null,kits:null,ref:null};
+const ui={cat:'decal',vid:null,key:null,layer:0,node:null,tool:'select',snap:false,grid:true,view:null,club:'club-06',set:'home',look:null,kits:null,ref:null};
 let undo=[],redo=[];
 function load(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(STORE)??'null');}catch{}
@@ -308,7 +324,10 @@ function sync(){for(const c of Object.keys(KIT_ART))KIT_ART[c]=lib[c];kitArtOpti
 function snapshot(){undo.push(JSON.stringify(lib));if(undo.length>150)undo.shift();redo=[];}
 function change(fn){snapshot();fn();sync();persist();render();}
 const opt=()=>lib[ui.cat][ui.key];
-const layerOf=()=>opt()?.layers?.[ui.layer];
+const viewOf=()=>{const vs=VIEWS[ui.cat];return vs.find(v=>v.id===ui.vid)??vs[0];};
+// The layers the current view edits (an empty list for a view with none yet).
+function curLayers(make){const o=opt();if(!o)return [];const f=val(viewOf().field,o);if(!f)return [];if(!o[f]){if(!make)return [];o[f]=[];}return o[f];}
+const layerOf=()=>curLayers()[ui.layer];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800);}
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -320,28 +339,24 @@ function kitsNow(){
   if(!k[ui.set])ui.set='home';
   return k;
 }
-function nestedKit(k,set,vb){
-  const svg=kitSvg(ui.look,k,set,{});
-  return svg.replace('<svg class="kit" viewBox="13 0 74 170"','<svg x="13" y="0" width="74" height="170" viewBox="13 0 74 170"');
-}
-// The frame art is drawn in: the decal's own, a pattern tile's, or the uniform's.
+// The whole sheet as one drawing, in the game's sheet frame.
+function sheetSvg(k,set){const x=kitCtx(ui.look,k,set,{mirror:false}),body=Object.values(KIT_SHEET_DRAW).map(d=>d(x)).join('');return x.defs()+body;}
+const decalScale=()=>{const ds=KIT_DECAL_SIZE[ui.kits?.[ui.set]?.helmet?.decalSize]??1;return ds!==1?' translate(54,32) scale('+ds+') translate(-54,-32)':'';};
+// The frame art is drawn in: a pattern tile's, or the view's on the sheet.
 function frame(){
-  const o=opt();
-  if(ui.cat==='decal'){const ds=KIT_DECAL_SIZE[ui.kits?.[ui.set]?.helmet?.decalSize]??1;
-    return {m:parseTransform(HELMET_DECAL_AT+(ds!==1?' translate(54,32) scale('+ds+') translate(-54,-32)':'')),grid:2,major:10,mid:54};}
+  const o=opt(),v=viewOf();
   if(ui.cat==='pattern'&&o?.tile)return {m:[1,0,0,1,0,0],grid:.1,major:1,tile:o.tile,mid:o.tile[0]/2};
-  return {m:[1,0,0,1,0,0],grid:.5,major:5,mid:50};
+  return {m:parseTransform(v.at?v.at(o):''),grid:val(v.grid,o)??1,major:v.major??5,mid:val(v.mid,o)??0};
 }
-
 // ---------------------------------------------------------------------------------------------------------------
 // Rendering
-function render(){renderCats();renderOpts();renderOptBox();renderLayerBox();renderCanvas();renderPreview();renderButtons();}
+function render(){renderViews();renderCats();renderOpts();renderOptBox();renderLayerBox();renderCanvas();renderPreview();renderButtons();}
 function renderCats(){$('#cats').innerHTML=Object.entries(CATS).map(([c,l])=>'<button data-cat="'+c+'" aria-pressed="'+(c===ui.cat)+'">'+esc(l)+' <span class="small">'+Object.keys(lib[c]).length+'</span></button>').join('');}
 function thumb(key){
   const k=clone(ui.kits),[pc,f]=FIELD[ui.cat];k.home[pc][f]=key;
   if(ui.cat==='pattern'&&k.home.jersey.patternC===k.home.jersey.base)k.home.jersey.patternC='w';
-  const z=ZONE[ui.cat];
-  return '<svg viewBox="'+z.join(' ')+'" aria-hidden="true">'+nestedKit(k,'home')+'</svg>';
+  const z=VIEWS[ui.cat][0].thumb??VIEWS[ui.cat][0].zone;
+  return '<svg viewBox="'+z.join(' ')+'" aria-hidden="true">'+sheetSvg(k,'home')+'</svg>';
 }
 function status(c,k){const s=SHIPPED[c][k];return !s?'new':JSON.stringify(s)!==JSON.stringify(lib[c][k])?'edited':'';}
 function renderOpts(){
@@ -350,6 +365,10 @@ function renderOpts(){
   $('#optHead').textContent=CATS[ui.cat];
   $('#opts').innerHTML=keys.map(k=>{const st=status(ui.cat,k);
     return '<button class="opt" data-key="'+esc(k)+'" aria-pressed="'+(k===ui.key)+'">'+thumb(k)+'<span>'+esc(lib[ui.cat][k].label)+'</span>'+(st?'<span class="tag'+(st==='edited'?' ed':'')+'">'+st+'</span>':'')+'</button>';}).join('')||'<p class="small">None yet. Start one with New.</p>';
+}
+function renderViews(){
+  const vs=VIEWS[ui.cat];
+  $('#views').innerHTML=vs.length>1?vs.map(v=>'<button data-vid="'+v.id+'" aria-pressed="'+(v===viewOf())+'">'+esc(v.label)+'</button>').join('')+'<span class="sep"></span>':'';
 }
 function renderButtons(){
   const k=ui.key,shipped=!!(k&&SHIPPED[ui.cat][k]),keys=Object.keys(lib[ui.cat]);
@@ -361,7 +380,7 @@ function renderButtons(){
   const art=hasLayers();for(const id of ['#delNode','#toggleCurve','#closePath'])$(id).disabled=!art||!ui.node;
   for(const b of document.querySelectorAll('[data-tool]'))b.disabled=!art;
 }
-const hasLayers=()=>!!opt()&&ui.cat!=='stripe'&&opt().special!=='fade';
+const hasLayers=()=>!!opt()&&ui.cat!=='stripe'&&opt().special!=='fade'&&!!val(viewOf().field,opt());
 function colorChoices(sel){
   const roles=KIT_ART_ROLES[ui.cat]??{main:'Main'};
   return Object.entries(roles).map(([k,l])=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(l)+'</option>').join('')+
@@ -374,19 +393,26 @@ function renderOptBox(){
   let h='<h2>'+esc(o.label)+'</h2>'+
     '<label class="f"><span>Name</span><input type="text" id="oLabel" maxlength="24" value="'+esc(o.label)+'"></label>'+
     '<label class="f"><span>Key</span><input type="text" id="oKey" maxlength="20" value="'+esc(ui.key)+'"'+(shipped?' disabled title="Saves hold this key, so a shipped option keeps it"':'')+'></label>'+
-    '<p class="small">'+esc(HINT[ui.cat])+'</p>';
+    '<p class="small">'+esc(viewOf().hint)+'</p>';
   if(ui.cat==='pattern'){
     if(o.special==='fade')h+='<p class="small">Fade is a gradient the game draws itself; only its name and strength change here.</p>';
     else h+='<label class="f"><span>Tile</span><input type="checkbox" id="oTile"'+(o.tile?' checked':'')+'> repeat'+(o.tile?' <input type="number" step=".1" min=".5" max="40" id="oTileW" value="'+o.tile[0]+'"> × <input type="number" step=".1" min=".5" max="40" id="oTileH" value="'+o.tile[1]+'">':'')+'</label>';
     h+='<div class="f"><span>Strength</span>subtle <input type="number" step=".05" min=".05" max="1" id="oOp0" value="'+(o.opacity?.[0]??.4)+'"> bold <input type="number" step=".05" min=".05" max="1" id="oOp1" value="'+(o.opacity?.[1]??.75)+'"></div>';
   }
-  if(ui.cat==='sleeve')h+='<label class="f"><span>Cuff seam</span><input type="checkbox" id="oSeam"'+(o.seam?' checked':'')+'> draw the line across the cuff too</label>';
+  if(ui.cat==='sleeve')h+='<label class="f"><span>Cuff seam</span><input type="checkbox" id="oSeam"'+(o.seam?' checked':'')+'> draw the line across the cuff too</label>'+
+    '<label class="f"><span>Front view</span><input type="checkbox" id="oFront"'+(o.front?' checked':'')+'> draw it separately <span class="small">(off: the flat art follows the cuff)</span></label>';
+  if(ui.cat==='legs'){
+    h+='<div class="f"><span>Side view</span>centered on x <input type="number" step=".1" min="20" max="50" id="oCenter" value="'+(o.center??33.5)+'"> <button id="centerArt">Center on the art</button></div>'+
+      '<label class="f"><span>From the front</span><input type="checkbox" id="oSliver"'+(o.sliver?' checked':'')+'> a sliver down the seam'+(o.sliver?' to y <input type="number" step="1" min="92" max="150" id="oSliverY" value="'+o.sliver+'">':'')+'</label>';
+  }
+  if(ui.cat==='mask'&&!(o.front??[]).length)h+='<p class="err">A facemask needs its front view too: pick Front above the mat.</p>';
   if(ui.cat==='stripe'){
     const roles=KIT_ART_ROLES.stripe;
     h+='<table class="bands"><thead><tr><th class="small">Depth</th><th class="small">Width</th><th class="small">Color</th><th></th></tr></thead><tbody>'+
       o.bands.map((b,i)=>'<tr><td><input type="number" step=".1" min="0" max="12" data-band="'+i+'" data-bi="0" value="'+b[0]+'"></td><td><input type="number" step=".1" min=".2" max="12" data-band="'+i+'" data-bi="1" value="'+b[1]+'"></td><td><select data-band="'+i+'" data-bi="2">'+
         colorChoices(b[2]).replace('<optgroup','<optgroup')+'</select></td><td><button data-dropband="'+i+'" title="Remove">×</button></td></tr>').join('')+
-      '</tbody></table><div class="f"><button id="addBand">+ Band</button><span class="small">Bands are drawn in order: put wide “between” bands first.</span></div>';
+      '</tbody></table><div class="f"><button id="addBand">+ Band</button><span class="small">Bands are drawn in order: put wide “between” bands first.</span></div>'+
+      '<label class="f"><span>In profile</span>a sliver <input type="number" step=".1" min=".2" max="6" id="oSide" value="'+(o.side??1.6)+'"> wide along the top</label>';
     void roles;
   }
   box.innerHTML=h;
@@ -395,9 +421,9 @@ function renderLayerBox(){
   const box=$('#layerBox'),o=opt();
   if(!hasLayers()){box.hidden=true;return;}
   box.hidden=false;
-  const L=o.layers,line=ui.cat==='mask';
+  const L=curLayers(),line=ui.cat==='mask';
   if(ui.layer>=L.length)ui.layer=Math.max(0,L.length-1);
-  let h='<h2>Layers</h2><div class="layers">'+L.map((l,i)=>{
+  let h='<h2>Layers <span class="small">'+esc(viewOf().label)+(VIEWS[ui.cat].length>1?' view':'')+'</span></h2>'+(L.length?'':'<p class="small">Nothing drawn in this view yet. Add a shape, or pick Pen and click on the mat.</p>')+'<div class="layers">'+L.map((l,i)=>{
     const on=i===ui.layer,name=line?'Bars':(l.stroke?'Line':'Shape')+' · '+esc((KIT_ART_ROLES[ui.cat]?.[l.color??'main'])??SLOT_NAMES[l.color]??l.color);
     let body='';
     if(on&&!line){
@@ -418,7 +444,11 @@ function renderLayerBox(){
 function stageSize(){const r=$('#stage').getBoundingClientRect();return [Math.max(50,r.width),Math.max(50,r.height)];}
 function renderCanvas(){
   const svg=$('#canvas'),o=opt(),F=frame(),[W,H]=stageSize();
-  if(!ui.view)ui.view=F.tile?[-F.tile[0],-F.tile[1],F.tile[0]*3,F.tile[1]*3]:ZONE[ui.cat].slice();
+  if(!ui.view){
+    // The view's zone, widened to the mat's shape so the grid and the drawing fill it.
+    const z=F.tile?[-F.tile[0],-F.tile[1],F.tile[0]*3,F.tile[1]*3]:viewOf().zone,a=W/H;
+    ui.view=z[2]/z[3]<a?[z[0]-(z[3]*a-z[2])/2,z[1],z[3]*a,z[3]]:[z[0],z[1]-(z[2]/a-z[3])/2,z[2],z[2]/a];
+  }
   const v=ui.view,ppu=Math.min(W/v[2],H/v[3]);  // screen pixels per uniform unit
   const sc=Math.hypot(F.m[0],F.m[1]),px=1/(ppu*sc);  // local units per screen pixel
   svg.setAttribute('viewBox',v.join(' '));
@@ -428,11 +458,11 @@ function renderCanvas(){
     const K=kitsNow()[ui.set],jc=kitHex(ui.look,ui.kits,K.jersey.base),pc=role=>kitHex(ui.look,ui.kits,Object.hasOwn(KIT_SLOTS,role)?role:K.jersey.patternC);
     h+='<defs><pattern id="labTile" width="'+F.tile[0]+'" height="'+F.tile[1]+'" patternUnits="userSpaceOnUse">'+kitArtSvg(o.layers,pc)+'</pattern></defs>'+
       '<rect x="'+(v[0]-v[2])+'" y="'+(v[1]-v[3])+'" width="'+v[2]*3+'" height="'+v[3]*3+'" fill="'+jc+'"/><rect x="'+(v[0]-v[2])+'" y="'+(v[1]-v[3])+'" width="'+v[2]*3+'" height="'+v[3]*3+'" fill="url(#labTile)"/>';
-  }else h+=nestedKit(kitsNow(),ui.set);
+  }else h+=sheetSvg(kitsNow(),ui.set);
   if(ui.ref){const r=ui.ref;h+='<image href="'+esc(r.src)+'" x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" opacity="'+r.op+'" preserveAspectRatio="none" style="pointer-events:none"/>';}
   // Overlay in the art's own frame.
   let g='';
-  if(ui.grid){
+  if(ui.grid&&(hasLayers()||F.tile)){
     g+='<g pointer-events="none">';
     const inv=invert(F.m),c=[[v[0],v[1]],[v[0]+v[2],v[1]],[v[0],v[1]+v[3]],[v[0]+v[2],v[1]+v[3]]].map(p=>apply(inv,p));
     const x0=Math.min(...c.map(p=>p[0])),x1=Math.max(...c.map(p=>p[0])),y0=Math.min(...c.map(p=>p[1])),y1=Math.max(...c.map(p=>p[1]));
@@ -447,7 +477,7 @@ function renderCanvas(){
     g+='</g>';
   }
   if(hasLayers()){
-    o.layers.forEach((l,i)=>{if(i===ui.layer)return;g+='<path d="'+esc(l.d)+'" fill="transparent" stroke="rgba(255,255,255,.35)" stroke-width="1" vector-effect="non-scaling-stroke" data-layer="'+i+'" style="cursor:pointer"/>';});
+    curLayers().forEach((l,i)=>{if(i===ui.layer)return;g+='<path d="'+esc(l.d)+'" fill="transparent" stroke="rgba(255,255,255,.35)" stroke-width="1" vector-effect="non-scaling-stroke" data-layer="'+i+'" style="cursor:pointer"/>';});
     const l=layerOf();
     if(l){
       let subs=[];try{subs=parsePath(l.d);}catch{}
@@ -477,6 +507,7 @@ function renderCanvas(){
 const sel=(kind,si,i,w)=>{const n=ui.node;return !!n&&n.kind===kind&&n.si===si&&n.i===i&&(kind==='a'||n.w===w);};
 function renderPreview(){
   const k=kitsNow();
+  $('#previewSheet').innerHTML=kitSheetHtml(ui.look,k,ui.set,{label:kitSetLabel(k,ui.set)+' uniform sheet'});
   $('#previewFig').innerHTML=kitSvg(ui.look,k,ui.set,{label:kitSetLabel(k,ui.set)+' uniform'});
   $('#setBtns').innerHTML=KIT_SETS.filter(s=>k[s]).map(s=>'<button data-set="'+s+'" aria-pressed="'+(s===ui.set)+'">'+esc(kitSetLabel(k,s))+'</button>').join('');
   $('#cP').value=color(ui.look.primary).toLowerCase();$('#cS').value=color(ui.look.secondary).toLowerCase();$('#cA').value=color(ui.kits.accent).toLowerCase();
@@ -536,9 +567,9 @@ svgEl.addEventListener('pointerdown',ev=>{
     drag={type:'node',last:start};svgEl.setPointerCapture(ev.pointerId);renderCanvas();renderButtons();return;
   }
   if(pen){
-    const o=opt();
-    if(!o.layers.length)o.layers.push({d:''});
-    const l=layerOf()??o.layers[o.layers.length-1];
+    const Ls=curLayers(true);
+    if(!Ls.length)Ls.push({d:''});
+    const l=layerOf()??Ls[Ls.length-1];
     let subs=[];try{subs=parsePath(l.d);}catch{}
     snapshot();
     const lastS=subs.at(-1);
@@ -624,12 +655,13 @@ function zoom(k,mx,my){const v=ui.view;if(mx==null){mx=v[0]+v[2]/2;my=v[1]+v[3]/
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const d=b.dataset;
-  if(d.cat){ui.cat=d.cat;ui.key=null;ui.layer=0;ui.node=null;ui.view=null;persist();render();return;}
+  if(d.vid){ui.vid=d.vid;ui.layer=0;ui.node=null;ui.view=null;render();return;}
+  if(d.cat){ui.cat=d.cat;ui.vid=null;ui.key=null;ui.layer=0;ui.node=null;ui.view=null;persist();render();return;}
   if(d.key!==undefined){ui.key=d.key;ui.layer=0;ui.node=null;ui.view=null;persist();render();return;}
   if(d.tool){ui.tool=d.tool;render();return;}
   if(d.set){ui.set=d.set;render();return;}
-  if(d.add){change(()=>{const o=opt();o.layers.push(d.add==='line'?{d:shapeAt('line'),color:'main',stroke:1.2}:{d:shapeAt(d.add),color:'main'});ui.layer=o.layers.length-1;ui.node=null;if(d.add==='blank')ui.tool='pen';});return;}
-  if(d.lm){const [act,i]=d.lm.split(':'),j=+i;change(()=>{const L=opt().layers;
+  if(d.add){change(()=>{const Ls=curLayers(true);Ls.push(d.add==='line'?{d:shapeAt('line'),stroke:1.2}:{d:shapeAt(d.add)});ui.layer=Ls.length-1;ui.node=null;if(d.add==='blank')ui.tool='pen';});return;}
+  if(d.lm){const [act,i]=d.lm.split(':'),j=+i;change(()=>{const L=curLayers();
     if(act==='del'){L.splice(j,1);ui.node=null;}
     else if(act==='dup'){L.splice(j+1,0,clone(L[j]));ui.layer=j+1;}
     else if(act==='up'&&j>0){[L[j-1],L[j]]=[L[j],L[j-1]];ui.layer=j-1;}
@@ -644,7 +676,10 @@ document.addEventListener('click',ev=>{
   if(d.dropband!==undefined){change(()=>opt().bands.splice(+d.dropband,1));return;}
 });
 document.addEventListener('mousedown',ev=>{const b=ev.target.closest('[data-pick]');if(b){ui.layer=+b.dataset.pick;ui.node=null;render();}});
-document.addEventListener('click',ev=>{if(ev.target.id==='addBand')change(()=>opt().bands.push([1.5,1.5,'main']));});
+document.addEventListener('click',ev=>{
+  if(ev.target.id==='addBand')change(()=>opt().bands.push([1.5,1.5,'main']));
+  if(ev.target.id==='centerArt'){const b=bbox(opt().layers.flatMap(l=>{try{return parsePath(l.d);}catch{return [];}}));if(b)change(()=>{opt().center=f2((b[0]+b[2])/2);});}
+});
 document.addEventListener('change',ev=>{
   const t=ev.target,o=opt();
   if(t.dataset.dress){const [pc,k]=t.dataset.dress.split('.');ui.kits[ui.set][pc][k]=t.value;render();return;}
@@ -653,6 +688,15 @@ document.addEventListener('change',ev=>{
   if(t.id==='oTileW'||t.id==='oTileH'){change(()=>{o.tile[t.id==='oTileW'?0:1]=Math.min(40,Math.max(.5,+t.value||1));ui.view=null;});return;}
   if(t.id==='oOp0'||t.id==='oOp1'){change(()=>{o.opacity=o.opacity??[.4,.75];o.opacity[t.id==='oOp0'?0:1]=Math.min(1,Math.max(.05,+t.value||.5));});return;}
   if(t.id==='oSeam'){change(()=>{if(t.checked)o.seam=true;else delete o.seam;});return;}
+  if(t.id==='oFront'){change(()=>{
+    // The front starts as the flat art set on the cuff; turning it off goes back to following the cuff.
+    if(t.checked){const m=parseTransform(CUFF),k=Math.hypot(m[0],m[1]);o.front=o.layers.map(l=>{let subs=[];try{subs=parsePath(l.d);}catch{}eachPoint(subs,p=>{const q=apply(m,p);p[0]=q[0];p[1]=q[1];});
+      const y={...l,d:writePath(subs)};if(y.stroke)y.stroke=f2(y.stroke*k);return y;});ui.vid='front';}
+    else delete o.front;ui.layer=0;ui.node=null;ui.view=null;});return;}
+  if(t.id==='oSide'){change(()=>{const v=Math.min(6,Math.max(.2,+t.value||1.6));if(v===1.6)delete o.side;else o.side=v;});return;}
+  if(t.id==='oCenter'){change(()=>{o.center=Math.min(50,Math.max(20,+t.value||33.5));});return;}
+  if(t.id==='oSliver'){change(()=>{if(t.checked)o.sliver=150;else delete o.sliver;});return;}
+  if(t.id==='oSliverY'){change(()=>{o.sliver=Math.min(150,Math.max(92,Math.round(+t.value||150)));});return;}
   if(t.id==='oLabel'){const v=t.value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);if(v)change(()=>{o.label=v;});else render();return;}
   if(t.id==='oKey'){const v=t.value.trim();
     if(!KEY_OK.test(v)){toast('A key is lowercase letters and digits, starting with a letter');render();return;}
@@ -702,7 +746,9 @@ function deleteNode(){
 // Options: new, duplicate, order, revert, delete.
 function freshKey(base){let i=1,k=base;while(lib[ui.cat][k]||KIT_ART_BASE[ui.cat][k])k=base+(++i);return k;}
 $('#newOpt').onclick=()=>change(()=>{const k=freshKey('new'+ui.cat);
-  lib[ui.cat][k]=ui.cat==='stripe'?{label:'New stripe',bands:[[1.3,2.6,'main']]}:ui.cat==='pattern'?{label:'New pattern',tile:[4,4],opacity:[.4,.75],layers:[]}:{label:'New '+CATS[ui.cat].toLowerCase().replace(/s$/,''),layers:[]};
+  lib[ui.cat][k]=ui.cat==='stripe'?{label:'New stripe',bands:[[1.3,2.6,'main']]}:ui.cat==='pattern'?{label:'New pattern',tile:[4,4],opacity:[.4,.75],layers:[]}:
+    ui.cat==='mask'?{label:'New facemask',layers:[],front:[]}:ui.cat==='legs'?{label:'New leg stripe',center:33.5,sliver:150,layers:[]}:{label:'New '+CATS[ui.cat].toLowerCase().replace(/s$/,''),layers:[]};
+  ui.vid=null;
   ui.key=k;ui.layer=0;ui.node=null;ui.view=null;ui.tool='pen';});
 $('#dupOpt').onclick=()=>change(()=>{const k=freshKey(ui.key.replace(/\d+$/,'')||'copy'),x=clone(opt());x.label=(x.label+' copy').slice(0,24);delete x.special;
   if(x.special===undefined&&opt().special==='fade'){x.layers=[];x.tile=[4,4];}lib[ui.cat][k]=x;ui.key=k;ui.view=null;});
@@ -744,14 +790,17 @@ function cleanLib(x){
     for(const [k,o] of Object.entries(x[c]??{})){
       if(!KEY_OK.test(k))continue;
       const y={label:String(o.label??k).slice(0,24)};
-      if(c==='stripe'){y.bands=(o.bands??[]).map(b=>[f2(+b[0]||0),f2(+b[1]||1),String(b[2]??'main')]);}
+      if(c==='stripe'){y.bands=(o.bands??[]).map(b=>[f2(+b[0]||0),f2(+b[1]||1),String(b[2]??'main')]);if(o.side!==undefined)y.side=f2(o.side);}
       else{
         if(o.special==='fade')y.special='fade';
         if(o.tile)y.tile=[f2(o.tile[0]),f2(o.tile[1])];
         if(o.opacity)y.opacity=[f2(o.opacity[0]),f2(o.opacity[1])];
         if(o.seam)y.seam=true;
-        y.layers=(o.layers??[]).filter(l=>l.d&&PATH_OK.test(l.d)).map(l=>{let d=l.d;try{d=writePath(parsePath(l.d));}catch{}
+        if(c==='legs'){if(o.center!==undefined)y.center=f2(o.center);if(o.sliver)y.sliver=o.sliver;}
+        const clean=L=>(L??[]).filter(l=>l.d&&PATH_OK.test(l.d)).map(l=>{let d=l.d;try{d=writePath(parsePath(l.d));}catch{}
           const z={d};for(const f of ['color','stroke','outline','evenodd','join','cap'])if(l[f]!==undefined&&!(f==='color'&&l[f]==='main'))z[f]=l[f];return z;});
+        y.layers=clean(o.layers);
+        if((c==='mask'||c==='sleeve')&&o.front)y.front=clean(o.front);
       }
       out[c][k]=y;
     }
@@ -786,7 +835,9 @@ $('#resetAll').onclick=()=>{change(()=>{lib=clone(SHIPPED);ui.key=null;ui.node=n
 
 // ---------------------------------------------------------------------------------------------------------------
 load();sync();resetLook();$('#club').value=ui.club;
-new ResizeObserver(()=>renderCanvas()).observe($('#stage'));
+// When the mat changes shape (a rotated phone, a resized window) the view is fitted again.
+let matAspect=0;
+new ResizeObserver(()=>{const [W,H]=stageSize(),a=W/H;if(matAspect&&Math.abs(a/matAspect-1)>.1)ui.view=null;matAspect=a;renderCanvas();}).observe($('#stage'));
 render();
 }
 </script>

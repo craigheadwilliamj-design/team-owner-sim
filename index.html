@@ -944,11 +944,11 @@ button.wlink.watched{color:var(--warn)}
 @media (max-width:900px){.cpick{grid-template-columns:1fr}.cscout{position:static;order:-1}.cscout.empty{display:none}}
 @media (max-width:760px){.cdeal{bottom:64px}}
 /* Uniform designer: a big stage on the left, one piece at a time on the right, every choice a tap. */
-.kd{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start;margin-bottom:10px}
+.kd{display:grid;grid-template-columns:clamp(300px,38%,440px) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:10px}
 .kd-left{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
 .kd-stage{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px 12px;border-radius:10px;
   background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--turf) 55%,#fff) 0%,var(--turf) 70%);color:#fff;font:800 .9rem var(--display);letter-spacing:.12em;text-transform:uppercase}
-.kd-stage svg.kit{width:190px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.kd-stage .kit-sheet{width:100%;display:flex;flex-direction:column;gap:6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}.kd-stage .kit-sheet svg.kit{width:100%;height:auto;display:block}
 .kd-sets{margin:0;gap:8px}.kd-sets .kit-card{padding:6px 8px 4px}.kd-sets .kit-card svg.kit{width:52px}
 .kd-add{justify-content:center;min-width:78px}.kd-add b{font:900 1.8rem/1 var(--display)}
 .kd-tools{display:flex;gap:8px;flex-wrap:wrap}.kd-tools:empty{display:none}
@@ -976,7 +976,8 @@ button.wlink.watched{color:var(--warn)}
 .kd-sets{flex-wrap:wrap}
 @media (max-width:820px){.kd{grid-template-columns:minmax(0,1fr);gap:10px}.kd-left{display:contents}.kd-row{grid-template-columns:1fr}
   .kd>.kd-left>[id$=Kits]{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:stretch;background:var(--bg);padding:6px 0;margin:0 -2px}
-  .kd-stage{flex:0 0 auto;padding:8px 10px 6px;font-size:.7rem}.kd-stage svg.kit{width:74px}
+  .kd>.kd-left>[id$=Kits]{flex-direction:column}
+  .kd-stage{padding:8px 10px 6px;font-size:.7rem}.kd-stage .kit-sheet svg.kit:not(.on){display:none}.kd-stage .kit-sheet svg.kit.on{max-height:150px}
   .kit-row.kd-sets{flex-wrap:nowrap;overflow-x:auto}.kd-sets .kit-card svg.kit{width:40px}.kd-add{min-width:64px;font-size:.6rem}
   .kd-pal{order:3}.kd-tools{order:2}}
 /* Owners and votes: the room as a bar, the vote as pips against the line, one card an owner. */
@@ -4516,81 +4517,197 @@ function kitDigitPath(d,font,x,y,w,h){
 const kitNumber=abbr=>String(10+[...String(abbr??'')].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%997,7)%90);
 const KIT_NUM_W=4.1,KIT_NUM_OUT=1.15;  // the number's stroke, and each outline's width
 // The two digits, drawn with their outlines; boxes shrink so outlines stay apart and on the chest.
-function kitNumberSvg(text,font,fill,out1,out2){
+// box: the digits' top and height (the front's by default; KIT_NUM_BACK on the back, larger).
+const KIT_NUM_BACK={y:43.5,h:34};
+function kitNumberSvg(text,font,fill,out1,out2,box={y:49,h:27.5}){
   const F=KIT_FONTS[font]??KIT_FONTS.block,o=(out1?KIT_NUM_OUT:0)+(out2?KIT_NUM_OUT:0),pad=KIT_NUM_W/2+o;
-  const d=[...text].map((ch,i)=>{const x0=i?50.6:33.4,x1=i?66.6:49.4;return kitDigitPath(ch,font,x0+pad,49+pad,x1-x0-2*pad,27.5-2*pad);}).join('');
+  const d=[...text].map((ch,i)=>{const x0=i?50.6:33.4,x1=i?66.6:49.4;return kitDigitPath(ch,font,x0+pad,box.y+pad,x1-x0-2*pad,box.h-2*pad);}).join('');
   const st=(c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w.toFixed(2)+'" stroke-linecap="'+F.cap+'" stroke-linejoin="'+F.join+'" stroke-miterlimit="3"/>';
   const g=(out2?st(out2,KIT_NUM_W+4*KIT_NUM_OUT):'')+(out1?st(out1,KIT_NUM_W+2*KIT_NUM_OUT):'')+st(fill,KIT_NUM_W);
-  return F.slant?'<g transform="translate(50,62.5) skewX('+F.slant+') translate(-50,-62.5)">'+g+'</g>':g;
+  const cy=box.y+box.h/2;
+  return F.slant?'<g transform="translate(50,'+cy+') skewX('+F.slant+') translate(-50,'+(-cy)+')">'+g+'</g>':g;
 }
 // Logo spots: [x, y, size] of each image. The sleeve's comes in a pair, the second on the right sleeve.
 const KIT_LOGO_AT={chest:[[50,47.4,4.6]],sleeve:[[21.4,54,5.6],[78.6,54,5.6]],hip:[[40.6,100.5,6.2]]};
 // Socks: bands near the top, thin hoops, or a stirrup with the second color showing beneath it.
 const KIT_SOCK_ART={bands:'M28,152.6H46V155.2H28ZM28,157H46V159.6H28Z',hoops:'M28,152.2H46V153.6H28ZM28,155.4H46V156.8H28ZM28,158.6H46V160H28Z',
   stirrup:'M30.2,171L30.6,163.5C32.6,157.5,40.6,157.5,42.6,163.5L42.8,171Z'};
-// look: {primary, secondary, abbr}. o: {mirror (helmet faces left), logos ({logo, sub1, sub2}: checked image sources),
-// logo (the club logo alone, for older callers), label}.
-function kitSvg(look,kits,set,o={}){
-  const K=kits[set]??kits.home,id='kit'+(++kitSeq),c=slot=>kitHex(look,kits,slot),H=K.helmet,J=K.jersey,L=K.pants,logos=o.logos??{logo:o.logo};
-  const use=(name,fill,extra='')=>'<use href="#'+id+name+'" fill="'+fill+'"'+extra+'/>',clip=name=>' clip-path="url(#'+id+'c'+name+')"';
-  const shapes={shell:HELMET_SHELL,jersey:KIT_JERSEY,sleeve:KIT_SLEEVE,pants:KIT_PANTS,socks:KIT_SOCKS};
-  let defs=Object.entries(shapes).map(([n,d])=>'<path id="'+id+n+'" d="'+d+'" fill-rule="evenodd" clip-rule="evenodd"/>').join('')+
-    ['shell','sleeve','jersey','pants','socks'].map(n=>'<clipPath id="'+id+'c'+n+'"><use href="#'+id+n+'"/></clipPath>').join('');
-  // The outer outline: a stroke along the piece's silhouette, over the colors and the lines inside.
-  const edge=(n,g)=>'<use href="#'+id+n+'" fill="none" stroke="'+g+'" stroke-width="1.05" stroke-linejoin="round"/>';
-  const line=d=>'<path d="'+d+'" fill="none" stroke="#111" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>';
-  const img=(src,x,y,sz,extra='')=>'<image href="'+esc(src)+'" x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" preserveAspectRatio="xMidYMid meet"'+extra+'/>';
-  // Helmet
-  const unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
+// Stripes sit where they do on the real thing: a helmet's run front to back along the top of the shell, a leg's
+// down the outer seam. Seen dead-on from the side or the front, each lies on the outline, so those views show only
+// a sliver of it; the full stripe is drawn in the views that face it (the helmet from the front and back, the leg
+// from the side), which the designer's sheet lays out the way uniform sheets do.
+// The helmet from the front and the back, in a frame centered on x=0, with the crown at y=0. Seen from the front
+// the shell is cut away for the face, its jaw coming down on each side; from the back it is whole.
+const symPts=half=>half.concat(half.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
+const HELMET_FRONT=kitCurve(symPts([[0,0],[6,.8],[10.6,3.6],[13.6,8],[15,13.5],[15,19],[14.2,24],[12.8,28.2],[11,29.4],[9.4,28.2],[9.1,22],[8.2,15.8],[5.6,12.8],[0,12]]),true);
+const HELMET_BACK=kitCurve(symPts([[0,0],[6,.8],[10.6,3.6],[13.6,8],[15,13.5],[15,19],[14.4,23.5],[13,26.6],[6,27.8],[0,28]]),true);
+const HELMET_FACE='M-9.6,12.4H9.6V28.4Q9.6,29.4 8.6,29.4H-8.6Q-9.6,29.4 -9.6,28.4Z';
+const HELMET_BACK_SEAM='M-14.2,21.6C-6,24.2 6,24.2 14.2,21.6';
+const HELMET_FRONT_GLOSS='M-10.2,8.6C-8.4,5 -5,2.9 -1,2.4';
+const HELMET_BACK_GLOSS='M-10.6,9.4C-8.8,5.6 -5.4,3.2 -1.2,2.6';
+// The facemask from the front: the frame round the chin, and the bars of each style across it.
+const HELMET_MASK_FRAME='M-10.6,16.4V26.6Q-10.6,31 -6.2,31H6.2Q10.6,31 10.6,26.6V16.4';
+const HELMET_MASKS_FRONT={classic:HELMET_MASK_FRAME+'M-10.6,18H10.6M-10.6,23.4H10.6M-3.6,23.4V31M3.6,23.4V31',
+  twobar:'M-10.6,16.4V24.6M10.6,16.4V24.6M-10.6,18H10.6M-10.6,23.4H10.6',
+  cage:HELMET_MASK_FRAME+'M-10.6,18H10.6M-10.6,21.6H10.6M-10.6,25.4H10.6M-4.4,18V31M0,18V31M4.4,18V31'};
+// The jersey from the back: the collar is a band round the back of the neck, and the number is larger.
+const KIT_COLLAR_BACK='M42,35.5H58L58.7,36.6C55.5,38.8,44.5,38.8,41.3,36.6Z';
+// The side detail between the jerseys: a sleeve, its trim laid flat at the hem, and the torso's side below it.
+const KIT_SIDE_SLEEVE='M78,44H94V56H78Z',KIT_SIDE_TORSO='M78,60.5H94V89.6H78Z';
+// The leg seen from the side, between the pants, at x=86.
+const KIT_SIDE_LEG='M80.6,90.5H91.4L91,149.6H81Z';
+const KIT_SHAPES={shell:HELMET_SHELL,hfront:HELMET_FRONT,hback:HELMET_BACK,jersey:KIT_JERSEY,sleeve:KIT_SLEEVE,pants:KIT_PANTS,socks:KIT_SOCKS,
+  sslv:KIT_SIDE_SLEEVE,storso:KIT_SIDE_TORSO,sleg:KIT_SIDE_LEG};
+const kitLine=d=>'<path d="'+d+'" fill="none" stroke="#111" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>';
+const kitImg=(src,x,y,sz,extra='')=>'<image href="'+esc(src)+'" x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" preserveAspectRatio="xMidYMid meet"'+extra+'/>';
+// One <svg>'s worth of drawing: a set's colors and logos, and the defs its views ask for, each made once with ids
+// of its own.
+function kitCtx(look,kits,set,o={}){
+  const K=kits[set]??kits.home,id='kit'+(++kitSeq),made=new Set(),parts=[];
+  const def=(key,markup)=>{if(!made.has(key)){made.add(key);parts.push(markup);}};
+  const shape=n=>def('s'+n,'<path id="'+id+n+'" d="'+KIT_SHAPES[n]+'" fill-rule="evenodd" clip-rule="evenodd"/>');
+  return {look,o,id,def,K,H:K.helmet,J:K.jersey,L:K.pants,logos:o.logos??{logo:o.logo},c:slot=>kitHex(look,kits,slot),
+    defs:()=>'<defs>'+parts.join('')+'</defs>',
+    use:(n,fill)=>{shape(n);return '<use href="#'+id+n+'" fill="'+fill+'"/>';},
+    clip:n=>{shape(n);def('c'+n,'<clipPath id="'+id+'c'+n+'"><use href="#'+id+n+'"/></clipPath>');return ' clip-path="url(#'+id+'c'+n+')"';},
+    // The outer outline: a stroke along the piece's silhouette, over the colors and the lines inside.
+    edge:n=>{shape(n);return '<use href="#'+id+n+'" fill="none" stroke="#111" stroke-width="1.05" stroke-linejoin="round"/>';}};
+}
+// The finish on a view of the shell: a highlight along gloss (a path), and for chrome and flake a layer over box.
+function kitShine(x,gloss,[bx,by,bw,bh]){
+  const f=x.H.finish,hl=(op,w)=>'<path d="'+gloss+'" fill="none" stroke="#fff" stroke-opacity="'+op+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+  const box=fill=>'<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+fill+'"/>';
+  if(f==='gloss')return hl(.5,1.3);
+  if(f==='satin')return hl(.22,2.6);
+  if(f==='chrome'){x.def('cr','<linearGradient id="'+x.id+'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>');
+    return box('url(#'+x.id+'cr)');}
+  if(f==='flake'){x.def('fk','<pattern id="'+x.id+'fk" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".7" r=".28" fill="#fff" fill-opacity=".45"/><circle cx="1.9" cy="1.8" r=".22" fill="#000" fill-opacity=".3"/><circle cx="1.8" cy=".4" r=".16" fill="#fff" fill-opacity=".3"/></pattern>');
+    return box('url(#'+x.id+'fk)')+hl(.45,1.3);}
+  return '';
+}
+const kitStripeColor=(x,kind)=>x.c(kind==='C'?x.H.stripeC:x.H.stripeC2==='none'?x.H.shell:x.H.stripeC2);
+// The helmet in profile, facing right (left with o.mirror). The stripe shows as a sliver along the crown.
+function kitHelmetSide(x){
+  const {H,c,o,logos}=x,unflip=o.mirror?' transform="translate(108,0) scale(-1,1)"':'';
   let art='';
   const decalLogo=KIT_LOGO_KINDS.includes(H.decal)?logos[H.decal]:null,decal=KIT_LOGO_KINDS.includes(H.decal)?(decalLogo?'logo':'abbr'):H.decal,dc=c(H.decalC),dc2=c(H.decalC2);
-  if(decal==='logo')art=img(decalLogo,54,32,36,unflip);
-  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(look.abbr).length>2?17:21)+'" font-weight="700" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.6" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(look.abbr))+'</text>';
-  else if(decal==='stars')art=[[38,30],[54,22],[70,30]].map(([x,y])=>'<polygon points="'+kitStar(x,y,8)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.2" paint-order="stroke"/>').join('');
+  if(decal==='logo')art=kitImg(decalLogo,54,32,36,unflip);
+  else if(decal==='abbr')art='<text x="54" y="40" text-anchor="middle" font-size="'+(String(x.look.abbr).length>2?17:21)+'" font-weight="700" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.6" paint-order="stroke"'+unflip+'>'+esc(cleanAbbr(x.look.abbr))+'</text>';
+  else if(decal==='stars')art=[[38,30],[54,22],[70,30]].map(([sx,sy])=>'<polygon points="'+kitStar(sx,sy,8)+'" fill="'+dc+'" stroke="'+dc2+'" stroke-width="2.2" paint-order="stroke"/>').join('');
   // The trim goes underneath as a wider stroke, so shapes that overlap (flames, claws) are outlined only outside.
   else if(HELMET_ART[decal])art='<path d="'+HELMET_ART[decal]+'" fill="'+dc2+'" stroke="'+dc2+'" stroke-width="5" stroke-linejoin="round"/><path d="'+HELMET_ART[decal]+'" fill="'+dc+'"/>';
   const ds=KIT_DECAL_SIZE[H.decalSize]??1;
   if(art)art='<g transform="'+HELMET_DECAL_AT+(ds!==1?' translate(54,32) scale('+ds+') translate(-54,-32)':'')+'">'+art+'</g>';
-  const stripe=(HELMET_BANDS[H.stripe]??[]).map(([dp,w,x])=>'<path d="'+crownAt(dp)+'" fill="none" stroke="'+c(x==='C'?H.stripeC:H.stripeC2==='none'?H.shell:H.stripeC2)+'" stroke-width="'+w+'"/>').join('');
-  let shine='';
-  if(H.finish==='gloss')shine='<path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>';
-  else if(H.finish==='satin')shine='<path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2.6" stroke-linecap="round"/>';
-  else if(H.finish==='chrome'){shine='<rect x="30" width="40" height="31" fill="url(#'+id+'cr)"/>';
-    defs+='<linearGradient id="'+id+'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>';}
-  else if(H.finish==='flake'){shine='<rect x="30" width="40" height="31" fill="url(#'+id+'fk)"/><path d="'+HELMET_GLOSS+'" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>';
-    defs+='<pattern id="'+id+'fk" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".7" r=".28" fill="#fff" fill-opacity=".45"/><circle cx="1.9" cy="1.8" r=".22" fill="#000" fill-opacity=".3"/><circle cx="1.8" cy=".4" r=".16" fill="#fff" fill-opacity=".3"/></pattern>';}
+  const stripe=HELMET_BANDS[H.stripe]?'<path d="'+crownAt(.5)+'" fill="none" stroke="'+c(H.stripeC)+'" stroke-width="'+(H.stripe==='wide'?2.2:1.6)+'"/>':'';
   const maskD=HELMET_MASKS[H.maskStyle]??HELMET_MASKS.classic;
-  const helmet='<g'+(o.mirror?' transform="translate(99,0) scale(-1,1)"':'')+'><path d="'+maskD+'" fill="none" stroke="#4a4a4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="'+maskD+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'+
-    use('shell',c(H.shell))+'<g'+clip('shell')+'>'+stripe+art+shine+'</g>'+
-    '<circle cx="46.6" cy="17.6" r="1.5" fill="'+shade(c(H.shell),.35)+'" stroke="#111" stroke-width=".6"/>'+edge('shell','#111')+'</g>';
-  // Jersey
-  const pc=c(J.patternC),bold=J.strength==='bold';
-  let pat='';
-  if(J.pattern==='pinstripe'){defs+='<pattern id="'+id+'ps" width="3.5" height="4" patternUnits="userSpaceOnUse"><rect x="1.4" width=".6" height="4" fill="'+pc+'"/></pattern>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'ps)" opacity="'+(bold?.8:.45)+'"/>';}
-  else if(J.pattern==='hex'){defs+='<pattern id="'+id+'hx" width="5.2" height="9" patternUnits="userSpaceOnUse"><path d="M0,1.5 L2.6,0 L5.2,1.5 L5.2,4.5 L2.6,6 L0,4.5 Z M2.6,6 L2.6,9" fill="none" stroke="'+pc+'" stroke-width=".6"/></pattern>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'hx)" opacity="'+(bold?.75:.4)+'"/>';}
-  else if(J.pattern==='camo')pat='<path transform="'+JERSEY_AT+'" d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
-  else if(J.pattern==='fade'){defs+='<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>';pat='<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
+  return '<g'+(o.mirror?' transform="translate(99,0) scale(-1,1)"':'')+'><path d="'+maskD+'" fill="none" stroke="#4a4a4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="'+maskD+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    x.use('shell',c(H.shell))+'<g'+x.clip('shell')+'>'+stripe+art+kitShine(x,HELMET_GLOSS,[30,0,40,31])+'</g>'+
+    '<circle cx="46.6" cy="17.6" r="1.5" fill="'+shade(c(H.shell),.35)+'" stroke="#111" stroke-width=".6"/>'+x.edge('shell')+'</g>';
+}
+// The stripe as it runs down the middle of the shell, seen from the front or the back: the bands that run along the
+// crown in profile (HELMET_BANDS, by depth below the edge) laid side by side across the centerline.
+function kitHelmetStripe(x){
+  const bands=HELMET_BANDS[x.H.stripe]??[],s=1.5;
+  if(!bands.length)return '';
+  const mid=Math.max(...bands.map(([d,w])=>d+w/2))/2;
+  return bands.map(([d,w,k])=>'<rect x="'+((d-w/2-mid)*s).toFixed(2)+'" y="-1" width="'+(w*s).toFixed(2)+'" height="32" fill="'+kitStripeColor(x,k)+'"/>').join('');
+}
+function kitHelmetFront(x,at){
+  const {H,c}=x,maskD=HELMET_MASKS_FRONT[H.maskStyle]??HELMET_MASKS_FRONT.classic;
+  return '<g transform="translate('+at+')"><path d="'+HELMET_FACE+'" fill="#2b2d30"/>'+x.use('hfront',c(H.shell))+
+    '<g'+x.clip('hfront')+'>'+kitHelmetStripe(x)+kitShine(x,HELMET_FRONT_GLOSS,[-16,0,32,31])+'</g>'+x.edge('hfront')+
+    '<path d="'+maskD+'" fill="none" stroke="#4a4a4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="'+maskD+'" fill="none" stroke="'+c(H.mask)+'" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></g>';
+}
+function kitHelmetBack(x,at){
+  const {H,c}=x;
+  return '<g transform="translate('+at+')">'+x.use('hback',c(H.shell))+'<g'+x.clip('hback')+'>'+kitHelmetStripe(x)+kitShine(x,HELMET_BACK_GLOSS,[-16,0,32,29])+'</g>'+
+    '<path d="'+HELMET_BACK_SEAM+'" fill="none" stroke="#111" stroke-width=".6" stroke-opacity=".55"/>'+x.edge('hback')+'</g>';
+}
+// The jersey's pattern over its body (drawn in the jersey's own frame).
+function kitPattern(x){
+  const {J,id}=x,pc=x.c(J.patternC),bold=J.strength==='bold';
+  if(J.pattern==='pinstripe'){x.def('ps','<pattern id="'+id+'ps" width="3.5" height="4" patternUnits="userSpaceOnUse"><rect x="1.4" width=".6" height="4" fill="'+pc+'"/></pattern>');return '<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'ps)" opacity="'+(bold?.8:.45)+'"/>';}
+  if(J.pattern==='hex'){x.def('hx','<pattern id="'+id+'hx" width="5.2" height="9" patternUnits="userSpaceOnUse"><path d="M0,1.5 L2.6,0 L5.2,1.5 L5.2,4.5 L2.6,6 L0,4.5 Z M2.6,6 L2.6,9" fill="none" stroke="'+pc+'" stroke-width=".6"/></pattern>');return '<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'hx)" opacity="'+(bold?.75:.4)+'"/>';}
+  if(J.pattern==='camo')return '<path transform="'+JERSEY_AT+'" d="'+JERSEY_CAMO+'" fill="'+pc+'" opacity="'+(bold?.6:.28)+'"/>';
+  if(J.pattern==='fade'){x.def('fd','<linearGradient id="'+id+'fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="'+pc+'" stop-opacity="0"/><stop offset="1" stop-color="'+pc+'"/></linearGradient>');return '<rect x="10" y="31" width="80" height="60" fill="url(#'+id+'fd)" opacity="'+(bold?.95:.6)+'"/>';}
+  return '';
+}
+const kitSpot=(x,kind,where)=>{const src=KIT_LOGO_KINDS.includes(kind)?x.logos[kind]:null;return src?KIT_LOGO_AT[where].map(([sx,sy,sz])=>kitImg(src,sx,sy,sz)).join(''):'';};
+// The jersey from the front, or from the back (back: true), shifted dx across.
+function kitJersey(x,back=false,dx=0){
+  const {J,c,o}=x,pat=kitPattern(x);
   // The chevron stands upright on the sleeve (in the cuff's slanted frame one arm would lie flat); the rest follow the cuff.
   const cuff=J.sleeve==='chevron'?'<path d="'+KIT_CHEVRON+'" fill="none" stroke="'+c(J.trim)+'" stroke-width="1.9" stroke-linejoin="miter"/>':
-    (x=>x&&'<g transform="'+CUFF+'">'+x+'</g>')(cuffArt(J.sleeve,c(J.trim)));
-  const cuffs=cuff?'<g'+clip('sleeve')+'>'+cuff+mirrorX(cuff)+'</g>':'';
-  const spot=(kind,where)=>{const src=KIT_LOGO_KINDS.includes(kind)?logos[kind]:null;return src?KIT_LOGO_AT[where].map(([x,y,sz])=>img(src,x,y,sz)).join(''):'';};
-  const num=kitNumberSvg(o.number??kitNumber(look.abbr),J.numFont,c(J.num),J.numOut!=='none'?c(J.numOut):null,J.numOut!=='none'&&J.numOut2!=='none'?c(J.numOut2):null);
-  const jersey=use('jersey',c(J.base))+use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+clip('jersey')+'>'+pat+'</g>':'')+
-    (J.yoke!=='none'?'<g'+clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+line(KIT_SEAMS+(J.sleeve==='plain'?KIT_CUFF_SEAM:''))+
-    '<path d="'+(KIT_COLLARS[J.collarStyle]??KIT_COLLARS.v)+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
-    num+spot(J.chestLogo,'chest')+spot(J.sleeveLogo,'sleeve')+edge('jersey','#111');
-  // Pants and socks
-  const lc=c(L.legsC),lb=c(L.legsC2==='none'?L.base:L.legsC2);
-  let leg=(LEG_BANDS[L.legs]??[]).map(([x,a,b,y2])=>'<rect x="'+a+'" y="89" width="'+(b-a)+'" height="'+((y2??150)-89)+'" fill="'+(x==='C'?lc:lb)+'"/>').join('');
+    (a=>a&&'<g transform="'+CUFF+'">'+a+'</g>')(cuffArt(J.sleeve,c(J.trim)));
+  const cuffs=cuff?'<g'+x.clip('sleeve')+'>'+cuff+mirrorX(cuff)+'</g>':'';
+  const outs=[J.numOut!=='none'?c(J.numOut):null,J.numOut!=='none'&&J.numOut2!=='none'?c(J.numOut2):null];
+  const num=kitNumberSvg(o.number??kitNumber(x.look.abbr),J.numFont,c(J.num),...outs,back?KIT_NUM_BACK:undefined);
+  return '<g'+(dx?' transform="translate('+dx+',0)"':'')+'>'+x.use('jersey',c(J.base))+x.use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+x.clip('jersey')+'>'+pat+'</g>':'')+
+    (J.yoke!=='none'?'<g'+x.clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+kitLine(KIT_SEAMS+(J.sleeve==='plain'?KIT_CUFF_SEAM:''))+
+    '<path d="'+(back?KIT_COLLAR_BACK:KIT_COLLARS[J.collarStyle]??KIT_COLLARS.v)+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
+    num+(back?'':kitSpot(x,J.chestLogo,'chest'))+kitSpot(x,J.sleeveLogo,'sleeve')+x.edge('jersey')+'</g>';
+}
+// The side detail, in the sheet's frame: the sleeve with its trim straight along the hem and its logo, and the
+// torso's side under it with the body's pattern.
+function kitJerseySide(x){
+  const {J,c}=x,pat=kitPattern(x),tc=c(J.trim);
+  const trim=J.sleeve==='chevron'?'<path d="M82,55 L86,50.4 L90,55" fill="none" stroke="'+tc+'" stroke-width="1.9" stroke-linejoin="miter"/>':
+    (a=>a&&'<g transform="translate(76,56) scale(.5)">'+a+'</g>')(cuffArt(J.sleeve,tc));
+  const src=KIT_LOGO_KINDS.includes(J.sleeveLogo)?x.logos[J.sleeveLogo]:null;
+  return x.use('sslv',c(J.arms==='none'?J.base:J.arms))+(trim?'<g'+x.clip('sslv')+'>'+trim+'</g>':'')+(src?kitImg(src,86,48.6,6.4):'')+x.edge('sslv')+
+    x.use('storso',c(J.base))+(pat?'<g'+x.clip('storso')+'><g transform="translate(36,0)">'+pat+'</g></g>':'')+x.edge('storso');
+}
+// Leg stripes in the leg's own frame (the left leg's outer seam, about x=33).
+function kitLegArt(x){
+  const {L,c}=x,lc=c(L.legsC),lb=c(L.legsC2==='none'?L.base:L.legsC2);
+  let leg=(LEG_BANDS[L.legs]??[]).map(([k,a,b,y2])=>'<rect x="'+a+'" y="89" width="'+(b-a)+'" height="'+((y2??150)-89)+'" fill="'+(k==='C'?lc:lb)+'"/>').join('');
   if(L.legs==='flame')leg+='<path d="'+LEG_FLAME+'" fill="'+lc+'"/>';
   if(L.legs==='bolt')leg+='<path d="'+LEG_BOLT+'" fill="none" stroke="'+lc+'" stroke-width="1.5" stroke-linejoin="round"/>';
+  return leg;
+}
+// Seen from the front or back, a leg stripe is a sliver along the outer seam (the bolt zigzags round the side
+// and does not show); the flame's runs only down to where the flame starts.
+function kitLegSliver(x){
+  const L=x.L;
+  if(!LEG_BANDS[L.legs]?.length)return '';
+  const end=L.legs==='flame'?'C30,100 29.7,106 29.5,112':'C30,100 29.6,112 29.3,120L29,150';
+  return '<path d="M30.5,89'+end+'" fill="none" stroke="'+x.c(L.legsC)+'" stroke-width="3.6"/>';
+}
+// The pants and socks from the front, or from the back (no hip logo), shifted dx across.
+function kitPants(x,back=false,dx=0){
+  const {L,c}=x,leg=kitLegSliver(x);
   const sock=KIT_SOCK_ART[L.sockStyle]?'<path d="'+KIT_SOCK_ART[L.sockStyle]+'" fill="'+c(L.socksC2)+'"/>':'';
-  const pants=use('socks',c(L.socks))+(sock?'<g'+clip('socks')+'>'+sock+mirrorX(sock)+'</g>':'')+edge('socks','#111')+use('pants',c(L.base))+(leg?'<g'+clip('pants')+'>'+leg+mirrorX(leg)+'</g>':'')+
-    '<path d="'+KIT_PANTS_LINES+'" fill="#111" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'+spot(L.hipLogo,'hip')+edge('pants','#111');
-  const label=o.label?'<title>'+esc(o.label)+'</title>':'';
-  return '<svg class="kit" viewBox="13 0 74 170" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+label+'<defs>'+defs+'</defs>'+
-    helmet+pants+jersey+'</svg>';
+  return '<g'+(dx?' transform="translate('+dx+',0)"':'')+'>'+x.use('socks',c(L.socks))+(sock?'<g'+x.clip('socks')+'>'+sock+mirrorX(sock)+'</g>':'')+x.edge('socks')+
+    x.use('pants',c(L.base))+(leg?'<g'+x.clip('pants')+'>'+leg+mirrorX(leg)+'</g>':'')+
+    '<path d="'+KIT_PANTS_LINES+'" fill="#111" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'+(back?'':kitSpot(x,L.hipLogo,'hip'))+x.edge('pants')+'</g>';
+}
+// The leg from the side, in the sheet's frame: the stripe in full, centered on the strip.
+function kitLegSide(x){
+  const L=x.L,bands=LEG_BANDS[L.legs]??[],art=kitLegArt(x);
+  const mid=bands.length?(Math.min(...bands.map(b=>b[1]))+Math.max(...bands.map(b=>b[2])))/2:33.5;
+  return x.use('sleg',x.c(L.base))+(art?'<g'+x.clip('sleg')+'><g transform="translate(86,0) scale(1.3,1) translate('+(-mid)+',0)">'+art+'</g></g>':'')+x.edge('sleg');
+}
+const kitSvgOpen=(o,cls,box)=>'<svg class="'+cls+'" viewBox="'+box+'" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':' aria-hidden="true"')+'>'+(o.label?'<title>'+esc(o.label)+'</title>':'');
+// look: {primary, secondary, abbr}. o: {mirror (helmet faces left), logos ({logo, sub1, sub2}: checked image sources),
+// logo (the club logo alone, for older callers), label, number}. The uniform as one figure: the helmet in profile
+// over the jersey and pants from the front.
+function kitSvg(look,kits,set,o={}){
+  const x=kitCtx(look,kits,set,o),body=kitHelmetSide(x)+kitPants(x)+kitJersey(x);
+  return kitSvgOpen(o,'kit','13 0 74 170')+x.defs()+body+'</svg>';
+}
+// The uniform sheet: a row for each piece, each its own <svg> on the same 172-wide frame so the columns line up:
+// the helmet from the front, in profile and from the back (a size up, as sheets draw it); the jersey front, its side detail and its back; the
+// pants (with socks) front, the leg from the side, and the back. o.piece marks the row being worked on ('on'),
+// which a narrow screen shows alone.
+const KIT_SHEET_ROWS={helmet:'0 -1.5 172 41',jersey:'0 34 172 57',pants:'0 89 172 82.5'};
+function kitSheetHtml(look,kits,set,o={}){
+  const rows={helmet:x=>kitHelmetFront(x,'36,0) scale(1.25')+'<g transform="translate(86,0) scale(1.25) translate(-49.2,0)">'+kitHelmetSide(x)+'</g>'+kitHelmetBack(x,'136,0) scale(1.25'),
+    jersey:x=>kitJersey(x,false,-14)+kitJerseySide(x)+kitJersey(x,true,86),
+    pants:x=>kitPants(x,false,-14)+kitLegSide(x)+kitPants(x,true,86)};
+  return '<div class="kit-sheet" role="img"'+(o.label?' aria-label="'+esc(o.label)+'"':'')+'>'+Object.entries(rows).map(([piece,draw])=>{
+    const x=kitCtx(look,kits,set,{...o,mirror:false}),body=draw(x);
+    return kitSvgOpen({},'kit kit-'+piece+(o.piece===piece?' on':''),KIT_SHEET_ROWS[piece])+x.defs()+body+'</svg>';
+  }).join('')+'</div>';
 }
 // Sleeve trim in the cuff frame: x runs 0–24.7 along the cuff, y negative toward the shoulder.
 function cuffArt(kind,tc){
@@ -4617,7 +4734,7 @@ const kitUi=ui=>{if(!KIT_SETS.includes(ui.kitSet))ui.kitSet='home';if(!Object.ha
 // The stage: the set being worked on, large, with the sets as thumbnails under it. Redrawn in place on every edit.
 function kitPreviewHtml(S,clubId,d,ui,forWhat,dis=''){
   const set=kitUi(ui).kitSet,name=kitSetLabel(d.kits,set);
-  return '<div class="kd-stage">'+kitSvg(d,d.kits,set,{logos:kitLogos(clubId,S,d),label:name+' uniform'})+'<span>'+esc(name)+'</span></div>'+
+  return '<div class="kd-stage">'+kitSheetHtml(d,d.kits,set,{logos:kitLogos(clubId,S,d),label:name+' uniform',piece:ui.kitPiece})+'<span>'+esc(name)+'</span></div>'+
     '<div class="kit-row kd-sets">'+kitRowHtml(S,clubId,d,d.kits,{pick:forWhat,pressed:set})+
     (kitAlts(d.kits).length<KIT_ALTS.length?'<button class="kit-card kd-add" data-kitalt="add" data-kitfor="'+forWhat+'"'+dis+'><b>+</b><span>Add an alternate</span></button>':'')+'</div>';
 }

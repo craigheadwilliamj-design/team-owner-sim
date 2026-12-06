@@ -64,7 +64,7 @@ NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
-  'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
+  'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -5352,6 +5352,37 @@ test('uniforms: the drawing is an SVG made only of known shapes, with the abbrev
     assert(new RegExp('<path id="kit\\d+' + piece + '" d="M[\\d.]+,[\\d.]+').test(a), piece);
 });
 
+test('uniforms: the sheet draws each piece from the front, the side and the back; the figure shows stripes edge-on', () => {
+  const { api } = load();
+  const t = api.byId.get('club-06'), k = api.kitsOf('club-06');
+  Object.assign(k.home.helmet, { stripe: 'double', stripeC: '#d4af37', stripeC2: '#ffffff', decal: 'stars' });
+  Object.assign(k.home.jersey, { chestLogo: 'none', sleeveLogo: 'none' });
+  Object.assign(k.home.pants, { legs: 'triple', legsC: '#c8102e', legsC2: '#0b3d91', hipLogo: 'logo' });
+  const sheet = api.kitSheetHtml(t, k, 'home', { label: 'Home uniform', piece: 'jersey', logos: { logo: PNG } });
+  const rows = sheet.match(/<svg[^>]*>/g);
+  assert.deepEqual(rows.map(r => r.match(/kit-(\w+)/)[1]), ['helmet', 'jersey', 'pants']);
+  assert.deepEqual(rows.map(r => / on"/.test(r)), [false, true, false], 'the row being worked on is marked');
+  assert(sheet.startsWith('<div class="kit-sheet" role="img" aria-label="Home uniform">'));
+  // The helmet's stripe in full (between color included) and the leg's (both colors) appear in the sheet ...
+  for (const c of ['#d4af37', '#ffffff', '#c8102e', '#0b3d91']) assert(sheet.includes('fill="' + c + '"'), c);
+  // ... while the one-piece figure shows each edge-on: a sliver of the stripe color only.
+  const fig = api.kitSvg(t, k, 'home');
+  assert(fig.includes('stroke="#d4af37"') && fig.includes('stroke="#c8102e"'));
+  assert(!fig.includes('#ffffff') && !fig.includes('#0b3d91'), 'the colors between stripes do not show edge-on');
+  // The hip logo is on the front of the pants only; each row has its own ids.
+  assert.equal((sheet.match(/<image /g) ?? []).length, 1);
+  const ids = [...sheet.matchAll(/<defs><path id="(kit\d+)/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, 3);
+  // Every option draws in the sheet too.
+  for (const [piece, fields] of Object.entries(api.KIT_FIELDS)) for (const [key, kind] of fields) {
+    if (kind === 'slot' || kind === 'slot?') continue;
+    for (const v of Object.keys(api.KIT_OPTIONS[kind])) {
+      const x = api.cloneKits(k); x.home[piece][key] = v;
+      assert(api.kitSheetHtml(t, x, 'home').endsWith('</svg></div>'), piece + '.' + key + ' ' + v);
+    }
+  }
+});
+
 test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {
   const { api } = load();
   const S = api.newSave(11); S.club = null;
@@ -5500,8 +5531,8 @@ test('uniforms: any spot can take a color of its own, which stays put when the c
   const { api, S } = owned();
   const d = kitDraft(api, 'club-01', k => { k.home.helmet.shell = '#2d6cdf'; k.home.jersey.arms = 'k'; k.home.helmet.stripe = 'triple'; k.home.helmet.stripeC2 = '#ffffff'; k.home.pants.legsC2 = 's'; });
   assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
-  const svg = api.kitSvg(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
-  assert(svg.includes('fill="#2d6cdf"') && svg.includes('stroke="#ffffff"'));
+  const svg = api.kitSheetHtml(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
+  assert(svg.includes('fill="#2d6cdf"') && svg.includes('fill="#ffffff"'), 'the shell, and between the stripes on the helmet from the front');
   assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#0b3d91' }), 'ok');
   const k = api.kitsOf('club-01');
   assert.equal(k.home.helmet.shell, '#2d6cdf', 'a color of its own does not follow the club');

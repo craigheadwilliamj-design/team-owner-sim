@@ -482,7 +482,7 @@ function renderCanvas(){
     if(l){
       let subs=[];try{subs=parsePath(l.d);}catch{}
       g+='<path d="'+esc(l.d)+'" fill="'+(l.stroke||ui.cat==='mask'?'none':'rgba(255,122,26,.12)')+'" stroke="#ff7a1a" stroke-width="1.6" vector-effect="non-scaling-stroke" data-layer="'+ui.layer+'" data-self="1" style="cursor:move"'+(l.stroke||ui.cat==='mask'?' pointer-events="stroke"':'')+'/>';
-      const r=5*px,hr=4*px;let hs='';
+      const big=matchMedia('(pointer:coarse)').matches,r=(big?8:6)*px,hr=(big?7:5)*px;let hs='';
       subs.forEach((s,si)=>{
         let prev=s.m;
         s.segs.forEach((sg,gi)=>{
@@ -554,16 +554,33 @@ function nodeRef(subs,n){
 // Pointer work on the mat.
 let drag=null;
 const svgEl=$('#canvas');
+// The picked layer's point or handle nearest the press, if one is within reach (a finger gets more room than a
+// mouse): a press that is close to a dot grabs it rather than panning the mat or moving the shape. Anchors win
+// ties with handles, so a point on top of its own handle comes away as the point.
+function nearestHandle(ev){
+  const l=layerOf(),g=$('#ov');if(!l||!g)return null;
+  let subs;try{subs=parsePath(l.d);}catch{return null;}
+  const ctm=g.getScreenCTM(),reach=ev.pointerType==='mouse'?14:28;let best=null;
+  const consider=(id,p,bias)=>{const s=new DOMPoint(p[0],p[1]).matrixTransform(ctm),d=Math.hypot(s.x-ev.clientX,s.y-ev.clientY)+bias;if(d<=reach&&(!best||d<best.d))best={id,d};};
+  subs.forEach((s,si)=>{
+    s.segs.forEach((g2,gi)=>{if(g2.a)consider('c:'+si+':'+gi+':a',g2.a,2);if(g2.b)consider('c:'+si+':'+gi+':b',g2.b,2);});
+    [s.m,...s.segs.map(g2=>g2.p)].forEach((p,ai)=>consider('a:'+si+':'+ai,p,0));
+  });
+  return best?.id??null;
+}
 svgEl.addEventListener('pointerdown',ev=>{
   if(ev.button!==0&&ev.pointerType==='mouse')return;
+  ev.preventDefault();
   const t=ev.target;
   const start=localPoint(ev);
   const pen=hasLayers()&&(ui.tool==='pen'||ui.tool==='curve');
+  const hit=hasLayers()?nearestHandle(ev):null;
   // With the pen, clicking the first point of the open outline closes it.
-  if(pen&&t.dataset?.h){const [kind,si,i]=t.dataset.h.split(':'),l=layerOf();let subs=[];try{subs=parsePath(l.d);}catch{}
+  if(pen&&hit){const [kind,si,i]=hit.split(':'),l=layerOf();let subs=[];try{subs=parsePath(l.d);}catch{}
     const s=subs[+si];if(kind==='a'&&+i===0&&s&&!s.z&&s.segs.length>=2&&+si===subs.length-1){snapshot();s.z=true;l.d=writePath(subs);ui.node=null;sync();persist();render();return;}}
-  if(hasLayers()&&t.dataset?.h){
-    const [kind,si,i,w]=t.dataset.h.split(':');ui.node={kind,si:+si,i:+i,w};snapshot();
+  // The pen adds points where it is pressed; only Select grabs the nearest one.
+  if(hit&&(!pen||t.dataset?.h)){
+    const [kind,si,i,w]=hit.split(':');ui.node={kind,si:+si,i:+i,w};snapshot();
     drag={type:'node',last:start};svgEl.setPointerCapture(ev.pointerId);renderCanvas();renderButtons();return;
   }
   if(pen){

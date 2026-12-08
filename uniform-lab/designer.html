@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uniform designer preview · Gridiron Empire (proof of concept)</title>
+<style>
+:root{--bg:#121417;--panel:#1c1f23;--rule:#30353c;--fg:#eceef0;--muted:#9aa1a9;--accent:#4aa3ff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg)}
+header{padding:12px 18px;border-bottom:1px solid var(--rule);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}header p{margin:0;color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;min-height:calc(100vh - 54px)}
+.stage{display:flex;gap:28px;align-items:center;justify-content:center;padding:18px;flex-wrap:nowrap;background:radial-gradient(circle at 50% 40%,#2a3038,#121417 70%)}
+.stage figure{margin:0;text-align:center}.stage figcaption{color:var(--muted);font-size:12px;margin-top:6px}
+#jersey{width:min(72vh,46vw);aspect-ratio:1;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+#current{height:min(62vh,460px);display:block;margin:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+aside{background:var(--panel);border-left:1px solid var(--rule);padding:14px 16px;overflow:auto}
+h2{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}h2:first-child{margin-top:0}
+label.row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+select,input,button{font:inherit;color:var(--fg);background:#262a30;border:1px solid var(--rule);border-radius:6px;padding:5px 7px}
+input[type=color]{width:44px;height:30px;padding:2px}
+select{width:100%}
+.note{color:var(--muted);font-size:12px}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<header><h1>Uniform designer preview</h1>
+  <p>Proof of concept: the player's side, drawn by the same renderer as the Template Studio. The game's own designer is unchanged.</p></header>
+<main>
+  <div class="stage">
+    <figure><canvas id="jersey" width="1024" height="1024"></canvas><figcaption id="caption">New renderer</figcaption></figure>
+    <figure id="currentFig" hidden><img id="current" alt=""><figcaption>What the game draws today</figcaption></figure>
+  </div>
+  <aside>
+    <h2>Club</h2>
+    <div class="two"><select id="club"><option value="">Custom</option></select><select id="set"></select></div>
+    <p class="note" id="notDrawn"></p>
+    <h2>Colors</h2><div id="colors"></div>
+    <h2>Number</h2><input id="number" maxlength="2" inputmode="numeric" style="width:70px">
+    <h2>Patterns</h2><div id="patterns"></div>
+    <h2>Template</h2>
+    <label class="chk"><input type="checkbox" id="useStudio"> Use the studio's working copy (if any)</label>
+    <p class="note">Designs keep only colors, presets, the number and what is hidden. The template stays the developer's.</p>
+    <button id="saveDesign">Download design JSON</button>
+  </aside>
+</main>
+<script src="src/model.js"></script>
+<script src="src/render.js"></script>
+<script>
+(async () => {
+  'use strict';
+  const M = UniformModel, R = UniformRender, BASE = new URL('./', location.href).href, $ = id => document.getElementById(id);
+  const STUDIO = 'uniform-lab:studio:jersey-front';
+  const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : v === true ? el.setAttribute(k, '') : v !== false && v != null && el.setAttribute(k, v); el.append(...kids.filter(k => k != null)); return el; };
+  const repoTemplate = await (await fetch('templates/jersey-front.json', { cache: 'no-store' })).json();
+  const data = await (await fetch('data/franchise-jerseys.json')).json().catch(() => ({ clubs: [] }));
+  let template = repoTemplate, design = M.designFromTemplate(template), assets = null, club = null;
+  const studioCopy = () => { try { const x = JSON.parse(localStorage.getItem(STUDIO)); return x && !M.validateTemplate(x.template).length ? x.template : null; } catch { return null; } };
+  $('useStudio').disabled = !studioCopy();
+
+  async function draw() {
+    assets = await R.loadAssets(template, BASE, assets, design);
+    const c = $('jersey'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    R.render(ctx, template, design, assets, { scale: c.width / template.frame.width });
+  }
+  function controls() {
+    $('colors').replaceChildren(...template.slots.map(s => {
+      const v = design.colors[s.id], off = v === 'none';
+      return h('label', { class: 'row' }, s.label,
+        h('input', { type: 'color', value: off ? s.color : v, disabled: off, oninput: ev => { design.colors[s.id] = ev.target.value; draw(); } }),
+        s.optional ? h('span', { class: 'chk' }, h('input', { type: 'checkbox', checked: off, onchange: ev => { design.colors[s.id] = ev.target.checked ? 'none' : s.color; controls(); draw(); } }), 'none') : h('span'));
+    }));
+    $('patterns').replaceChildren(...template.elements.filter(e => e.type === 'pattern' || e.optional).map(e => h('div', {},
+      e.type === 'pattern' ? h('label', { class: 'row' }, e.name, h('select', { style: 'width:150px', onchange: ev => { design.patterns[e.id] = ev.target.value; draw(); } },
+        ...Object.entries(template.patterns).map(([id, p]) => h('option', { value: id, selected: M.patternOf(template, design, e) === id }, p.name))), h('span')) : null,
+      e.optional ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !design.hidden.includes(e.id), onchange: ev => {
+        design.hidden = ev.target.checked ? design.hidden.filter(x => x !== e.id) : [...design.hidden, e.id]; draw(); } }), 'Show ' + e.name.toLowerCase()) : null)));
+    $('number').value = design.number;
+  }
+  function loadClub() {
+    club = data.clubs.find(c => c.id === $('club').value) ?? null;
+    $('set').replaceChildren(...(club ? Object.keys(club.sets) : ['—']).map(s => h('option', { value: s }, s)));
+    applySet();
+  }
+  function applySet() {
+    const set = club?.sets[$('set').value];
+    if (set) { design = M.normalizeDesign(set, template); design.logo = club.logo; }
+    else design = M.normalizeDesign({ ...design }, template);
+    $('notDrawn').textContent = set?.notDrawn?.length ? 'Not in this template yet: ' + set.notDrawn.join(', ') + '.' : '';
+    $('currentFig').hidden = !set;
+    if (set) $('current').src = URL.createObjectURL(new Blob([set.currentSvg], { type: 'image/svg+xml' }));
+    $('caption').textContent = club ? club.name + ' · ' + $('set').value + ' (new renderer)' : 'New renderer';
+    controls(); draw();
+  }
+  $('club').append(...data.clubs.map(c => h('option', { value: c.id }, c.name)));
+  $('club').onchange = loadClub; $('set').onchange = applySet;
+  $('number').oninput = ev => { const v = ev.target.value.replace(/\D/g, '').slice(0, 2); if (v) { design.number = v; draw(); } };
+  $('useStudio').onchange = ev => { template = ev.target.checked ? studioCopy() ?? repoTemplate : repoTemplate; const logo = design.logo; design = M.normalizeDesign(design, template); design.logo = logo; controls(); draw(); };
+  $('saveDesign').onclick = () => { const { logo, ...d } = design; const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })), download: 'jersey-front.design.json' }); document.body.append(a); a.click(); a.remove(); };
+  const pick = new URLSearchParams(location.search).get('club');
+  if (pick && data.clubs.some(c => c.id === pick)) { $('club').value = pick; loadClub(); } else { controls(); draw(); }
+  window.designer = { get design() { return design; }, draw };
+})();
+</script>
+</body>
+</html>

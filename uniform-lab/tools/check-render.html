@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Uniform Lab render checks</title>
+<script src="../src/model.js"></script>
+<script src="../src/render.js"></script>
+<script>
+// Driven by check-render.js. Every check renders through UniformRender, the same code the studio and designer use.
+window.runChecks = async () => {
+  const M = UniformModel, R = UniformRender, base = new URL('../', location.href).href;
+  const template = await (await fetch(base + 'templates/jersey-front.json')).json();
+  const assets = await R.loadAssets(template, base);
+  const checks = [], images = [];
+  const check = (name, ok, note) => checks.push([name, !!ok, note]);
+  const draw = (t, design, opts = {}) => {
+    const c = document.createElement('canvas'); c.width = c.height = Math.round(1024 * (opts.scale ?? 1));
+    R.render(c.getContext('2d'), t, design, assets, opts);
+    return c;
+  };
+  const px = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const near = (d, i, rgb, tol = 6) => Math.abs(d[i] - rgb[0]) <= tol && Math.abs(d[i + 1] - rgb[1]) <= tol && Math.abs(d[i + 2] - rgb[2]) <= tol && d[i + 3] > 250;
+  const flat = { hideArt: ['shading', 'highlights', 'linework'] };
+  // How many pixels inside the garment on the left half have no match at their reflection, or one pixel from it
+  // (clip edges antialias a hair differently each side). The garment's own outer edge is the art's, not something
+  // the renderer mirrors, so pixels within 2px of it are left out.
+  const asymmetry = (a, W) => {
+    const same = (i, j) => Math.abs(a[i] - a[j]) + Math.abs(a[i + 1] - a[j + 1]) + Math.abs(a[i + 2] - a[j + 2]) <= 24;
+    const solid = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (a[((y + dy) * W + x + dx) * 4 + 3] < 255) return false; return true; };
+    let bad = 0, inked = 0;
+    for (let y = 2; y < W - 2; y++) for (let x = 2; x < W / 2; x++) {
+      const i = (y * W + x) * 4, mxp = W - 1 - x;
+      if (!solid(x, y) || !solid(mxp, y)) continue;
+      inked++;
+      if (same(i, (y * W + mxp) * 4)) continue;
+      let ok = false;
+      for (let dy = -1; dy <= 1 && !ok; dy++) for (let dx = -1; dx <= 1 && !ok; dx++) ok = same(i, ((y + dy) * W + mxp + dx) * 4);
+      if (!ok) bad++;
+    }
+    return { bad, inked };
+  };
+
+  check('template validates', M.validateTemplate(template).length === 0, M.validateTemplate(template).join('; '));
+  const design = M.designFromTemplate(template);
+  const full = draw(template, design, { scale: 1 });
+  images.push(['default', full.toDataURL()]);
+
+  // 1. Mirroring: with the number and logo hidden, the flat render is its own reflection across the axis.
+  {
+    const d = { ...design, hidden: ['front-number', 'collar-logo'] };
+    const c = draw(template, d, flat), a = px(c), W = c.width;
+    const { bad, inked } = asymmetry(a, W);
+    check('mirrored stripes and sleeves are pixel-symmetric', bad === 0, bad + ' of ' + inked + ' pixels differ');
+    // The stripes really are there on both sleeves.
+    const st = hex(design.colors.stripe);
+    let left = 0, right = 0;
+    for (let y = 300; y < 560; y++) for (let x = 0; x < W; x++) if (near(a, (y * W + x) * 4, st)) x < 512 ? left++ : right++;
+    check('stripes are drawn on both sleeves', left > 500 && Math.abs(left - right) / left < 0.01, left + ' / ' + right);
+  }
+
+  // 2. Number outlines: across the number's middle the colors run body, second outline, first outline, fill, and
+  // each outline band is as wide as it is set to be (within a pixel either way, for antialiasing).
+  {
+    const t = M.clone(template);
+    const n = t.elements.find(e => e.id === 'front-number');
+    n.outlines = [{ slot: 'numberOutline', width: 8 }, { slot: 'numberOutline2', width: 8 }];
+    const d = { ...design, number: '11', colors: { ...design.colors, body: '#203040', number: '#ffffff', numberOutline: '#ff0000', numberOutline2: '#00ff00' } };
+    const c = draw(t, d, flat), a = px(c), W = c.width;
+    const row = y => Array.from({ length: W }, (_, x) => {
+      const i = (y * W + x) * 4;
+      return near(a, i, [255, 255, 255], 30) ? 'F' : near(a, i, [255, 0, 0], 30) ? 'R' : near(a, i, [0, 255, 0], 30) ? 'G' : '.';
+    }).join('');
+    const line = row(620).replace(/\.+/g, '.');
+    const runs = row(620).match(/G+|R+|F+/g) ?? [];
+    const firstRuns = runs.slice(0, 3).map(r => r[0]).join('');
+    check('number layers run second outline, first outline, fill', firstRuns === 'GRF', line.slice(0, 60));
+    const widths = runs.slice(0, 2).map(r => r.length);
+    check('each outline band is its set width', widths.every(w => Math.abs(w - 8) <= 1.5), widths.join(', '));
+    images.push(['number-outlines', c.toDataURL()]);
+  }
+
+  // 3. Recoloring the sleeves changes pixels only inside the sleeve mask.
+  {
+    const a = px(draw(template, design, flat));
+    const c2 = draw(template, { ...design, colors: { ...design.colors, sleeves: '#1d6fd1' } }, flat), b = px(c2), W = c2.width;
+    const sleeves = R.regionPath(template, template.regions.find(r => r.id === 'sleeves'));
+    const probe = document.createElement('canvas').getContext('2d');
+    let inside = 0, outside = 0;
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
+      probe.isPointInPath(sleeves, x + .5, y + .5) ? inside++ : outside++;
+    }
+    check('recoloring sleeves touches only the sleeve mask', inside > 10000 && outside < 50, inside + ' inside, ' + outside + ' outside');
+    images.push(['sleeves-blue', draw(template, { ...design, colors: { ...design.colors, sleeves: '#1d6fd1' } }).toDataURL()]);
+  }
+
+  // 4. Saved and reloaded data renders the same pixels.
+  {
+    const t2 = JSON.parse(JSON.stringify(template)), d2 = JSON.parse(JSON.stringify(design));
+    const a = px(draw(template, design)), b = px(draw(t2, d2));
+    let diff = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+    check('a saved and reloaded template renders identically', diff === 0, diff + ' channel values differ');
+  }
+
+  // 5. A moved, rotated, resized, flipped stripe still mirrors exactly.
+  {
+    const t = M.clone(template), e = t.elements.find(x => x.id === 'sleeve-stripes');
+    Object.assign(e.transform, { x: 190, y: 360, width: 300, height: 80, rotation: -35, flipX: true });
+    const c = draw(t, { ...design, hidden: ['front-number', 'collar-logo'] }, flat), a = px(c), W = c.width;
+    const { bad, inked } = asymmetry(a, W);
+    // Rotated edges antialias with partial coverage that can differ by more than a pixel's tolerance; allow 1 in 10,000.
+    check('a transformed stripe still mirrors exactly', bad / inked < 1e-4, bad + ' of ' + inked + ' pixels differ');
+    images.push(['stripes-transformed', draw(t, design).toDataURL()]);
+  }
+
+  // A hi-res render, the size a store page or loading screen might use.
+  images.push(['default-2x', draw(template, design, { scale: 2 }).toDataURL()]);
+  return { checks, images };
+};
+</script>

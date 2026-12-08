@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uniform Template Studio · Gridiron Empire (developer)</title>
+<style>
+:root{--bg:#15171a;--panel:#1d2024;--panel2:#24282d;--rule:#33383f;--fg:#e8e9eb;--muted:#9aa1a9;--accent:#4aa3ff;--warn:#ffb84a;--bad:#ff6b6b;
+  font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg)}
+body{display:grid;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--rule)}
+header h1{font-size:14px;margin:0 6px 0 0;font-weight:650;white-space:nowrap}
+header h1 small{font-weight:400;color:var(--warn);margin-left:6px}
+.sep{width:1px;height:22px;background:var(--rule);margin:0 4px}
+button,select,input,label.btn{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--rule);border-radius:5px}
+button,label.btn{padding:4px 9px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled),label.btn:hover{border-color:#566070}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:#21456b;border-color:var(--accent)}
+input[type=number],input[type=text]{padding:3px 5px;width:100%;min-width:0}
+input[type=color]{width:34px;height:24px;padding:1px;cursor:pointer}
+select{padding:3px 4px;min-width:0;max-width:100%}
+input[type=file]{display:none}
+main{display:grid;grid-template-columns:270px 1fr 300px;min-height:0}
+.art{display:grid;grid-template-columns:1fr 78px 50px 26px;gap:4px;align-items:center;margin:3px 0}.art select{width:100%}.art label.btn{padding:2px 5px;text-align:center}
+aside{overflow:auto;background:var(--panel);min-height:0}
+aside.left{border-right:1px solid var(--rule)}aside.right{border-left:1px solid var(--rule)}
+section{border-bottom:1px solid var(--rule);padding:8px 10px}
+section h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+section h2 .tools{display:flex;gap:4px}section h2 button{padding:1px 6px;font-size:11px;letter-spacing:0;text-transform:none}
+.layers{list-style:none;margin:0;padding:0}
+.layers li{display:grid;grid-template-columns:22px 22px 1fr auto;align-items:center;gap:2px;padding:2px 3px;border-radius:4px;cursor:pointer}
+.layers li:hover{background:#2a2f35}.layers li.on{background:#21456b}
+.layers li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layers li .ty{color:var(--muted);font-size:11px;margin-left:4px}
+.layers li button{border:0;background:none;padding:0 3px;color:var(--muted)}
+.layers li button.off{opacity:.35}
+.layers .mv{display:flex}
+#stageWrap{position:relative;min-width:0;min-height:0;background:#0e0f11}
+#stage{position:absolute;inset:0}
+#hud{position:absolute;left:8px;bottom:8px;color:var(--muted);font-size:11px;pointer-events:none;background:rgba(0,0,0,.45);padding:3px 6px;border-radius:4px}
+#modeTip{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#21456b;padding:4px 10px;border-radius:5px;display:none;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}.f>span{color:var(--muted);font-size:11px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}.row>span{color:var(--muted);font-size:11px;min-width:70px}
+.chk{display:flex;gap:5px;align-items:center;font-size:12px}
+.slots .slot{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;margin:3px 0}
+.slots .slot code{color:var(--muted);font-size:11px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.preset{border:1px solid var(--rule);border-radius:5px;padding:4px;text-align:center;background:var(--panel2);cursor:pointer}
+.preset canvas{width:100%;height:40px;display:block;background:#555}
+.preset span{font-size:11px;color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+.msg{padding:4px 10px;font-size:12px;color:var(--muted);background:var(--panel);border-top:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.bad{color:var(--bad)}.msg.good{color:#7bd88f}
+.btnrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+kbd{font:11px ui-monospace,monospace;background:#2a2f35;border:1px solid var(--rule);border-radius:3px;padding:0 3px}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uniform Template Studio<small>developer only</small></h1>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <span class="sep"></span>
+  <button id="addPattern" title="Add the selected preset (or three stripes)">+ Pattern</button>
+  <button id="pen" aria-pressed="false" title="Draw a polygon or Bézier shape (P)">Pen</button>
+  <button id="addNumber" title="A number anchor: where a number goes, its font and outlines">+ Number</button>
+  <button id="addLogo" title="A logo anchor: where a club logo goes">+ Logo</button>
+  <label class="btn" title="Import a transparent PNG as a design element">+ Raster<input type="file" id="importImage" accept="image/png,image/webp,image/jpeg"></label>
+  <button id="addRegion" title="A new recolorable region with its own slot and mask">+ Region</button>
+  <span class="sep"></span>
+  <button id="snap" aria-pressed="true" title="Snap to guides (hold Alt to bypass)">Snap</button>
+  <button id="fit" title="Fit the frame (0)">Fit</button>
+  <span class="sep"></span>
+  <button id="save" title="Download the template as JSON (Ctrl+S)">Save template</button>
+  <label class="btn" title="Load a template or design JSON">Load…<input type="file" id="load" accept="application/json,.json"></label>
+  <button id="saveDesign" title="Download the preview colors and number as a design JSON">Save design</button>
+  <button id="reset" title="Discard local edits and reload the template from the repository">Reset</button>
+  <a href="designer.html" target="_blank" style="margin-left:auto"><button>Player preview ↗</button></a>
+</header>
+<main>
+  <aside class="left">
+    <section><h2>Elements <span class="tools"><button id="dup" title="Duplicate (Ctrl+D)">Dup</button><button id="del" title="Delete (Del)">Del</button></span></h2><ul class="layers" id="elementList"></ul>
+      <div class="muted" style="margin-top:4px">Top of the list draws last (on top).</div></section>
+    <section><h2>Regions</h2><ul class="layers" id="regionList"></ul></section>
+    <section><h2>Equipment art</h2><div id="artList"></div></section>
+    <section><h2>Shortcuts</h2><div class="muted">
+      <kbd>Del</kbd> delete · <kbd>Ctrl D</kbd> duplicate · arrows nudge (<kbd>Shift</kbd> ×10) · <kbd>E</kbd> edit points ·
+      <kbd>P</kbd> pen · <kbd>Esc</kbd> done · wheel zoom · <kbd>Space</kbd>+drag pan · <kbd>Alt</kbd> no snap.<br>
+      Points: drag to move, double-click a point for corner/curve, double-click the outline to add one, <kbd>Del</kbd> removes the picked point,
+      <kbd>Alt</kbd>-drag a handle to break its pair. Pen: click for corners, drag for curves, click the first point or <kbd>Enter</kbd> to close.
+    </div></section>
+  </aside>
+  <div id="stageWrap"><div id="stage"></div><div id="hud"></div><div id="modeTip"></div></div>
+  <aside class="right">
+    <section id="props"></section>
+    <section><h2>Color slots <span class="tools"><button id="addSlot">+ Slot</button><button id="slotsToDefaults" title="Make the preview colors the template's default colors">Set defaults</button></span></h2>
+      <div class="slots" id="slotList"></div>
+      <div class="row"><span>Preview number</span><input type="text" id="previewNumber" maxlength="2" style="width:60px"></div></section>
+    <section><h2>Pattern presets</h2><div class="presets" id="presetList"></div>
+      <div class="muted" style="margin-top:6px">Click a preset to add it. Editing a pattern's points edits the preset, so every use of it changes.</div></section>
+  </aside>
+</main>
+<div class="msg" id="msg">Loading…</div>
+<script src="vendor/konva.min.js"></script>
+<script src="src/model.js"></script>
+<script src="src/render.js"></script>
+<script src="src/studio.js"></script>
+</body>
+</html>

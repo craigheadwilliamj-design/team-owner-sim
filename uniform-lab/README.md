@@ -110,7 +110,17 @@ changed. With "Use the studio's working copy" it renders the template being edit
   moving, rotating, resizing and flipping), the number's bands run outline 2, outline 1, fill at the set widths,
   recoloring the sleeves changes pixels only inside the sleeve mask, and a saved and reloaded template renders
   identical pixels. It then drives the studio with real mouse and keyboard input through every proof-of-concept
-  requirement (30 checks).
+  requirement, and finally does the same on an emulated phone with real touch events (`tools/check-mobile.js`):
+  the layout fits, panels switch as tabs, one finger drags, two fingers pinch-zoom without moving what the first
+  finger touched, and the pen and point editing work from the bar above the canvas.
+
+## On phones
+
+Under 860px wide the studio puts the canvas on top and its two side panels in Layers / Properties tabs below;
+tapping a layer opens its properties. Pinch zooms and two fingers pan. Handles and point markers grow on touch
+screens, and while drawing or editing points a bar above the canvas carries the actions a desktop gets from keys
+(Close shape, Undo point, Delete point, Done). The player preview stacks, with the jersey pinned at the top while
+the controls scroll.
 
 ## Known gaps and next steps
 

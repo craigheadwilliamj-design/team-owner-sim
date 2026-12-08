@@ -78,6 +78,10 @@
 
   // ---------------------------------------------------------------- stage
   const wrap = $('stageWrap');
+  // Fingers need bigger targets than a mouse: handles, point markers and hit areas grow on touch screens.
+  const TOUCH = matchMedia('(pointer: coarse)').matches, HS = TOUCH ? 2 : 1;
+  const narrow = () => matchMedia('(max-width: 860px)').matches;
+  Konva.hitOnDragEnabled = true;  // so a second finger is seen while the first is dragging
   const stage = new Konva.Stage({ container: 'stage', width: wrap.clientWidth, height: wrap.clientHeight });
   const layer = new Konva.Layer(); stage.add(layer);
   const view = new Konva.Group(); layer.add(view);
@@ -93,7 +97,7 @@
   view.add(board, picture, guides, proxies, overlay, snapLines);
   const tr = new Konva.Transformer({
     rotationSnaps: [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345], rotationSnapTolerance: 3,
-    flipEnabled: false, keepRatio: false, ignoreStroke: true, anchorSize: 9, borderStroke: ACCENT, anchorStroke: ACCENT, anchorFill: '#fff', anchorCornerRadius: 2,
+    flipEnabled: false, keepRatio: false, ignoreStroke: true, anchorSize: TOUCH ? 15 : 9, padding: TOUCH ? 8 : 0, rotateAnchorOffset: TOUCH ? 34 : 50, borderStroke: ACCENT, anchorStroke: ACCENT, anchorFill: '#fff', anchorCornerRadius: 2,
     anchorDragBoundFunc: (oldPos, pos, e) => snapAnchor(pos, e),
   });
   layer.add(tr);
@@ -115,7 +119,40 @@
   new ResizeObserver(() => { stage.size({ width: wrap.clientWidth, height: wrap.clientHeight }); if (S.t) fit(); }).observe(wrap);
   const hud = () => { const p = view.getRelativePointerPosition?.(); $('hud').textContent = 'zoom ' + Math.round(scaleNow() * 100) + '%' +
     (p && stage.getPointerPosition() ? ' · x ' + p.x.toFixed(1) + ' y ' + p.y.toFixed(1) : '') + ' · frame ' + T().frame.width + '×' + T().frame.height + ', axis x=' + T().frame.axisX; };
-  stage.on('mousemove', () => { hud(); if (S.pen) penMove(); });
+  stage.on('mousemove touchmove', () => { if (pinch) return; hud(); if (S.pen) penMove(); });
+
+  // Two fingers pinch-zoom and pan. Whatever the first finger began dragging stops where it is.
+  let pinch = null;
+  const touchPoint = t => { const r = stage.container().getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+  // Listened for on the container before Konva sees the event, since a touched element keeps its touchstart to itself.
+  // The first finger may already have started moving something: no drag starts during a pinch, and anything that
+  // moved is put back when the pinch ends.
+  const pinchAt = ts => { const a = touchPoint(ts[0]), b = touchPoint(ts[1]); return { c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+  function startPinch(ts) {
+    pinch = { ...pinchAt(ts), kept: S.snapshot };
+    for (const n of [...proxies.getChildren(), ...overlay.getChildren()]) if (n.isDragging()) n.stopDrag();
+    if (tr.isTransforming()) tr.stopTransform();
+    if (S.pen) { S.pen.drag = null; if (S.pen.nodes.length) S.pen.nodes.pop(); drawOverlay(); }
+  }
+  function endPinch() {
+    const kept = pinch.kept; pinch = null;
+    if (S.snapshot !== kept && S.past.includes(kept)) { while (S.snapshot !== kept) S.snapshot = S.past.pop(); persist(); refreshHistoryButtons(); }
+    if (snap() !== S.snapshot) restore(S.snapshot);
+  }
+  const box = stage.container();
+  box.addEventListener('touchstart', e => { if (e.touches.length === 2 && !pinch) startPinch(e.touches); }, true);
+  box.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    if (!pinch) { startPinch(e.touches); return; }
+    const { c, dist } = pinchAt(e.touches), old = scaleNow(), at = { x: (pinch.c.x - view.x()) / old, y: (pinch.c.y - view.y()) / old };
+    const k = Math.max(0.15, Math.min(12, old * dist / pinch.dist));
+    view.scale({ x: k, y: k }); view.position({ x: c.x - at.x * k, y: c.y - at.y * k });
+    pinch.c = c; pinch.dist = dist; afterZoom();
+  }, { capture: true, passive: false });
+  for (const t of ['touchend', 'touchcancel']) box.addEventListener(t, e => { if (pinch && e.touches.length < 2) endPinch(); }, true);
+  stage.on('dragstart', e => { if (pinch) e.target.stopDrag(); });
+  tr.on('transformstart', () => { if (pinch) tr.stopTransform(); });
 
   // Pan with Space held: the editing layers stop listening so the stage takes the drag.
   let spaceDown = false;
@@ -264,9 +301,9 @@
     layer.batchDraw();
   }
   function drawEditable(ed, kIndex, k) {
-    const F = T().frame, inv = M.invert(ed.m), r = 5.5 / k, rh = 4 / k;
+    const F = T().frame, inv = M.invert(ed.m), r = 5.5 * HS / k, rh = 4 * HS / k;
     const V = { outline: null, ghost: null, nodes: [], handles: [], lines: [] };
-    V.outline = new Konva.Path({ data: M.pathToSvg(ed.path, ed.m), stroke: ACCENT, strokeWidth: 1.5, hitStrokeWidth: 14, strokeScaleEnabled: false });
+    V.outline = new Konva.Path({ data: M.pathToSvg(ed.path, ed.m), stroke: ACCENT, strokeWidth: 1.5, hitStrokeWidth: 14 * HS, strokeScaleEnabled: false });
     V.outline.on('dblclick dbltap', () => {
       const p = view.getRelativePointerPosition(), [lx, ly] = M.apply(inv, p.x, p.y), near = M.nearestOnPath(ed.path, lx, ly);
       ed.set(M.insertNode(ed.path, near.i, near.t)); S.pick = { k: kIndex, i: near.i + 1 }; finishPointEdit();
@@ -309,7 +346,7 @@
       const picked = S.pick?.k === kIndex && S.pick.i === i;
       const c = new Konva.Rect({ x, y, width: 2 * r, height: 2 * r, offsetX: r, offsetY: r, fill: picked ? ACCENT : '#fff', stroke: ACCENT, strokeWidth: 1.5, strokeScaleEnabled: false, draggable: true,
         cornerRadius: M.hasIn(n) || M.hasOut(n) ? r : 0 });
-      c.on('mousedown touchstart', ev => { ev.cancelBubble = true; S.pick = { k: kIndex, i }; c.fill(ACCENT); });
+      c.on('mousedown touchstart', ev => { ev.cancelBubble = true; S.pick = { k: kIndex, i }; c.fill(ACCENT); modeTip(); });
       c.on('dragmove', ev => {
         const [fx, fy] = snapPoint(c.x(), c.y(), ev.evt); c.position({ x: fx, y: fy });
         const [lx, ly] = M.apply(inv, fx, fy), node = ed.path.nodes[i], dx = lx - node.x, dy = ly - node.y;
@@ -342,15 +379,23 @@
   function setPen(on) {
     S.pen = on ? { nodes: [], drag: null } : null;
     $('pen').setAttribute('aria-pressed', on);
-    $('modeTip').style.display = on ? 'block' : 'none';
-    $('modeTip').textContent = 'Pen: click for corners, drag for curves. Click the first point or press Enter to close; Esc cancels.';
     if (on) { S.editPoints = false; }
-    proxyStates(); drawOverlay();
+    proxyStates(); drawOverlay(); modeTip();
+  }
+  // The bar above the canvas while drawing or editing points: what to do, and buttons for what keys do on a desktop.
+  function modeTip() {
+    const tip = $('modeTip'), b = (text, fn) => h('button', { onclick: fn }, text);
+    if (S.pen) tip.replaceChildren(h('span', {}, TOUCH ? 'Pen: tap for corners, drag for curves, tap the first point to close.'
+      : 'Pen: click for corners, drag for curves. Click the first point or press Enter to close; Esc cancels.'),
+      b('Undo point', () => { if (S.pen.nodes.length) { S.pen.nodes.pop(); drawOverlay(); } }), b('Close shape', penFinish), b('Cancel', () => setPen(false)));
+    else if (S.editPoints) tip.replaceChildren(h('span', {}, S.pick ? 'Point picked.' : (TOUCH ? 'Drag points; double-tap the outline to add one.' : 'Editing points.')),
+      b('Delete point', () => { if (!deletePickedPoint()) msg('Pick a point first.', 'bad'); }), b('Done', () => setEditPoints(false)));
+    tip.classList.toggle('on', !!(S.pen || S.editPoints));
   }
   let penHover = null;
   function penDown(evt) {
     const P = S.pen, p = view.getRelativePointerPosition(), [x, y] = snapPoint(p.x, p.y, evt), k = scaleNow();
-    if (P.nodes.length >= 3 && Math.hypot(x - P.nodes[0].x, y - P.nodes[0].y) < 9 / k) { penFinish(); return; }
+    if (P.nodes.length >= 3 && Math.hypot(x - P.nodes[0].x, y - P.nodes[0].y) < 9 * HS / k) { penFinish(); return; }
     P.nodes.push({ x: M.round(x, 2), y: M.round(y, 2) }); P.drag = P.nodes.length - 1; drawOverlay();
   }
   function penMove() {
@@ -368,7 +413,7 @@
     overlay.add(new Konva.Path({ data: M.pathToSvg(path), stroke: ACCENT, strokeWidth: 1.5, strokeScaleEnabled: false, listening: false, fill: P.nodes.length > 2 ? 'rgba(74,163,255,.15)' : undefined }));
     const last = P.nodes[P.nodes.length - 1];
     if (penHover && P.drag === null) overlay.add(new Konva.Line({ points: [last.x, last.y, penHover.x, penHover.y], stroke: ACCENT, dash: [4, 4], strokeWidth: 1, strokeScaleEnabled: false, listening: false }));
-    P.nodes.forEach((n, i) => overlay.add(new Konva.Circle({ x: n.x, y: n.y, radius: (i === 0 ? 6 : 4) / k, fill: i === 0 ? ACCENT : '#fff', stroke: ACCENT, strokeWidth: 1, strokeScaleEnabled: false, listening: false })));
+    P.nodes.forEach((n, i) => overlay.add(new Konva.Circle({ x: n.x, y: n.y, radius: (i === 0 ? 6 : 4) * HS / k, fill: i === 0 ? ACCENT : '#fff', stroke: ACCENT, strokeWidth: 1, strokeScaleEnabled: false, listening: false })));
   }
   function penFinish() {
     const P = S.pen;
@@ -380,7 +425,7 @@
   }
 
   stage.on('mousedown touchstart', e => {
-    if (spaceDown) return;
+    if (spaceDown || pinch || e.evt.touches?.length > 1) return;
     if (S.pen) { penDown(e.evt); return; }
     const t = e.target;
     if (t === stage || t === board) { S.pick = null; select(null); }
@@ -393,11 +438,11 @@
     S.pick = null;
     if (!kind) S.editPoints = false;
     else if (!editables().length) S.editPoints = false;
-    proxyStates(); drawOverlay(); renderLists(); renderProps(); renderPresets();
+    proxyStates(); drawOverlay(); renderLists(); renderProps(); renderPresets(); modeTip();
   }
   function setEditPoints(on) {
     if (on && !editables().length) { msg('This selection has no points to edit.', 'bad'); return; }
-    S.editPoints = on; S.pick = null; proxyStates(); drawOverlay(); renderProps();
+    S.editPoints = on; S.pick = null; proxyStates(); drawOverlay(); renderProps(); modeTip();
   }
 
   // ---------------------------------------------------------------- element operations
@@ -464,7 +509,7 @@
   function renderLists() {
     const row = (kind, x, label) => {
       const vis = x.visible !== false;
-      return h('li', { class: isSel(kind, x.id) ? 'on' : '', onclick: () => select(kind, x.id) },
+      return h('li', { class: isSel(kind, x.id) ? 'on' : '', onclick: ev => { select(kind, x.id); if (narrow() && !ev.target.closest('button')) setTab('props'); } },
         h('button', { title: vis ? 'Hide' : 'Show', class: vis ? '' : 'off', onclick: ev => { ev.stopPropagation(); x.visible = !vis; syncProxies(); renderLists(); requestRender(); commit(); } }, '👁'),
         h('button', { title: x.locked ? 'Unlock' : 'Lock', class: x.locked ? '' : 'off', onclick: ev => { ev.stopPropagation(); x.locked = !x.locked; syncProxies(); renderLists(); commit(); } }, x.locked ? '🔒' : '🔓'),
         h('span', { class: 'nm', title: x.id }, x.name || x.id, h('span', { class: 'ty' }, label)),
@@ -626,6 +671,12 @@
   $('snap').onclick = () => { S.snap = !S.snap; $('snap').setAttribute('aria-pressed', S.snap); };
   $('fit').onclick = fit;
   $('dup').onclick = duplicateSelected; $('del').onclick = deleteSelected;
+  // Narrow screens show one side panel at a time, as tabs under the canvas.
+  function setTab(name) {
+    document.body.classList.toggle('tab-props', name === 'props');
+    $('tabLayers').setAttribute('aria-selected', name !== 'props'); $('tabProps').setAttribute('aria-selected', name === 'props');
+  }
+  $('tabLayers').onclick = () => setTab('layers'); $('tabProps').onclick = () => setTab('props');
   // Saving shows the JSON with Copy and Download: the artifact viewer blocks downloads, so Copy always works.
   $('save').onclick = async () => {
     const errs = M.validateTemplate(T());

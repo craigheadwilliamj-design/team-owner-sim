@@ -10,7 +10,7 @@
     "pbp": "node scripts/calibrate.js --pbp",
     "art": "python3 scripts/art.py",
     "lab": "node uniform-lab/tools/serve.js",
-    "lab:check": "node uniform-lab/tools/check-render.js && node uniform-lab/tools/check-studio.js",
+    "lab:check": "node uniform-lab/tools/check-render.js && node uniform-lab/tools/check-studio.js && node uniform-lab/tools/check-mobile.js",
     "lab:art": "node uniform-lab/tools/make-jersey-art.js",
     "lab:export": "node uniform-lab/tools/export-franchise-jerseys.js"
   },

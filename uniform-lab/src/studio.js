@@ -75,10 +75,6 @@
     try { S.assets = await R.loadAssets(S.t, BASE, S.assets, S.d); }
     catch (e) { msg(String(e.message || e), 'bad'); }
   }
-  const download = (name, data) => {
-    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' })), download: name });
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
 
   // ---------------------------------------------------------------- stage
   const wrap = $('stageWrap');
@@ -590,8 +586,8 @@
       kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' }, sel('Color slot', x.slot, slotOptions(false), v => { x.slot = v; })),
         h('div', { class: 'btnrow' },
           h('button', { 'aria-pressed': S.editPoints, onclick: () => setEditPoints(!S.editPoints) }, S.editPoints ? 'Done editing points' : 'Edit points (E)'),
-          h('button', { title: 'Turn this shape into a reusable, recolorable pattern preset', onclick: () => {
-            const name = prompt('Preset name', x.name || 'Custom'); if (!name) return;
+          h('button', { title: 'Turn this shape into a reusable, recolorable pattern preset', onclick: async () => {
+            const name = await UiDialog.ask({ title: 'Save as preset', text: 'A name for the new pattern preset.', input: x.name || 'Custom', ok: 'Save preset' }); if (!name) return;
             const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'preset';
             const id = T().patterns[base] ? M.uid(base, Object.keys(T().patterns)) : base;
             S.t = M.shapeToPreset(T(), x.id, id, name.slice(0, 40)); S.editPoints = false; refreshAll(); commit(); msg('Saved preset ' + name + '.', 'good');
@@ -630,12 +626,21 @@
   $('snap').onclick = () => { S.snap = !S.snap; $('snap').setAttribute('aria-pressed', S.snap); };
   $('fit').onclick = fit;
   $('dup').onclick = duplicateSelected; $('del').onclick = deleteSelected;
-  $('save').onclick = () => { const errs = M.validateTemplate(T()); if (errs.length && !confirm('The template has problems:\n' + errs.join('\n') + '\n\nSave anyway?')) return; download(T().id + '.template.json', T()); msg('Downloaded ' + T().id + '.template.json.', 'good'); };
-  $('saveDesign').onclick = () => { download(T().id + '.design.json', M.normalizeDesign(S.d, T())); msg('Downloaded ' + T().id + '.design.json.', 'good'); };
+  // Saving shows the JSON with Copy and Download: the artifact viewer blocks downloads, so Copy always works.
+  $('save').onclick = async () => {
+    const errs = M.validateTemplate(T());
+    if (errs.length && !await UiDialog.ask({ title: 'The template has problems', text: errs.join('\n'), ok: 'Save anyway' })) return;
+    UiDialog.json({ title: 'Template', name: T().id + '.template.json', data: T() });
+  };
+  $('saveDesign').onclick = () => UiDialog.json({ title: 'Design (preview colors and number)', name: T().id + '.design.json', data: M.normalizeDesign(S.d, T()) });
+  $('loadBtn').onclick = async () => { const text = await UiDialog.paste({ title: 'Load a template or design', file: $('load') }); if (text) loadText(text, 'the pasted JSON'); };
   $('load').onchange = async ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    try { await loadText(await readFile(f, 'text'), f.name); } catch (e) { msg('Could not read ' + f.name + ': ' + e.message, 'bad'); }
+  };
+  async function loadText(text, from) {
     try {
-      const data = JSON.parse(await readFile(f, 'text'));
+      const data = JSON.parse(text);
       if (data.kind === M.TEMPLATE_KIND) {
         const t = M.upgradeTemplate(data), errs = M.validateTemplate(t);
         if (errs.length) { msg('Not loaded: ' + errs.join('; '), 'bad'); return; }
@@ -645,11 +650,11 @@
         if (errs.length) { msg('Not loaded: ' + errs.join('; '), 'bad'); return; }
         S.d = M.normalizeDesign(data, T());
       } else { msg('Not a uniform template or design.', 'bad'); return; }
-      S.sel = null; await reloadAssets(); refreshAll(); fit(); commit(); msg('Loaded ' + f.name + '.', 'good');
-    } catch (e) { msg('Could not read ' + f.name + ': ' + e.message, 'bad'); }
-  };
+      S.sel = null; await reloadAssets(); refreshAll(); fit(); commit(); msg('Loaded ' + from + '.', 'good');
+    } catch (e) { msg('Could not read ' + from + ': ' + e.message, 'bad'); }
+  }
   $('reset').onclick = async () => {
-    if (!confirm('Discard the local copy and reload the template from the repository? (Undo can bring it back.)')) return;
+    if (!await UiDialog.ask({ title: 'Reset the template?', text: 'Discard the local copy and reload the template that ships with the lab. Undo can bring your edits back.', ok: 'Reset' })) return;
     S.t = await (await fetch(TEMPLATE_URL, { cache: 'no-store' })).json(); S.d = M.designFromTemplate(S.t); S.sel = null;
     await reloadAssets(); refreshAll(); fit(); commit(); msg('Reloaded ' + TEMPLATE_URL + '.', 'good');
   };

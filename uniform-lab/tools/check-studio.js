@@ -23,7 +23,8 @@ const check = (name, ok, note = '') => { console.log((ok ? '  ok   ' : '  FAIL '
     const ctx = await browser.newContext({ viewport: { width: 1500, height: 920 }, acceptDownloads: true });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
-    page.on('dialog', d => d.type() === 'prompt' ? d.accept('Wedge') : d.accept());
+    // The lab never uses native dialogs (the artifact viewer refuses them): any that opens is a failure.
+    page.on('dialog', d => { errors.push('native ' + d.type() + ' dialog: ' + d.message()); d.dismiss(); });
     await page.goto(url);
     await page.waitForFunction(() => window.studio);
     await page.evaluate(() => localStorage.clear());
@@ -123,7 +124,8 @@ const check = (name, ok, note = '') => { console.log((ok ? '  ok   ' : '  FAIL '
     await page.keyboard.press('Enter'); await page.waitForTimeout(80);
     const shape = await E(() => studio.S.t.elements.find(e => e.type === 'shape'));
     check('the pen draws a closed Bézier shape', !!shape && shape.path.closed && shape.path.nodes.length === 4 && shape.path.nodes.some(n => 'ox' in n), JSON.stringify(shape?.transform));
-    await page.locator('#props button', { hasText: 'Save as preset' }).click(); await page.waitForTimeout(80);
+    await page.locator('#props button', { hasText: 'Save as preset' }).click();
+    await page.locator('dialog.uld input').fill('Wedge'); await page.locator('dialog.uld button.ok').click(); await page.waitForTimeout(80);
     check('a shape becomes a reusable pattern preset', await E(() => !!studio.S.t.patterns.wedge && studio.S.t.elements.some(e => e.pattern === 'wedge')));
 
     // Layers: hide and lock.
@@ -135,17 +137,23 @@ const check = (name, ok, note = '') => { console.log((ok ? '  ok   ' : '  FAIL '
     const saved = await E(() => JSON.stringify(studio.S.t));
     const shot = async () => E(() => { const c = document.createElement('canvas'); c.width = c.height = 512; UniformRender.render(c.getContext('2d'), studio.S.t, studio.S.d, studio.S.assets, { scale: .5 }); return c.toDataURL(); });
     const pixels = await shot();
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+    await page.click('#save');
+    check('Save template shows the JSON to copy', JSON.stringify(JSON.parse(await page.locator('dialog.uld textarea').inputValue())) === saved);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('dialog.uld button', { hasText: 'Download' }).click()]);
+    await page.locator('dialog.uld button', { hasText: 'Close' }).click();
     const file = path.join(OUT, await dl.suggestedFilename()); await dl.saveAs(file);
     check('Save template downloads the JSON', JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8'))) === saved);
-    const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#saveDesign')]);
+    await page.click('#saveDesign');
+    const [dl2] = await Promise.all([page.waitForEvent('download'), page.locator('dialog.uld button', { hasText: 'Download' }).click()]);
+    await page.locator('dialog.uld button', { hasText: 'Close' }).click();
     const designFile = path.join(OUT, await dl2.suggestedFilename()); await dl2.saveAs(designFile);
     check('Save design downloads the colors and number', JSON.parse(fs.readFileSync(designFile, 'utf8')).colors.body === '#123456');
-    await page.click('#reset'); await page.waitForTimeout(300);
+    await page.click('#reset'); await page.locator('dialog.uld button.ok').click(); await page.waitForTimeout(300);
     check('Reset goes back to the repository template', await E(() => studio.S.t.elements.length) === 3 && !await E(() => !!studio.S.t.patterns.wedge));
     await page.setInputFiles('#load', file); await page.waitForTimeout(400);
     check('loading the saved file restores the template', await E(() => JSON.stringify(studio.S.t)) === saved);
-    await page.setInputFiles('#load', designFile); await page.waitForTimeout(300);
+    // The design comes back by pasting, the way it works in the artifact viewer.
+    await page.click('#loadBtn'); await page.locator('dialog.uld textarea').fill(fs.readFileSync(designFile, 'utf8')); await page.locator('dialog.uld button.ok').click(); await page.waitForTimeout(300);
     check('with the saved design it renders the same pixels', await shot() === pixels);
     await page.reload(); await page.waitForFunction(() => window.studio); await page.waitForTimeout(300);
     check('the local copy survives a page reload', await E(() => JSON.stringify(studio.S.t)) === saved);

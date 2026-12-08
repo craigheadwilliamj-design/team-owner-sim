@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uniform Template Studio · Gridiron Empire (developer)</title>
+<meta name="claude:search" content="A developer tool for authoring football uniform templates: a front jersey on layered art with recolorable torso, sleeves and collar, editable sleeve masks, a movable mirrored three-stripe pattern and outlined numbers. Transform handles, Bézier point editing, layers, snapping and undo, like a small vector editor for jerseys.">
 <style>
 :root{--bg:#15171a;--panel:#1d2024;--panel2:#24282d;--rule:#33383f;--fg:#e8e9eb;--muted:#9aa1a9;--accent:#4aa3ff;--warn:#ffb84a;--bad:#ff6b6b;
   font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
@@ -14,8 +15,8 @@ header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;b
 header h1{font-size:14px;margin:0 6px 0 0;font-weight:650;white-space:nowrap}
 header h1 small{font-weight:400;color:var(--warn);margin-left:6px}
 .sep{width:1px;height:22px;background:var(--rule);margin:0 4px}
-button,select,input,label.btn{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--rule);border-radius:5px}
-button,label.btn{padding:4px 9px;cursor:pointer;white-space:nowrap}
+button,select,input,label.btn,a.btn{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--rule);border-radius:5px}
+button,label.btn,a.btn{padding:4px 9px;cursor:pointer;white-space:nowrap}a.btn{text-decoration:none}
 button:hover:not(:disabled),label.btn:hover{border-color:#566070}
 button:disabled{opacity:.4;cursor:default}
 button[aria-pressed=true]{background:#21456b;border-color:var(--accent)}
@@ -77,11 +78,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
   <button id="snap" aria-pressed="true" title="Snap to guides (hold Alt to bypass)">Snap</button>
   <button id="fit" title="Fit the frame (0)">Fit</button>
   <span class="sep"></span>
-  <button id="save" title="Download the template as JSON (Ctrl+S)">Save template</button>
-  <label class="btn" title="Load a template or design JSON">Load…<input type="file" id="load" accept="application/json,.json"></label>
-  <button id="saveDesign" title="Download the preview colors and number as a design JSON">Save design</button>
+  <button id="save" title="The template as JSON, to copy or download (Ctrl+S)">Save template</button>
+  <button id="loadBtn" title="Load a template or design JSON (paste or choose a file)">Load…</button><input type="file" id="load" accept="application/json,.json">
+  <button id="saveDesign" title="The preview colors and number as a design JSON">Save design</button>
   <button id="reset" title="Discard local edits and reload the template from the repository">Reset</button>
-  <a href="designer.html" target="_blank" style="margin-left:auto"><button>Player preview ↗</button></a>
+  <a href="designer.html" style="margin-left:auto" class="btn" id="toDesigner">Player preview →</a>
 </header>
 <main>
   <aside class="left">
@@ -108,8 +109,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
 </main>
 <div class="msg" id="msg">Loading…</div>
 <script src="vendor/konva.min.js"></script>
+<script>/* Where the bundled copy is not shipped (the Claude artifact), load a pinned release from jsDelivr. */
+window.Konva || document.write('<script src="https://cdn.jsdelivr.net/npm/konva@10.11.0/konva.min.js"><\/script>');</script>
 <script src="src/model.js"></script>
 <script src="src/render.js"></script>
+<script src="src/dialog.js"></script>
 <script src="src/studio.js"></script>
 </body>
 </html>

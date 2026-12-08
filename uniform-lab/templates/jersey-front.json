@@ -13,8 +13,8 @@
     { "id": "linework", "role": "line", "src": "art/jersey-front/linework.png", "blend": "source-over", "opacity": 1 }
   ],
   "fonts": [
-    { "id": "graduate", "label": "Collegiate block (Graduate)", "family": "Graduate", "src": "fonts/Graduate-Regular.ttf" },
-    { "id": "shoulders", "label": "Condensed (Big Shoulders)", "family": "Big Shoulders Display", "src": "fonts/BigShouldersDisplay.ttf", "weight": "900" }
+    { "id": "graduate", "label": "Collegiate block (Graduate)", "family": "Graduate", "src": "fonts/Graduate-Regular.ttf", "google": "Graduate" },
+    { "id": "shoulders", "label": "Condensed (Big Shoulders)", "family": "Big Shoulders Display", "src": "fonts/BigShouldersDisplay.ttf", "weight": "900", "google": "Big Shoulders Display:wght@900" }
   ],
   "slots": [
     { "id": "body", "label": "Body", "color": "#7a1f2b" },

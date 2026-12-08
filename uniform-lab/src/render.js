@@ -22,8 +22,11 @@
     if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
     const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
   };
-  // Font families are registered under a prefix so they never collide with the page's own web fonts.
+  // Font families are registered under a prefix so they never collide with the page's own web fonts. The font's own
+  // family name follows as a fallback: where the bundled file cannot load (a page that ships without it), the same
+  // family from Google Fonts (a template font's `google`) draws instead.
   const fontFamily = f => 'UL ' + f.id;
+  const fontStack = f => '"' + fontFamily(f) + '", "' + f.family + '", sans-serif';
 
   const loadImage = src => new Promise((resolve, reject) => {
     const img = new Image();
@@ -41,15 +44,22 @@
     await Promise.all([
       ...template.art.map(async a => { images['art:' + a.id] = await get(a.src); }),
       ...template.elements.filter(e => e.type === 'image').map(async e => { images['el:' + e.id] = await get(e.src); }),
-      ...(design?.logo ? [get(design.logo).then(i => { images.logo = i; })] : []),
+      // A club logo is optional: one that fails to load leaves the anchor empty.
+      ...(design?.logo ? [get(design.logo).then(i => { images.logo = i; }, () => {})] : []),
     ]);
     if (typeof document !== 'undefined' && document.fonts) {
       await Promise.all((template.fonts ?? []).map(async f => {
         const family = fontFamily(f);
         const has = [...document.fonts].some(x => x.family === family || x.family === '"' + family + '"');
-        if (!has && f.src) {
+        if (has || !f.src) return;
+        try {
           const face = new FontFace(family, 'url(' + JSON.stringify(resolveUrl(f.src, base)) + ')', { weight: f.weight ?? 'normal' });
           document.fonts.add(await face.load());
+        } catch (e) {
+          if (!f.google) throw e;
+          const href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.google).replace(/%20/g, '+').replace(/%3A/g, ':').replace(/%40/g, '@').replace(/%3B/g, ';') + '&display=block';
+          if (!document.querySelector('link[href="' + href + '"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+          await document.fonts.load((f.weight ?? 'normal') + ' 100px "' + f.family + '"', '0123456789');
         }
       }));
     }
@@ -213,7 +223,7 @@
     if (!f || !text) return null;
     const outlines = (e.outlines ?? []).filter(o => o.slot && o.slot !== 'none' && o.width > 0);
     const pad = outlines.reduce((a, o) => a + o.width, 0);
-    const font = (size) => (f.weight ?? 'normal') + ' ' + size + 'px "' + fontFamily(f) + '"';
+    const font = (size) => (f.weight ?? 'normal') + ' ' + size + 'px ' + fontStack(f);
     const R = 200, ref = font(R);
     // Ink height from the digits themselves, so every number sits on the same lines whatever its digits.
     const digits = measure(ref, '0123456789');

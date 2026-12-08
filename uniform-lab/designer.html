@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uniform designer preview · Gridiron Empire (proof of concept)</title>
+<meta name="claude:search" content="A player-facing football jersey designer preview: pick any of 32 fictional clubs and a home, away or alternate set, recolor body, sleeves, collar, stripes and number outlines, swap the sleeve pattern and change the number, next to the game's current uniform drawing.">
 <style>
 :root{--bg:#121417;--panel:#1c1f23;--rule:#30353c;--fg:#eceef0;--muted:#9aa1a9;--accent:#4aa3ff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg)}
@@ -26,7 +27,7 @@ select{width:100%}
 </style>
 </head>
 <body>
-<header><h1>Uniform designer preview</h1>
+<header><a href="studio.html" style="color:#9ad1ff;text-decoration:none">← Studio</a><h1>Uniform designer preview</h1>
   <p>Proof of concept: the player's side, drawn by the same renderer as the Template Studio. The game's own designer is unchanged.</p></header>
 <main>
   <div class="stage">
@@ -43,11 +44,12 @@ select{width:100%}
     <h2>Template</h2>
     <label class="chk"><input type="checkbox" id="useStudio"> Use the studio's working copy (if any)</label>
     <p class="note">Designs keep only colors, presets, the number and what is hidden. The template stays the developer's.</p>
-    <button id="saveDesign">Download design JSON</button>
+    <button id="saveDesign">Design JSON…</button>
   </aside>
 </main>
 <script src="src/model.js"></script>
 <script src="src/render.js"></script>
+<script src="src/dialog.js"></script>
 <script>
 (async () => {
   'use strict';
@@ -99,7 +101,7 @@ select{width:100%}
   $('club').onchange = loadClub; $('set').onchange = applySet;
   $('number').oninput = ev => { const v = ev.target.value.replace(/\D/g, '').slice(0, 2); if (v) { design.number = v; draw(); } };
   $('useStudio').onchange = ev => { template = ev.target.checked ? studioCopy() ?? repoTemplate : repoTemplate; const logo = design.logo; design = M.normalizeDesign(design, template); design.logo = logo; controls(); draw(); };
-  $('saveDesign').onclick = () => { const { logo, ...d } = design; const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })), download: 'jersey-front.design.json' }); document.body.append(a); a.click(); a.remove(); };
+  $('saveDesign').onclick = () => { const { logo, ...d } = design; UiDialog.json({ title: 'Design', name: 'jersey-front.design.json', data: d }); };
   const pick = new URLSearchParams(location.search).get('club');
   if (pick && data.clubs.some(c => c.id === pick)) { $('club').value = pick; loadClub(); } else { controls(); draw(); }
   window.designer = { get design() { return design; }, draw };

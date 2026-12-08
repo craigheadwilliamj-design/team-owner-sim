@@ -3,12 +3,16 @@
   "private": true,
   "description": "Gridiron Empire: a text-based pro football franchise ownership simulator, set in the National Gridiron Association.",
   "scripts": {
-    "test": "node test/run.js",
+    "test": "node test/run.js && node test/uniform-lab.js",
     "build": "node scripts/build.js",
     "check": "node scripts/build.js --check",
     "calibrate": "node scripts/calibrate.js",
     "pbp": "node scripts/calibrate.js --pbp",
-    "art": "python3 scripts/art.py"
+    "art": "python3 scripts/art.py",
+    "lab": "node uniform-lab/tools/serve.js",
+    "lab:check": "node uniform-lab/tools/check-render.js && node uniform-lab/tools/check-studio.js",
+    "lab:art": "node uniform-lab/tools/make-jersey-art.js",
+    "lab:export": "node uniform-lab/tools/export-franchise-jerseys.js"
   },
   "engines": {
     "node": ">=20"

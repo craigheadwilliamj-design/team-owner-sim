@@ -14,3 +14,7 @@
 - All text that reaches `innerHTML` goes through `esc()`.
 - Design notes: the game follows the owner's design bible (kept outside the
   repository).
+- `uniform-lab/` is a separate proof of concept for layered-art uniforms (see its README): a Canvas renderer, a
+  developer Template Studio (Konva) and a player preview, sharing `uniform-lab/src/model.js` and `render.js`. It
+  does not touch `season-desk.html` or saves. `npm test` also runs `test/uniform-lab.js`; `npm run lab:check` runs
+  its browser checks (Playwright). After changing the game's uniforms, rerun `npm run lab:export`.

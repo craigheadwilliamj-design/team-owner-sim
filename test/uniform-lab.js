@@ -26,7 +26,7 @@ test('the proof of concept has what it promises: torso, sleeves and collar regio
   assert.equal(r('torso').mask.type, 'art');
   assert.equal(r('sleeves').mask.type, 'path'); assert(r('sleeves').mirror);
   assert.equal(r('collar').mask.type, 'path');
-  assert.deepEqual(new Set(template.regions.map(x => x.slot)).size, 3);
+  assert.deepEqual(new Set(template.regions.map(x => x.slot).filter(s => !M.isHex(s))), new Set(['body', 'sleeves', 'collar']));
   const stripes = template.elements.find(e => e.id === 'sleeve-stripes');
   assert.equal(stripes.pattern, 'three-stripe'); assert.equal(stripes.clip, 'sleeves'); assert(stripes.mirror);
   assert.equal(template.patterns['three-stripe'].shapes.length, 3);
@@ -184,6 +184,80 @@ test('templates carry a version and upgrade through a chain', () => {
   assert.equal(template.version, M.TEMPLATE_VERSION);
   assert.deepEqual(M.upgradeTemplate(template), template);
   assert.throws(() => M.upgradeTemplate({ ...template, version: 0 }), /no upgrade/);
+});
+
+test('collar styles: one choice draws, the others are left out, and designs default to the first', () => {
+  const g = template.styles.find(x => x.id === 'collar');
+  assert.deepEqual(g.choices.map(c => c.id), ['v', 'crew', 'notch']);
+  const d = M.designFromTemplate(template);
+  assert.equal(d.styles.collar, 'v');
+  assert.deepEqual([...M.styleHidden(template, d)].sort(), ['collar-crew', 'collar-notch', 'neck-crew', 'neck-notch']);
+  d.styles.collar = 'crew';
+  assert.deepEqual([...M.styleHidden(template, d)].sort(), ['collar', 'collar-notch', 'neck-notch', 'neck-v']);
+  assert.equal(M.normalizeDesign({ styles: { collar: 'turtleneck' } }, template).styles.collar, 'v');
+  assert.equal(M.styleOf(template, 'neck-crew').choice.id, 'crew');
+  assert.deepEqual(M.validateDesign({ ...d, styles: { collar: 'turtleneck' } }, template), ['styles: collar has no choice turtleneck']);
+});
+
+test('colors can be slots or fixed, strokes and blends validate, fonts slant', () => {
+  const t = M.clone(template), e = t.elements.find(x => x.id === 'front-number');
+  e.fill = '#ff0000'; t.regions[1].strokes = [{ color: 'collar', width: 3, align: 'inside' }];
+  assert.deepEqual(M.validateTemplate(t), []);
+  assert.equal(M.slotColor(t, M.designFromTemplate(t), '#ff0000'), '#ff0000');
+  t.regions[1].strokes[0].align = 'sideways'; t.regions[1].blend = 'dodge'; e.fill = 'nope';
+  const errs = M.validateTemplate(t).join('; ');
+  assert.match(errs, /unknown align sideways/); assert.match(errs, /unknown blend dodge/); assert.match(errs, /unknown slot nope/);
+  assert.equal(template.fonts.find(f => f.id === 'italic').slant, 12);
+  const d = M.normalizeDesign({ fonts: { 'front-number': 'rounded', 'sleeve-stripes': 'rounded' } }, template);
+  assert.deepEqual(d.fonts, { 'front-number': 'rounded' });
+  assert.equal(M.fontOf(template, d, template.elements.find(x => x.id === 'front-number')), 'rounded');
+  // A slanted run is fitted with its lean, so it still fits the box.
+  const measure = (font, text) => ({ width: 100 * text.length, actualBoundingBoxAscent: 140, actualBoundingBoxDescent: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 100 });
+  const straight = R.numberLayout(template, { ...e, font: 'shoulders', outlines: [] }, '84', measure), lean = R.numberLayout(template, { ...e, font: 'italic', outlines: [] }, '84', measure);
+  assert.equal(lean.slant, 12); assert(lean.size < straight.size);
+  assert(lean.ink.width + Math.tan(12 * Math.PI / 180) * lean.ink.height <= e.transform.width + 1e-6);
+});
+
+test('a team keeps only its changes, and they apply back exactly over a base that has moved on', () => {
+  const team = M.clone(template);
+  team.elements.push({ id: 'star-1', name: 'Star', type: 'shape', path: M.SHAPES.star.path, slot: '#00ff88', strokes: [], clip: null, mirror: false, transform: { x: 512, y: 800, width: 80, height: 80, rotation: 0, flipX: false } });
+  team.regions.find(r => r.id === 'collar').strokes = [];
+  team.elements.find(e => e.id === 'collar-logo').transform.y = 400;
+  const ch = M.diffTemplate(template, team);
+  assert.deepEqual(Object.keys(ch).sort(), ['elements', 'regions']);
+  assert.deepEqual(Object.keys(ch.elements.changed).sort(), ['collar-logo', 'star-1']);
+  assert.deepEqual(M.applyChanges(template, ch), team);
+  assert.deepEqual(M.diffTemplate(template, template), {});
+  assert.equal(M.changeCount(ch), 3);
+  // The base changes something the team did not touch: the team gets it, and keeps its own.
+  const base2 = M.clone(template); base2.elements.find(e => e.id === 'front-number').transform.y = 640; base2.regions = base2.regions.filter(r => r.id !== 'neck-notch');
+  base2.styles[0].choices[2].items = ['collar-notch'];
+  const t2 = M.applyChanges(base2, ch);
+  assert.equal(t2.elements.find(e => e.id === 'front-number').transform.y, 640);
+  assert.equal(t2.elements.find(e => e.id === 'collar-logo').transform.y, 400);
+  assert(t2.elements.some(e => e.id === 'star-1'));
+  assert.deepEqual(M.validateTemplate(t2), []);
+  // Reordering and removing are changes too.
+  const t3 = M.clone(template); t3.elements.reverse(); t3.slots = t3.slots.filter(x => x.id !== 'stripeMid'); t3.elements.find(e => e.id === 'sleeve-stripes').channels.b = 'stripe';
+  assert.deepEqual(M.applyChanges(template, M.diffTemplate(template, t3)), t3);
+});
+
+test('every shape in the library is a valid element', () => {
+  for (const [k, s] of Object.entries(M.SHAPES)) {
+    const t = { ...M.clone(template), elements: [{ id: 'x', type: 'shape', path: s.path, slot: 'body', clip: null, mirror: false, transform: { x: 1, y: 1, width: 1, height: 1 } }] };
+    assert.deepEqual(M.validateTemplate(t), [], k);
+    const b = M.pathBounds(s.path); assert(b.x >= -1e-9 && b.y >= -1e-9 && b.x + b.width <= 1 + 1e-9 && b.y + b.height <= 1 + 1e-9, k + ' leaves the unit box');
+  }
+});
+
+test('the export gives each club the collar style and number font the game draws', () => {
+  const styles = new Set(), fonts = new Set();
+  for (const c of franchise.clubs) for (const d of Object.values(c.sets)) {
+    styles.add(d.styles.collar); fonts.add(d.fonts['front-number']);
+    assert(!d.notDrawn.some(x => /collar style|number font/.test(x)), c.id);
+  }
+  assert.deepEqual([...styles].sort(), ['crew', 'notch', 'v']);
+  assert.deepEqual([...fonts].sort(), ['graduate', 'italic', 'rounded', 'shoulders']);
 });
 
 (async () => {

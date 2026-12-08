@@ -21,6 +21,10 @@ const SLEEVES = {
   chevron: trim => ({ pattern: 'chevron', stripe: trim, stripeMid: 'none' }),
 };
 
+// The game's collar styles and number fonts onto the template's collar style group and number fonts.
+const COLLARS = { v: 'v', crew: 'crew', notch: 'notch' };
+const FONTS = { college: 'graduate', block: 'shoulders', rounded: 'rounded', italic: 'italic' };
+
 const clubs = api.clubs.map(t => {
   const kits = api.kitsOf(t.id), hex = slot => api.kitHex(t, kits, slot);
   const sets = {};
@@ -37,12 +41,14 @@ const clubs = api.clubs.map(t => {
         numberOutline2: J.numOut === 'none' || J.numOut2 === 'none' ? 'none' : hex(J.numOut2),
       },
       patterns: sleeve ? { 'sleeve-stripes': sleeve.pattern } : {},
+      styles: COLLARS[J.collarStyle] ? { collar: COLLARS[J.collarStyle] } : {},
+      fonts: FONTS[J.numFont] ? { 'front-number': FONTS[J.numFont] } : {},
       hidden: sleeve ? [] : ['sleeve-stripes'],
       number: api.kitNumber(t.abbr),
       // What the old designer had that this template does not draw yet, so the comparison is honest.
       notDrawn: [J.sleeve in SLEEVES || J.sleeve === 'plain' ? null : 'sleeve trim ' + J.sleeve, J.yoke !== 'none' ? 'yoke' : null,
         J.pattern !== 'none' ? 'pattern ' + J.pattern : null, J.chestLogo !== 'none' ? 'chest logo' : null, J.sleeveLogo !== 'none' ? 'sleeve logo' : null,
-        'collar style ' + J.collarStyle, 'number font ' + J.numFont].filter(Boolean),
+        COLLARS[J.collarStyle] ? null : 'collar style ' + J.collarStyle, FONTS[J.numFont] ? null : 'number font ' + J.numFont].filter(Boolean),
       // The game's current drawing of the whole set, for side-by-side comparison (shown as an image, never as markup).
       currentSvg: api.kitSvg(t, kits, set, {}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '),
     };

@@ -53,11 +53,13 @@ select{width:100%}
     <h2>Club</h2>
     <div class="two"><select id="club"><option value="">Custom</option></select><select id="set"></select></div>
     <p class="note" id="notDrawn"></p>
+    <a id="editTeam" href="studio.html" class="note" style="color:#9ad1ff">Edit this jersey in the studio →</a>
+    <h2>Style</h2><div id="options"></div>
     <h2>Colors</h2><div id="colors"></div>
     <h2>Number</h2><input id="number" maxlength="2" inputmode="numeric" style="width:70px">
     <h2>Patterns</h2><div id="patterns"></div>
     <h2>Template</h2>
-    <label class="chk"><input type="checkbox" id="useStudio"> Use the studio's working copy (if any)</label>
+    <label class="chk"><input type="checkbox" id="useStudio"> Include edits from the studio (the base template and this team's own)</label>
     <p class="note">Designs keep only colors, presets, the number and what is hidden. The template stays the developer's.</p>
     <button id="saveDesign">Design JSON…</button>
   </aside>
@@ -69,13 +71,23 @@ select{width:100%}
 (async () => {
   'use strict';
   const M = UniformModel, R = UniformRender, BASE = new URL('./', location.href).href, $ = id => document.getElementById(id);
-  const STUDIO = 'uniform-lab:studio:jersey-front';
+  const STUDIO = 'uniform-lab:studio:jersey-front:v2', TEAM = doc => 'uniform-lab:team:jersey-front:' + doc;
   const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : v === true ? el.setAttribute(k, '') : v !== false && v != null && el.setAttribute(k, v); el.append(...kids.filter(k => k != null)); return el; };
   const repoTemplate = await (await fetch('templates/jersey-front.json', { cache: 'no-store' })).json();
   const data = await (await fetch('data/franchise-jerseys.json')).json().catch(() => ({ clubs: [] }));
   let template = repoTemplate, design = M.designFromTemplate(template), assets = null, club = null;
-  const studioCopy = () => { try { const x = JSON.parse(localStorage.getItem(STUDIO)); return x && !M.validateTemplate(x.template).length ? x.template : null; } catch { return null; } };
-  $('useStudio').disabled = !studioCopy();
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const studioCopy = () => { const x = read(STUDIO); return x && !M.validateTemplate(x.template).length ? x.template : null; };
+  const doc = () => club ? club.id + ':' + $('set').value : 'base';
+  const anyStudio = () => { try { return Object.keys(localStorage).some(k => k === STUDIO || k.startsWith('uniform-lab:team:')); } catch { return false; } };
+  $('useStudio').checked = anyStudio();
+  // The template this jersey draws: the shipped one, or the studio's base copy with this team's own changes on top.
+  function templateFor() {
+    if (!$('useStudio').checked) return repoTemplate;
+    const base = studioCopy() ?? repoTemplate, kept = club ? read(TEAM(doc())) : null;
+    const t = kept ? M.applyChanges(base, kept.changes) : base;
+    return M.validateTemplate(t).length ? base : t;
+  }
 
   async function draw() {
     assets = await R.loadAssets(template, BASE, assets, design);
@@ -84,6 +96,14 @@ select{width:100%}
     R.render(ctx, template, design, assets, { scale: c.width / template.frame.width });
   }
   function controls() {
+    const pickers = [];
+    for (const g of template.styles ?? []) pickers.push(h('label', { class: 'row' }, g.label ?? g.id, h('select', { style: 'width:150px', onchange: ev => { design.styles[g.id] = ev.target.value; draw(); } },
+      ...g.choices.map(c => h('option', { value: c.id, selected: design.styles[g.id] === c.id }, c.name ?? c.id))), h('span')));
+    for (const e of template.elements.filter(e => e.type === 'number')) pickers.push(h('label', { class: 'row' }, 'Number font', h('select', { style: 'width:150px', onchange: ev => { design.fonts[e.id] = ev.target.value; draw(); } },
+      ...template.fonts.map(f => h('option', { value: f.id, selected: M.fontOf(template, design, e) === f.id }, (f.label ?? f.family).replace(/\s*\(.*\)$/, '')))), h('span')));
+    $('options').replaceChildren(...pickers);
+    $('editTeam').href = 'studio.html?team=' + encodeURIComponent(doc());
+    $('editTeam').textContent = club ? 'Edit this team\'s jersey in the studio →' : 'Edit the base template in the studio →';
     $('colors').replaceChildren(...template.slots.map(s => {
       const v = design.colors[s.id], off = v === 'none';
       return h('label', { class: 'row' }, s.label,
@@ -103,8 +123,9 @@ select{width:100%}
     applySet();
   }
   function applySet() {
-    const set = club?.sets[$('set').value];
-    if (set) { design = M.normalizeDesign(set, template); design.logo = club.logo; }
+    const set = club?.sets[$('set').value], kept = club && $('useStudio').checked ? read(TEAM(doc())) : null;
+    template = templateFor();
+    if (set) { design = M.normalizeDesign(kept?.design ?? set, template); design.logo = club.logo; }
     else design = M.normalizeDesign({ ...design }, template);
     $('notDrawn').textContent = set?.notDrawn?.length ? 'Not in this template yet: ' + set.notDrawn.join(', ') + '.' : '';
     $('currentFig').hidden = !set;
@@ -115,10 +136,14 @@ select{width:100%}
   $('club').append(...data.clubs.map(c => h('option', { value: c.id }, c.name)));
   $('club').onchange = loadClub; $('set').onchange = applySet;
   $('number').oninput = ev => { const v = ev.target.value.replace(/\D/g, '').slice(0, 2); if (v) { design.number = v; draw(); } };
-  $('useStudio').onchange = ev => { template = ev.target.checked ? studioCopy() ?? repoTemplate : repoTemplate; const logo = design.logo; design = M.normalizeDesign(design, template); design.logo = logo; controls(); draw(); };
+  $('useStudio').onchange = applySet;
   $('saveDesign').onclick = () => { const { logo, ...d } = design; UiDialog.json({ title: 'Design', name: 'jersey-front.design.json', data: d }); };
   const pick = new URLSearchParams(location.search).get('club');
-  if (pick && data.clubs.some(c => c.id === pick)) { $('club').value = pick; loadClub(); } else { controls(); draw(); }
+  if (pick && data.clubs.some(c => c.id === pick)) {
+    $('club').value = pick; loadClub();
+    const set = new URLSearchParams(location.search).get('set');
+    if (set && club.sets[set]) { $('set').value = set; applySet(); }
+  } else applySet();
   window.designer = { get design() { return design; }, draw };
 })();
 </script>

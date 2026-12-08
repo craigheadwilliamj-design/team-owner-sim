@@ -82,15 +82,26 @@ section h2 .tools{display:flex;gap:4px}section h2 button{padding:1px 6px;font-si
 .btnrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 kbd{font:11px ui-monospace,monospace;background:#2a2f35;border:1px solid var(--rule);border-radius:3px;padding:0 3px}
 details summary{cursor:pointer;color:var(--muted);font-size:12px}
+.jersey{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:12px}.jersey select{max-width:190px}
+body.team header{box-shadow:inset 0 -2px var(--warn)}body.team #docTag{color:var(--bg);background:var(--warn);border-radius:3px;padding:0 5px}
+#jerseyInfo p{margin:2px 0 6px}
+.layers li.styled-off .nm{opacity:.45;font-style:italic}
+.cref{display:flex;gap:4px;align-items:center}.cref select{flex:1}
+.strokeRow{border-top:1px dashed var(--rule);padding-top:6px;margin-top:6px}
+.style{border:1px solid var(--rule);border-radius:5px;padding:5px;margin:4px 0}
+.srow{display:flex;gap:4px;align-items:center;margin:2px 0}.srow input{flex:1}.srow .muted{white-space:nowrap;font-size:11px}
+.srow.choice{padding-left:8px}.srow button.on{color:var(--accent)}
 </style>
 </head>
 <body>
 <header>
-  <h1>Uniform Template Studio<small>developer only</small></h1>
+  <h1>Uniform Template Studio<small id="docTag">developer only</small></h1>
+  <label class="jersey" title="Open the base template or any team's jersey">Jersey <select id="doc"></select></label>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <span class="sep"></span>
   <button id="addPattern" title="Add the selected preset (or three stripes)">+ Pattern</button>
+  <select id="addShape" title="Add a shape: rectangle, ellipse, star, chevron …"><option value="">+ Shape…</option></select>
   <button id="pen" aria-pressed="false" title="Draw a polygon or Bézier shape (P)">Pen</button>
   <button id="addNumber" title="A number anchor: where a number goes, its font and outlines">+ Number</button>
   <button id="addLogo" title="A logo anchor: where a club logo goes">+ Logo</button>
@@ -111,6 +122,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
     <section><h2>Elements <span class="tools"><button id="dup" title="Duplicate (Ctrl+D)">Dup</button><button id="del" title="Delete (Del)">Del</button></span></h2><ul class="layers" id="elementList"></ul>
       <div class="muted" style="margin-top:4px">Top of the list draws last (on top).</div></section>
     <section><h2>Regions</h2><ul class="layers" id="regionList"></ul></section>
+    <section><h2>Style groups <span class="tools"><button id="addStyle" title="A set of alternatives a design picks one of, like collar styles">+ Group</button></span></h2>
+      <div id="styleList"></div>
+      <div class="muted" style="margin-top:4px">Each choice draws its own regions and elements (the crew collar's band and neck); the design picks one. Put an item in a choice from its properties.</div></section>
     <section><h2>Equipment art</h2><div id="artList"></div></section>
     <section class="touch-only"><h2>Touch</h2><div class="muted">
       Pinch to zoom, two fingers to pan. Tap an element to select it; drag its handles. With points showing, double-tap a point for corner/curve
@@ -126,10 +140,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
   <div id="stageWrap"><div id="stage"></div><div id="hud"></div><div id="modeTip"></div></div>
   <nav id="tabs" role="tablist"><button role="tab" id="tabLayers" aria-selected="true">Layers</button><button role="tab" id="tabProps" aria-selected="false">Properties</button></nav>
   <aside class="right">
+    <section id="jersey"><h2>Jersey</h2><div id="jerseyInfo"></div></section>
     <section id="props"></section>
-    <section><h2>Color slots <span class="tools"><button id="addSlot">+ Slot</button><button id="slotsToDefaults" title="Make the preview colors the template's default colors">Set defaults</button></span></h2>
+    <section><h2><span id="slotsTitle">Color slots</span> <span class="tools"><button id="addSlot">+ Slot</button><button id="slotsToDefaults" title="Make the preview colors the template's default colors">Set defaults</button></span></h2>
       <div class="slots" id="slotList"></div>
-      <div class="row"><span>Preview number</span><input type="text" id="previewNumber" maxlength="2" style="width:60px"></div></section>
+      <div class="row"><span>Number</span><input type="text" id="previewNumber" maxlength="2" style="width:60px"></div></section>
+    <section><h2 id="designTitle">Preview design</h2><div id="designList"></div></section>
     <section><h2>Pattern presets</h2><div class="presets" id="presetList"></div>
       <div class="muted" style="margin-top:6px">Click a preset to add it. Editing a pattern's points edits the preset, so every use of it changes.</div></section>
   </aside>

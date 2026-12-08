@@ -14,7 +14,24 @@
   ],
   "fonts": [
     { "id": "graduate", "label": "Collegiate block (Graduate)", "family": "Graduate", "src": "fonts/Graduate-Regular.ttf", "google": "Graduate" },
-    { "id": "shoulders", "label": "Condensed (Big Shoulders)", "family": "Big Shoulders Display", "src": "fonts/BigShouldersDisplay.ttf", "weight": "900", "google": "Big Shoulders Display:wght@900" }
+    {
+      "id": "shoulders",
+      "label": "Condensed block (Big Shoulders)",
+      "family": "Big Shoulders Display",
+      "src": "fonts/BigShouldersDisplay.ttf",
+      "weight": "900",
+      "google": "Big Shoulders Display:wght@900"
+    },
+    { "id": "rounded", "label": "Rounded (Nunito)", "family": "Nunito", "src": "fonts/Nunito-Black-latin.woff2", "weight": "900", "google": "Nunito:wght@900" },
+    {
+      "id": "italic",
+      "label": "Condensed italic (Big Shoulders, slanted)",
+      "family": "Big Shoulders Display",
+      "src": "fonts/BigShouldersDisplay.ttf",
+      "weight": "900",
+      "google": "Big Shoulders Display:wght@900",
+      "slant": 12
+    }
   ],
   "slots": [
     { "id": "body", "label": "Body", "color": "#7a1f2b" },
@@ -28,44 +45,227 @@
   ],
   "regions": [
     { "id": "torso", "name": "Torso", "slot": "body", "mask": { "type": "art", "art": "silhouette" } },
-    { "id": "sleeves", "name": "Sleeves", "slot": "sleeves", "mirror": true, "mask": { "type": "path", "path": { "closed": true, "nodes": [
-      { "x": 284, "y": 140 },
-      { "x": 282, "y": 172, "ox": 276, "oy": 250 },
-      { "x": 302, "y": 450, "ix": 282, "iy": 360 },
-      { "x": 300, "y": 560 },
-      { "x": 40, "y": 540 },
-      { "x": 40, "y": 160 }
-    ] } } },
-    { "id": "collar", "name": "Collar", "slot": "collar", "mirror": true, "mask": { "type": "path", "path": { "closed": true, "nodes": [
-      { "x": 424, "y": 140, "ox": 450, "oy": 200 },
-      { "x": 512, "y": 328, "ix": 482, "iy": 268 },
-      { "x": 512, "y": 286, "ox": 496, "oy": 250 },
-      { "x": 458, "y": 162, "ix": 476, "iy": 204 },
-      { "x": 512, "y": 172, "ix": 486, "iy": 170 },
-      { "x": 512, "y": 138 }
-    ] } } }
+    {
+      "id": "neck-v",
+      "name": "Inside of neck (V)",
+      "slot": "#191919",
+      "blend": "multiply",
+      "opacity": 0.72,
+      "mirror": true,
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [{ "x": 458, "y": 162, "ox": 476, "oy": 204 }, { "x": 512, "y": 286, "ix": 496, "iy": 250 }, { "x": 512, "y": 172, "ox": 486, "oy": 170 }]
+        }
+      }
+    },
+    {
+      "id": "neck-crew",
+      "name": "Inside of neck (crew)",
+      "slot": "#191919",
+      "blend": "multiply",
+      "opacity": 0.72,
+      "mirror": true,
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [{ "x": 458, "y": 164, "ox": 466, "oy": 182 }, { "x": 512, "y": 190, "ix": 484, "iy": 190 }, { "x": 512, "y": 172, "ox": 486, "oy": 170 }]
+        }
+      }
+    },
+    {
+      "id": "neck-notch",
+      "name": "Inside of neck (notch)",
+      "slot": "#191919",
+      "blend": "multiply",
+      "opacity": 0.72,
+      "mirror": true,
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [{ "x": 458, "y": 164, "ox": 468, "oy": 180 }, { "x": 494, "y": 188 }, { "x": 512, "y": 204 }, { "x": 512, "y": 172, "ox": 486, "oy": 170 }]
+        }
+      }
+    },
+    {
+      "id": "sleeves",
+      "name": "Sleeves",
+      "slot": "sleeves",
+      "mirror": true,
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [
+            { "x": 284, "y": 140 },
+            { "x": 282, "y": 172, "ox": 276, "oy": 250 },
+            { "x": 302, "y": 450, "ix": 282, "iy": 360 },
+            { "x": 300, "y": 560 },
+            { "x": 40, "y": 540 },
+            { "x": 40, "y": 160 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "collar",
+      "name": "Collar (V-neck)",
+      "slot": "collar",
+      "mirror": true,
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [
+            { "x": 424, "y": 140, "ox": 450, "oy": 200 },
+            { "x": 512, "y": 328, "ix": 482, "iy": 268 },
+            { "x": 512, "y": 286, "ox": 496, "oy": 250 },
+            { "x": 458, "y": 162, "ix": 476, "iy": 204 },
+            { "x": 512, "y": 172, "ix": 486, "iy": 170 },
+            { "x": 512, "y": 138 }
+          ]
+        }
+      },
+      "strokes": [{ "color": "#121214", "width": 2, "align": "center", "opacity": 0.6 }]
+    },
+    {
+      "id": "collar-crew",
+      "name": "Collar (crew)",
+      "slot": "collar",
+      "mirror": true,
+      "strokes": [{ "color": "#121214", "width": 2, "align": "center", "opacity": 0.6 }],
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [
+            { "x": 424, "y": 140, "ox": 430, "oy": 186 },
+            { "x": 512, "y": 214, "ix": 470, "iy": 214 },
+            { "x": 512, "y": 190, "ox": 484, "oy": 190 },
+            { "x": 458, "y": 164, "ix": 466, "iy": 182 },
+            { "x": 512, "y": 172, "ix": 486, "iy": 170 },
+            { "x": 512, "y": 138 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "collar-notch",
+      "name": "Collar (notch)",
+      "slot": "collar",
+      "mirror": true,
+      "strokes": [{ "color": "#121214", "width": 2, "align": "center", "opacity": 0.6 }],
+      "mask": {
+        "type": "path",
+        "path": {
+          "closed": true,
+          "nodes": [
+            { "x": 424, "y": 140, "ox": 430, "oy": 186 },
+            { "x": 488, "y": 212, "ix": 462, "iy": 210 },
+            { "x": 512, "y": 236 },
+            { "x": 512, "y": 204 },
+            { "x": 494, "y": 188, "ox": 478, "oy": 182 },
+            { "x": 458, "y": 164, "ix": 468, "iy": 180 },
+            { "x": 512, "y": 172, "ix": 486, "iy": 170 },
+            { "x": 512, "y": 138 }
+          ]
+        }
+      }
+    }
+  ],
+  "styles": [
+    {
+      "id": "collar",
+      "label": "Collar style",
+      "choices": [
+        { "id": "v", "name": "V-neck", "items": ["collar", "neck-v"] },
+        { "id": "crew", "name": "Crew", "items": ["collar-crew", "neck-crew"] },
+        { "id": "notch", "name": "Notch", "items": ["collar-notch", "neck-notch"] }
+      ]
+    }
   ],
   "patterns": {
-    "three-stripe": { "name": "Three stripes", "channels": ["a", "b"], "shapes": [
-      { "channel": "a", "path": { "closed": true, "nodes": [{ "x": 0, "y": 0 }, { "x": 1, "y": 0 }, { "x": 1, "y": 0.22 }, { "x": 0, "y": 0.22 }] } },
-      { "channel": "b", "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.39 }, { "x": 1, "y": 0.39 }, { "x": 1, "y": 0.61 }, { "x": 0, "y": 0.61 }] } },
-      { "channel": "a", "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.78 }, { "x": 1, "y": 0.78 }, { "x": 1, "y": 1 }, { "x": 0, "y": 1 }] } }
-    ] },
-    "two-stripe": { "name": "Two stripes", "channels": ["a"], "shapes": [
-      { "channel": "a", "path": { "closed": true, "nodes": [{ "x": 0, "y": 0 }, { "x": 1, "y": 0 }, { "x": 1, "y": 0.36 }, { "x": 0, "y": 0.36 }] } },
-      { "channel": "a", "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.64 }, { "x": 1, "y": 0.64 }, { "x": 1, "y": 1 }, { "x": 0, "y": 1 }] } }
-    ] },
-    "chevron": { "name": "Chevron", "channels": ["a"], "shapes": [
-      { "channel": "a", "path": { "closed": true, "nodes": [{ "x": 0, "y": 1 }, { "x": 0.5, "y": 0 }, { "x": 1, "y": 1 }, { "x": 0.78, "y": 1 }, { "x": 0.5, "y": 0.42 }, { "x": 0.22, "y": 1 }] } }
-    ] }
+    "three-stripe": {
+      "name": "Three stripes",
+      "channels": ["a", "b"],
+      "shapes": [
+        {
+          "channel": "a",
+          "path": { "closed": true, "nodes": [{ "x": 0, "y": 0 }, { "x": 1, "y": 0 }, { "x": 1, "y": 0.22 }, { "x": 0, "y": 0.22 }] }
+        },
+        {
+          "channel": "b",
+          "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.39 }, { "x": 1, "y": 0.39 }, { "x": 1, "y": 0.61 }, { "x": 0, "y": 0.61 }] }
+        },
+        {
+          "channel": "a",
+          "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.78 }, { "x": 1, "y": 0.78 }, { "x": 1, "y": 1 }, { "x": 0, "y": 1 }] }
+        }
+      ]
+    },
+    "two-stripe": {
+      "name": "Two stripes",
+      "channels": ["a"],
+      "shapes": [
+        {
+          "channel": "a",
+          "path": { "closed": true, "nodes": [{ "x": 0, "y": 0 }, { "x": 1, "y": 0 }, { "x": 1, "y": 0.36 }, { "x": 0, "y": 0.36 }] }
+        },
+        {
+          "channel": "a",
+          "path": { "closed": true, "nodes": [{ "x": 0, "y": 0.64 }, { "x": 1, "y": 0.64 }, { "x": 1, "y": 1 }, { "x": 0, "y": 1 }] }
+        }
+      ]
+    },
+    "chevron": {
+      "name": "Chevron",
+      "channels": ["a"],
+      "shapes": [
+        {
+          "channel": "a",
+          "path": {
+            "closed": true,
+            "nodes": [{ "x": 0, "y": 1 }, { "x": 0.5, "y": 0 }, { "x": 1, "y": 1 }, { "x": 0.78, "y": 1 }, { "x": 0.5, "y": 0.42 }, { "x": 0.22, "y": 1 }]
+          }
+        }
+      ]
+    }
   },
   "elements": [
-    { "id": "sleeve-stripes", "name": "Sleeve stripes", "type": "pattern", "pattern": "three-stripe", "channels": { "a": "stripe", "b": "stripeMid" },
-      "clip": "sleeves", "mirror": true, "optional": true, "transform": { "x": 172, "y": 428, "width": 240, "height": 54, "rotation": 19.6, "flipX": false } },
-    { "id": "front-number", "name": "Front number", "type": "number", "font": "graduate", "fill": "number",
-      "outlines": [{ "slot": "numberOutline", "width": 7 }, { "slot": "numberOutline2", "width": 6 }], "join": "miter", "tracking": 0.02,
-      "clip": null, "mirror": false, "transform": { "x": 512, "y": 620, "width": 380, "height": 280, "rotation": 0, "flipX": false } },
-    { "id": "collar-logo", "name": "Collar logo anchor", "type": "logo", "clip": null, "mirror": false,
-      "transform": { "x": 512, "y": 368, "width": 50, "height": 50, "rotation": 0, "flipX": false } }
+    {
+      "id": "sleeve-stripes",
+      "name": "Sleeve stripes",
+      "type": "pattern",
+      "pattern": "three-stripe",
+      "channels": { "a": "stripe", "b": "stripeMid" },
+      "clip": "sleeves",
+      "mirror": true,
+      "optional": true,
+      "transform": { "x": 172, "y": 428, "width": 240, "height": 54, "rotation": 19.6, "flipX": false }
+    },
+    {
+      "id": "front-number",
+      "name": "Front number",
+      "type": "number",
+      "font": "graduate",
+      "fill": "number",
+      "outlines": [{ "slot": "numberOutline", "width": 7 }, { "slot": "numberOutline2", "width": 6 }],
+      "join": "miter",
+      "tracking": 0.02,
+      "clip": null,
+      "mirror": false,
+      "transform": { "x": 512, "y": 620, "width": 380, "height": 280, "rotation": 0, "flipX": false }
+    },
+    {
+      "id": "collar-logo",
+      "name": "Collar logo anchor",
+      "type": "logo",
+      "clip": null,
+      "mirror": false,
+      "transform": { "x": 512, "y": 368, "width": 50, "height": 50, "rotation": 0, "flipX": false }
+    }
   ]
 }

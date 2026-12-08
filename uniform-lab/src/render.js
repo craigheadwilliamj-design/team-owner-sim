@@ -5,9 +5,12 @@
 //   UniformRender.render(ctx, template, design, assets, {scale});   // ctx: any 2D context; draws at (0,0)
 //
 // The order, all on one offscreen canvas the size of the frame times scale:
-//   1. regions, in list order: each fills its mask (a path, mirrored if asked, or an art layer's alpha) with its slot
+//   1. regions, in list order: each fills its mask (a path, mirrored if asked, or an art layer's alpha) with its color,
+//      then strokes its edge (trim bands inside, outlines outside, or lines on it)
 //   2. elements, in list order: patterns, shapes, numbers, logos and raster art, each clipped to its region if it
 //      names one, and drawn again reflected across the axis if it mirrors
+//   Regions and elements may blend (multiply, screen ...) and fade; whatever the design's style choices leave out
+//   (the crew collar while the V-neck is picked) is skipped.
 //   3. art layers that blend: shading (multiply), highlights (screen) ... in the template's art order
 //   4. everything so far is cut to the silhouette's alpha, so nothing paints off the garment
 //   5. linework on top (it may sit on or just outside the silhouette's edge)
@@ -26,6 +29,7 @@
   // family name follows as a fallback: where the bundled file cannot load (a page that ships without it), the same
   // family from Google Fonts (a template font's `google`) draws instead.
   const fontFamily = f => 'UL ' + f.id;
+  const ALIGN = a => (a === 'inside' || a === 'outside' ? a : 'center');
   const fontStack = f => '"' + fontFamily(f) + '", "' + f.family + '", sans-serif';
 
   const loadImage = src => new Promise((resolve, reject) => {
@@ -51,12 +55,13 @@
       await Promise.all((template.fonts ?? []).map(async f => {
         const family = fontFamily(f);
         const has = [...document.fonts].some(x => x.family === family || x.family === '"' + family + '"');
-        if (has || !f.src) return;
+        if (has) return;
         try {
+          if (!f.src) throw new Error('font ' + f.id + ' has no file');
           const face = new FontFace(family, 'url(' + JSON.stringify(resolveUrl(f.src, base)) + ')', { weight: f.weight ?? 'normal' });
           document.fonts.add(await face.load());
         } catch (e) {
-          if (!f.google) throw e;
+          if (!f.google) { if (f.src) throw e; return; }
           const href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.google).replace(/%20/g, '+').replace(/%3A/g, ':').replace(/%40/g, '@').replace(/%3B/g, ';') + '&display=block';
           if (!document.querySelector('link[href="' + href + '"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
           await document.fonts.load((f.weight ?? 'normal') + ' 100px "' + f.family + '"', '0123456789');
@@ -79,6 +84,22 @@
     const p = toPath2D(region.mask.path, null);
     if (region.mirror) toPath2D(region.mask.path, M.mirrorMatrix(template.frame.axisX), p);
     return p;
+  }
+
+  // The line a stroke follows: like toPath2D, but where an item mirrors, the segments lying on the axis are the seam
+  // between its two halves, not an edge, so they are skipped.
+  function strokePath(path, m, axis, into = new Path2D()) {
+    const on = x => axis !== null && Math.abs(x - axis) < 0.01;
+    let px = 0, py = 0, skipped = false;
+    for (const [c, ...v] of M.pathCommands(path, m)) {
+      if (c === 'M') { into.moveTo(v[0], v[1]); [px, py] = v; continue; }
+      if (c === 'Z') { if (!skipped) into.closePath(); continue; }
+      const [x, y] = v.slice(-2);
+      if (on(px) && on(x) && (c === 'L' || (on(v[0]) && on(v[2])))) { into.moveTo(x, y); skipped = true; }
+      else if (c === 'L') into.lineTo(x, y); else into.bezierCurveTo(...v);
+      px = x; py = y;
+    }
+    return into;
   }
 
   // A pool of scratch canvases, one per nesting depth (an element masked by art can itself be a tinted image).
@@ -105,16 +126,23 @@
       const g = this.main.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
       g.setTransform(s, 0, 0, s, 0, 0);
-      const hidden = new Set(this.d.hidden);
+      const hidden = new Set([...this.d.hidden, ...M.styleHidden(template, this.d)]);
       // 1. Regions
       for (const r of template.regions) {
-        if (r.visible === false) continue;
-        this.within(g, r.id, x => { x.fillStyle = this.color(r.slot); x.fillRect(0, 0, F.width, F.height); });
+        if (r.visible === false || hidden.has(r.id)) continue;
+        g.save(); g.globalCompositeOperation = r.blend ?? 'source-over'; g.globalAlpha = r.opacity ?? 1;
+        const col = this.color(r.slot);
+        if (col !== 'none') this.within(g, r.id, x => { x.fillStyle = col; x.fillRect(0, 0, F.width, F.height); });
+        if (r.mask.type === 'path') this.strokes(g, r.strokes, regionPath(template, r),
+          strokePath(r.mask.path, null, r.mirror ? F.axisX : null, r.mirror ? strokePath(r.mask.path, M.mirrorMatrix(F.axisX), F.axisX) : new Path2D()), r.join);
+        g.restore();
       }
       // 2. Elements
       for (const e of template.elements) {
         if (e.visible === false || hidden.has(e.id)) continue;
+        g.save(); g.globalCompositeOperation = e.blend ?? 'source-over';
         this.within(g, e.clip, x => { x.save(); x.globalAlpha *= e.opacity ?? 1; this.element(x, e); x.restore(); });
+        g.restore();
       }
       // 3. Blended art, then 4. the cut to the silhouette, then 5. linework.
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -138,7 +166,31 @@
       return this.main;
     }
 
-    color(slot) { return M.slotColor(this.t, this.d, slot) ?? '#ff00ff'; }
+    // A color reference (a slot or a fixed #rrggbb) in this design; 'none' for nothing.
+    color(ref) { return !ref || ref === 'none' ? 'none' : M.slotColor(this.t, this.d, ref) ?? '#ff00ff'; }
+
+    // Strokes along an edge. fill is the area (for inside and outside bands), line the path the stroke follows.
+    // Inside bands lie within the area and outside bands around it, each list counted from the edge outward (the
+    // first touches the edge), the way a number's outlines stack; centered strokes straddle the line.
+    strokes(g, list, fill, line, join) {
+      if (!list?.length) return;
+      const F = this.t.frame, a0 = g.globalAlpha, groups = { inside: [], center: [], outside: [] };
+      for (const k of list) { const c = this.color(k.color); if (c !== 'none' && k.width > 0) groups[ALIGN(k.align)].push({ ...k, c }); }
+      g.save(); g.lineJoin = join ?? 'round'; g.lineCap = 'round'; g.miterLimit = 4;
+      for (const al of ['outside', 'center', 'inside']) {
+        const L = groups[al]; if (!L.length) continue;
+        g.save();
+        if (al === 'inside' && fill) g.clip(fill);
+        if (al === 'outside' && fill) { const o = new Path2D(); o.rect(-F.width, -F.height, 3 * F.width, 3 * F.height); o.addPath(fill); g.clip(o, 'evenodd'); }
+        let acc = 0; const cum = L.map(k => (acc += k.width));
+        for (let i = L.length - 1; i >= 0; i--) {
+          const k = L[i]; g.globalAlpha = a0 * (k.opacity ?? 1); g.strokeStyle = k.c; g.setLineDash(k.dash ?? []);
+          g.lineWidth = al === 'center' || !fill ? k.width : 2 * cum[i]; g.stroke(line);
+        }
+        g.restore();
+      }
+      g.restore();
+    }
 
     // Draw f(ctx) limited to a region (or not at all limited when regionId is empty).
     within(g, regionId, f) {
@@ -163,7 +215,15 @@
 
     element(g, e) {
       const frames = (base) => M.drawFrames(this.t, e, base);
-      if (e.type === 'pattern' || e.type === 'shape') {
+      if (e.type === 'shape') {
+        const F = this.t.frame, fill = new Path2D(), line = new Path2D(), ms = frames(M.unitToFrame(e.transform));
+        for (const m of ms) { toPath2D(e.path, m, fill); strokePath(e.path, m, e.mirror ? F.axisX : null, line); }
+        const col = this.color(e.slot);
+        if (e.path.closed && col !== 'none') { g.fillStyle = col; g.fill(fill, e.rule ?? 'nonzero'); }
+        this.strokes(g, e.strokes, e.path.closed ? fill : null, line, e.join);
+        return;
+      }
+      if (e.type === 'pattern') {
         const shapes = e.type === 'shape' ? [{ channel: 'a', path: e.path }] : this.t.patterns[M.patternOf(this.t, this.d, e)]?.shapes ?? [];
         // A preset swapped in by the design may name channels the element never mapped: those take channel a's slot.
         const slotOf = ch => e.type === 'shape' ? e.slot : e.channels?.[ch] ?? e.channels?.a;
@@ -200,13 +260,14 @@
     // outlines inside the box too.
     number(g, e) {
       // Outlines whose slot the design leaves empty drop out, and the number grows into the room they leave.
-      const live = { ...e, outlines: (e.outlines ?? []).filter(o => o.slot && o.slot !== 'none' && this.color(o.slot) !== 'none') };
+      const live = { ...e, font: M.fontOf(this.t, this.d, e), outlines: (e.outlines ?? []).filter(o => o.slot && o.slot !== 'none' && this.color(o.slot) !== 'none') };
       const L = numberLayout(this.t, live, this.d.number, (font, text) => { g.font = font; return g.measureText(text); });
       if (!L || this.color(e.fill) === 'none') return;
       g.font = L.font;
       g.textBaseline = 'alphabetic'; g.textAlign = 'left';
       g.lineJoin = e.join ?? 'miter'; g.miterLimit = e.miterLimit ?? 4; g.lineCap = 'butt';
       const outs = L.outlines;
+      if (L.slant) g.transform(1, 0, -Math.tan(L.slant * Math.PI / 180), 1, 0, 0);
       for (let i = outs.length - 1; i >= 0; i--) {
         g.strokeStyle = this.color(outs[i].slot); g.lineWidth = 2 * outs.slice(0, i + 1).reduce((a, o) => a + o.width, 0);
         for (const [ch, x] of L.glyphs) g.strokeText(ch, x, L.baseline);
@@ -236,15 +297,17 @@
     const inkLeft = -first.actualBoundingBoxLeft, inkRight = runAdvance - adv[adv.length - 1] + last.actualBoundingBoxRight;
     const inkW = inkRight - inkLeft, inkH = ascent + descent;
     const availW = Math.max(1, e.transform.width - 2 * pad), availH = Math.max(1, e.transform.height - 2 * pad);
-    const k = Math.min(availW / inkW, availH / inkH), size = R * k;
+    // A slant (an italic font, or the element's own) leans the glyphs about the box's middle; the lean widens the run.
+    const slant = (f.slant ?? 0) + (e.slant ?? 0), lean = Math.abs(Math.tan(slant * Math.PI / 180)) * inkH;
+    const k = Math.min(availW / (inkW + lean), availH / inkH), size = R * k;
     let x = -(inkLeft + inkW / 2) * k;
     const glyphs = chars.map((ch, i) => { const at = x; x += (adv[i] + track) * k; return [ch, at]; });
-    return { font: font(+size.toFixed(3)), size, glyphs, baseline: (ascent - inkH / 2) * k, ink: { width: inkW * k, height: inkH * k }, outlines, pad };
+    return { font: font(+size.toFixed(3)), size, glyphs, baseline: (ascent - inkH / 2) * k, ink: { width: inkW * k, height: inkH * k }, outlines, pad, slant };
   }
 
   const shared = new Renderer();
   return {
-    loadAssets, toPath2D, regionPath, numberLayout, fontFamily, Renderer,
+    loadAssets, toPath2D, strokePath, regionPath, numberLayout, fontFamily, Renderer,
     render: (ctx, template, design, assets, opts) => shared.render(ctx, template, design, assets, opts),
   };
 });

@@ -6,8 +6,19 @@
 //   template       what a developer authors in the studio: the fixed frame, color slots, regions (recolorable areas
 //                  and their masks), design elements (patterns, shapes, numbers, logo anchors, raster art) and the
 //                  reusable pattern presets. Kind 'gridiron.uniform-template'.
-//   design         what a player picks: a color for each slot, a number, which optional elements show.
+//   design         what a player picks: a color for each slot, a number, which optional elements show, which choice
+//                  of each style group draws (a V-neck or a crew collar), and fonts and pattern presets.
 //                  Kind 'gridiron.uniform-design'.
+//   team changes   a club's own edits to the template, kept as the difference from the base template
+//                  (diffTemplate / applyChanges), so the base can still change underneath every club.
+//
+// Colors. Wherever a template names a color (a region's fill, a shape's, a pattern channel, a number's fill and
+// outlines, a tint, a stroke) it gives either a slot id, which the design colors, or a fixed '#rrggbb'.
+// Optional slots may be 'none' in a design, and so may a shape's fill: whatever is 'none' is not drawn.
+//
+// Style groups. template.styles lists groups of alternatives, e.g. {id: 'collar', choices: [{id: 'v', items:
+// ['collar', 'neck-v']}, {id: 'crew', items: [...]}]}: a region or element named in a group draws only when its choice
+// is the one the design picks (design.styles.collar), and the first choice is the default.
 //
 // Coordinates. Every template has a fixed frame (e.g. 1024x1024) with x right, y down and a vertical mirror axis at
 // frame.axisX. Everything is placed in frame units, never in screen pixels or art pixels; art of any resolution is
@@ -33,6 +44,8 @@
   const BLENDS = ['source-over', 'multiply', 'screen', 'overlay', 'soft-light'];
   const ART_ROLES = ['silhouette', 'shading', 'highlight', 'line', 'overlay'];
   const JOINS = ['miter', 'round', 'bevel'];
+  const ALIGNS = ['inside', 'center', 'outside'];
+  const CLUB_KIND = 'gridiron.uniform-club';
 
   const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   const isNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -150,11 +163,20 @@
     for (const x of t.fonts ?? []) { unique(x.id, 'font ' + x.id); if (typeof x.family !== 'string' || !x.family) errs.push('font ' + x.id + ': no family'); }
     const slots = new Set();
     for (const s of t.slots ?? []) { unique(s.id, 'slot ' + s.id); slots.add(s.id); if (!isHex(s.color)) errs.push('slot ' + s.id + ': color must be #rrggbb'); }
-    const slotOk = (v, where, optional) => { if (optional && (v === null || v === undefined || v === 'none')) return; if (!slots.has(v)) errs.push(where + ': unknown slot ' + v); };
+    // A color reference: a slot, or a fixed #rrggbb.
+    const slotOk = (v, where, optional) => { if (optional && (v === null || v === undefined || v === 'none')) return; if (!slots.has(v) && !isHex(v)) errs.push(where + ': unknown slot ' + v); };
+    const strokesOk = (list, where) => {
+      if (list === undefined) return;
+      if (!Array.isArray(list)) { errs.push(where + ': strokes must be a list'); return; }
+      list.forEach((k, i) => { slotOk(k?.color, where + ' stroke ' + i, true); if (!isNum(k?.width) || k.width < 0) errs.push(where + ' stroke ' + i + ': bad width');
+        if (k?.align !== undefined && !ALIGNS.includes(k.align)) errs.push(where + ' stroke ' + i + ': unknown align ' + k.align); });
+    };
+    const blendOk = (b, where) => { if (b !== undefined && !BLENDS.includes(b)) errs.push(where + ': unknown blend ' + b); };
     const regions = new Set();
     for (const r of t.regions ?? []) {
       unique(r.id, 'region ' + r.id); regions.add(r.id);
-      slotOk(r.slot, 'region ' + r.id);
+      slotOk(r.slot, 'region ' + r.id, true);
+      strokesOk(r.strokes, 'region ' + r.id); blendOk(r.blend, 'region ' + r.id);
       if (r.mask?.type === 'path') validPath(r.mask.path, 'region ' + r.id, errs);
       else if (r.mask?.type === 'art') { if (!art.has(r.mask.art)) errs.push('region ' + r.id + ': unknown art ' + r.mask.art); }
       else errs.push('region ' + r.id + ': mask must be a path or art');
@@ -174,13 +196,14 @@
       unique(e.id, w);
       if (!ELEMENT_TYPES.includes(e.type)) { errs.push(w + ': unknown type ' + e.type); continue; }
       validTransform(e.transform, w, errs);
+      blendOk(e.blend, w);
       if (e.clip !== null && e.clip !== undefined && !regions.has(e.clip)) errs.push(w + ': clips to unknown region ' + e.clip);
       if (e.type === 'pattern') {
         const p = patterns[e.pattern];
         if (!p) errs.push(w + ': unknown pattern ' + e.pattern);
         else for (const c of p.channels) slotOk(e.channels?.[c], w + ' channel ' + c);
       }
-      if (e.type === 'shape') { validPath(e.path, w, errs); slotOk(e.slot, w); }
+      if (e.type === 'shape') { validPath(e.path, w, errs); slotOk(e.slot, w, true); strokesOk(e.strokes, w); }
       if (e.type === 'number') {
         if (!fonts.has(e.font)) errs.push(w + ': unknown font ' + e.font);
         slotOk(e.fill, w + ' fill');
@@ -189,6 +212,18 @@
         if (e.join !== undefined && !JOINS.includes(e.join)) errs.push(w + ': unknown join ' + e.join);
       }
       if (e.type === 'image') { if (typeof e.src !== 'string' || !e.src) errs.push(w + ': no src'); if (e.tint !== null && e.tint !== undefined) slotOk(e.tint, w + ' tint'); }
+    }
+    const layers = new Set(allIds(t)), groups = new Set();
+    for (const g of t.styles ?? []) {
+      const w = 'style ' + g?.id;
+      if (!isId(g?.id) || groups.has(g.id)) { errs.push(w + ': bad or duplicate id'); continue; }
+      groups.add(g.id);
+      if (!Array.isArray(g.choices) || !g.choices.length) { errs.push(w + ': no choices'); continue; }
+      const ch = new Set();
+      for (const c of g.choices) {
+        if (!isId(c?.id) || ch.has(c.id)) errs.push(w + ': bad or duplicate choice ' + c?.id); else ch.add(c.id);
+        for (const id of c.items ?? []) if (!layers.has(id)) errs.push(w + ' choice ' + c.id + ': unknown item ' + id);
+      }
     }
     return errs;
   }
@@ -209,6 +244,14 @@
       if (template && template.elements.find(e => e.id === k)?.type !== 'pattern') errs.push('patterns: ' + k + ' is not a pattern element');
       if (template && !template.patterns[v]) errs.push('patterns: unknown preset ' + v);
     }
+    for (const [k, v] of Object.entries(d.styles ?? {})) {
+      const g = template?.styles?.find(x => x.id === k);
+      if (template && !g) errs.push('styles: unknown group ' + k); else if (g && !g.choices.some(c => c.id === v)) errs.push('styles: ' + k + ' has no choice ' + v);
+    }
+    for (const [k, v] of Object.entries(d.fonts ?? {})) {
+      if (template && template.elements.find(e => e.id === k)?.type !== 'number') errs.push('fonts: ' + k + ' is not a number element');
+      if (template && !(template.fonts ?? []).some(f => f.id === v)) errs.push('fonts: unknown font ' + v);
+    }
     if (d.number !== undefined && !/^\d{1,2}$/.test(d.number)) errs.push('number must be one or two digits');
     return errs;
   }
@@ -223,14 +266,34 @@
     }
     const ids = new Set(template.elements.map(e => e.id)), patterns = {};
     for (const [k, v] of Object.entries(d?.patterns ?? {})) if (template.elements.find(e => e.id === k)?.type === 'pattern' && template.patterns[v]) patterns[k] = v;
-    return {
-      kind: DESIGN_KIND, version: DESIGN_VERSION, template: template.id, colors, patterns,
+    const styles = {}, fonts = {};
+    for (const g of template.styles ?? []) { const v = d?.styles?.[g.id]; styles[g.id] = g.choices.some(c => c.id === v) ? v : g.choices[0].id; }
+    for (const [k, v] of Object.entries(d?.fonts ?? {})) if (template.elements.find(e => e.id === k)?.type === 'number' && (template.fonts ?? []).some(f => f.id === v)) fonts[k] = v;
+    const out = {
+      kind: DESIGN_KIND, version: DESIGN_VERSION, template: template.id, colors, patterns, styles, fonts,
       number: /^\d{1,2}$/.test(d?.number ?? '') ? d.number : '27',
       hidden: [...new Set((d?.hidden ?? []).filter(id => ids.has(id)))],
     };
+    if (typeof d?.logo === 'string' && d.logo) out.logo = d.logo;
+    return out;
   }
+  // The regions and elements a design's style choices leave out: everything named in a group's other choices (an item
+  // in two groups needs both of its choices picked).
+  const pickOf = (g, design) => { const v = design?.styles?.[g.id]; return g.choices.some(c => c.id === v) ? v : g.choices[0]?.id; };
+  function styleHidden(template, design) {
+    const out = new Set();
+    for (const g of template.styles ?? []) {
+      const inPick = new Set(g.choices.find(c => c.id === pickOf(g, design))?.items ?? []);
+      for (const c of g.choices) for (const id of c.items ?? []) if (!inPick.has(id)) out.add(id);
+    }
+    return out;
+  }
+  // The group and choice an item belongs to, if any (the studio labels and switches with this).
+  const styleOf = (template, id) => { for (const g of template.styles ?? []) for (const c of g.choices) if ((c.items ?? []).includes(id)) return { group: g, choice: c }; return null; };
+  // The font a number element draws with in a design.
+  const fontOf = (template, design, e) => { const f = design?.fonts?.[e.id]; return f && (template.fonts ?? []).some(x => x.id === f) ? f : e.font; };
   // A slot's color in a design: #rrggbb, or 'none' for an optional slot left empty.
-  const slotColor = (template, design, slot) => design?.colors?.[slot] ?? template.slots.find(s => s.id === slot)?.color ?? null;
+  const slotColor = (template, design, slot) => isHex(slot) ? slot : design?.colors?.[slot] ?? template.slots.find(s => s.id === slot)?.color ?? null;
   // The preset a pattern element draws in a design.
   const patternOf = (template, design, e) => (design?.patterns?.[e.id] && template.patterns[design.patterns[e.id]] ? design.patterns[e.id] : e.pattern);
   const designFromTemplate = template => normalizeDesign(null, template);
@@ -333,6 +396,88 @@
     return out;
   }
 
+  // ---- Team changes ----
+  // A club's edits as the difference from the base template: per list (art, fonts, slots, regions, elements, styles),
+  // the items it changed or added (whole), the ids it removed, and its order when that differs; per pattern preset the
+  // same; and the few top-level fields. Items the club never touched keep following the base.
+  const LISTS = ['art', 'fonts', 'slots', 'regions', 'elements', 'styles'];
+  const PROPS = ['name', 'frame', 'equipment', 'view'];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function diffTemplate(base, t) {
+    const out = {};
+    for (const k of LISTS) {
+      const b = base[k] ?? [], x = t[k] ?? [], bm = new Map(b.map(i => [i.id, i])), xm = new Map(x.map(i => [i.id, i]));
+      const changed = {}, removed = b.filter(i => !xm.has(i.id)).map(i => i.id);
+      for (const i of x) if (!bm.has(i.id) || !same(bm.get(i.id), i)) changed[i.id] = clone(i);
+      const d = {};
+      if (Object.keys(changed).length) d.changed = changed;
+      if (removed.length) d.removed = removed;
+      const natural = applyList(b, d).map(i => i.id), want = x.map(i => i.id);
+      if (!same(natural, want)) d.order = want;
+      if (Object.keys(d).length) out[k] = d;
+    }
+    const bp = base.patterns ?? {}, xp = t.patterns ?? {}, pc = {}, pr = Object.keys(bp).filter(id => !(id in xp));
+    for (const [id, p] of Object.entries(xp)) if (!same(bp[id], p)) pc[id] = clone(p);
+    if (Object.keys(pc).length || pr.length) out.patterns = { ...(Object.keys(pc).length ? { changed: pc } : {}), ...(pr.length ? { removed: pr } : {}) };
+    const props = {};
+    for (const k of PROPS) if (!same(base[k], t[k])) props[k] = clone(t[k]);
+    if (Object.keys(props).length) out.props = props;
+    return out;
+  }
+  function applyList(list, d = {}) {
+    const removed = new Set(d.removed ?? []), changed = d.changed ?? {};
+    const out = list.filter(i => !removed.has(i.id)).map(i => clone(changed[i.id] ?? i));
+    const have = new Set(out.map(i => i.id));
+    for (const [id, i] of Object.entries(changed)) if (!have.has(id) && !removed.has(id)) out.push(clone(i));
+    if (!d.order) return out;
+    const at = new Map(d.order.map((id, n) => [id, n]));
+    // Items the order does not know (added to the base since) keep their place relative to the end.
+    return out.map((i, n) => [i, at.has(i.id) ? at.get(i.id) : d.order.length + n]).sort((a, b) => a[1] - b[1]).map(([i]) => i);
+  }
+  function applyChanges(base, changes) {
+    const out = clone(base), c = changes ?? {};
+    for (const k of LISTS) if (c[k]) out[k] = applyList(base[k] ?? [], c[k]);
+    if (c.patterns) {
+      const p = { ...clone(base.patterns ?? {}), ...clone(c.patterns.changed ?? {}) };
+      for (const id of c.patterns.removed ?? []) delete p[id];
+      out.patterns = p;
+    }
+    for (const [k, v] of Object.entries(c.props ?? {})) if (PROPS.includes(k)) out[k] = clone(v);
+    // A clip, a style item or a slot the base has since removed would leave the club's template invalid: drop them.
+    const layers = new Set(allIds(out));
+    for (const e of out.elements) if (e.clip && !layers.has(e.clip)) e.clip = null;
+    for (const g of out.styles ?? []) for (const ch of g.choices) ch.items = (ch.items ?? []).filter(id => layers.has(id));
+    return out;
+  }
+  const changeCount = c => Object.entries(c ?? {}).reduce((n, [k, d]) => n + (k === 'props' ? Object.keys(d).length : Object.keys(d.changed ?? {}).length + (d.removed?.length ?? 0) + (d.order ? 1 : 0)), 0);
+
+  // ---- A library of starting shapes, in the unit box ----
+  const K = 0.5523;  // a quarter circle as one cubic
+  const poly = pts => ({ closed: true, nodes: pts.map(([x, y]) => ({ x, y })) });
+  const star = (n, inner) => poly(Array.from({ length: 2 * n }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? inner : 0.5;
+    return [round(0.5 + r * Math.cos(a), 6), round(0.5 + r * Math.sin(a), 6)]; }));
+  const SHAPES = {
+    rect: { name: 'Rectangle', path: poly([[0, 0], [1, 0], [1, 1], [0, 1]]) },
+    rounded: { name: 'Rounded rectangle', path: { closed: true, nodes: [
+      { x: 0.2, y: 0, ix: 0.2 - 0.2 * K, iy: 0 }, { x: 0.8, y: 0, ox: 0.8 + 0.2 * K, oy: 0 }, { x: 1, y: 0.2, ix: 1, iy: 0.2 - 0.2 * K },
+      { x: 1, y: 0.8, ox: 1, oy: 0.8 + 0.2 * K }, { x: 0.8, y: 1, ix: 0.8 + 0.2 * K, iy: 1 }, { x: 0.2, y: 1, ox: 0.2 - 0.2 * K, oy: 1 },
+      { x: 0, y: 0.8, ix: 0, iy: 0.8 + 0.2 * K }, { x: 0, y: 0.2, ox: 0, oy: 0.2 - 0.2 * K }].map(n => Object.fromEntries(Object.entries(n).map(([k, v]) => [k, round(v, 6)]))) } },
+    ellipse: { name: 'Ellipse', path: { closed: true, nodes: [
+      { x: 0.5, y: 0, ix: round(0.5 - 0.5 * K, 6), iy: 0, ox: round(0.5 + 0.5 * K, 6), oy: 0 },
+      { x: 1, y: 0.5, ix: 1, iy: round(0.5 - 0.5 * K, 6), ox: 1, oy: round(0.5 + 0.5 * K, 6) },
+      { x: 0.5, y: 1, ix: round(0.5 + 0.5 * K, 6), iy: 1, ox: round(0.5 - 0.5 * K, 6), oy: 1 },
+      { x: 0, y: 0.5, ix: 0, iy: round(0.5 + 0.5 * K, 6), ox: 0, oy: round(0.5 - 0.5 * K, 6) }] } },
+    triangle: { name: 'Triangle', path: poly([[0.5, 0], [1, 1], [0, 1]]) },
+    diamond: { name: 'Diamond', path: poly([[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]]) },
+    hexagon: { name: 'Hexagon', path: poly([[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]]) },
+    star: { name: 'Star', path: star(5, 0.2) },
+    chevron: { name: 'Chevron', path: poly([[0, 1], [0.5, 0], [1, 1], [0.78, 1], [0.5, 0.42], [0.22, 1]]) },
+    arrow: { name: 'Arrow', path: poly([[0, 0.3], [0.6, 0.3], [0.6, 0], [1, 0.5], [0.6, 1], [0.6, 0.7], [0, 0.7]]) },
+    bolt: { name: 'Lightning bolt', path: poly([[0.6, 0], [0.1, 0.58], [0.45, 0.58], [0.3, 1], [0.9, 0.38], [0.55, 0.38]]) },
+    stripe: { name: 'Stripe (bar)', path: poly([[0, 0], [1, 0], [1, 1], [0, 1]]), size: [300, 24] },
+    line: { name: 'Line (stroke only)', path: { closed: false, nodes: [{ x: 0, y: 0.5 }, { x: 1, y: 0.5 }] }, size: [240, 4], stroke: true },
+  };
+
   // ---- Upgrades ----
   // Templates carry a version; a future version 2 adds migrate1to2 here and upgradeTemplate runs the chain.
   const MIGRATIONS = {};
@@ -343,11 +488,12 @@
   }
 
   return {
-    TEMPLATE_KIND, DESIGN_KIND, TEMPLATE_VERSION, DESIGN_VERSION, ELEMENT_TYPES, BLENDS, ART_ROLES, JOINS,
+    TEMPLATE_KIND, DESIGN_KIND, CLUB_KIND, TEMPLATE_VERSION, DESIGN_VERSION, ELEMENT_TYPES, BLENDS, ART_ROLES, JOINS, ALIGNS, SHAPES,
     isHex, isId, clone, round,
     I, mul, compose, translate, scale, rotate, apply, invert, mirrorMatrix, elementFrame, unitToFrame, drawFrames,
     pathCommands, pathToSvg, transformPath, mirrorPath, pathBounds, pathToElementBox, rectPath, hasIn, hasOut,
-    validateTemplate, validateDesign, normalizeDesign, designFromTemplate, slotColor, patternOf,
+    validateTemplate, validateDesign, normalizeDesign, designFromTemplate, slotColor, patternOf, styleHidden, styleOf, fontOf,
+    diffTemplate, applyChanges, changeCount,
     uid, allIds, duplicateElement, reorder, shapeToPreset, upgradeTemplate,
     insertNode, nearestOnPath, removeNode, toggleCurve, refitShape,
   };

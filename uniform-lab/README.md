@@ -56,10 +56,23 @@ template with its own frame.
   a preset.
 - Paths are `{closed, nodes: [{x, y, ix, iy, ox, oy}]}`: in/out handles make cubic Béziers, no handles make
   straight segments, so polygons and curves are the same thing.
+- **Colors** are references: a slot id (the design colors it) or a fixed `#rrggbb` (the inside of the neck is a
+  fixed dark tone, multiplied). A shape's or region's fill may be `none`.
+- **Strokes** (`strokes: [{color, width, align, opacity, dash}]`) on path regions and shapes: `inside` bands are trim
+  within the area, `outside` bands outline it, `center` lines sit on the edge; bands stack from the edge like a
+  number's outlines. On a mirrored item the seam lying on the axis is not stroked. Regions and elements also take
+  `opacity` and a `blend` mode.
+- **Style groups** (`styles`) are sets of alternatives a design picks one of. The collar group has V-neck, crew and
+  notch; each choice lists its own regions (the collar band and the inside of the neck), and whatever another
+  choice lists is skipped. Any region or element can join a choice, and new groups can be made in the studio.
+- **Team jerseys.** A club's jersey is the base template plus that team's own changes, kept as a difference
+  (`diffTemplate` / `applyChanges`: per list the items changed or added, the ids removed and the order if it
+  differs), plus the team's design. A change to the base reaches every team except where a team changed the same
+  item. Exported as `gridiron.uniform-club` (one) or `gridiron.uniform-clubs` (all edited teams).
 
 ### Render order
 
-1. Regions, in list order, each filling its mask with its slot color.
+1. Regions, in list order, each filling its mask with its color, then stroking its edge.
 2. Elements, in list order, each clipped to its region and drawn again mirrored if asked.
 3. Blended art: shading (`multiply`), highlights (`screen`) — so folds and pad shadows fall across stripes and
    numbers like real fabric.
@@ -73,8 +86,11 @@ A number element is a box, a font, a fill slot and a list of outlines. The glyph
 (`numberLayout`), then each outline is a `strokeText` of the very same glyphs at the same positions (outermost
 first, each twice the width of everything inside it, since a stroke straddles the glyph edge), then `fillText`.
 Fill and outlines therefore come from identical glyph geometry and cannot drift. The run is fitted uniformly inside
-the box with the outlines inside it too, never squashed (which would thin the outlines unevenly). Fonts ship in
-`fonts/` (Graduate and Big Shoulders Display, both SIL OFL) and load through the FontFace API.
+the box with the outlines inside it too, never squashed (which would thin the outlines unevenly). A font (or the
+element) may slant: the glyphs lean about the box's middle and the lean is fitted too. Fonts ship in `fonts/`
+(Graduate, Big Shoulders Display and Nunito Black, all SIL OFL) and load through the FontFace API, falling back to
+Google Fonts where the file is missing; any Google Fonts family can be added in the studio. A design can pick the
+font per number element (the game's college, block, rounded and italic map to the four shipped fonts).
 
 ### Template Studio (`studio.html`, developer only)
 
@@ -91,7 +107,16 @@ player would not see.
 - Pen tool: click for corners, drag for curves, close on the first point or Enter.
 - Snapping to the axis, the frame and other elements' and masks' edges and centers, with guides (Alt bypasses).
 - Undo/redo (Ctrl+Z / Ctrl+Shift+Z), duplicate, delete, nudge with arrows.
-- Number anchors (font, fill, any number of outlines, corner style, tracking) and logo anchors.
+- A Jersey menu: the base template, or any of the 32 clubs' home and away jerseys. A team opens in its current
+  colors, collar style and number font; edits there are that team's only (marked • in the menu), Reset puts the
+  team back, and Export edited teams saves all of them as one file. `studio.html?team=club-06:home` opens one.
+- A shape library (rectangle, rounded rectangle, ellipse, triangle, diamond, hexagon, star, chevron, arrow, bolt,
+  stripe, line) next to the pen; shapes can be filled, outlined, open (stroke only), faded and blended.
+- Appearance for everything: fills as a slot or a fixed color, outlines and trim on regions and shapes, opacity
+  and blend on every region and element; style groups and choices; the design's picks (collar style, number fonts,
+  pattern presets, optional elements).
+- Number anchors (font, fill, any number of outlines, corner style, tracking, slant, any Google font) and logo
+  anchors.
 - Raster import as an element, recolorable by tint; replacing an art layer with a new PNG.
 - Color slots (optionally allowed to be empty in a design), pattern preset library, save a shape as a preset.
 - Save/Load template and design JSON; an automatic local copy; Reset back to the repository's template.
@@ -101,16 +126,19 @@ player would not see.
 Uses only `model.js` and `render.js`. Pick any of the 32 clubs and a set: its current uniforms (exported read-only
 by `tools/export-franchise-jerseys.js` into `data/franchise-jerseys.json`) are mapped onto the jersey-front
 template, shown next to what the game draws today, and every slot, preset, the number and optional elements can be
-changed. With "Use the studio's working copy" it renders the template being edited in the studio.
+changed, including the collar style and number font. With "Include edits from the studio" it renders the studio's
+base template with that team's own changes and design, and "Edit this jersey in the studio" opens it there.
 
 ## Verifying
 
-- `npm test` runs the game's suite and then `test/uniform-lab.js` (model, geometry, template and export data).
+- `npm test` runs the game's suite and then `test/uniform-lab.js` (model, geometry, template and export data,
+  style groups, team diffs over a base that changes, the shape library).
 - `npm run lab:check` renders in Chromium and checks pixels: stripes and sleeves are mirror-symmetric (also after
   moving, rotating, resizing and flipping), the number's bands run outline 2, outline 1, fill at the set widths,
   recoloring the sleeves changes pixels only inside the sleeve mask, and a saved and reloaded template renders
   identical pixels. It then drives the studio with real mouse and keyboard input through every proof-of-concept
-  requirement, and finally does the same on an emulated phone with real touch events (`tools/check-mobile.js`):
+  requirement and the team jerseys (open a team, add and style a star, switch its collar, check the base is
+  untouched and a base change still reaches the team, preview it), and finally does the same on an emulated phone with real touch events (`tools/check-mobile.js`):
   the layout fits, panels switch as tabs, one finger drags, two fingers pinch-zoom without moving what the first
   finger touched, and the pen and point editing work from the bar above the canvas.
 
@@ -127,8 +155,9 @@ the controls scroll.
 - The art is a procedural placeholder. Real artwork drops in file for file on the same frame.
 - A design can swap a pattern's preset, but the instance keeps its box, so a chevron put where the stripes were
   lies along the cuff instead of standing upright. Presets probably want their own default placement per template.
-- Not in this template yet: the old designer's collar styles, yoke, body patterns (pinstripe, camo, fade, hex),
-  chest and sleeve logos as separate anchors, number fonts as player choices. Each is template data now, not code.
+- Not in this template yet: the old designer's yoke, body patterns (pinstripe, camo, fade, hex), chest and sleeve
+  logos as separate anchors. Each is template data now (a style group, shapes, anchors), not code.
+- Team jerseys live in the browser's storage and in exported files; nothing writes them into the game yet.
 - Raster masks (`mask.type: art`) work for any art layer; a dedicated mask-painting tool does not exist.
 - Imported images are stored as data URLs inside the template; large ones belong in `art/` as files.
 - Integrating into the game: the renderer and model would be inlined into `season-desk.html` by the build, kits

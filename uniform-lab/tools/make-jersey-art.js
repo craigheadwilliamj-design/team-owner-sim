@@ -5,6 +5,8 @@
 //   linework.png    seams, stitching and the outer edge, drawn last
 // Everything is drawn on the template's fixed 1024x1024 frame (axis x=512) at 2x; the silhouette and linework ship
 // at 2048 square, the soft shading and highlights at 1024.
+// The collar is not in the art: the template draws every collar style (V-neck, crew, notch) and the inside of the
+// neck as recolorable regions, so one set of art serves them all.
 // These are stand-ins for artist-made PNGs: replace any of them with a file of the same name on the same frame and
 // the template, the studio and the renderer keep working unchanged.
 //   node uniform-lab/tools/make-jersey-art.js
@@ -51,11 +53,6 @@ const drawing = ({ HALF }) => {
   // Seam from the shoulder to the armpit (set-in sleeve), each side.
   const sleeveSeam = both((p, m) => { p.moveTo(m(282), 172); p.bezierCurveTo(m(276), 250, m(282), 360, m(302), 450); });
   const cuffStitch = both((p, m) => { p.moveTo(m(100), 436); p.bezierCurveTo(m(150), 460, m(204), 480, m(254), 490); });
-  // The V collar: outer and inner edges and the back-neck band seen through the opening.
-  const vOuter = both((p, m) => { p.moveTo(m(428), 146); p.bezierCurveTo(m(452), 200, m(482), 266, AX, 326); });
-  const vInner = both((p, m) => { p.moveTo(m(458), 162); p.bezierCurveTo(m(476), 204, m(496), 250, AX, 286); });
-  const neckHole = (() => { const p = new Path2D(); p.moveTo(458, 162); p.bezierCurveTo(476, 204, 496, 250, AX, 286); p.bezierCurveTo(528, 250, 548, 204, mx(458), 162);
-    p.bezierCurveTo(560, 172, 464, 172, 458, 162); p.closePath(); return p; })();
   const sideSeam = both((p, m) => { p.moveTo(m(302), 452); p.bezierCurveTo(m(306), 600, m(311), 790, m(318), 944); });
 
   const blur = (x, px, f) => { x.save(); x.filter = 'blur(' + px * S + 'px)'; f(); x.restore(); };
@@ -104,9 +101,6 @@ const drawing = ({ HALF }) => {
     blur(hx, w * .7, () => { hx.strokeStyle = 'rgba(40,40,40,.32)'; hx.lineWidth = w; hx.lineCap = 'round'; hx.beginPath(); hx.moveTo(x1, y1);
       hx.quadraticCurveTo((x1 + x2) / 2 + (x2 > x1 ? -20 : 20), (y1 + y2) / 2, x2, y2); hx.stroke(); });
   }
-  // Inside of the back of the jersey, seen through the neck opening.
-  hx.fillStyle = 'rgba(25,25,25,.72)'; hx.fill(neckHole);
-  blur(hx, 8, () => { hx.strokeStyle = 'rgba(40,40,40,.4)'; hx.lineWidth = 10; hx.stroke(vOuter); });
   // An inner shadow along the edge of the garment.
   blur(hx, 14, () => { hx.strokeStyle = 'rgba(30,30,30,.5)'; hx.lineWidth = 26; hx.stroke(body); });
   hx.restore();
@@ -127,10 +121,7 @@ const drawing = ({ HALF }) => {
   const [ln, nx] = canvas();
   nx.lineJoin = 'round'; nx.lineCap = 'round';
   nx.strokeStyle = 'rgba(18,18,20,.55)'; nx.lineWidth = 2.2; nx.stroke(sleeveSeam); nx.stroke(sideSeam);
-  nx.setLineDash([5, 4]); nx.strokeStyle = 'rgba(18,18,20,.4)'; nx.lineWidth = 1.4; nx.stroke(cuffStitch);
-  const stitchV = both((p, m) => { p.moveTo(m(418), 150); p.bezierCurveTo(m(444), 206, m(476), 276, AX, 338); });
-  nx.stroke(stitchV); nx.setLineDash([]);
-  nx.strokeStyle = 'rgba(18,18,20,.6)'; nx.lineWidth = 2; nx.stroke(vOuter); nx.stroke(vInner);
+  nx.setLineDash([5, 4]); nx.strokeStyle = 'rgba(18,18,20,.4)'; nx.lineWidth = 1.4; nx.stroke(cuffStitch); nx.setLineDash([]);
   nx.strokeStyle = 'rgba(18,18,20,.9)'; nx.lineWidth = 4; nx.stroke(body);
 
   // Shading and highlights are soft, so they ship at 1x (1024): the renderer stretches every layer onto the frame.

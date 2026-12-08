@@ -10,7 +10,12 @@
   const M = UniformModel, R = UniformRender;
   const BASE = new URL('./', location.href).href;
   const TEMPLATE_URL = 'templates/jersey-front.json';
-  const STORE = 'uniform-lab:studio:jersey-front';
+  const CLUBS_URL = 'data/franchise-jerseys.json';
+  // The base template (every team draws from it) and each team's own changes are kept apart in local storage: a
+  // team keeps only its difference from the base, so editing the base still reaches every team.
+  const STORE = 'uniform-lab:studio:jersey-front:v2';
+  const TEAM_STORE = doc => 'uniform-lab:team:jersey-front:' + doc;
+  const DOC_STORE = 'uniform-lab:studio:doc';
   const $ = id => document.getElementById(id);
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -34,7 +39,14 @@
     pen: null,               // {nodes, drag} while drawing
     snap: true, hideArt: new Set(),
     past: [], future: [], snapshot: null,
+    doc: 'base',             // 'base', or a team's jersey: '<club id>:<set>'
+    baseT: null,             // the base template while a team is open (its changes are kept relative to this)
+    shipped: null, clubs: [],
   };
+  const isTeam = () => S.doc !== 'base';
+  const clubOf = doc => S.clubs.find(c => c.id === doc.split(':')[0]);
+  const teamLabel = doc => { const c = clubOf(doc); return c ? c.name + ' · ' + doc.split(':')[1] : doc; };
+  const hasTeamEdits = doc => { try { return !!localStorage.getItem(TEAM_STORE(doc)); } catch { return false; } };
   const T = () => S.t;
   const el = id => S.t.elements.find(e => e.id === id);
   const region = id => S.t.regions.find(r => r.id === id);
@@ -56,8 +68,43 @@
   let soon = 0;
   const commitSoon = () => { clearTimeout(soon); soon = setTimeout(commit, 350); };
   function persist() {
-    try { localStorage.setItem(STORE, S.snapshot); }
-    catch (e) { msg('Could not keep a local copy (storage full? imported images are large). Use Save template.', 'bad'); }
+    try {
+      if (!isTeam()) { localStorage.setItem(STORE, S.snapshot); return; }
+      const x = JSON.parse(S.snapshot);
+      localStorage.setItem(TEAM_STORE(S.doc), JSON.stringify({ changes: M.diffTemplate(S.baseT, x.template), design: x.design }));
+      renderJersey();
+    } catch (e) { msg('Could not keep a local copy (storage full? imported images are large). Use Save.', 'bad'); }
+  }
+  // The base template and its preview design as last kept, or as shipped.
+  function readBase() {
+    try {
+      const kept = JSON.parse(localStorage.getItem(STORE));
+      if (kept && !M.validateTemplate(kept.template).length) { const t = M.upgradeTemplate(kept.template); return { template: t, design: M.normalizeDesign(kept.design, t) }; }
+    } catch { /* fall through to the shipped template */ }
+    return { template: M.clone(S.shipped), design: M.designFromTemplate(S.shipped) };
+  }
+  // A team's jersey as the game draws it today (from the franchise export), with its logo.
+  function teamDefault(doc) {
+    const c = clubOf(doc), d = c?.sets?.[doc.split(':')[1]];
+    return d ? { ...d, logo: c.logo ?? undefined } : null;
+  }
+  // Open the base template or a team's jersey. History starts over; each keeps its own local copy.
+  async function openDoc(doc) {
+    if (doc !== 'base' && !teamDefault(doc)) { msg('No such team jersey: ' + doc, 'bad'); doc = 'base'; }
+    if (S.pen) setPen(false);
+    if (!isTeam()) S.baseT = M.clone(S.t);
+    S.doc = doc;
+    if (doc === 'base') { const b = readBase(); S.t = b.template; S.d = b.design; }
+    else {
+      let kept = null; try { kept = JSON.parse(localStorage.getItem(TEAM_STORE(doc))); } catch { kept = null; }
+      S.t = M.applyChanges(S.baseT, kept?.changes);
+      if (M.validateTemplate(S.t).length) S.t = M.clone(S.baseT);
+      S.d = M.normalizeDesign(kept?.design ?? teamDefault(doc), S.t);
+    }
+    try { localStorage.setItem(DOC_STORE, doc); } catch { /* not kept */ }
+    S.past = []; S.future = []; S.snapshot = snap(); S.sel = null; S.editPoints = false;
+    await reloadAssets(); refreshAll(); fit();
+    msg(doc === 'base' ? 'Editing the base template: every team draws from it.' : 'Editing ' + teamLabel(doc) + ': changes here are this team\'s only.', 'good');
   }
   async function restore(json) {
     const x = JSON.parse(json);
@@ -184,9 +231,10 @@
   const proxyOf = new Map();
   function syncProxies() {
     proxies.destroyChildren(); proxyOf.clear();
+    const styled = M.styleHidden(T(), S.d);
     for (const e0 of T().elements) {
       // Handlers look the element up when they run: undo, duplicate and presets replace the template's objects.
-      const id = e0.id, t = e0.transform, hiddenEl = e0.visible === false || S.d.hidden.includes(id), cur = () => el(id);
+      const id = e0.id, t = e0.transform, hiddenEl = e0.visible === false || S.d.hidden.includes(id) || styled.has(id), cur = () => el(id);
       const e = { get transform() { return cur().transform; }, id };
       const p = new Konva.Rect({
         x: t.x, y: t.y, width: t.width, height: t.height, offsetX: t.width / 2, offsetY: t.height / 2, rotation: t.rotation || 0,
@@ -462,6 +510,14 @@
       outlines: [{ slot: slotOr('numberOutline'), width: 6 }], join: 'miter', tracking: 0.02, clip: null, mirror: false,
       transform: { x, y, width: 200, height: 150, rotation: 0, flipX: false } });
   }
+  // A shape from the library, sized for the frame, in the middle of the view.
+  function addShape(key) {
+    const s = M.SHAPES[key]; if (!s) return;
+    const [x, y] = viewCenter(), [w, hh] = s.size ?? [160, 160];
+    addElement({ id: M.uid('shape', M.allIds(T())), name: s.name, type: 'shape', path: M.clone(s.path),
+      slot: s.stroke ? 'none' : slotOr('stripe', 'collar'), strokes: s.stroke ? [{ color: slotOr('stripe', 'collar'), width: 6, align: 'center' }] : [],
+      clip: null, mirror: false, transform: { x, y, width: w, height: hh, rotation: 0, flipX: false } });
+  }
   function addLogo() {
     const [x, y] = viewCenter();
     addElement({ id: M.uid('logo', M.allIds(T())), name: 'Logo anchor', type: 'logo', clip: null, mirror: false, transform: { x, y, width: 80, height: 80, rotation: 0, flipX: false } });
@@ -484,6 +540,7 @@
   }
   function deleteSelected() {
     if (!S.sel) return;
+    for (const g of T().styles ?? []) for (const c of g.choices) c.items = (c.items ?? []).filter(i => i !== S.sel.id);
     if (S.sel.kind === 'element') T().elements = T().elements.filter(e => e.id !== S.sel.id);
     else {
       if (T().regions.length <= 1) { msg('A template needs at least one region.', 'bad'); return; }
@@ -494,10 +551,18 @@
     select(null); requestRender(); commit();
   }
   function duplicateSelected() {
+    if (S.sel?.kind === 'region') {
+      const i = T().regions.findIndex(r => r.id === S.sel.id), copy = M.clone(T().regions[i]);
+      copy.id = M.uid(copy.id.replace(/-\d+$/, ''), M.allIds(T())); copy.name = (copy.name || copy.id) + ' copy';
+      T().regions.splice(i + 1, 0, copy);
+      const st = M.styleOf(T(), S.sel.id); if (st) st.choice.items.push(copy.id);
+      S.sel = { kind: 'region', id: copy.id }; refreshAll(); commit(); return;
+    }
     if (S.sel?.kind !== 'element') return;
-    const before = new Set(T().elements.map(e => e.id));
+    const before = new Set(T().elements.map(e => e.id)), st = M.styleOf(T(), S.sel.id);
     S.t = M.duplicateElement(T(), S.sel.id);
     const id = T().elements.find(e => !before.has(e.id)).id;
+    if (st) M.styleOf(T(), S.sel.id).choice.items.push(id);
     S.sel = { kind: 'element', id }; refreshAll(); commit();
   }
   function move(kind, id, delta) {
@@ -507,9 +572,16 @@
 
   // ---------------------------------------------------------------- panels
   function renderLists() {
+    const styled = M.styleHidden(T(), S.d);
     const row = (kind, x, label) => {
-      const vis = x.visible !== false;
-      return h('li', { class: isSel(kind, x.id) ? 'on' : '', onclick: ev => { select(kind, x.id); if (narrow() && !ev.target.closest('button')) setTab('props'); } },
+      const vis = x.visible !== false, st = M.styleOf(T(), x.id), off = styled.has(x.id);
+      if (st) label += ' · ' + st.choice.name;
+      return h('li', { class: (isSel(kind, x.id) ? 'on' : '') + (off ? ' styled-off' : ''), title: off ? 'Drawn only with ' + st.group.label + ': ' + st.choice.name + ' (click to show it)' : '',
+        onclick: ev => {
+          // An item another style choice is showing instead: pick its choice, so it is on the canvas to edit.
+          if (off) { S.d.styles[st.group.id] = st.choice.id; syncProxies(); renderDesign(); renderStyles(); requestRender(); commit(); }
+          select(kind, x.id); if (narrow() && !ev.target.closest('button')) setTab('props');
+        } },
         h('button', { title: vis ? 'Hide' : 'Show', class: vis ? '' : 'off', onclick: ev => { ev.stopPropagation(); x.visible = !vis; syncProxies(); renderLists(); requestRender(); commit(); } }, '👁'),
         h('button', { title: x.locked ? 'Unlock' : 'Lock', class: x.locked ? '' : 'off', onclick: ev => { ev.stopPropagation(); x.locked = !x.locked; syncProxies(); renderLists(); commit(); } }, x.locked ? '🔒' : '🔓'),
         h('span', { class: 'nm', title: x.id }, x.name || x.id, h('span', { class: 'ty' }, label)),
@@ -532,7 +604,8 @@
   function renderSlots() {
     $('slotList').replaceChildren(...T().slots.map(s => {
       const used = T().regions.some(r => r.slot === s.id) || T().elements.some(e => e.fill === s.id || e.slot === s.id || e.tint === s.id ||
-        Object.values(e.channels ?? {}).includes(s.id) || (e.outlines ?? []).some(o => o.slot === s.id));
+        Object.values(e.channels ?? {}).includes(s.id) || (e.outlines ?? []).some(o => o.slot === s.id)) ||
+        [...T().regions, ...T().elements].some(x => (x.strokes ?? []).some(k => k.color === s.id));
       const off = S.d.colors[s.id] === 'none';
       return h('div', { class: 'slot' },
         h('input', { type: 'color', value: off ? s.color : S.d.colors[s.id], disabled: off, title: 'Preview color (the design)', oninput: ev => { S.d.colors[s.id] = ev.target.value; requestRender(); }, onchange: commit }),
@@ -545,6 +618,84 @@
         h('button', { title: used ? 'In use' : 'Delete slot', disabled: used, onclick: () => { T().slots = T().slots.filter(x => x !== s); delete S.d.colors[s.id]; renderSlots(); commit(); } }, '×'));
     }));
     $('previewNumber').value = S.d.number;
+    $('slotsToDefaults').hidden = isTeam();
+    $('slotsTitle').textContent = isTeam() ? 'Team colors' : 'Color slots';
+  }
+
+  // Style groups: sets of alternatives (collar styles) a design picks one of.
+  function renderStyles() {
+    const groups = T().styles ?? [];
+    $('styleList').replaceChildren(...groups.map(g => h('div', { class: 'style' },
+      h('div', { class: 'srow' }, h('input', { type: 'text', value: g.label ?? g.id, title: 'Group name', onchange: ev => { g.label = ev.target.value.slice(0, 40) || g.id; renderDesign(); renderLists(); commit(); } }),
+        h('button', { title: 'Add a choice', onclick: () => { const id = M.uid('choice', g.choices.map(c => c.id)); g.choices.push({ id, name: 'New choice', items: [] }); renderStyles(); renderDesign(); commit(); } }, '+ Choice'),
+        h('button', { title: 'Delete the group (its items are then always drawn)', onclick: () => { T().styles = groups.filter(x => x !== g); if (!T().styles.length) delete T().styles; delete S.d.styles[g.id]; refreshAll(); commit(); } }, '×')),
+      ...g.choices.map(c => {
+        const on = M.normalizeDesign(S.d, T()).styles[g.id] === c.id;
+        return h('div', { class: 'srow choice' },
+          h('button', { class: on ? 'on' : '', title: 'Show this choice', 'aria-pressed': on, onclick: () => { S.d.styles[g.id] = c.id; refreshAll(); commit(); } }, on ? '●' : '○'),
+          h('input', { type: 'text', value: c.name ?? c.id, onchange: ev => { c.name = ev.target.value.slice(0, 40) || c.id; renderDesign(); renderLists(); commit(); } }),
+          h('span', { class: 'muted', title: (c.items ?? []).join(', ') }, (c.items ?? []).length + ' items'),
+          h('button', { title: 'Delete this choice', disabled: g.choices.length < 2, onclick: () => { g.choices = g.choices.filter(x => x !== c); if (S.d.styles[g.id] === c.id) delete S.d.styles[g.id]; refreshAll(); commit(); } }, '×'));
+      }))));
+  }
+  $('addStyle').onclick = () => {
+    const id = M.uid('style', (T().styles ?? []).map(g => g.id));
+    (T().styles ??= []).push({ id, label: 'New style', choices: [{ id: 'a', name: 'Option A', items: [] }, { id: 'b', name: 'Option B', items: [] }] });
+    renderStyles(); renderDesign(); commit(); msg('Added a style group. Put items in a choice from their properties (Style).', 'good');
+  };
+
+  // The design: the picks a player makes (style choices, number fonts, pattern presets, what shows). In a team's
+  // jersey these are the team's.
+  function renderDesign() {
+    const d = S.d, kids = [];
+    const pick = (label, value, options, set) => h('label', { class: 'f' }, h('span', {}, label),
+      h('select', { onchange: ev => { set(ev.target.value); syncProxies(); renderLists(); renderStyles(); renderPresets(); requestRender(); commit(); } },
+        ...options.map(([v, l]) => h('option', { value: v, selected: v === value }, l))));
+    for (const g of T().styles ?? []) kids.push(pick(g.label ?? g.id, M.normalizeDesign(d, T()).styles[g.id], g.choices.map(c => [c.id, c.name ?? c.id]), v => { d.styles[g.id] = v; }));
+    for (const e of T().elements) {
+      if (e.type === 'number') kids.push(pick((e.name || e.id) + ' font', d.fonts[e.id] ?? '', [['', 'Template: ' + (T().fonts.find(f => f.id === e.font)?.label ?? e.font)], ...T().fonts.map(f => [f.id, f.label ?? f.family])],
+        v => { if (v) d.fonts[e.id] = v; else delete d.fonts[e.id]; reloadAssets().then(requestRender); }));
+      if (e.type === 'pattern') kids.push(pick((e.name || e.id) + ' preset', M.patternOf(T(), d, e), Object.entries(T().patterns).map(([id, p]) => [id, p.name]), v => { if (v === e.pattern) delete d.patterns[e.id]; else d.patterns[e.id] = v; }));
+    }
+    const opt = T().elements.filter(e => e.optional);
+    $('designList').replaceChildren(h('div', { class: 'grid2' }, ...kids), ...opt.map(e => h('label', { class: 'chk' },
+      h('input', { type: 'checkbox', checked: !d.hidden.includes(e.id), onchange: ev => { d.hidden = ev.target.checked ? d.hidden.filter(i => i !== e.id) : [...d.hidden, e.id]; syncProxies(); requestRender(); commit(); } }), 'Show ' + (e.name || e.id))));
+    $('designTitle').textContent = isTeam() ? 'Team design' : 'Preview design';
+  }
+
+  // Which jersey is open, and what that means.
+  function renderJersey() {
+    const sel = $('doc'), edited = d => hasTeamEdits(d) ? ' •' : '';
+    sel.replaceChildren(h('option', { value: 'base', selected: !isTeam() }, 'Base template (all teams)'),
+      ...S.clubs.map(c => h('optgroup', { label: c.name }, ...Object.keys(c.sets).map(set => { const d = c.id + ':' + set;
+        return h('option', { value: d, selected: S.doc === d }, c.abbr + ' ' + set + edited(d)); }))));
+    document.body.classList.toggle('team', isTeam());
+    $('docTag').textContent = isTeam() ? 'team only' : 'developer only';
+    const box = $('jerseyInfo');
+    if (!isTeam()) {
+      box.replaceChildren(h('p', { class: 'muted' }, 'The base template. Every team\'s jersey draws from it, so a change here reaches every team, except where a team has changed the same thing itself.'),
+        h('div', { class: 'btnrow' }, h('button', { onclick: exportTeams }, 'Export edited teams')));
+      return;
+    }
+    const kept = (() => { try { return JSON.parse(localStorage.getItem(TEAM_STORE(S.doc))); } catch { return null; } })();
+    const n = M.changeCount(kept?.changes), def = teamDefault(S.doc);
+    box.replaceChildren(...[h('p', {}, h('b', {}, teamLabel(S.doc))),
+      h('p', { class: 'muted' }, 'Changes here are this team\'s only: ' + (n ? n + ' template change' + (n > 1 ? 's' : '') + ' from the base' : 'no template changes from the base yet') +
+        (kept ? ', and its own colors and picks.' : '. Colors and picks start as the game draws this team today.')),
+      def?.notDrawn?.length ? h('p', { class: 'muted' }, 'Not in the template yet: ' + def.notDrawn.join(', ') + '.') : null,
+      h('div', { class: 'btnrow' },
+        h('a', { class: 'btn', href: 'designer.html?club=' + encodeURIComponent(S.doc.split(':')[0]) + '&set=' + encodeURIComponent(S.doc.split(':')[1]) }, 'Preview →'),
+        h('button', { onclick: exportTeams }, 'Export edited teams'))].filter(Boolean));
+  }
+  // Every team with edits, as one file.
+  function exportTeams() {
+    const teams = [];
+    for (const c of S.clubs) for (const set of Object.keys(c.sets)) {
+      const doc = c.id + ':' + set; let kept = null; try { kept = JSON.parse(localStorage.getItem(TEAM_STORE(doc))); } catch { kept = null; }
+      if (kept) teams.push({ kind: M.CLUB_KIND, version: 1, template: T().id, club: c.id, set, changes: kept.changes, design: kept.design });
+    }
+    if (!teams.length) { msg('No team has edits yet. Pick a team from the Jersey menu to edit its jersey.', 'bad'); return; }
+    UiDialog.json({ title: teams.length + ' edited team jersey' + (teams.length > 1 ? 's' : ''), name: 'team-jerseys.json', data: { kind: M.CLUB_KIND + 's', version: 1, teams } });
   }
 
   function renderPresets() {
@@ -565,6 +716,40 @@
     h('select', { onchange: ev => { set(ev.target.value); afterEdit(true); commit(); } }, ...options.map(([v, l]) => h('option', { value: v, selected: v === value }, l))));
   const chk = (label, value, set) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!value, onchange: ev => { set(ev.target.checked); afterEdit(true); commit(); } }), label);
   const txt = (label, value, set) => h('label', { class: 'f' }, h('span', {}, label), h('input', { type: 'text', value, onchange: ev => { set(ev.target.value); afterEdit(true); commit(); } }));
+  // A color: a slot (the design colors it) or a fixed color, or none where that is allowed.
+  const colorRef = (label, value, allowNone, set) => {
+    const fixed = M.isHex(value);
+    const pickr = h('input', { type: 'color', value: fixed ? value : '#888888', style: fixed ? '' : 'display:none', title: 'Fixed color',
+      oninput: ev => { set(ev.target.value); afterEdit(); }, onchange: commit });
+    const s = h('select', { onchange: ev => { const v = ev.target.value; if (v === '#fixed') { set(pickr.value); pickr.style.display = ''; } else { set(v); pickr.style.display = 'none'; } afterEdit(true); renderSlots(); commit(); } },
+      ...[...(allowNone ? [['none', '— none —']] : []), ...T().slots.map(s => [s.id, s.label]), ['#fixed', 'Fixed color…']].map(([v, l]) => h('option', { value: v, selected: fixed ? v === '#fixed' : v === (value ?? 'none') }, l)));
+    return h('label', { class: 'f' }, h('span', {}, label), h('span', { class: 'cref' }, s, pickr));
+  };
+  // Outlines and trim along an edge (a path region's or a shape's).
+  function strokesEditor(x) {
+    const list = x.strokes ?? [];
+    return [h('h2', { style: 'margin-top:10px' }, 'Outlines and trim', h('span', { class: 'tools' }, h('button', { onclick: () => {
+        (x.strokes ??= []).push({ color: slotOr('stripe', 'collar'), width: 4, align: x.path && !x.path.closed ? 'center' : 'inside' }); afterEdit(true); renderProps(); commit(); } }, '+ Stroke'))),
+      ...list.map((k, i) => h('div', { class: 'grid2 strokeRow' },
+        colorRef('Color', k.color, false, v => { k.color = v; }),
+        sel('Where', k.align ?? 'center', [['inside', 'Inside (trim)'], ['center', 'On the edge'], ['outside', 'Outside']], v => { k.align = v; }),
+        num('Width', () => k.width, v => { k.width = Math.max(0, v); }, .5),
+        h('label', { class: 'f' }, h('span', {}, 'Opacity'), h('input', { type: 'range', min: 0, max: 1, step: .05, value: k.opacity ?? 1, oninput: ev => { k.opacity = +ev.target.value; requestRender(); }, onchange: commit })),
+        chk('Dashed', !!k.dash, v => { if (v) k.dash = [8, 6]; else delete k.dash; }),
+        h('button', { onclick: () => { list.splice(i, 1); if (!list.length) delete x.strokes; afterEdit(true); renderProps(); commit(); } }, 'Remove stroke'))),
+      list.length ? h('p', { class: 'muted' }, 'Inside bands stack inward from the edge, outside bands outward; the first band is at the edge. A mirrored item\'s seam on the axis is not stroked.') : null];
+  }
+  const blendSel = x => sel('Blend', x.blend ?? 'source-over', M.BLENDS.map(b => [b, b === 'source-over' ? 'normal' : b]), v => { if (v === 'source-over') delete x.blend; else x.blend = v; });
+  const opacityIn = x => h('label', { class: 'f' }, h('span', {}, 'Opacity'), h('input', { type: 'range', min: 0, max: 1, step: .05, value: x.opacity ?? 1, oninput: ev => { x.opacity = +ev.target.value; requestRender(); }, onchange: commit }));
+  // Which style choice (if any) an item belongs to: it draws only when the design picks that choice.
+  function styleAssign(x) {
+    const cur = M.styleOf(T(), x.id), opts = [['', '— always drawn —'], ...(T().styles ?? []).flatMap(g => g.choices.map(c => [g.id + '/' + c.id, (g.label ?? g.id) + ': ' + (c.name ?? c.id)]))];
+    return sel('Style', cur ? cur.group.id + '/' + cur.choice.id : '', opts, v => {
+      for (const g of T().styles ?? []) for (const c of g.choices) c.items = (c.items ?? []).filter(i => i !== x.id);
+      if (v) { const [gid, cid] = v.split('/'); T().styles.find(g => g.id === gid).choices.find(c => c.id === cid).items.push(x.id); S.d.styles[gid] = cid; }
+      renderStyles(); renderDesign();
+    });
+  }
   const slotOptions = (none) => [...(none ? [['none', '— none —']] : []), ...T().slots.map(s => [s.id, s.label + ' (' + s.id + ')'])];
   function afterEdit(structural) {
     const x = selected();
@@ -593,15 +778,18 @@
       P.replaceChildren(h('h2', {}, 'Region'),
         txt('Name', x.name ?? '', v => { x.name = v.slice(0, 40); }),
         h('div', { class: 'grid2', style: 'margin-top:6px' },
-          sel('Color slot', x.slot, slotOptions(false), v => { x.slot = v; }),
+          colorRef('Fill', x.slot, true, v => { x.slot = v; }),
           sel('Mask', x.mask.type === 'art' ? 'art:' + x.mask.art : 'path', [['path', 'Editable path'], ...T().art.map(a => ['art:' + a.id, 'Alpha of ' + a.id])], v => {
             if (v === 'path') x.mask = { type: 'path', path: x.mask.path ?? M.rectPath(400, 400, 600, 600) };
             else x.mask = { type: 'art', art: v.slice(4), path: x.mask.path };
-          })),
+          }),
+          opacityIn(x), blendSel(x), styleAssign(x)),
         h('div', { class: 'btnrow' }, chk('Mirror across the axis', x.mirror, v => { x.mirror = v; })),
         x.mask.type === 'path' ? h('div', { class: 'btnrow' },
           h('button', { 'aria-pressed': S.editPoints, onclick: () => setEditPoints(!S.editPoints) }, S.editPoints ? 'Done editing points' : 'Edit points (E)'),
           h('span', { class: 'muted' }, x.mask.path.nodes.length + ' points')) : h('p', { class: 'muted' }, 'This region is the art layer\'s alpha: replace the art to reshape it.'),
+        ...(x.mask.type === 'path' ? strokesEditor(x) : []),
+        h('div', { class: 'btnrow' }, h('button', { onclick: duplicateSelected }, 'Duplicate'), h('button', { onclick: deleteSelected }, 'Delete')),
         h('p', { class: 'muted' }, 'Regions fill in list order, so later regions cover earlier ones. Everything is cut to the silhouette afterwards, so a mask can spill past the garment\'s edge.'));
       return;
     }
@@ -611,7 +799,7 @@
         num('X', () => t.x, v => { t.x = v; }), num('Y', () => t.y, v => { t.y = v; }),
         num('Width', () => t.width, v => { t.width = Math.max(1, v); }), num('Height', () => t.height, v => { t.height = Math.max(1, v); }),
         num('Rotation', () => t.rotation || 0, v => { t.rotation = v; }, .5),
-        h('label', { class: 'f' }, h('span', {}, 'Opacity'), h('input', { type: 'range', min: 0, max: 1, step: .05, value: x.opacity ?? 1, oninput: ev => { x.opacity = +ev.target.value; requestRender(); }, onchange: commit }))),
+        opacityIn(x), blendSel(x), styleAssign(x)),
       h('div', { class: 'btnrow' }, chk('Flip', t.flipX, v => { t.flipX = v; }), chk('Mirror copy across axis', x.mirror, v => { x.mirror = v; })),
       h('div', { class: 'grid2', style: 'margin-top:6px' },
         sel('Clip to region', x.clip ?? '', [['', '— none —'], ...T().regions.map(r => [r.id, r.name || r.id])], v => { x.clip = v || null; }),
@@ -624,11 +812,14 @@
           x.pattern = v; const np = T().patterns[v];
           x.channels = Object.fromEntries(np.channels.map((c, i) => [c, x.channels?.[c] ?? Object.values(x.channels ?? {})[i] ?? T().slots[0].id]));
         }),
-        ...(pre?.channels ?? []).map(c => sel('Channel ' + c, x.channels?.[c] ?? 'none', slotOptions(true), v => { x.channels[c] = v; }))),
+        ...(pre?.channels ?? []).map(c => colorRef('Channel ' + c, x.channels?.[c] ?? 'none', true, v => { x.channels[c] = v; }))),
         h('div', { class: 'btnrow' }, h('button', { 'aria-pressed': S.editPoints, onclick: () => setEditPoints(!S.editPoints) }, S.editPoints ? 'Done editing preset' : 'Edit preset points (E)')));
     }
     if (x.type === 'shape') {
-      kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' }, sel('Color slot', x.slot, slotOptions(false), v => { x.slot = v; })),
+      kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' }, colorRef('Fill', x.slot, true, v => { x.slot = v; }),
+          sel('Corners', x.join ?? 'round', M.JOINS.map(j => [j, j]), v => { x.join = v; })),
+        h('div', { class: 'btnrow' }, chk('Closed (filled)', x.path.closed, v => { x.path.closed = v; })),
+        ...strokesEditor(x),
         h('div', { class: 'btnrow' },
           h('button', { 'aria-pressed': S.editPoints, onclick: () => setEditPoints(!S.editPoints) }, S.editPoints ? 'Done editing points' : 'Edit points (E)'),
           h('button', { title: 'Turn this shape into a reusable, recolorable pattern preset', onclick: async () => {
@@ -640,18 +831,20 @@
     }
     if (x.type === 'number') {
       kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' },
-        sel('Font', x.font, T().fonts.map(f => [f.id, f.label ?? f.family]), v => { x.font = v; }),
-        sel('Fill', x.fill, slotOptions(false), v => { x.fill = v; }),
+        sel('Font', x.font, T().fonts.map(f => [f.id, f.label ?? f.family]), v => { x.font = v; reloadAssets().then(requestRender); }),
+        colorRef('Fill', x.fill, false, v => { x.fill = v; }),
         sel('Corners', x.join ?? 'miter', M.JOINS.map(j => [j, j]), v => { x.join = v; }),
-        num('Tracking (em)', () => x.tracking ?? 0, v => { x.tracking = v; }, .01)),
+        num('Tracking (em)', () => x.tracking ?? 0, v => { x.tracking = v; }, .01),
+        num('Slant (°)', () => x.slant ?? 0, v => { if (v) x.slant = v; else delete x.slant; }, 1)),
+        h('div', { class: 'btnrow' }, h('button', { title: 'Add any Google Fonts family as a number font', onclick: addFont }, '+ Font (Google Fonts)')),
         h('h2', { style: 'margin-top:10px' }, 'Outlines', h('span', { class: 'tools' }, h('button', { onclick: () => { x.outlines.push({ slot: slotOr('numberOutline2', 'numberOutline'), width: 5 }); afterEdit(true); renderProps(); commit(); } }, '+ Outline'))),
         ...x.outlines.map((o, i) => h('div', { class: 'grid3' },
-          sel(i ? 'Outline ' + (i + 1) : 'Inner outline', o.slot, slotOptions(true), v => { o.slot = v; }),
+          colorRef(i ? 'Outline ' + (i + 1) : 'Inner outline', o.slot, true, v => { o.slot = v; }),
           num('Width ' + (i + 1), () => o.width, v => { o.width = Math.max(0, v); }, .5),
           h('label', { class: 'f' }, h('span', {}, ' '), h('button', { onclick: () => { x.outlines.splice(i, 1); afterEdit(true); renderProps(); commit(); } }, 'Remove')))),
         h('p', { class: 'muted' }, 'The fill and every outline are drawn from the same glyphs at the same positions; the box holds the number with its outlines.'));
     }
-    if (x.type === 'image') kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' }, sel('Tint (recolor)', x.tint ?? 'none', slotOptions(true), v => { x.tint = v === 'none' ? null : v; })),
+    if (x.type === 'image') kids.push(h('div', { class: 'grid2', style: 'margin-top:6px' }, colorRef('Tint (recolor)', x.tint ?? 'none', true, v => { x.tint = v === 'none' ? null : v; })),
       h('p', { class: 'muted' }, 'With a tint, the image\'s alpha is filled with the slot color, so it recolors like everything else.'));
     if (x.type === 'logo') kids.push(h('p', { class: 'muted' }, 'Where a club logo sits. The player designer fills it with the club\'s logo; the studio shows only the box.'));
     kids.push(h('div', { class: 'btnrow' },
@@ -660,12 +853,27 @@
     P.replaceChildren(...kids);
   }
 
-  function refreshAll() { drawGuides(); syncProxies(); renderLists(); renderSlots(); renderPresets(); renderProps(); drawOverlay(); requestRender(); refreshHistoryButtons(); }
+  // A number font from Google Fonts: a family name, with a weight after it if wanted ("Oswald 700").
+  async function addFont() {
+    const v = await UiDialog.ask({ title: 'Add a number font', text: 'A Google Fonts family, optionally with a weight: "Oswald 700", "Bebas Neue", "Teko 600". It loads from Google Fonts.', input: 'Oswald 700', ok: 'Add font' });
+    if (!v) return;
+    const m = /^(.*?)(?:\s+(\d{3}))?$/.exec(v.trim()), family = m[1].replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 40), weight = m[2];
+    if (!family) return;
+    const id = M.uid(family.toLowerCase().replace(/[^a-z0-9]+/g, '-'), T().fonts.map(f => f.id));
+    T().fonts.push({ id, label: family + (weight ? ' ' + weight : '') + ' (Google Fonts)', family, ...(weight ? { weight } : {}), google: family + (weight ? ':wght@' + weight : '') });
+    const x = selected(); if (x?.type === 'number') x.font = id;
+    await reloadAssets(); afterEdit(true); renderProps(); renderDesign(); commit(); msg('Added ' + family + '. If it does not load, check the name on fonts.google.com.', 'good');
+  }
+
+  function refreshAll() { drawGuides(); syncProxies(); renderLists(); renderSlots(); renderStyles(); renderDesign(); renderJersey(); renderPresets(); renderProps(); drawOverlay(); requestRender(); refreshHistoryButtons(); }
 
   // ---------------------------------------------------------------- toolbar, files and keys
   $('undo').onclick = undo; $('redo').onclick = redo;
   $('addPattern').onclick = () => addPattern(selected()?.pattern ?? (T().patterns['three-stripe'] ? 'three-stripe' : Object.keys(T().patterns)[0]));
   $('pen').onclick = () => setPen(!S.pen);
+  $('addShape').onchange = ev => { const k = ev.target.value; ev.target.value = ''; if (k) addShape(k); };
+  $('addShape').append(...Object.entries(M.SHAPES).map(([k, x]) => h('option', { value: k }, x.name)));
+  $('doc').onchange = ev => openDoc(ev.target.value);
   $('addNumber').onclick = addNumber; $('addLogo').onclick = addLogo; $('addRegion').onclick = addRegion;
   $('importImage').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importImage(f); };
   $('snap').onclick = () => { S.snap = !S.snap; $('snap').setAttribute('aria-pressed', S.snap); };
@@ -681,7 +889,10 @@
   $('save').onclick = async () => {
     const errs = M.validateTemplate(T());
     if (errs.length && !await UiDialog.ask({ title: 'The template has problems', text: errs.join('\n'), ok: 'Save anyway' })) return;
-    UiDialog.json({ title: 'Template', name: T().id + '.template.json', data: T() });
+    if (!isTeam()) { UiDialog.json({ title: 'Template', name: T().id + '.template.json', data: T() }); return; }
+    const [club, set] = S.doc.split(':');
+    UiDialog.json({ title: teamLabel(S.doc) + ' (this team\'s changes and design)', name: club + '-' + set + '.jersey.json',
+      data: { kind: M.CLUB_KIND, version: 1, template: T().id, club, set, changes: M.diffTemplate(S.baseT, T()), design: M.normalizeDesign(S.d, T()) } });
   };
   $('saveDesign').onclick = () => UiDialog.json({ title: 'Design (preview colors and number)', name: T().id + '.design.json', data: M.normalizeDesign(S.d, T()) });
   $('loadBtn').onclick = async () => { const text = await UiDialog.paste({ title: 'Load a template or design', file: $('load') }); if (text) loadText(text, 'the pasted JSON'); };
@@ -692,6 +903,15 @@
   async function loadText(text, from) {
     try {
       const data = JSON.parse(text);
+      // A team's jersey, or a file of them: kept for those teams, and the (first) one opened.
+      if (data.kind === M.CLUB_KIND || data.kind === M.CLUB_KIND + 's') {
+        const teams = data.kind === M.CLUB_KIND ? [data] : data.teams ?? [];
+        const ok = teams.filter(x => teamDefault(x.club + ':' + x.set));
+        if (!ok.length) { msg('No team in ' + from + ' matches a club here.', 'bad'); return; }
+        for (const x of ok) localStorage.setItem(TEAM_STORE(x.club + ':' + x.set), JSON.stringify({ changes: x.changes ?? {}, design: x.design }));
+        const doc = ok[0].club + ':' + ok[0].set;
+        await openDoc(doc); msg('Loaded ' + ok.length + ' team jersey' + (ok.length > 1 ? 's' : '') + ' from ' + from + '.', 'good'); return;
+      }
       if (data.kind === M.TEMPLATE_KIND) {
         const t = M.upgradeTemplate(data), errs = M.validateTemplate(t);
         if (errs.length) { msg('Not loaded: ' + errs.join('; '), 'bad'); return; }
@@ -705,6 +925,11 @@
     } catch (e) { msg('Could not read ' + from + ': ' + e.message, 'bad'); }
   }
   $('reset').onclick = async () => {
+    if (isTeam()) {
+      if (!await UiDialog.ask({ title: 'Reset ' + teamLabel(S.doc) + '?', text: 'Back to the base template and the colors the game gives this team today. Undo can bring your edits back.', ok: 'Reset team' })) return;
+      S.t = M.clone(S.baseT); S.d = M.normalizeDesign(teamDefault(S.doc), S.t); S.sel = null;
+      await reloadAssets(); refreshAll(); commit(); msg('Reset ' + teamLabel(S.doc) + '.', 'good'); return;
+    }
     if (!await UiDialog.ask({ title: 'Reset the template?', text: 'Discard the local copy and reload the template that ships with the lab. Undo can bring your edits back.', ok: 'Reset' })) return;
     S.t = await (await fetch(TEMPLATE_URL, { cache: 'no-store' })).json(); S.d = M.designFromTemplate(S.t); S.sel = null;
     await reloadAssets(); refreshAll(); fit(); commit(); msg('Reloaded ' + TEMPLATE_URL + '.', 'good');
@@ -746,13 +971,15 @@
 
   // ---------------------------------------------------------------- start
   (async () => {
-    let start = null;
-    try { const kept = localStorage.getItem(STORE); if (kept) { start = JSON.parse(kept); if (M.validateTemplate(start.template).length) start = null; } } catch { start = null; }
-    if (!start) { const t = await (await fetch(TEMPLATE_URL, { cache: 'no-store' })).json(); start = { template: t, design: M.designFromTemplate(t) }; }
-    S.t = M.upgradeTemplate(start.template); S.d = M.normalizeDesign(start.design, S.t); S.snapshot = snap();
+    S.shipped = await (await fetch(TEMPLATE_URL, { cache: 'no-store' })).json();
+    S.clubs = (await (await fetch(CLUBS_URL)).json().catch(() => null))?.clubs ?? [];
+    const b = readBase(); S.t = b.template; S.d = b.design; S.baseT = M.clone(S.t); S.snapshot = snap();
+    // ?team=club-06:home opens a team's jersey; otherwise whatever was open last.
+    const want = new URLSearchParams(location.search).get('team') ?? (() => { try { return localStorage.getItem(DOC_STORE); } catch { return null; } })();
+    window.studio = { S, commit, select, undo, redo, setEditPoints, setPen, fit, stage, view, renderNow, openDoc, addShape };  // for tests and the console
+    if (want && want !== 'base' && teamDefault(want)) { await openDoc(want); return; }
     await reloadAssets();
     refreshAll(); fit();
     msg('Ready. ' + (localStorage.getItem(STORE) ? 'Restored your local copy (Reset reloads the repository template).' : 'Loaded ' + TEMPLATE_URL + '.'));
-    window.studio = { S, commit, select, undo, redo, setEditPoints, setPen, fit, stage, view, renderNow };  // for tests and the console
   })().catch(e => msg('Could not start: ' + (e.message || e), 'bad'));
 })();

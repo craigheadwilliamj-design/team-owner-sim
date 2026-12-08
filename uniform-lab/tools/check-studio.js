@@ -117,6 +117,7 @@ const check = (name, ok, note = '') => { console.log((ok ? '  ok   ' : '  FAIL '
     await page.screenshot({ path: path.join(OUT, 'studio-edited.png') });
 
     // Pen: three corners and a dragged curve point, closed with Enter, saved as a preset.
+    await E(() => document.activeElement?.blur());
     await page.keyboard.press('Escape');
     await page.keyboard.press('p');
     for (const [x, y] of [[380, 840], [460, 790], [560, 820]]) { const p = await at(x, y); await page.mouse.click(p.x, p.y); }
@@ -168,6 +169,48 @@ const check = (name, ok, note = '') => { console.log((ok ? '  ok   ' : '  FAIL '
     await page.locator('#useStudio').check(); await page.waitForTimeout(300);
     check('the preview can render the studio\'s working copy, keeping the club logo', await E(() => document.getElementById('useStudio').checked && !!designer.design.logo));
     await page.screenshot({ path: path.join(OUT, 'designer.png') });
+
+    // 7. Every team's jersey: open one from the Jersey menu, change it there, and only that team changes.
+    await page.goto(url); await page.waitForFunction(() => window.studio); await page.waitForTimeout(300);
+    await page.locator('#doc').selectOption('club-06:home'); await page.waitForTimeout(400);
+    check('the Jersey menu opens a team in its own colors', await E(() => studio.S.doc === 'club-06:home' && studio.S.d.colors.body === '#a6192e' && document.body.classList.contains('team')));
+    check('with the collar style and number font the game gives it', await E(() => studio.S.d.styles.collar === 'crew' && studio.S.d.fonts['front-number'] === 'shoulders'));
+    await page.locator('#addShape').selectOption('star'); await page.waitForTimeout(150);
+    const star = await E(() => studio.S.t.elements.find(e => e.name === 'Star'));
+    check('the shape menu adds a star', !!star && star.type === 'shape' && star.path.nodes.length === 10);
+    // Its fill becomes a fixed color, and it gets an outline.
+    await page.locator('#props label', { hasText: 'Fill' }).locator('select').selectOption('#fixed');
+    await page.locator('#props label', { hasText: 'Fill' }).locator('input[type=color]').fill('#00ff88');
+    await page.locator('#props button', { hasText: '+ Stroke' }).click();
+    await page.locator('#props .strokeRow select').nth(1).selectOption('outside');
+    const st2 = await E(() => studio.S.t.elements.find(e => e.name === 'Star'));
+    check('shapes take a fixed color and an outline', st2.slot === '#00ff88' && st2.strokes.length === 1 && st2.strokes[0].align === 'outside');
+    check('the star draws in its fixed color', await sample(st2.transform.x, st2.transform.y) === '#00ff88');
+    // The collar style is the team's pick.
+    const neckBefore = await sample(512, 260);
+    await page.locator('#designList label', { hasText: 'Collar style' }).locator('select').selectOption('v'); await page.waitForTimeout(150);
+    check('a team can pick another collar style', await E(() => studio.S.d.styles.collar === 'v') && await sample(512, 260) !== neckBefore, neckBefore + ' → ' + await sample(512, 260));
+    const kept = await E(() => JSON.parse(localStorage.getItem('uniform-lab:team:jersey-front:club-06:home')));
+    check('the team keeps only its changes from the base', !!kept.changes.elements?.changed?.[star.id] && !kept.changes.regions && kept.design.styles.collar === 'v');
+    // Back to the base: no star there. A base change then reaches the team, which keeps its star.
+    await page.locator('#doc').selectOption('base'); await page.waitForTimeout(400);
+    check('the base template does not have the team\'s star', await E(() => !studio.S.t.elements.some(e => e.name === 'Star')));
+    await E(() => { studio.S.t.elements.find(e => e.id === 'front-number').transform.y = 640; studio.commit(); });
+    await page.locator('#doc').selectOption('club-06:home'); await page.waitForTimeout(400);
+    check('a base change reaches the team, which keeps its own changes', await E(() => studio.S.t.elements.find(e => e.id === 'front-number').transform.y === 640 && studio.S.t.elements.some(e => e.name === 'Star')));
+    // A style-hidden item in the list shows its choice when picked.
+    await page.locator('#regionList li', { hasText: 'Collar (notch)' }).click(); await page.waitForTimeout(100);
+    check('picking an item of another collar style shows that style', await E(() => studio.S.d.styles.collar === 'notch' && studio.S.sel?.id === 'collar-notch'));
+    // Export all edited teams, and the preview draws the team with its studio edits.
+    await page.locator('#jerseyInfo button', { hasText: 'Export edited teams' }).click();
+    const exported = JSON.parse(await page.locator('dialog.uld textarea').inputValue());
+    await page.locator('dialog.uld button', { hasText: 'Close' }).click();
+    check('Export edited teams lists the team', exported.teams.length === 1 && exported.teams[0].club === 'club-06' && exported.teams[0].set === 'home');
+    await page.goto(url.replace('studio.html', 'designer.html?club=club-06&set=home')); await page.waitForFunction(() => window.designer); await page.waitForTimeout(600);
+    const px = await E(([x, y]) => { const c = document.getElementById('jersey'), k = c.width / 1024, d = c.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
+      return '#' + [...d].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); }, [st2.transform.x, st2.transform.y]);
+    check('the player preview draws the team with its studio edits', await E(() => designer.design.styles.collar === 'notch') && px !== '#a6192e', px);
+    await page.screenshot({ path: path.join(OUT, 'designer-team.png') });
   } finally { await browser.close(); server.close(); }
   if (errors.length) { console.log('page errors:\n  ' + errors.join('\n  ')); failed++; }
   console.log('screenshots and the saved template in ' + OUT);

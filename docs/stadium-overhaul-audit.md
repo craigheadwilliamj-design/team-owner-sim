@@ -489,3 +489,61 @@ fix and outside the overhaul (spec 39.10), so it is reported, not changed.
 | Save size grows with ledgers and events | G to K | Annual aggregation (35.4); stay inside the 7.3 budget |
 | Long-career tests can't reload after season 27 | M | Fix the free-agent aging bug first (7.3) |
 
+
+## 8. Phase B report (persistent property foundation)
+
+Save format v56 (main was at v55 after the free-agent and constant-dollar
+fixes).
+
+**Implemented.**
+- `world.stadiums`: every stadium is an asset with a stable id
+  (`stadium-N`), market, site (null until Phase C), physical data, simulation
+  tier, lifecycle status, last active season, maintenance status, an empty
+  disposition slot, ownership interests and a short history.
+- `world.leases` holds occupancy agreements by lease id (`lease-N`): stadium,
+  tenant, start, years left, and the temporary and stay-until terms.
+  `world.homes` points each club at its current lease. A stadium can hold
+  several leases.
+- `world.entities` holds owners: a city government per market, clubs, and
+  organizations (the colleges and other venues clubs borrow).
+- A club that moves or builds a new home ends its lease. The old building
+  stays, goes dormant with status `available`, and records when it was last
+  active. A left-behind building is a reference to that stadium, and the next
+  club to need a temporary home in that city moves into it.
+- A club borrowing a two-club rival's stadium leases the same building; it
+  is no longer a copy.
+- Integrity checks (`propertyProblems`) run on every load: valid references,
+  one current lease per club, shares totalling 100%, tenanted stadiums active.
+
+**Preserved.** Every existing path reads a club's home through `venueOf`, a
+stateless view over the stadium and the lease (the transitional
+representation spec 39.4 asks to document). It returns the old record's
+fields, so rent, upkeep, gate, naming, improvements, renovation, the
+Leagues' Cup, relocation and home builds behave as before. A temporary
+tenant still plays as `Temporary` with no design premium or parking share.
+The `owned` flag is now worked out from ownership (100% held by the tenant
+club) and still chooses upkeep over rent.
+
+**Migration.** `migrateV55` builds the stores from the old lease records in
+club order with no randomness, then left-behind buildings, then borrowed
+homes (matched to a stadium of that name in the same city, else an
+organization's). New leagues use the same function, so a new save and an
+upgraded one get the same ids.
+
+**Tests.** Six new tests, and the old upgrade tests read v56 homes in the old shape. Among them: a v55 fixture
+(a club moved, one building left behind, one borrowed home, two club-owned
+stadiums) upgrades with every club's home reading exactly as before; the v3
+fixture upgrades through the whole chain; a dormant stadium is byte-for-byte
+unchanged a season later; and two seasons played on this build and on main's
+match as whole saves. `npm test`: 385 game tests and 20 uniform-lab tests
+pass.
+
+**Known limitations.** Dormant stadiums are never disposed of yet (Phase K),
+so their number grows with AI home builds (about 19 after 30 seasons). Their
+records are small and nothing scans them on a schedule. A stadium has one
+name; permanent versus commercial names are Phase J. Completed improvements
+still live in `S.finance.projects` and reset when the owner's club leaves a
+building, as before (Phase D or F).
+
+**Next:** Phase C, persistent sites and the curated site roster, including
+Hampton Roads, Milwaukee and Raleigh.

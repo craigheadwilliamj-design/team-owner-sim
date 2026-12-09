@@ -56,6 +56,7 @@ const v45Save = fs.readFileSync(path.join(FIX, 'v45-save.json'), 'utf8');
 const v46Save = fs.readFileSync(path.join(FIX, 'v46-save.json'), 'utf8');
 const v47Save = fs.readFileSync(path.join(FIX, 'v47-save.json'), 'utf8');
 const v48Save = fs.readFileSync(path.join(FIX, 'v48-save.json'), 'utf8');
+const v49Save = fs.readFileSync(path.join(FIX, 'v49-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -71,7 +72,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -1105,6 +1106,67 @@ test('a company on one of the club’s deals is not asked for another, and spons
 
 // Takes the record's naming deals off, as if no club had sold its stadium's name.
 const unnamed = S => { for (const [id, d] of Object.entries(S.league.naming)) S.world.leases[id].stadium = d.originalName; S.league.naming = {}; return S; };
+
+test('club history: the league’s record for every club, 1923-2025', () => {
+  const { api } = load();
+  assert.equal(Object.keys(api.CLUB_HISTORY).length, 32);
+  const sum = id => { const R = api.recordOf(id); return { n: R.seasons.length, w: R.seasons.reduce((a, x) => a + x.w, 0), l: R.seasons.reduce((a, x) => a + x.l, 0), t: R.seasons.reduce((a, x) => a + x.t, 0), cups: R.cups.filter(c => c[1]).length, nga: R.nga.length }; };
+  assert.deepEqual(sum('club-06'), { n: 76, w: 419, l: 693, t: 44, cups: 0, nga: 0 });
+  assert.deepEqual(sum('club-08'), { n: 103, w: 820, l: 562, t: 47, cups: 6, nga: 6 });
+  assert.deepEqual([sum('club-23').cups, sum('club-23').nga, sum('club-21').nga], [7, 7, 9]);
+  let cups = 0; for (const id of Object.keys(api.CLUB_HISTORY)) cups += sum(id).cups;
+  assert.equal(cups, 60, 'every Cup from I to LX has one winner among the 32');
+  assert.deepEqual(api.recordOf('club-08').names, ['Brooklyn Bombers', 'Pittsburgh Riveters']);
+  assert.equal(api.cupOf(1966), 'Leagues’ Cup I');
+  assert.equal(api.cupOf(2025), 'Leagues’ Cup LX');
+  for (const id of Object.keys(api.CLUB_HISTORY)) for (const x of api.recordOf(id).seasons) assert(x.year >= 1923 && x.year <= 2025 && x.w + x.l + x.t > 0, id + ' ' + x.year);
+});
+
+test('the History tab: titles, Cup games, names, homes and every season by decade', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  const h = api.historyBody(S, 'club-08');
+  const text = h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert(text.includes('6 Leagues’ Cups') && text.includes('6 NGA titles') && text.includes('820–562–47 All-time (.590)'));
+  assert(text.includes('Leagues’ Cup IV · 1969 season Won Beat Buffalo Thunder 23–0'));
+  assert(text.includes('Leagues’ Cup LIII · 2018 season Lost Lost to Green Bay Pikes 9–21'));
+  assert(text.includes('1923–1956 Brooklyn Bombers') && text.includes('1957– Pittsburgh Riveters'));
+  assert(text.includes('1923–1956 Flatbush Field') && text.includes('2022– Lattice Telecom Field'), 'homes, the current one open');
+  assert.equal((h.match(/<details/g) || []).length, 11, 'eleven decades, 1920s to 2020s');
+  assert.equal((h.match(/<details class="fullreport" open/g) || []).length, 1);
+  assert(h.indexOf('2020s') < h.indexOf('1920s'), 'newest first');
+  assert(text.includes('1985 Pittsburgh Riveters AGC Central · 1st 12–4–0 — Lost the Leagues’ Cup seed 2'), 'points not on record before 1990');
+  // The club page has the tab.
+  api.selectClub('club-08'); api.setClubTab('history');
+  assert(api.clubView().includes('aria-selected="true">History') && api.clubView().includes('Flatbush Field'));
+  // A club that never won says so.
+  assert(api.historyBody(S, 'club-06').includes('None yet.'));
+});
+
+test('seasons played in the save join the record on every club’s history page', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  playSeason(api, S);
+  const s = api.cur(S); s.postseason = s.postseason ?? null;
+  api.seasonReview(S);
+  const e = S.history.at(-1);
+  assert.equal(Object.keys(e.table).length, 32, 'the whole league’s line');
+  for (const [id, row] of Object.entries(e.table)) {
+    assert.equal(row[0], api.teamName(id));
+    assert.equal(row[1] + row[2] + row[3], s.weeks.length - 1, 'a full season: one bye');
+  }
+  const P = api.playedSeasons(S, 'club-17');
+  assert.equal(P.length, 1);
+  assert.equal(P[0].year, 2026);
+  const text = api.historyBody(S, 'club-17').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert(text.includes('2026 Dallas Toros'), 'the 2026 season heads the table');
+  const before = api.recordOf('club-17').seasons.length;
+  assert(text.includes((before + 1) + ' Seasons'));
+  // A save from before v50 kept only the owner's club.
+  delete e.table;
+  assert.equal(api.playedSeasons(S, 'club-17').length, 0);
+  assert.equal(api.playedSeasons(S, 'club-06').length, 1);
+});
 
 test('a sponsor that collapses takes its name off every building and jersey, and is gone from the pool', () => {
   const { api, S } = owned(101);
@@ -6179,6 +6241,17 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
   assert.deepEqual([S.brands.find(b => b.club === 'club-23').from.primary], ['#044424'], 'and what Green Bay wore before is its new default');
   api.playWeek(S);
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('v49 save upgrades to v50: past reviews stay as they were, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v49Save);
+  const S = api.upgrade(JSON.parse(v49Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 49 && m.to === 50));
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old));
 });
 
 test('v48 save upgrades to v49: no sponsor has gone under, nothing else changes', () => {

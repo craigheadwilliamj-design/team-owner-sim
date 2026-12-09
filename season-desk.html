@@ -1607,7 +1607,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=51;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=53;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2685,8 +2685,20 @@ const OPEN_MARKETS=[
   {id:'honolulu',name:'Honolulu',region:'Hawaii',country:'US',metro:1.0,potential:48,lat:21.31,lon:-157.86,relocation:true},
   {id:'halifax',name:'Halifax',region:'Nova Scotia',country:'CA',metro:0.5,potential:36,lat:44.65,lon:-63.57,relocation:true},
   {id:'anchorage',name:'Anchorage',region:'Alaska',country:'US',metro:0.4,potential:28,lat:61.22,lon:-149.9,relocation:true},
+  {id:'edmonton',name:'Edmonton',region:'Alberta',country:'CA',metro:1.5,potential:58,lat:53.55,lon:-113.49,relocation:true},
+  {id:'ottawa',name:'Ottawa',region:'Ontario',country:'CA',metro:1.5,potential:62,lat:45.42,lon:-75.70,relocation:true},
+  {id:'memphis',name:'Memphis',region:'Tennessee',country:'US',metro:1.3,potential:54,lat:35.15,lon:-90.05,relocation:true},
 ];
 const RELOCATION_MARKETS=OPEN_MARKETS.filter(m=>m.relocation);
+// The big markets can hold two clubs, each in its own stadium; everywhere else holds one. A two-club market with one
+// club in it takes offers for a second, like an open market but with no broadcast rights to win: it is a home market.
+const TWO_CLUB_MARKETS=new Set(['new-york','los-angeles','mexico-city','chicago','san-francisco','toronto']);
+const clubCap=id=>TWO_CLUB_MARKETS.has(id)?2:1;
+const clubsIn=id=>clubs.filter(t=>t.marketId===id);
+// Room for another club: the cap, less the clubs there and the approved moves on their way in.
+const marketRoom=(S,id)=>clubCap(id)-clubsIn(id).length-(S.builds??[]).filter(b=>!b.moved&&b.destination.id===id).length;
+// What a market's stadium offers are worth to a club moving in: its metro, shared with the clubs already there.
+const sharedMetro=(m,clubId)=>m.metro/(clubsIn(m.id).filter(t=>t.id!==clubId).length+1);
 const CITY_TITLE={US:'Mayor',CA:'Mayor',MX:'Mayor'};
 const REGION_TITLE={US:'Governor',CA:'Premier',MX:'Governor'};
 const SITE_KINDS={
@@ -2843,8 +2855,28 @@ function realNaming(){
   return Object.fromEntries(Object.entries(REAL_HOMES).filter(([,h])=>h[4]).map(([id,[name,,,,[company,category,newName,annual,years,signedYear]]])=>
     [id,{company,category,annual,years,season:signedYear-2025,week:1,signedYear,originalName:name,newName}]));
 }
+// Puts a market's two stadium offers on the table, with the market and its officials if the save has none yet.
+// Site ids stay unique when a market comes back after its old sites were used.
+function addSites(S,r,m,expireBase){
+  const {market,sites}=worldMarket(r,m,0),have=marketById(S,m.id);
+  if(have){if(m.leftBehind)have.leftBehind=m.leftBehind;}else S.world.markets.push(market);
+  for(const x of sites){
+    let id=x.id,n=2;while(siteById(S,id))id=x.id+'-'+n++;
+    x.id=id;x.expiresWeek=expireBase+6+randInt(r,14);
+    if(have)x.sponsor=x.sponsor.replace(market.id,have.id);
+    S.world.sites.push(x);
+  }
+}
+// A two-club market with one club and room for another gets fresh offers once none is left on the table.
+function openSecondSlots(S,r,expireBase){
+  for(const id of TWO_CLUB_MARKETS){
+    if(clubsIn(id).length!==1||marketRoom(S,id)<1||S.world.sites.some(x=>x.marketId===id&&x.status!=='taken'))continue;
+    addSites(S,r,marketById(S,id)??vacatedMarket({marketId:id}),expireBase);
+  }
+}
 function makeWorld(r,completed){
-  const built=RELOCATION_MARKETS.map(m=>worldMarket(r,m,completed));
+  const second=[...TWO_CLUB_MARKETS].filter(id=>clubsIn(id).length===1).map(id=>vacatedMarket({marketId:id}));
+  const built=[...RELOCATION_MARKETS,...second].map(m=>worldMarket(r,m,completed));
   const markets=built.map(b=>b.market),sites=built.flatMap(b=>b.sites);
   const leases=Object.fromEntries(clubs.map(t=>{
     // The draws stay in the same order as before the record came in, so a seed plays the same league.
@@ -3308,7 +3340,8 @@ function stadiumParts(S){
   const pair=[siteById(S,stadiumUi.a),siteById(S,stadiumUi.b)];
   const cell=(site,fn)=>'<td>'+fn(site)+'</td>';
   const rows=[
-    ['Market',x=>{const m=marketById(S,x.marketId);return esc(m.name+', '+m.region)+'<small>Metro '+m.metro+'M · ceiling '+m.potential+'/100</small>';}],
+    ['Market',x=>{const m=marketById(S,x.marketId),there=clubsIn(m.id).filter(t=>t.id!==S.club);return esc(m.name+', '+m.region)+'<small>Metro '+m.metro+'M · ceiling '+m.potential+'/100</small>'+
+      (there.length?'<small>'+esc('Shared with the '+there.map(t=>teamName(t.id)).join(' and ')+': room for one more club')+'</small>':'');}],
     ['Land control',x=>{const m=marketById(S,x.marketId);return esc(x.control==='city'?'City of '+m.name:(m.country==='US'?'State of ':'')+m.region)+'<small>'+x.acres+' acres · '+esc(x.landTerms)+'</small>';}],
     ['Fits',x=>x.maxSeats.toLocaleString('en-US')+' seats<small>Transit: '+esc(x.transit)+'</small>'],
     ['Public offer',x=>money(x.publicOffer)],
@@ -3658,7 +3691,15 @@ const TEMP_HOMES={
   honolulu:['Honolulu university stadium',17000],   // the old dome-less bowl is gone; the campus ground, built up
   halifax:['Halifax soccer grounds',7500],          // a temporary soccer ground with bleachers added
   anchorage:['Anchorage high school stadium',5000], // nothing bigger in the state
+  edmonton:['Edmonton football stadium',56000],      // the Canadian football club's big open-air bowl
+  ottawa:['Ottawa football stadium',24000],         // the Canadian football club's ground
+  memphis:['Memphis bowl stadium',58000],           // the old bowl game stadium, home to a pro club once before
 };
+// In a market with a club, the newcomer plays in that club's stadium while its own is built.
+function shareHome(S,dest){
+  const t=clubsIn(dest.id)[0],lease=t&&S.world.leases[t.id];
+  return lease&&!lease.temporary?{stadium:lease.stadium,capacity:lease.capacity,sharedWith:t.id}:null;
+}
 function tempHome(r,dest){
   const known=TEMP_HOMES[dest.id];
   if(known)return {stadium:known[0],capacity:known[1]};
@@ -3701,7 +3742,9 @@ const MARKET_NAMES={
   orlando:['Orlando','Florida','Central Florida'],austin:['Austin','Texas','Central Texas'],sacramento:['Sacramento','California','NorCal','North California'],
   'salt-lake-city':['Salt Lake City','Utah'],'hampton-roads':['Hampton Roads','Virginia','Norfolk','Tidewater'],
   milwaukee:['Milwaukee','Wisconsin'],calgary:['Calgary','Alberta','Canada'],raleigh:['Raleigh','North Carolina','Carolina','Triangle'],
-  honolulu:['Honolulu','Hawaii','Oahu','Pacific'],halifax:['Halifax','Nova Scotia','Maritimes','Atlantic','Canada'],anchorage:['Anchorage','Alaska']};
+  honolulu:['Honolulu','Hawaii','Oahu','Pacific'],halifax:['Halifax','Nova Scotia','Maritimes','Atlantic','Canada'],anchorage:['Anchorage','Alaska'],
+  edmonton:['Edmonton','Alberta','Northern Alberta','Canada'],ottawa:['Ottawa','Ontario','National Capital','Canada'],
+  memphis:['Memphis','Tennessee','Mid-South','Bluff City']};
 const marketNames=id=>MARKET_NAMES[id]??[KNOWN_MARKETS.get(id)?.name??id];
 // The club already using a market name, or null. Clubs in that market may share its default.
 const marketNameHolder=(name,marketId,clubId)=>clubs.find(t=>t.id!==clubId&&t.market===name&&(t.marketId!==marketId||name!==marketNames(marketId)[0]))??null;
@@ -3822,7 +3865,7 @@ function realignmentPlan(S,dest,clubId=S.club){
 function relocationTerms(S,siteId,opts={}){
   const site=siteById(S,siteId),block=relocationBlock(S);
   if(block)return block;
-  if(!site||site.status!=='open')return 'unavailable';
+  if(!site||site.status!=='open'||site.marketId===byId.get(S.club).marketId||marketRoom(S,site.marketId)<1)return 'unavailable';
   const nickname=opts.nickname&&opts.nickname!=='keep'?opts.nickname:null,funding=opts.funding==='owner'?'owner':'mix';
   if(nickname&&!freeNicknames().includes(nickname))return 'invalid';
   const names=marketNames(site.marketId),marketName=opts.marketName&&opts.marketName!==names[0]?opts.marketName:null;
@@ -3873,11 +3916,13 @@ function refundRelocation(S,A){
 // cities) and are won by a big new market, the league's fee, or a rival's loss.
 // A is the move being voted on: the owner's application, or an AI club's proposal.
 // Relations and lobbying only count for the owner's own application.
+const SHARE_RESIST=.6;
 function relocationLean(S,clubId,A=S.stadium.application){
   const L=S.league,mine=A===S.stadium.application,o=L.owners[clubId],t=byId.get(clubId),dest=A.destination;
   let x=.02-o.tradition*.7+o.sponsorAffinity*.5+(mine?o.relation/100*.9:0);
   x+=(A.costs.fee-110)/320;
-  x+=Math.max(-.3,Math.min(.3,Math.log2(dest.metro/A.fromMetro)*.2));
+  x+=Math.max(-.3,Math.min(.3,Math.log2(sharedMetro(dest,A.mover)/A.fromMetro)*.2));
+  if(t.marketId===dest.id&&clubId!==A.mover)x-=SHARE_RESIST; // a club already there does not want a neighbor
   const toDest=milesBetween([dest.lat,dest.lon],marketCoords(t.marketId));
   if(toDest<350)x-=(1-toDest/350)*.9;
   if(L.markets[dest.id]?.holder===clubId)x-=.5;
@@ -3929,22 +3974,22 @@ function moveClub(S,r,entry,expireBase,lease){
   if(entry.vacated&&!left.temporary)entry.vacated.leftBehind={stadium:left.stadium,capacity:left.capacity};
   S.relocations.push(entry);
   applyIdentity(S);
-  // The city leaves the open pool, with its offers and its broadcast deal.
-  for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
+  // The city leaves the open pool, with its offers and its broadcast deal; a two-club market keeps its other offers.
+  for(const x of S.world.sites.filter(x=>x.marketId===dest.id&&(x.id===entry.siteId||clubsIn(dest.id).length>=clubCap(dest.id))))x.status='taken';
   const holder=L.markets[dest.id]?.holder??null;
   delete L.markets[dest.id];
   L.contests=L.contests.filter(c=>c.marketId!==dest.id);
   // The city left behind joins it.
   if(entry.vacated){
-    const {market,sites}=worldMarket(r,entry.vacated,cur(S).completed);
-    for(const x of sites)x.expiresWeek=expireBase+6+randInt(r,14);
-    S.world.markets.push(market);S.world.sites.push(...sites);
+    for(const x of S.world.sites.filter(x=>x.marketId===entry.vacated.id&&x.status!=='taken'))x.status='taken'; // offers for a second club
+    addSites(S,r,entry.vacated,expireBase);
     const M=leagueMarket(r,entry.vacated);
     Object.assign(M,{renewal:entry.season});M.fans[entry.club]=22;
     L.markets[entry.vacated.id]=M;
   }
   const oldStadium=left.stadium;
   S.world.leases[entry.club]=lease;
+  openSecondSlots(S,r,expireBase); // a two-club market one of its clubs left, or the first club moved into
   return {holder,oldStadium};
 }
 // ---------------------------------------------------------------------------
@@ -3969,10 +4014,12 @@ function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null})
   const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,...(A.marketName?{marketName:A.marketName}:{}),realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
     approved:s.number,opens:s.number+1+BUILD_SEASONS+designOf(design).seasons,delayed:false,bridge,moved:false,design,
     stadium:dest.name+' '+['Stadium','Field','Coliseum'][randInt(r,3)],seats:designSeats(site,design),
-    temp:tempHome(r,dest)};
-  // The city is spoken for from the vote on: nobody else can file for it.
-  for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
-  strandLand(S,dest.id,club===S.club?A.siteId:null);
+    temp:shareHome(S,dest)??tempHome(r,dest)};
+  // The city is spoken for from the vote on: nobody else can file for it, unless it has room for one more club.
+  if(marketRoom(S,dest.id)<=1){
+    for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
+    strandLand(S,dest.id,club===S.club?A.siteId:null);
+  }else if(site)site.status='taken';
   S.builds.push(b);
   return b;
 }
@@ -5519,11 +5566,11 @@ function aiMoveCandidates(S){
     const here=localMetro(t),from=marketCoords(t.marketId);
     for(const site of S.world.sites){
       if(site.status!=='open'||landHeld(S,site.id))continue;
-      const m=marketById(S,site.marketId);
-      if(milesBetween(from,[m.lat,m.lon])<AI_MOVE_MILES)continue;
+      const m=marketById(S,site.marketId),metro=sharedMetro(m,t.id);
+      if(milesBetween(from,[m.lat,m.lon])<AI_MOVE_MILES||marketRoom(S,m.id)<1)continue;
       const cost=stadiumCost(site),net=site.publicOffer-site.infraTrue;
-      const free=net>=cost*AI_FREE_SHARE,upgrade=lease.yearsLeft<=2&&m.metro>=Math.max(here*AI_MOVE_RATIO,here+1);
-      if(free||upgrade)out.push({club:t.id,site,reason:free?'free':'upgrade',ratio:m.metro/here,score:Math.max(free?1+net/cost:0,upgrade?m.metro/here:0)});
+      const free=net>=cost*AI_FREE_SHARE,upgrade=lease.yearsLeft<=2&&metro>=Math.max(here*AI_MOVE_RATIO,here+1);
+      if(free||upgrade)out.push({club:t.id,site,reason:free?'free':'upgrade',ratio:metro/here,score:Math.max(free?1+net/cost:0,upgrade?metro/here:0)});
     }
   }
   return out.sort((a,b)=>b.score-a.score||a.club.localeCompare(b.club)||a.site.id.localeCompare(b.site.id));
@@ -6807,7 +6854,7 @@ const HOME_COORDS={buffalo:[42.89,-78.88],miami:[25.76,-80.19],'new-england':[42
 const INITIAL_RIGHTS={columbus:'club-07','san-antonio':'club-09','oklahoma-city':'club-17','mexico-city':'club-29',
   toronto:'club-01',portland:'club-32','st-louis':'club-14','san-diego':'club-30',
   montreal:'club-03',orlando:'club-28',sacramento:'club-31','salt-lake-city':'club-13','hampton-roads':'club-20',
-  milwaukee:'club-23',raleigh:'club-26'};
+  milwaukee:'club-23',raleigh:'club-26',memphis:'club-12'};
 const OWNER_STYLES=['old guard','operator','maverick'];
 // Plural names take a bare apostrophe (the Bulls’, the Golden Eagles’). Collective names take ’s whether or not they
 // end in s: the Thunder’s, the Sockeye’s, the Phoenix’s, and the Express’s (a name ending in ss is never a plural).
@@ -7130,10 +7177,12 @@ const MAP_INSETS=[
   {id:'alaska',name:'Alaska',x:6,y:356,w:128,h:120,lon0:-171.5,lat0:71.5,k:.5,s:5.6,hit:[51,72,-180,-129.9]},
   {id:'hawaii',name:'Hawaii',x:6,y:484,w:150,h:100,lon0:-160.6,lat0:22.4,k:.937,s:25.3,hit:[18,23,-161,-154]},
 ];
+const MAP_TOP=6;
 const insetAt=(lat,lon)=>MAP_INSETS.find(({hit:[a,b,c,d]})=>lat>=a&&lat<=b&&lon>=c&&lon<=d)??null;
 function project(lat,lon){
   const b=insetAt(lat,lon);
-  return b?[b.x+4+(lon-b.lon0)*b.k*b.s,b.y+4+(b.lat0-lat)*b.s]:[(lon-MAP.lon0)*MAP.k*mapScale,(MAP.lat0-lat)*mapScale];
+  // The main map's top edge is 53.5°N; a city at or just past it (Edmonton) sits a few pixels inside.
+  return b?[b.x+4+(lon-b.lon0)*b.k*b.s,b.y+4+(b.lat0-lat)*b.s]:[(lon-MAP.lon0)*MAP.k*mapScale,Math.max(MAP_TOP,(MAP.lat0-lat)*mapScale)];
 }
 // States, provinces and coasts from Natural Earth (public domain), already projected onto the
 // 816×590 map and simplified: each line is delta-encoded half pixels. land = the US, Canada and
@@ -7282,9 +7331,10 @@ function marketsView(){
   html+='<div class="grouphead"><h2>The map</h2><span>Who airs where</span>'+whyBox('Each city’s area takes the fill color of the club with broadcast control and that club’s secondary color as its border. Striped areas are shared home markets and gray ones unclaimed. Thin white lines are state and province lines, dashed ones national borders. Alaska and Hawaii sit in boxes at lower left, each at its own scale. Colored tags mark the clubs’ home cities. Open circles are open markets'+(S.club?'; the solid ring is your home, the dashed rings markets up for renewal':'')+'.')+'</div>'+
     '<figure class="map"><canvas id="marketMap" role="img" aria-label="Map of broadcast markets. Each market city’s area is filled with the color of the club that holds its broadcast rights."></canvas></figure>';
   if(decided.length)html+=rightsDecidedHtml(S,decided);
-  const live=new Set(open.map(C=>C.marketId)),rank=m=>{const M=L.markets[m.id];return M.holder===S.club&&S.club?0:live.has(m.id)?1:2;};
-  const list=[...OPEN_MARKETS].sort((x,y)=>rank(x)-rank(y));
-  html+='<div class="grouphead"><h2>Open markets</h2><span>'+esc((S.club?'Yours first, then the ones up now · ':'')+OPEN_MARKETS.length+' markets')+'</span>'+
+  // The markets you hold first, then the rest, each in alphabetical order.
+  const live=new Set(open.map(C=>C.marketId)),rank=m=>S.club&&L.markets[m.id].holder===S.club?0:1;
+  const list=[...OPEN_MARKETS].sort((x,y)=>rank(x)-rank(y)||x.name.localeCompare(y.name));
+  html+='<div class="grouphead"><h2>Open markets</h2><span>'+esc((S.club?'Yours first, then A to Z · ':'A to Z · ')+OPEN_MARKETS.length+' markets')+'</span>'+
     (L.rules.firstRefusal?whyBox('First refusal is league policy: at renewal a holder keeps its market by matching the winning offer, if that offer is no more than a quarter above its own.'):'')+'</div>'+
     (L.rules.firstRefusal?'<div class="tags"><span class="tag soft">First refusal is league policy</span></div>':'')+
     '<div class="mcards">'+list.map(m=>marketCard(S,m,live.has(m.id))).join('')+'</div>';
@@ -10241,6 +10291,8 @@ const migrations={
   48:migrateV48,
   49:migrateV49,
   50:migrateV50,
+  51:migrateV51,
+  52:migrateV52,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10375,6 +10427,30 @@ function migrateV43(old){
   (old.migrations??=[]).push({from:43,to:44,at:new Date().toISOString()});
   return old;
 }
+// v51 -> v52 (v43 -> v44 in the build that added them first): two more open markets, both open to relocation and
+// unclaimed: Edmonton and Ottawa. Handled as v40 -> v41 was, with a generator of their own, so nothing else in the
+// save plays out differently.
+const V51_MARKETS=['edmonton','ottawa'];
+// v52 -> v53 (v44 -> v45 there): New York, Los Angeles, Mexico City, Chicago, San Francisco and Toronto can each hold
+// two clubs. Where one of them has a single club and no offers left, it gets its officials and two stadium sites, from
+// a generator of its own. Home markets carry no broadcast rights. Memphis also joins as an open market, open to
+// relocation, with Tennessee holding its broadcast rights, as v41 and v52 added theirs.
+const V52_MARKETS=['memphis'];
+function migrateV52(old){
+  addOpenMarkets(old,V52_MARKETS,0x4d4d0000);
+  const r=rngFor({state:(old.rng.seed^0x45450000)>>>0}),shown=identityOf;
+  try{applyIdentity(old);openSecondSlots(old,r,now(old));}
+  finally{applyIdentity(shown??{relocations:[]});}
+  old.schemaVersion=53;
+  (old.migrations??=[]).push({from:52,to:53,at:new Date().toISOString()});
+  return old;
+}
+function migrateV51(old){
+  addOpenMarkets(old,V51_MARKETS,0x44440000);
+  old.schemaVersion=52;
+  (old.migrations??=[]).push({from:51,to:52,at:new Date().toISOString()});
+  return old;
+}
 function migrateV42(old){
   recolorDefaults(old,V42_NGC_COLORS);
   old.schemaVersion=43;
@@ -10387,20 +10463,29 @@ function migrateV41(old){
   (old.migrations??=[]).push({from:41,to:42,at:new Date().toISOString()});
   return old;
 }
-function migrateV40(old){
-  const r=rngFor({state:(old.rng.seed^0x41410000)>>>0}),t=now(old),s=cur(old),L=old.league,known=new Set(old.world.markets.map(m=>m.id));
+// Adds open markets an older save does not have: the broadcast record (the two nearest clubs, as this save has them,
+// with a following), a rights contest while this season's offers are still being taken, and officials and two stadium
+// sites. Only those markets are touched, and their draws come from a generator of their own (salted per migration).
+function addOpenMarkets(old,ids,salt){
+  const r=rngFor({state:(old.rng.seed^salt)>>>0}),t=now(old),s=cur(old),L=old.league,known=new Set(old.world.markets.map(m=>m.id));
   const shown=identityOf;
-  try{applyIdentity(old);for(const id of V40_MARKETS)if(!L.markets[id])L.markets[id]=leagueMarket(r,BASE_OPEN.find(x=>x.id===id));} // the nearest clubs as this save has them
+  try{applyIdentity(old);for(const id of ids)if(!L.markets[id]){
+    const M=L.markets[id]=leagueMarket(r,BASE_OPEN.find(x=>x.id===id));
+    if(M.holder)M.renewal=Math.max(M.renewal,s.number+1); // a held deal runs at least through this season
+  }}
   finally{applyIdentity(shown??{relocations:[]});}
-  for(const id of V40_MARKETS){
+  for(const id of ids){
     const m=BASE_OPEN.find(x=>x.id===id);
     if(!L.markets[id].holder&&t<=REGULAR_WEEKS-RENEWAL_WINDOW&&!L.contests.some(c=>c.marketId===id&&c.season===s.number))
       L.contests.push({marketId:id,season:s.number,holder:null,deadlineWeek:t+RENEWAL_WINDOW,status:'open',bid:null,lobbied:false,locked:false});
-    if(known.has(id))continue;
+    if(known.has(id)||!m.relocation)continue;
     const {market,sites}=worldMarket(r,m,0);
     for(const site of sites)site.expiresWeek=t+6+randInt(r,14);
     old.world.markets.push(market);old.world.sites.push(...sites);
   }
+}
+function migrateV40(old){
+  addOpenMarkets(old,V40_MARKETS,0x41410000);
   old.schemaVersion=41;
   (old.migrations??=[]).push({from:40,to:41,at:new Date().toISOString()});
   return old;
@@ -10884,7 +10969,11 @@ function upgrade(raw){
   const from=detectVersion(S);
   if(from>SCHEMA_VERSION)throw Error('it was made by a newer build of the game (save format v'+from+'). Open it with that build');
   const shown=identityOf; // the league on screen, put back once this save is checked
-  for(let v=from;v<SCHEMA_VERSION;v=S.schemaVersion){
+  // Two builds numbered their saves v44 and v45 differently: one for Edmonton, Ottawa and the two-club markets, the
+  // other for jersey patches. A save from the first (it has Edmonton) has had none of v43 -> v51 here, so it takes
+  // them all; v51 -> v53 then finds its markets already in place and adds only what it lacks.
+  if((from===44||from===45)&&S.league?.markets?.edmonton)S.schemaVersion=43;
+  for(let v=S.schemaVersion===43&&from!==43?43:from;v<SCHEMA_VERSION;v=S.schemaVersion){
     if(!migrations[v])throw Error('there is no upgrade path from save format v'+v);
     S=migrations[v](S);
   }

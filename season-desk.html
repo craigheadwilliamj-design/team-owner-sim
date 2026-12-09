@@ -6890,9 +6890,10 @@ function marketsView(){
   html+='<div class="grouphead"><h2>The map</h2><span>Who airs where</span>'+whyBox('Each city’s area takes the fill color of the club with broadcast control and that club’s secondary color as its border. Striped areas are shared home markets and gray ones unclaimed. Thin white lines are state and province lines, dashed ones national borders. Alaska and Hawaii sit in boxes at lower left, each at its own scale. Colored tags mark the clubs’ home cities. Open circles are open markets'+(S.club?'; the solid ring is your home, the dashed rings markets up for renewal':'')+'.')+'</div>'+
     '<figure class="map"><canvas id="marketMap" role="img" aria-label="Map of broadcast markets. Each market city’s area is filled with the color of the club that holds its broadcast rights."></canvas></figure>';
   if(decided.length)html+=rightsDecidedHtml(S,decided);
-  const live=new Set(open.map(C=>C.marketId)),rank=m=>{const M=L.markets[m.id];return M.holder===S.club&&S.club?0:live.has(m.id)?1:2;};
-  const list=[...OPEN_MARKETS].sort((x,y)=>rank(x)-rank(y));
-  html+='<div class="grouphead"><h2>Open markets</h2><span>'+esc((S.club?'Yours first, then the ones up now · ':'')+OPEN_MARKETS.length+' markets')+'</span>'+
+  // The markets you hold first, then the rest, each in alphabetical order.
+  const live=new Set(open.map(C=>C.marketId)),rank=m=>S.club&&L.markets[m.id].holder===S.club?0:1;
+  const list=[...OPEN_MARKETS].sort((x,y)=>rank(x)-rank(y)||x.name.localeCompare(y.name));
+  html+='<div class="grouphead"><h2>Open markets</h2><span>'+esc((S.club?'Yours first, then A to Z · ':'A to Z · ')+OPEN_MARKETS.length+' markets')+'</span>'+
     (L.rules.firstRefusal?whyBox('First refusal is league policy: at renewal a holder keeps its market by matching the winning offer, if that offer is no more than a quarter above its own.'):'')+'</div>'+
     (L.rules.firstRefusal?'<div class="tags"><span class="tag soft">First refusal is league policy</span></div>':'')+
     '<div class="mcards">'+list.map(m=>marketCard(S,m,live.has(m.id))).join('')+'</div>';

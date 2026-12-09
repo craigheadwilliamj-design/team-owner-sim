@@ -4249,6 +4249,18 @@ test('broadcast rights: a bidding desk with a stepper, and one card per open mar
   assert(html.includes('data-bidmarket="columbus"') && html.includes('marketMap'));
 });
 
+test('broadcast rights: the open markets list the ones you hold first, then A to Z', () => {
+  const { api, S } = liveContest();
+  S.league.markets.vancouver.holder = 'club-06'; S.league.markets.austin.holder = 'club-06';
+  const names = [...api.marketsView().matchAll(/<article class="mcard[^"]*"><div class="mhead"><b>([^<]+)<\/b>/g)].map(m => m[1]);
+  const held = Object.entries(S.league.markets).filter(([, M]) => M.holder === 'club-06').map(([id]) => api.OPEN_MARKETS.find(m => m.id === id).name);
+  const byName = (a, b) => a.localeCompare(b);
+  assert.equal(names.length, api.OPEN_MARKETS.length);
+  assert.deepEqual(names.slice(0, held.length), [...held].sort(byName), 'yours first, A to Z');
+  assert.deepEqual(names.slice(held.length), names.slice(held.length).sort(byName), 'then the rest, A to Z');
+  assert(names.includes('Austin') && names.indexOf('Vancouver') < held.length);
+});
+
 test('news: a top story, signings rolled up by week, filters, and trades as cards', () => {
   const { api, S } = owned();
   api.save.club = S.club;

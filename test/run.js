@@ -57,6 +57,7 @@ const v46Save = fs.readFileSync(path.join(FIX, 'v46-save.json'), 'utf8');
 const v47Save = fs.readFileSync(path.join(FIX, 'v47-save.json'), 'utf8');
 const v48Save = fs.readFileSync(path.join(FIX, 'v48-save.json'), 'utf8');
 const v49Save = fs.readFileSync(path.join(FIX, 'v49-save.json'), 'utf8');
+const v50Save = fs.readFileSync(path.join(FIX, 'v50-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -72,7 +73,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -109,6 +110,10 @@ const unrecord = y => {
   if (y?.finance?.naming?.deal) delete y.finance.naming.deal.originalName;
   if (y?.stadium) delete y.stadium.honoredSeason; // v48
   if (y?.league) delete y.league.collapsed; // v49
+  delete y?.cupHosts; // v51
+  // v51: the final is the Leagues' Cup, numbered by season, wherever its name was written.
+  const final = v => { if (!v || typeof v !== 'object') return; for (const [k, x] of Object.entries(v)) if (typeof x === 'string') v[k] = x.replace(/NGA Championship|Leagues’ Cup(?: [IVXLC]+)?/g, 'FINAL'); else final(x); };
+  final(y);
   return y;
 };
 const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; if (y?.finance) { delete y.finance.gameDay; delete y.finance.patch; } if (y?.league) { delete y.league.patches; delete y.league.naming; } return unmarket(y); };
@@ -1107,6 +1112,41 @@ test('a company on one of the club’s deals is not asked for another, and spons
 // Takes the record's naming deals off, as if no club had sold its stadium's name.
 const unnamed = S => { for (const [id, d] of Object.entries(S.league.naming)) S.world.leases[id].stadium = d.originalName; S.league.naming = {}; return S; };
 
+test('the title game through history: the NGA Championship, the Caldwell Trophy from 1951, the Leagues’ Cup', () => {
+  const { api } = load();
+  assert.deepEqual([api.ngaTitle(1950), api.ngaTitle(1951), api.ngaTitle(1971)], ['NGA Championship', 'Caldwell Trophy', 'Caldwell Trophy']);
+  assert.deepEqual([api.finalName(1), api.finalName(5), api.finalName(10)], ['Leagues’ Cup LXI', 'Leagues’ Cup LXV', 'Leagues’ Cup LXX']);
+  const S = api.save; S.club = 'club-06';
+  const gb = api.historyBody(S, 'club-23').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert(gb.includes('NGA Championship · 1948') && gb.includes('Caldwell Trophy · 1951') && gb.includes('Leagues’ Cup XII · 1977'));
+  assert(gb.includes('1951 Green Bay Pikes') && gb.includes('Won the Caldwell Trophy'));
+  const chi = api.historyBody(S, 'club-21').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert(chi.includes('Won the Caldwell Trophy; won the Leagues’ Cup'), 'the late sixties: the NGA title, then the Cup against the AFL');
+  assert(!chi.includes('NGA championship'));
+});
+
+test('the Cups already awarded go to their hosts; LXIV waits on the Grizzlies’ new stadium; later ones go to the best stadium free', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  assert.deepEqual(Object.keys(api.CUP_HOSTS), ['61', '62', '63', '64', '65']);
+  const h = season => api.cupHost(S, season);
+  assert.deepEqual([h(1).club, h(1).city, h(1).stadium], ['club-25', 'Atlanta', S.world.leases['club-25'].stadium]);
+  assert.deepEqual([h(2).city, h(3).city, h(5).city], ['Las Vegas', 'Miami Gardens', 'Minneapolis']);
+  assert.equal(api.finalLabel(S, 1), 'Leagues’ Cup LXI · ' + S.world.leases['club-25'].stadium + ', Atlanta');
+  // LXIV: Inglewood only if the Grizzlies have opened their new stadium by the 2029 season.
+  assert.notEqual(h(4).club, 'club-30', 'not in the old Coliseum');
+  assert(S.world.leases[h(4).club].condition === 'Modern');
+  Object.assign(S.world.leases['club-30'], { stadium: 'Grizzlies Stadium', opened: 2028, condition: 'Modern' });
+  assert.deepEqual([h(4).club, h(4).city, h(4).stadium], ['club-30', 'Inglewood', 'Grizzlies Stadium']);
+  S.world.leases['club-30'].opened = 2030;
+  assert.notEqual(h(4).club, 'club-30', 'opening for 2030 is too late');
+  // After LXV the league picks the biggest modern stadium that has not hosted in the last three seasons.
+  const pick = h(6);
+  assert(pick && S.world.leases[pick.club].condition === 'Modern');
+  S.cupHosts = { 3: pick.club };
+  assert.notEqual(h(6).club, pick.club);
+});
+
 test('club history: the league’s record for every club, 1923-2025', () => {
   const { api } = load();
   assert.equal(Object.keys(api.CLUB_HISTORY).length, 32);
@@ -1916,7 +1956,7 @@ test('calendar labels run from the regular season through August', () => {
   const { api } = load();
   assert.equal(api.weekLabel(5), 'Week 5');
   assert.equal(api.weekLabel(19), 'the Wild Card round');
-  assert.equal(api.weekLabel(22), 'the NGA Championship');
+  assert.equal(api.weekLabel(22), 'the Leagues’ Cup');
   assert.equal(api.weekLabel(23), 'February Week 1');
   assert.equal(api.weekLabel(28), 'March Week 2');
   assert.equal(api.weekLabel(34), 'April Week 4');
@@ -1939,7 +1979,7 @@ test('postseason: seven seeds a conference, thirteen games, no ties, a champion'
   for (const g of P.rounds.flatMap(r => r.games)) assert.notEqual(g.score[0], g.score[1]);
   assert(P.champion);
   assert(P.rounds[3].games[0].neutral);
-  assert.equal(api.weekLabel(api.now(S)), 'the NGA Championship');
+  assert.equal(api.weekLabel(api.now(S)), 'the Leagues’ Cup');
   api.advance(S);
   assert.equal(api.weekLabel(api.now(S)), 'February Week 1');
   assert.equal(S.history[0].champion, P.champion);
@@ -5443,21 +5483,23 @@ test('a new league is the NGA: two conferences, eight divisions, and the officia
   assert.deepEqual(api.validateSave(S), []);
 });
 
-test('the league final is the NGA Championship, and collective names read right', () => {
+test('the league final is the Leagues’ Cup, numbered by season, and collective names read right', () => {
   const { api } = load();
-  assert.equal(api.CHAMPIONSHIP, 'NGA Championship');
-  assert.equal(api.ROUND_NAMES.at(-1), 'NGA Championship');
-  assert.equal(api.weekLabel(22), 'the NGA Championship');
+  assert.equal(api.CHAMPIONSHIP, 'Leagues’ Cup');
+  assert.equal(api.ROUND_NAMES.at(-1), 'Leagues’ Cup');
+  assert.equal(api.weekLabel(22), 'the Leagues’ Cup');
   assert.deepEqual(['Buffalo Thunder', 'New York Express', 'Seattle Sockeye', 'Atlanta Phoenix', 'Dallas Toros', 'San Francisco Golden Eagles'].map(api.possessive),
     ['Buffalo Thunder’s', 'New York Express’s', 'Seattle Sockeye’s', 'Atlanta Phoenix’s', 'Dallas Toros’', 'San Francisco Golden Eagles’']);
   const S = api.newSave(34); S.club = 'club-06';
   while (api.cur(S).tick < 22) api.advance(S);
   const P = api.cur(S).postseason;
   assert.deepEqual(Object.keys(P.seeds), ['AGC', 'NGC']);
-  assert.equal(P.rounds[3].name, 'NGA Championship');
-  assert(S.league.news.some(n => n.text === api.teamName(P.champion) + ' win the NGA Championship, ' + n.text.split(', ').at(-1)), 'the champion is in the news');
+  assert.equal(P.rounds[3].name, 'Leagues’ Cup LXI');
+  assert.equal(S.cupHosts[1], 'club-25', 'Cup LXI was awarded to Atlanta');
+  const stadium = S.world.leases['club-25'].stadium;
+  assert(S.league.news.some(n => n.text === api.teamName(P.champion) + ' win Leagues’ Cup LXI at ' + stadium + ' in Atlanta, ' + n.text.split(', ').at(-1)), 'the champion is in the news');
   const st = api.playoffStatus(S, P.champion);
-  assert.equal(st.finish, 'Won the NGA Championship');
+  assert.equal(st.finish, 'Won the Leagues’ Cup');
 });
 
 test('v32 save upgrades to v33: NGA conferences and final, new default names, and the player’s own names kept', () => {
@@ -5469,7 +5511,7 @@ test('v32 save upgrades to v33: NGA conferences and final, new default names, an
   const P = S.seasons[0].postseason;
   assert.deepEqual(Object.keys(P.seeds), ['AGC', 'NGC']);
   assert.deepEqual(P.seeds.AGC, old.seasons[0].postseason.seeds.Charter, 'the seeds themselves do not change');
-  assert.equal(P.rounds[3].name, 'NGA Championship');
+  assert.equal(P.rounds[3].name, 'Leagues’ Cup LXI');
   assert.equal(P.champion, old.seasons[0].postseason.champion);
   api.applyIdentity(S);
   assert.equal(api.teamName('club-06'), 'Cincinnati Centurions', 'a club on its default takes the new name');
@@ -5497,7 +5539,7 @@ test('v32 upgrade: moves and finishes logged under the old conferences and final
   const mv = S.relocations.at(-1);
   assert.deepEqual([mv.from.conference, mv.to.conference, mv.swap.to.conference], ['AGC', 'NGC', 'AGC']);
   assert.equal(mv.to.nickname, 'Makos', 'a club that moved under its old default name moves under the new one');
-  assert.equal(S.history.at(-1).finish, 'Won the NGA Championship');
+  assert.equal(S.history.at(-1).finish, 'Won the Leagues’ Cup');
   assert.equal(S.events.at(-1).division, 'NGC South');
   assert.equal(S.events.at(-1).from, 'Miami Barracuda', 'what was written at the time stays as written');
   api.applyIdentity(S);
@@ -5732,13 +5774,13 @@ test('game day: both clubs either side of the score, live then final, with logo 
   assert(done.includes('<strong>Centurions</strong>'), 'Cincinnati, with no files, shows its name');
 });
 
-test('the champion: a card on the desk and with the final once the NGA Championship is played', () => {
+test('the champion: a card on the desk and with the final once the Leagues’ Cup is played', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06'; S.owner = null;
   assert.equal(api.championCardHtml(S), '');
   while (api.cur(S).tick < 22) api.advance(S);
   const P = api.cur(S).postseason, card = api.championCardHtml(S);
-  assert(card.includes('NGA Champions') && card.includes('National Gridiron Association') && card.includes(api.byId.get(P.champion).market + ' beat the '));
+  assert(card.includes('Leagues’ Cup LXI champions') && card.includes('National Gridiron Association') && card.includes(api.byId.get(P.champion).market + ' beat the '));
   assert.equal(card.includes('Your franchise, your trophy.'), P.champion === 'club-06');
   assert(api.ownershipDesk().includes('<section class="champion"'), 'on the desk');
 });
@@ -6243,6 +6285,25 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
   assert.deepEqual(api.validateSave(S), []);
 });
 
+test('v50 save upgrades to v51: the final played as the NGA Championship becomes Leagues’ Cup LXI, everywhere it was written', () => {
+  const { api } = load();
+  const old = JSON.parse(v50Save);
+  assert.equal(old.seasons[0].postseason.rounds[3].name, 'NGA Championship');
+  const S = api.upgrade(JSON.parse(v50Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 50 && m.to === 51));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.equal(S.seasons[0].postseason.rounds[3].name, 'Leagues’ Cup LXI');
+  assert(!JSON.stringify(S).includes('NGA Championship'), 'no word of the old name is left');
+  assert(S.league.news.some(n => /win the Leagues’ Cup, /.test(n.text)), 'the news of the time reads in the new name');
+  assert(/the Leagues’ Cup$/.test(S.history[0].finish) || S.history[0].finish === 'Missed the playoffs' || /Lost in/.test(S.history[0].finish));
+  assert.deepEqual(S.cupHosts, {});
+  const strip = x => JSON.parse(JSON.stringify(x).replace(/NGA Championship|Leagues’ Cup LXI|Leagues’ Cup/g, 'FINAL'));
+  const a = strip(S), b = strip(old);
+  for (const y of [a, b]) { delete y.schemaVersion; delete y.migrations; delete y.cupHosts; }
+  assert.deepEqual(a, b, 'nothing else changes');
+});
+
 test('v49 save upgrades to v50: past reviews stay as they were, nothing else changes', () => {
   const { api } = load();
   const old = JSON.parse(v49Save);
@@ -6250,7 +6311,7 @@ test('v49 save upgrades to v50: past reviews stay as they were, nothing else cha
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert(S.migrations.some(m => m.from === 49 && m.to === 50));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return unrecord(y); };
   assert.deepEqual(strip(S), strip(old));
 });
 
@@ -6262,7 +6323,7 @@ test('v48 save upgrades to v49: no sponsor has gone under, nothing else changes'
   assert(S.migrations.some(m => m.from === 48 && m.to === 49));
   assert.deepEqual(S.league.collapsed, {});
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.league.collapsed; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.league.collapsed; return unrecord(y); };
   assert.deepEqual(strip(S), strip(old));
   api.playWeek(S);
   assert.deepEqual(api.validateSave(S), []);
@@ -6276,7 +6337,7 @@ test('v47 save upgrades to v48: the owner has not named the stadium for anyone, 
   assert(S.migrations.some(m => m.from === 47 && m.to === 48));
   assert.equal(S.stadium.honoredSeason, 0);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.honoredSeason; delete y.league.collapsed; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.stadium.honoredSeason; delete y.league.collapsed; return unrecord(y); };
   assert.deepEqual(strip(S), strip(old));
   api.playWeek(S);
   assert.deepEqual(api.validateSave(S), []);

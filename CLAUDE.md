@@ -11,6 +11,9 @@
   that the old save upgrades.
 - Stadiums are assets in `S.world.stadiums`; clubs reach theirs through `world.homes` and `world.leases`. Read a
   club's home with `venueOf(S, clubId)` (or `homeOf` and `homeLease`); never index leases by club id.
+- Land is permanent in `S.world.sites` (keyed `marketId/slug`, from `SITE_ROSTER`); offers on it are in
+  `S.world.offers`. Read offers with `offersOf(S)` / `offerById(S, id)`, which add the site's facts; write physical
+  facts to the site (`siteById`), never to an offer.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

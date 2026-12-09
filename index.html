@@ -1616,7 +1616,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=56;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=57;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2352,11 +2352,13 @@ function newSave(seed=newSeed()){
   const rng={seed,state:seed},r=rngFor(rng);
   const season=makeSeason(r,1);
   Object.assign(season.ratings,startingRatings()); // the record's 2025 finals, not the draw
-  const S={schemaVersion:SCHEMA_VERSION,saveId:randomId(r),rng,club:null,owner:null,relocations:[],builds:[],homeBuilds:[],brands:[],logos:{},subLogos:{},seasonIndex:0,seasons:[season],
+  const saveId=randomId(r);
+  const S={schemaVersion:SCHEMA_VERSION,saveId,rng,club:null,owner:null,relocations:[],builds:[],homeBuilds:[],brands:[],logos:{},subLogos:{},seasonIndex:0,seasons:[season],
     rosters:generateRosters(r,season.ratings),picks:defaultPicks(),offer:null,events:[],nextEventId:1,revision:0,
-    world:makeWorld(r,0),staff:makeStaff(r),stadium:newStadiumState(),finance:makeFinance(r),league:makeLeague(r),
+    world:makeWorld(r,0,saveId),staff:makeStaff(r),stadium:newStadiumState(),finance:makeFinance(r),league:makeLeague(r),
     draft:makeDraft(r,1),history:[],draftHistory:[],cupHosts:{}};
   propertyFromLeases(S,S.world.leases,id=>byId.get(id).marketId,1);
+  placeRecordHomes(S);
   calibrateRosters(S);
   S.facilities=makeClubFacilities(steadyRng(S,'facilities'));
   makeCap(S,r);
@@ -2661,8 +2663,12 @@ function resolveOffer(S,accept){
 // Stadiums and relocation
 //
 // world.markets   open markets, each with a city and a regional official
-// world.sites     competing site offers, two per market, with their own
-//                 terms, sponsor, deadline and hidden facts
+// world.sites     permanent land, keyed marketId/slug: where it is, its class,
+//                 acres, seat limit, true infrastructure cost, hidden issue and
+//                 whether it is available, reserved for a build or occupied
+// world.offers    competing offers for sites, two per market at a time, with
+//                 their own terms, sponsor, deadline and what the owner knows.
+//                 Read them through offersOf/offerById, which add the site's facts
 // world.stadiums  every stadium as a physical asset, keyed by a stable id; it
 //                 outlives its tenants (see "Stadium property" below)
 // world.leases    occupancy agreements, keyed by lease id; a stadium can hold
@@ -2692,10 +2698,10 @@ const OPEN_MARKETS=[
   {id:'austin',name:'Austin',region:'Texas',country:'US',metro:2.5,potential:76,lat:30.27,lon:-97.74,relocation:true},
   {id:'sacramento',name:'Sacramento',region:'California',country:'US',metro:2.4,potential:62,lat:38.58,lon:-121.49,relocation:true},
   {id:'salt-lake-city',name:'Salt Lake City',region:'Utah',country:'US',metro:1.3,potential:58,lat:40.76,lon:-111.89,relocation:true},
-  {id:'hampton-roads',name:'Hampton Roads',region:'Virginia',country:'US',metro:1.8,potential:55,lat:36.85,lon:-76.29},
-  {id:'milwaukee',name:'Milwaukee',region:'Wisconsin',country:'US',metro:1.6,potential:50,lat:43.04,lon:-87.91},
+  {id:'hampton-roads',name:'Hampton Roads',region:'Virginia',country:'US',metro:1.8,potential:55,lat:36.85,lon:-76.29,relocation:true},
+  {id:'milwaukee',name:'Milwaukee',region:'Wisconsin',country:'US',metro:1.6,potential:50,lat:43.04,lon:-87.91,relocation:true},
   {id:'calgary',name:'Calgary',region:'Alberta',country:'CA',metro:1.6,potential:60,lat:51.05,lon:-114.07,relocation:true},
-  {id:'raleigh',name:'Raleigh',region:'North Carolina',country:'US',metro:1.5,potential:56,lat:35.78,lon:-78.64},
+  {id:'raleigh',name:'Raleigh',region:'North Carolina',country:'US',metro:1.5,potential:56,lat:35.78,lon:-78.64,relocation:true},
   {id:'honolulu',name:'Honolulu',region:'Hawaii',country:'US',metro:1.0,potential:48,lat:21.31,lon:-157.86,relocation:true},
   {id:'halifax',name:'Halifax',region:'Nova Scotia',country:'CA',metro:0.5,potential:36,lat:44.65,lon:-63.57,relocation:true},
   {id:'anchorage',name:'Anchorage',region:'Alaska',country:'US',metro:0.4,potential:28,lat:61.22,lon:-149.9,relocation:true},
@@ -2737,25 +2743,6 @@ const between=(r,[lo,hi])=>lo+r()*(hi-lo);
 const round5=n=>Math.round(n/5)*5;
 const personName=r=>givenNames[randInt(r,givenNames.length)]+' '+surnames[randInt(r,surnames.length)];
 
-// A relocation market's officials and its two competing site offers.
-function worldMarket(r,m,completed){
-  const market={...m,officials:[
-    {id:m.id+'-city',title:m.cityTitle??CITY_TITLE[m.country],name:personName(r),warmth:35+randInt(r,40)},
-    {id:m.id+'-region',title:m.regionTitle??REGION_TITLE[m.country],name:personName(r),warmth:30+randInt(r,40)}]};
-  const sites=Object.entries(SITE_KINDS).map(([kind,k])=>{
-    const estimate=round5(between(r,k.infra));
-    const issue=r()<.45?SITE_ISSUES[randInt(r,SITE_ISSUES.length)]:null;
-    return {id:m.id+'-'+kind,marketId:m.id,kind,name:k.names[randInt(r,k.names.length)],
-      control:kind==='downtown'?'city':'region',sponsor:m.id+(kind==='downtown'?'-city':'-region'),
-      acres:Math.round(between(r,k.acres)),transit:k.transit,parking:Math.round(between(r,k.parking)),
-      maxSeats:Math.round(between(r,k.seats)/500)*500,landTerms:LAND_TERMS[randInt(r,2)],
-      publicOffer:round5((180+m.potential*4)*between(r,k.offer)),
-      infraEstimate:estimate,infraTrue:round5(estimate*between(r,[.85,1.35])+(issue?issue.cost:0)),
-      issue,infraKnown:false,issueKnown:false,
-      expiresWeek:Math.min(REGULAR_WEEKS,completed+4+randInt(r,9)),status:'open'};
-  });
-  return {market,sites};
-}
 // Every club's home as the league's record has it in 2025 (generated from league-history's stadiums.json by
 // tools/game_homes.py, which also checks it): [name, opened, capacity or 0, lease years left or 0, naming deal or
 // null], a deal being [company, category, name on the building, $M a year, years left, year signed]. Where the record
@@ -2869,28 +2856,286 @@ function realNaming(){
   return Object.fromEntries(Object.entries(REAL_HOMES).filter(([,h])=>h[4]).map(([id,[name,,,,[company,category,newName,annual,years,signedYear]]])=>
     [id,{company,category,annual,years,season:signedYear-2025,week:1,signedYear,originalName:name,newName}]));
 }
-// Puts a market's two stadium offers on the table, with the market and its officials if the save has none yet.
+// ---------------------------------------------------------------------------
+// Development sites
+//
+// A site is a piece of land in a market where a stadium could stand: permanent geography that outlives the offers
+// made on it. An offer is a city's or region's expiring proposal to build on one site: money, land and parking
+// terms, a sponsor and a deadline. When an offer lapses the site is still there; the next offer for it, or a
+// returning one, reads the same land, the same hidden infrastructure bill and the same hidden problem.
+//   site:  {id, marketId, name, municipality, region, country, classification, kind, acres, maxSeats, infraTrue,
+//           issue, state: available|reserved|occupied, provisional}
+//   offer: {id, siteId, marketId, kind, control, sponsor, parking, landTerms, publicOffer, infraEstimate,
+//           infraKnown, issueKnown, expiresWeek, status: open|expired|taken, ...talks}
+// The roster is the starting geography of spec section 5.3, plus the Memphis amendment. Its numbers are
+// placeholders drawn per save from each site's class, waiting on a balancing and verification pass (spec 5.2).
+// SITE_ROSTER: market -> 'name|municipality|region (blank: the market's)|class' joined by ';'. Classes: u urban
+// core, s established sports district, b brownfield, w waterfront, x suburban, g greenfield.
+const SITE_ROSTER={
+  'anchorage':'Chester Creek Sports District|Anchorage||s;South Anchorage — O’Malley Corridor|Anchorage||x',
+  'atlanta':'Downtown — Gulch|Atlanta||u;Summerhill|Atlanta||s;Cumberland|Cobb County||x;College Park|College Park||x',
+  'austin':'McKalla Place|Austin||s;East Austin — US 183 Corridor|Austin||b;Circuit of the Americas District|Travis County||g',
+  'baltimore':'Camden Yards Sports District|Baltimore||s;Baltimore Peninsula|Baltimore||w;Middle Branch|Baltimore||w',
+  'new-england':'South Boston — Seaport|Boston||w;Foxborough|Foxborough||x;Everett — Mystic River|Everett||b;Allston — Beacon Park Yard|Boston||b',
+  'buffalo':'Orchard Park|Orchard Park||x;Downtown — Cobblestone District|Buffalo||u;Outer Harbor|Buffalo||w',
+  'calgary':'Stampede Park|Calgary||s;University District — McMahon Grounds|Calgary||s;East Calgary — Stoney Trail|Calgary||g',
+  'carolina':'Uptown — Third Ward|Charlotte||u;North End — Camp North End District|Charlotte||b;Concord — Speedway District|Concord||x',
+  'chicago':'Museum Campus — Lakefront|Chicago||w;Arlington Heights — Arlington Park|Arlington Heights||x;South Loop — The 78|Chicago||u;Bronzeville — Michael Reese Grounds|Chicago||b;South Works|Chicago||b;Hammond, Indiana|Hammond|Indiana|b',
+  'cleveland':'Downtown Lakefront|Cleveland||w;Brook Park|Brook Park||x;Valley View — Industrial Corridor|Valley View||b',
+  'cincinnati':'The Banks|Cincinnati||w;Queensgate|Cincinnati||b;Newport, Kentucky|Newport|Kentucky|w',
+  'columbus':'Arena District|Columbus||u;Ohio Expo Center District|Columbus||s;Easton|Columbus||x',
+  'dallas':'Fair Park|Dallas||s;Arlington — Entertainment District|Arlington||s;Irving — Las Colinas|Irving||x;Frisco — North Platinum Corridor|Frisco||g;Grand Prairie — Lone Star Park District|Grand Prairie||x',
+  'denver':'Sun Valley — Stadium District|Denver||s;Burnham Yard|Denver||b;Commerce City — Victory Crossing|Commerce City||x;Aurora — Peña Boulevard Corridor|Aurora||g',
+  'detroit':'Downtown — Foxtown|Detroit||u;Michigan Central — Corktown|Detroit||b;Pontiac — Silverdome Grounds|Pontiac||x',
+  'edmonton':'Commonwealth Sports District|Edmonton||s;Blatchford|Edmonton||b;West Edmonton — Anthony Henday Corridor|Edmonton||g',
+  'green-bay':'Ashwaubenon — Stadium District|Ashwaubenon||s;De Pere — I-41 Corridor|De Pere||g',
+  'guadalajara':'Zapopan — El Bajío|Zapopan||x;Colonia Independencia — Jalisco Grounds|Guadalajara||s;Zapopan — Periférico Norte|Zapopan||x;Tlajomulco — López Mateos Sur|Tlajomulco||g',
+  'halifax':'South End — Saint Mary’s District|Halifax||s;Dartmouth — Shannon Park|Halifax||w',
+  'hampton-roads':'Norfolk — Harbor Park|Norfolk||w;Virginia Beach — Sportsplex District|Virginia Beach||s;Hampton — Coliseum Central|Hampton||x;Chesapeake — Greenbrier|Chesapeake||x',
+  'honolulu':'Hālawa — Aloha Stadium District|Honolulu||s;Kapolei — Kalaeloa|Kapolei||g',
+  'houston':'Astrodome — South Main District|Houston||s;East Downtown — EaDo|Houston||u;Sugar Land — University Boulevard|Sugar Land||x;Cypress — US 290 Corridor|Harris County||g',
+  'indianapolis':'Downtown — Convention District|Indianapolis||u;Speedway|Speedway||s;Whitestown — I-65 Corridor|Whitestown||g',
+  'jacksonville':'Eastside — Stadium District|Jacksonville||s;Brooklyn — Riverfront|Jacksonville||w;Southside — Baymeadows|Jacksonville||x',
+  'kansas-city':'Truman Sports Complex|Kansas City||s;East Village|Kansas City||u;Kansas City, Kansas — Village West|Kansas City|Kansas|x;North Kansas City|North Kansas City||b',
+  'las-vegas':'Paradise — Stadium District|Paradise||s;Downtown — Symphony Park|Las Vegas||u;Henderson — West Henderson|Henderson||g;North Las Vegas — Apex Corridor|North Las Vegas||g',
+  'los-angeles':'Inglewood — Hollywood Park|Inglewood||s;Exposition Park|Los Angeles||s;Pasadena — Arroyo Seco|Pasadena||s;Carson — South Bay|Carson||b;City of Industry — Grand Crossing|City of Industry||x;Anaheim — Platinum Triangle|Anaheim||s',
+  'mexico-city':'Santa Úrsula — Tlalpan|Coyoacán||s;Magdalena Mixhuca — Ciudad Deportiva|Iztacalco||s;Benito Juárez — Ciudad de los Deportes|Benito Juárez||u;Azcapotzalco — Vallejo|Azcapotzalco||b;Naucalpan — Toreo District|Naucalpan|State of Mexico|u;Tlalnepantla — Northern Industrial Corridor|Tlalnepantla|State of Mexico|b',
+  'miami':'Miami Gardens — Stadium District|Miami Gardens||s;Little Havana — Orange Bowl Grounds|Miami||s;Doral|Doral||x;Hialeah — Racing District|Hialeah||x',
+  'milwaukee':'Menomonee Valley|Milwaukee||b;Deer District — Westown|Milwaukee||u;West Allis — State Fair District|West Allis||s',
+  'minnesota':'Downtown East|Minneapolis||u;Bloomington — South Loop|Bloomington||x;Arden Hills — TCAAP Grounds|Arden Hills||b;Saint Paul — Midway|Saint Paul||u',
+  'montreal':'Olympic Park|Montreal||s;Griffintown — Peel Basin|Montreal||w;Laval — Centropolis District|Laval||x;Longueuil — Métro District|Longueuil||x',
+  'monterrey':'Guadalupe — La Pastora|Guadalupe||s;San Nicolás — University District|San Nicolás de los Garza||s;Santa Catarina — Industrial Corridor|Santa Catarina||b;Apodaca — Airport Corridor|Apodaca||g',
+  'tennessee':'East Bank|Nashville||w;Wedgewood-Houston — Fairgrounds|Nashville||s;Antioch — Century Farms|Nashville||g',
+  'new-orleans':'Central Business District — Superdome Grounds|New Orleans||s;New Orleans East — Lake Forest|New Orleans||x;Metairie — Airline Drive|Metairie||x',
+  'new-york':'Manhattan — West Side|New York||u;East Rutherford, New Jersey — Meadowlands|East Rutherford|New Jersey|s;Queens — Willets Point|New York||s;South Bronx — Harlem River|New York||w;Brooklyn — Sunset Park|New York||w;Elmont — Belmont Park|Elmont||s',
+  'oklahoma-city':'Downtown — Bricktown|Oklahoma City||u;Stockyards City — Oklahoma River|Oklahoma City||b;Northwest OKC — Kilpatrick Turnpike|Oklahoma City||g',
+  'orlando':'West Lakes — Citrus Bowl Grounds|Orlando||s;International Drive — Convention District|Orlando||u;Lake Nona|Orlando||g',
+  'ottawa':'Lansdowne Park|Ottawa||s;LeBreton Flats|Ottawa||b;Kanata — Palladium District|Ottawa||x',
+  'philadelphia':'South Philadelphia Sports Complex|Philadelphia||s;Navy Yard|Philadelphia||w;Port Richmond — Delaware River|Philadelphia||b;Chester — Waterfront|Chester||w',
+  'arizona':'Glendale — Westgate|Glendale||s;Downtown — Warehouse District|Phoenix||u;Tempe — Rio Salado|Tempe||w;Mesa — Gateway District|Mesa||g',
+  'pittsburgh':'North Shore|Pittsburgh||s;Hazelwood Green|Pittsburgh||b;Robinson Township — Parkway West|Robinson Township||x',
+  'portland':'South Waterfront — Zidell Yards|Portland||w;Lloyd District|Portland||u;Delta Park — Expo District|Portland||s;Beaverton — RedTail District|Beaverton||x',
+  'raleigh':'West Raleigh — Arena District|Raleigh||s;Downtown South|Raleigh||u;Research Triangle Park|Durham County||x',
+  'salt-lake-city':'Downtown — Fairpark District|Salt Lake City||s;Sandy — State Street Corridor|Sandy||x;West Valley City — Entertainment District|West Valley City||x',
+  'sacramento':'Downtown — Railyards|Sacramento||b;West Sacramento — Riverfront|West Sacramento||w;North Natomas|Sacramento||g',
+  'san-antonio':'Downtown — Alamodome District|San Antonio||s;Eastside — Freeman Coliseum District|San Antonio||s;Northwest — UTSA District|San Antonio||x',
+  'san-diego':'Mission Valley|San Diego||s;Downtown — East Village|San Diego||u;Chula Vista — Bayfront|Chula Vista||w;Miramar — I-15 Corridor|San Diego||g',
+  'san-francisco':'San Francisco — Candlestick Point|San Francisco||w;San Francisco — Hunters Point|San Francisco||b;Oakland — Coliseum District|Oakland||s;Oakland — Howard Terminal|Oakland||w;Santa Clara — Great America District|Santa Clara||s;Fremont — Warm Springs|Fremont||x',
+  'seattle':'SoDo — Stadium District|Seattle||s;Interbay|Seattle||b;Tukwila — Southcenter|Tukwila||x;Bellevue — BelRed District|Bellevue||u',
+  'st-louis':'North Riverfront|St. Louis||w;Downtown — Convention District|St. Louis||u;Fenton — Former Chrysler Grounds|Fenton||b',
+  'tampa-bay':'Tampa — Stadium District|Tampa||s;Tampa — Channel District|Tampa||w;St. Petersburg — Gas Plant District|St. Petersburg||u;Brandon — I-75 Corridor|Brandon||x',
+  'toronto':'Exhibition Place|Toronto||s;Downsview|Toronto||b;Port Lands|Toronto||w;Etobicoke — Woodbine District|Toronto||x;Mississauga — Airport Corporate Centre|Mississauga||x;Vaughan — Metropolitan Centre|Vaughan||x',
+  'washington':'East Capitol — RFK Grounds|Washington||s;Buzzard Point|Washington||w;Landover, Maryland — Stadium District|Landover|Maryland|s;National Harbor, Maryland|National Harbor|Maryland|w;Woodbridge, Virginia — Potomac Mills District|Woodbridge|Virginia|x',
+  'vancouver':'False Creek — Stadium District|Vancouver||s;East Vancouver — Hastings Park|Vancouver||s;Burnaby — Brentwood|Burnaby||u;Surrey — City Centre|Surrey||u',
+  'memphis':'Midtown — Liberty Park|Memphis||s;Downtown — Pinch District|Memphis||u;North Memphis — Firestone District|Memphis||b;Southaven, Mississippi — I-55 Corridor|Southaven|Mississippi|x',
+};
+const SITE_CLASSES={
+  u:{id:'urban',label:'Urban core',kind:'downtown',acres:[18,32],transit:[70,95],road:[40,65],tailgating:[10,35],heritage:[30,60]},
+  s:{id:'sports',label:'Established sports district',kind:'downtown',acres:[40,90],transit:[50,80],road:[60,85],tailgating:[55,85],heritage:[60,90]},
+  b:{id:'brownfield',label:'Brownfield',kind:'downtown',acres:[30,80],transit:[40,70],road:[50,75],tailgating:[30,60],heritage:[15,40],hazards:{contamination:'moderate'}},
+  w:{id:'waterfront',label:'Waterfront',kind:'downtown',acres:[20,45],transit:[45,80],road:[40,65],tailgating:[20,45],heritage:[20,50],hazards:{flooding:'moderate',corrosion:'low'}},
+  x:{id:'suburban',label:'Suburban',kind:'edge',acres:[80,160],transit:[20,50],road:[70,90],tailgating:[65,90],heritage:[20,50]},
+  g:{id:'greenfield',label:'Greenfield',kind:'edge',acres:[120,220],transit:[5,30],road:[55,80],tailgating:[70,95],heritage:[0,20]},
+};
+const SITE_STATES=['available','reserved','occupied'];
+const V57_MARKETS=new Set(['hampton-roads','milwaukee','raleigh']); // relocation markets from save v57
+const LEGACY_RELOCATION_MARKETS=OPEN_MARKETS.filter(m=>m.relocation&&!V57_MARKETS.has(m.id));
+const siteSlug=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// A draw that belongs to one save and one site, apart from the game's own sequence.
+function siteRng(saveId,label){let h=2166136261;for(const ch of String(saveId??'')+':site:'+label)h=Math.imul(h^ch.charCodeAt(0),16777619);return rngFor({state:h>>>0});}
+const rosterOf=marketId=>(SITE_ROSTER[marketId]??'').split(';').filter(Boolean).map(x=>{const [name,municipality,region,cls]=x.split('|');return {name,municipality,region,cls};});
+// Every market's sites, from the roster. Physical facts are drawn per save from the site's class, so one save's
+// Downsview always has the same acres and the same buried problem.
+function makeSites(saveId){
+  const sites={};
+  for(const m of [...BASE_OPEN,...Object.keys(HOME_METRO).map(id=>({id,...(HOME_MARKET_INFO[id]??{}),country:HOME_MARKET_INFO[id]?.country??'US'}))]){
+    for(const x of rosterOf(m.id)){
+      const id=m.id+'/'+siteSlug(x.name),c=SITE_CLASSES[x.cls],k=SITE_KINDS[c.kind],r=siteRng(saveId,id);
+      const issue=r()<.45?SITE_ISSUES[randInt(r,SITE_ISSUES.length)]:null;
+      sites[id]={id,marketId:m.id,name:x.name,municipality:x.municipality,region:x.region||m.region||'',country:m.country??'US',
+        classification:c.id,kind:c.kind,acres:Math.round(between(r,c.acres)),maxSeats:Math.round(between(r,k.seats)/500)*500,
+        infraTrue:round5(between(r,k.infra)*between(r,[.85,1.35])+(issue?issue.cost:0)),issue,state:'available',provisional:true};
+    }
+  }
+  return sites;
+}
+const SITE_RATINGS=['road','transit','pedestrian','regional','airport','corporate','retail','entertainment','tourism','amenities','realEstate',
+  'identity','prestige','tailgating','community','heritage','fanAccess','receptiveness','publicFunding','regulatory','restrictions'];
+// Spec 5.4's 0-100 ratings, derived per save from the site's class and never stored (they change only once the
+// mechanics that move them exist). Only the ones the game uses are shown: transit, tailgating (parking terms)
+// and public funding (the size of offers).
+function siteRatings(S,site){
+  const c=SITE_CLASSES[Object.keys(SITE_CLASSES).find(k=>SITE_CLASSES[k].id===site.classification)],r=siteRng(S.saveId,site.id+':ratings');
+  return Object.fromEntries(SITE_RATINGS.map(k=>[k,Math.round(between(r,c[k]??[35,70]))]));
+}
+const siteHazards=site=>({...(Object.values(SITE_CLASSES).find(c=>c.id===site.classification)?.hazards??{})});
+const siteClassLabel=id=>Object.values(SITE_CLASSES).find(c=>c.id===id)?.label??'';
+const transitLabel=n=>n>=65?'Strong':n>=40?'Moderate':'Limited';
+const siteById=(S,id)=>S.world.sites[id];
+// An offer as the game reads it: its own terms, with the land it is on. The view holds no state; it reads the
+// site's physical facts and writes terms to the offer (spec 39.4, a documented transitional representation).
+const SITE_FIELDS=new Set(['name','municipality','region','country','classification','acres','maxSeats','infraTrue','issue','transit']);
+const offerViews=new WeakMap();
+function offerView(S,o){
+  let v=offerViews.get(o);
+  if(v)return v;
+  const site=()=>S.world.sites[o.siteId];
+  const read=k=>k==='transit'?transitLabel(siteRatings(S,site()).transit):SITE_FIELDS.has(k)?site()[k]:o[k];
+  v=new Proxy(o,{
+    get:(t,k)=>typeof k==='string'&&SITE_FIELDS.has(k)?read(k):t[k],
+    set:(t,k,val)=>{if(SITE_FIELDS.has(k))throw Error('cannot set '+String(k)+' on an offer');t[k]=val;return true;},
+    has:(t,k)=>SITE_FIELDS.has(k)||k in t,
+    ownKeys:t=>[...new Set([...Reflect.ownKeys(t),...SITE_FIELDS])],
+    getOwnPropertyDescriptor:(t,k)=>SITE_FIELDS.has(k)?{value:read(k),writable:true,enumerable:true,configurable:true}:Reflect.getOwnPropertyDescriptor(t,k),
+  });
+  offerViews.set(o,v);
+  return v;
+}
+const offersOf=S=>S.world.offers.map(o=>offerView(S,o));
+const offerById=(S,id)=>{const o=S.world.offers.find(x=>x.id===id);return o?offerView(S,o):undefined;};
+// Officials for a site across a state or provincial line: the town's mayor and that state's governor, met the
+// first time an offer is made there (Southaven, Hammond, Newport, the Meadowlands and so on).
+function siteOfficials(r,market,site){
+  const local=site.region===market.region||!site.region;
+  if(local)return {city:market.id+'-city',region:market.id+'-region'};
+  const city=site.id+'-city',region=market.id+'-'+siteSlug(site.region)+'-region';
+  if(!market.officials.some(o=>o.id===city))market.officials.push({id:city,title:CITY_TITLE[site.country]??'Mayor',name:personName(r),warmth:35+randInt(r,40),jurisdiction:site.municipality+', '+site.region});
+  if(!market.officials.some(o=>o.id===region))market.officials.push({id:region,title:REGION_TITLE[site.country]??'Governor',name:personName(r),warmth:30+randInt(r,40),jurisdiction:site.region});
+  return {city,region};
+}
+// The land a new offer can go on: not built on, not promised, and with no offer of its own on the table.
+const siteFree=(W,site)=>site.state==='available'&&!W.offers.some(o=>o.siteId===site.id&&o.status!=='taken');
+// A market's officials (once) and two offers on its free land: one in town and one at the edge where the roster
+// has both. Offer ids are the site's, numbered when the site has had offers before.
+function worldMarket(r,m,completed,W){
+  const market=W.markets.find(x=>x.id===m.id)??{...m,officials:[
+    {id:m.id+'-city',title:m.cityTitle??CITY_TITLE[m.country],name:personName(r),warmth:35+randInt(r,40)},
+    {id:m.id+'-region',title:m.regionTitle??REGION_TITLE[m.country],name:personName(r),warmth:30+randInt(r,40)}]};
+  const free=Object.values(W.sites).filter(x=>x.marketId===m.id&&siteFree(W,x));
+  const pick=list=>list.length?list[randInt(r,list.length)]:null;
+  const first=pick(free.filter(x=>x.kind==='downtown'))??pick(free);
+  const second=first&&(pick(free.filter(x=>x.kind==='edge'&&x!==first))??pick(free.filter(x=>x!==first)));
+  const offers=[first,second].filter(Boolean).map(site=>{
+    const k=SITE_KINDS[site.kind],o=siteOfficials(r,market,site),R=siteRatings({saveId:W.saveId},site);
+    const used=W.offers.filter(x=>x.siteId===site.id).length;
+    const estimate=round5((site.infraTrue-(site.issue?.cost??0))/between(r,[.85,1.35]));
+    return {id:site.id+(used?'#'+(used+1):''),siteId:site.id,marketId:m.id,kind:site.kind,control:site.kind==='downtown'?'city':'region',
+      sponsor:site.kind==='downtown'?o.city:o.region,parking:Math.round(between(r,k.parking)*(.8+.4*R.tailgating/100)),landTerms:LAND_TERMS[randInt(r,2)],
+      publicOffer:offerMoney(r,m,site,R),infraEstimate:estimate,infraKnown:false,issueKnown:false,
+      expiresWeek:Math.min(REGULAR_WEEKS,completed+4+randInt(r,9)),status:'open'};
+  });
+  return {market,offers};
+}
+const offerMoney=(r,m,site,R)=>round5((180+m.potential*4)*between(r,SITE_KINDS[site.kind].offer)*(.85+.3*R.publicFunding/100));
+// Puts a market's offers on the table, with the market and its officials if the save has none yet.
+// Offers draw from the save's own site stream, never the league's, so how land is offered can change without
+// changing how seasons play.
+function addSites(S,m,expireBase){
+  const W=S.world,r=siteRng(S.saveId,'offers:'+m.id+':'+W.offers.length),have=marketById(S,m.id),{market,offers}=worldMarket(r,m,0,{...W,saveId:S.saveId});
+  if(have){if(m.leftBehind)have.leftBehind=m.leftBehind;}else W.markets.push(market);
+  for(const x of offers){x.expiresWeek=expireBase+6+randInt(r,14);W.offers.push(x);}
+}
+// A two-club market with one club and room for another gets fresh offers once none is left on the table.
+function openSecondSlots(S,expireBase){
+  for(const id of TWO_CLUB_MARKETS){
+    if(clubsIn(id).length!==1||marketRoom(S,id)<1||S.world.offers.some(x=>x.marketId===id&&x.status!=='taken'))continue;
+    addSites(S,marketById(S,id)??vacatedMarket({marketId:id}),expireBase);
+  }
+}
+// The roster site each record home stands on.
+const HOME_STADIUM_SITES={'club-01':'Orchard Park','club-02':'Miami Gardens — Stadium District','club-03':'Foxborough','club-04':'Queens — Willets Point',
+  'club-05':'Camden Yards Sports District','club-06':'The Banks','club-07':'Downtown Lakefront','club-08':'North Shore','club-09':'Astrodome — South Main District',
+  'club-10':'Downtown — Convention District','club-11':'Eastside — Stadium District','club-12':'East Bank','club-13':'Sun Valley — Stadium District',
+  'club-14':'Truman Sports Complex','club-15':'Paradise — Stadium District','club-16':'Inglewood — Hollywood Park','club-17':'Arlington — Entertainment District',
+  'club-18':'East Rutherford, New Jersey — Meadowlands','club-19':'South Philadelphia Sports Complex','club-20':'Landover, Maryland — Stadium District',
+  'club-21':'Museum Campus — Lakefront','club-22':'Downtown — Foxtown','club-23':'Ashwaubenon — Stadium District','club-24':'Downtown East','club-25':'Downtown — Gulch',
+  'club-26':'Uptown — Third Ward','club-27':'Central Business District — Superdome Grounds','club-28':'Tampa — Stadium District','club-29':'Glendale — Westgate',
+  'club-30':'Exposition Park','club-31':'Santa Clara — Great America District','club-32':'SoDo — Stadium District'};
+const recordSiteOf=clubId=>BASE_TEAMS.get(clubId).marketId+'/'+siteSlug(HOME_STADIUM_SITES[clubId]);
+// Puts the record's homes on their sites: a building the league started with is the home of the club it still
+// houses or, once left behind, of the club whose city it stands in. Stadiums built since record their own site.
+function placeRecordHomes(S){
+  const W=S.world,taken=new Set(Object.values(W.stadiums).map(st=>st.siteId).filter(Boolean));
+  for(const st of Object.values(W.stadiums)){
+    if(st.siteId!=null||st.history.some(h=>h.kind==='opened')||st.owners.some(o=>W.entities[o.entity]?.kind==='organization'))continue;
+    const tenants=leasesAt(W,st.id).filter(l=>!l.temporary).map(l=>l.tenant);
+    const id=[...tenants,...clubs.map(t=>t.id)].find(id=>BASE_TEAMS.get(id).marketId===st.marketId&&!taken.has(recordSiteOf(id)));
+    if(!id)continue;
+    st.siteId=recordSiteOf(id);taken.add(st.siteId);W.sites[st.siteId].state='occupied';
+  }
+}
+// Where a stadium built at home goes on the roster: next door shares the old building's site; downtown and out by
+// the interstate take the first free site of that kind in the city, if it has one.
+function homeBuildSite(S,clubId,location){
+  const W=S.world,here=homeOf(S,clubId);
+  if(location==='nextdoor')return here?.siteId??null;
+  const kind=location==='downtown'?'downtown':'edge',m=here?.marketId??byId.get(clubId).marketId;
+  return Object.values(W.sites).find(x=>x.marketId===m&&x.kind===kind&&siteFree(W,x))?.id??null;
+}
+// Marks a site taken: promised to a build, or built on.
+function claimSite(S,siteId,state){
+  const site=S.world.sites[siteId];
+  if(site)site.state=state;
+  for(const o of S.world.offers)if(o.siteId===siteId)o.status='taken';
+}
+function makeWorld(r,completed,saveId){
+  const second=[...TWO_CLUB_MARKETS].filter(id=>clubsIn(id).length===1).map(id=>vacatedMarket({marketId:id}));
+  // Markets and offers draw from the save's own site stream, so adding a market never reshuffles the league.
+  const W={markets:[],offers:[],sites:makeSites(saveId),saveId},w=siteRng(saveId,'offers');
+  for(const t of clubs)W.sites[recordSiteOf(t.id)].state='occupied'; // the league's homes stand there (placeRecordHomes)
+  for(const m of [...RELOCATION_MARKETS,...second]){const {market,offers}=worldMarket(w,m,completed,W);W.markets.push(market);W.offers.push(...offers);}
+  const leases=Object.fromEntries(clubs.map(t=>{
+    const drawn=1962+randInt(r,56);randInt(r,5);
+    const capacity=61000+randInt(r,16)*1000,yearsLeft=2+randInt(r,13);
+    const [name,opened=drawn,cap,lease,deal]=REAL_HOMES[t.id]??[t.market+' Stadium'],age=2026-opened;
+    return [t.id,{stadium:deal?.[2]??name,opened,capacity:cap||capacity,yearsLeft:lease||yearsLeft,condition:age>40?'Worn':age>20?'Serviceable':'Modern'}];
+  }));
+  delete W.saveId;
+  return {...W,leases};
+}
+// Saves before v57: a market's officials and two site offers that were also the sites. Kept as it was for the
+// migrations that build the world those saves had.
+function legacyWorldMarket(r,m,completed){
+  const market={...m,officials:[
+    {id:m.id+'-city',title:m.cityTitle??CITY_TITLE[m.country],name:personName(r),warmth:35+randInt(r,40)},
+    {id:m.id+'-region',title:m.regionTitle??REGION_TITLE[m.country],name:personName(r),warmth:30+randInt(r,40)}]};
+  const sites=Object.entries(SITE_KINDS).map(([kind,k])=>{
+    const estimate=round5(between(r,k.infra));
+    const issue=r()<.45?SITE_ISSUES[randInt(r,SITE_ISSUES.length)]:null;
+    return {id:m.id+'-'+kind,marketId:m.id,kind,name:k.names[randInt(r,k.names.length)],
+      control:kind==='downtown'?'city':'region',sponsor:m.id+(kind==='downtown'?'-city':'-region'),
+      acres:Math.round(between(r,k.acres)),transit:k.transit,parking:Math.round(between(r,k.parking)),
+      maxSeats:Math.round(between(r,k.seats)/500)*500,landTerms:LAND_TERMS[randInt(r,2)],
+      publicOffer:round5((180+m.potential*4)*between(r,k.offer)),
+      infraEstimate:estimate,infraTrue:round5(estimate*between(r,[.85,1.35])+(issue?issue.cost:0)),
+      issue,infraKnown:false,issueKnown:false,
+      expiresWeek:Math.min(REGULAR_WEEKS,completed+4+randInt(r,9)),status:'open'};
+  });
+  return {market,sites};
+}
+// Saves before v57 (see legacyWorldMarket). Puts a market's two stadium offers on the table, with the market and its officials if the save has none yet.
 // Site ids stay unique when a market comes back after its old sites were used.
-function addSites(S,r,m,expireBase){
-  const {market,sites}=worldMarket(r,m,0),have=marketById(S,m.id);
+function legacyAddSites(S,r,m,expireBase){
+  const {market,sites}=legacyWorldMarket(r,m,0),have=marketById(S,m.id);
   if(have){if(m.leftBehind)have.leftBehind=m.leftBehind;}else S.world.markets.push(market);
   for(const x of sites){
-    let id=x.id,n=2;while(siteById(S,id))id=x.id+'-'+n++;
+    let id=x.id,n=2;while(S.world.sites.some(y=>y.id===id))id=x.id+'-'+n++;
     x.id=id;x.expiresWeek=expireBase+6+randInt(r,14);
     if(have)x.sponsor=x.sponsor.replace(market.id,have.id);
     S.world.sites.push(x);
   }
 }
 // A two-club market with one club and room for another gets fresh offers once none is left on the table.
-function openSecondSlots(S,r,expireBase){
+function legacyOpenSecondSlots(S,r,expireBase){
   for(const id of TWO_CLUB_MARKETS){
     if(clubsIn(id).length!==1||marketRoom(S,id)<1||S.world.sites.some(x=>x.marketId===id&&x.status!=='taken'))continue;
-    addSites(S,r,marketById(S,id)??vacatedMarket({marketId:id}),expireBase);
+    legacyAddSites(S,r,marketById(S,id)??vacatedMarket({marketId:id}),expireBase);
   }
 }
-function makeWorld(r,completed){
+// Saves before v57 (see legacyWorldMarket).
+function legacyMakeWorld(r,completed){
   const second=[...TWO_CLUB_MARKETS].filter(id=>clubsIn(id).length===1).map(id=>vacatedMarket({marketId:id}));
-  const built=[...RELOCATION_MARKETS,...second].map(m=>worldMarket(r,m,completed));
+  const built=[...LEGACY_RELOCATION_MARKETS,...second].map(m=>legacyWorldMarket(r,m,completed));
   const markets=built.map(b=>b.market),sites=built.flatMap(b=>b.sites);
   const leases=Object.fromEntries(clubs.map(t=>{
     // The draws stay in the same order as before the record came in, so a seed plays the same league.
@@ -3059,7 +3304,6 @@ function propertyFromLeases(S,legacy,marketOf,season){
 const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0});
 const makeStaff=r=>({president:{name:personName(r)}});
 
-const siteById=(S,id)=>S.world.sites.find(s=>s.id===id);
 const marketById=(S,id)=>S.world.markets.find(m=>m.id===id);
 const officialById=(S,id)=>S.world.markets.flatMap(m=>m.officials).find(o=>o.id===id);
 const stance=w=>w>=65?'eager':w>=45?'open':'cautious';
@@ -3090,7 +3334,7 @@ function leak(S,f){
 
 // Owner actions. Each returns a short status code; the page turns it into words.
 function authorizeVisit(S,siteId,plan){
-  const s=cur(S),site=siteById(S,siteId);
+  const s=cur(S),site=offerById(S,siteId);
   if(!S.club)return 'closed';
   if(buildOf(S)||pendingApplication(S))return 'moving';
   if(!site||site.status!=='open')return 'unavailable';
@@ -3108,7 +3352,7 @@ function cancelVisit(S){
   S.stadium.knowledge=S.stadium.knowledge.filter(f=>f.id!==v.factId);
 }
 function commissionStudy(S,siteId){
-  const s=cur(S),site=siteById(S,siteId);
+  const s=cur(S),site=offerById(S,siteId);
   if(!S.club)return 'closed';
   if(buildOf(S)||pendingApplication(S))return 'moving';
   if(!site||site.status!=='open')return 'unavailable';
@@ -3153,7 +3397,7 @@ function talkBlock(S,site){
   return null;
 }
 function openTalks(S,siteId,terms={}){
-  const site=siteById(S,siteId),block=talkBlock(S,site);
+  const site=offerById(S,siteId),block=talkBlock(S,site);
   if(block)return block;
   const ask=Number(terms.ask),give=terms.give,approach=terms.approach;
   if(!TALK_ASKS.includes(ask)||!(give in TALK_GIVES)||!(approach in TALK_APPROACH))return 'invalid';
@@ -3171,7 +3415,7 @@ function talkWillingness(S,site,T,r){
 }
 function processTalks(S,r){
   const T=S.stadium.talks;if(!T)return;
-  const s=cur(S),site=siteById(S,T.siteId),o=officialById(S,site.sponsor),m=marketById(S,site.marketId);
+  const s=cur(S),site=offerById(S,T.siteId),o=officialById(S,site.sponsor),m=marketById(S,site.marketId);
   if(site.status!=='open'){S.stadium.talks=null;return;}
   if(T.status==='offer'){
     if(s.tick>=T.offer.expiresWeek){record(S,'talksLapsed',{siteName:site.name,marketName:m.name,official:o.title+' '+o.name,amount:T.offer.amount});S.stadium.talks=null;}
@@ -3195,7 +3439,7 @@ function processTalks(S,r){
 function answerTalks(S,accept){
   const T=S.stadium.talks;
   if(T?.status!=='offer')return 'unavailable';
-  const site=siteById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
+  const site=offerById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
   S.stadium.talks=null;
   if(!accept){record(S,'talksDeclined',{siteName:site.name,marketName:m.name,official:o.title+' '+o.name,amount:T.offer.amount});return 'ok';}
   site.publicOffer=round5(site.publicOffer+T.offer.amount);
@@ -3286,7 +3530,7 @@ function landPrice(S,site){
 }
 const landLeakChance=(S,site)=>LAND_LEAK*(1+landShare(S,site.id)*4);
 function buyLand(S,siteId){
-  const site=siteById(S,siteId),block=landBlock(S,site);
+  const site=offerById(S,siteId),block=landBlock(S,site);
   if(block)return block;
   const price=landPrice(S,site),F=S.finance;
   if(F.ownerCash<price)return 'short';
@@ -3305,7 +3549,7 @@ function cancelLand(S){
 function closeLand(S,r){
   const B=S.stadium.landBuy;if(!B)return;
   S.stadium.landBuy=null;
-  const site=siteById(S,B.siteId),m=marketById(S,site.marketId),f=S.stadium.knowledge.find(x=>x.id===B.factId);
+  const site=offerById(S,B.siteId),m=marketById(S,site.marketId),f=S.stadium.knowledge.find(x=>x.id===B.factId);
   let held=landHeld(S,site.id);
   const leaked=!held?.leaked&&r()<landLeakChance(S,site);
   if(!held)S.stadium.land.push(held={siteId:site.id,share:0,paid:0,leaked:false});
@@ -3313,7 +3557,7 @@ function closeLand(S,r){
   S.finance.contributions.capital=round2(S.finance.contributions.capital+B.price);
   S.finance.capitalLog.push({season:cur(S).number,week:cur(S).tick,project:'land',amount:B.price,funding:'owner'});
   let cleared=false;
-  if(held.share>=1&&holdouts(site)){site.infraTrue=Math.max(0,site.infraTrue-site.issue.cost);site.issue=null;site.issueKnown=true;cleared=true;}
+  if(held.share>=1&&holdouts(site)){const land=siteById(S,site.siteId);land.infraTrue=Math.max(0,land.infraTrue-land.issue.cost);land.issue=null;site.issueKnown=true;cleared=true;}
   if(leaked){
     held.leaked=true;
     if(f)leak(S,f);
@@ -3328,14 +3572,14 @@ function sellLand(S,siteId){
   const back=round2(held.paid*LAND_RESALE);
   S.finance.ownerCash=round2(S.finance.ownerCash+back);
   S.stadium.land=S.stadium.land.filter(x=>x!==held);
-  const site=siteById(S,siteId);
+  const site=offerById(S,siteId);
   record(S,'landSold',{siteName:site.name,marketName:marketById(S,site.marketId).name,amount:back,paid:held.paid,forced:false});
   return 'ok';
 }
 // Another club takes the city: whatever the owner held there is bought out.
 function strandLand(S,marketId,except=null){
   for(const held of [...(S.stadium.land??[])]){
-    const site=siteById(S,held.siteId);
+    const site=offerById(S,held.siteId);
     if(site.marketId!==marketId||held.siteId===except)continue;
     const back=round2(held.paid*LAND_RESALE);
     S.finance.ownerCash=round2(S.finance.ownerCash+back);
@@ -3363,7 +3607,7 @@ function processStadium(S,r){
   if(v)resolveVisit(S,v,r);
   closeLand(S,r);
   for(const study of S.stadium.studies.filter(x=>x.status==='underway'&&x.due<=s.tick)){
-    const site=siteById(S,study.siteId),f=S.stadium.knowledge.find(x=>x.id===study.factId);
+    const site=offerById(S,study.siteId),f=S.stadium.knowledge.find(x=>x.id===study.factId);
     site.infraKnown=true;site.issueKnown=true;study.status='done';
     const leaked=r()<.04;
     if(leaked&&f)leak(S,f);
@@ -3371,13 +3615,13 @@ function processStadium(S,r){
       estimate:site.infraEstimate,infra:site.infraTrue,issue:site.issue?.text??null,leaked,homeMarket:byId.get(S.club).market});
   }
   const filedSite=pendingApplication(S)?.siteId; // a site with an application in does not lapse
-  for(const site of S.world.sites.filter(x=>x.status==='open'&&x.expiresWeek<=s.tick&&x.id!==filedSite&&!landHeld(S,x.id)&&x.id!==S.stadium.talks?.siteId)){ // nor one you hold land at or are in talks over
+  for(const site of offersOf(S).filter(x=>x.status==='open'&&x.expiresWeek<=s.tick&&x.id!==filedSite&&!landHeld(S,x.id)&&x.id!==S.stadium.talks?.siteId)){ // nor one you hold land at or are in talks over
     site.status='expired';
     if(S.stadium.knowledge.some(f=>f.siteId===site.id))record(S,'siteExpired',{siteId:site.id,siteName:site.name,marketName:marketById(S,site.marketId).name});
   }
 }
 function resolveVisit(S,v,r){
-  const site=siteById(S,v.siteId),market=marketById(S,site.marketId),official=officialById(S,site.sponsor);
+  const site=offerById(S,v.siteId),market=marketById(S,site.marketId),official=officialById(S,site.sponsor);
   const f=S.stadium.knowledge.find(x=>x.id===v.factId);
   const before={warmth:official.warmth,offer:site.publicOffer,parking:site.parking,land:site.landTerms,expires:site.expiresWeek};
   let gain={president:3,owner:12,both:15}[v.who]+(v.signal==='serious'?8:0)+(v.discretion==='open'?3:0)+randInt(r,7)-3;
@@ -3441,7 +3685,7 @@ function whoLabel(S,w){
   const o=officialById(S,w);return o?possessive(o.title+' '+o.name)+' office':w;
 }
 function factText(S,f){
-  const site=siteById(S,f.siteId),market=site&&marketById(S,site.marketId);
+  const site=offerById(S,f.siteId),market=site&&marketById(S,site.marketId);
   const where=site?'the '+site.name+' in '+market.name:'a site';
   if(f.kind==='visit'){
     const v=S.stadium.visits.find(x=>x.id===f.visitId);
@@ -3491,9 +3735,9 @@ function relocationView(){
 function stadiumParts(S){
   const id=S.club;
   const s=cur(S),lease=venueOf(S,id),st=S.stadium,open=true;
-  const sites=S.world.sites,openSites=sites.filter(x=>x.status==='open'),focus=focusSite(S);
-  if(!siteById(S,stadiumUi.a))stadiumUi.a=focus?.id??sites[0].id; // the compare opens on the site you are working on
-  if(!siteById(S,stadiumUi.b)||stadiumUi.b===stadiumUi.a)stadiumUi.b=sites.find(x=>x.id!==stadiumUi.a).id;
+  const sites=offersOf(S),openSites=sites.filter(x=>x.status==='open'),focus=focusSite(S);
+  if(!offerById(S,stadiumUi.a))stadiumUi.a=focus?.id??sites[0].id; // the compare opens on the site you are working on
+  if(!offerById(S,stadiumUi.b)||stadiumUi.b===stadiumUi.a)stadiumUi.b=sites.find(x=>x.id!==stadiumUi.a).id;
   const siteOptions=(selectedId,list)=>S.world.markets.map(m=>{
     const inMarket=list.filter(x=>x.marketId===m.id);
     return inMarket.length?'<optgroup label="'+esc(m.name)+'">'+inMarket.map(x=>option(x.id,x.name+(x.status==='expired'?' (expired)':x.status==='taken'?' (taken)':''),x.id===selectedId)).join('')+'</optgroup>':'';
@@ -3506,12 +3750,13 @@ function stadiumParts(S){
     (B0?'<div><small>'+esc(T.market+' fans')+'</small><b>'+st.homeMood+'</b><span>'+(B0.moved?'mood, waiting on the new stadium':'mood, with the club leaving')+'</span></div>':
       '<div><small>'+esc(T.market)+'</small><b>'+(st.homeAware?'Aware':'Unaware')+'</b><span>of your search · mood '+st.homeMood+'</span></div>')+'</div></section>';
 
-  const pair=[siteById(S,stadiumUi.a),siteById(S,stadiumUi.b)];
+  const pair=[offerById(S,stadiumUi.a),offerById(S,stadiumUi.b)];
   const cell=(site,fn)=>'<td>'+fn(site)+'</td>';
   const rows=[
     ['Market',x=>{const m=marketById(S,x.marketId),there=clubsIn(m.id).filter(t=>t.id!==S.club);return esc(m.name+', '+m.region)+'<small>Metro '+m.metro+'M · ceiling '+m.potential+'/100</small>'+
       (there.length?'<small>'+esc('Shared with the '+there.map(t=>teamName(t.id)).join(' and ')+': room for one more club')+'</small>':'');}],
-    ['Land control',x=>{const m=marketById(S,x.marketId);return esc(x.control==='city'?'City of '+m.name:(m.country==='US'?'State of ':'')+m.region)+'<small>'+x.acres+' acres · '+esc(x.landTerms)+'</small>';}],
+    ['Location',x=>esc(x.municipality+(x.region?', '+x.region:''))+'<small>'+esc(siteClassLabel(x.classification))+'</small>'],
+    ['Land control',x=>esc(x.control==='city'?'City of '+x.municipality:(x.country==='US'?'State of ':'')+x.region)+'<small>'+x.acres+' acres · '+esc(x.landTerms)+'</small>'],
     ['Fits',x=>x.maxSeats.toLocaleString('en-US')+' seats<small>Transit: '+esc(x.transit)+'</small>'],
     ['Public offer',x=>money(x.publicOffer)],
     ['Infrastructure',x=>x.infraKnown?money(x.infraTrue)+'<small>Verified</small>':money(x.infraEstimate)+'<small>Their estimate, unverified</small>'],
@@ -3535,7 +3780,7 @@ function stadiumParts(S){
   const select=(id,key)=>'<select id="'+id+'">'+Object.entries(VISIT_OPTIONS[key]).map(([k,label])=>option(k,label,plan[key]===k)).join('')+'</select>';
   let visit;
   if(v){
-    const site=siteById(S,v.siteId),m=marketById(S,site.marketId);
+    const site=offerById(S,v.siteId),m=marketById(S,site.marketId);
     const who={president:S.staff.president.name,owner:'You',both:'You and '+S.staff.president.name}[v.who];
     visit=rcard('Private visit','<span class="tag info">Scheduled this week</span><p>'+esc(who+' to the '+site.name+' in '+m.name+', '+VISIT_OPTIONS.discretion[v.discretion].toLowerCase()+'. '+VISIT_OPTIONS.ask[v.ask]+'. Message: “'+VISIT_OPTIONS.signal[v.signal]+'.” The report arrives when you advance.')+'</p>',
       '<button id="cancelVisit">Cancel visit</button>',' busy');
@@ -3666,7 +3911,7 @@ function cityPanel(S){
 // Talks over a site's public money, on the Stadium tab.
 function talksPanel(S){
   const u=stadiumUi.talks,T=S.stadium.talks,money=n=>'$'+round2(n)+'M',pct=x=>Math.round(x*100)+'%';
-  if(T){const site=siteById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
+  if(T){const site=offerById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
     if(T.status==='talks')return rcard('Talks with a city',statRow([['+'+pct(T.ask),'Asked for'],[weekLabel(T.dueWeek),'Answer after']])+
       '<p>'+esc(S.staff.president.name+' is asking '+o.title+' '+o.name+' for more public money for the '+site.name+' in '+m.name+', offering '+TALK_GIVES[T.give].label.toLowerCase()+', '+(T.approach==='rival'?'as one option among others':'as partners')+'.')+'</p>','',' busy');
     const x=T.offer;
@@ -3676,7 +3921,7 @@ function talksPanel(S){
       whyBox(o.title+' '+o.name+' will add '+money(x.amount)+' to the public money for the '+site.name+' in '+m.name+(x.leaseYears||x.fund?', for what is listed above':'')+'. Accepting holds the site while you decide on the rest.'),
       '<button data-talks="accept" class="go">Accept</button><button data-talks="decline">Decline</button>');}
   if(buildOf(S)||pendingApplication(S))return '';
-  const open=S.world.sites.filter(x=>x.status==='open');
+  const open=offersOf(S).filter(x=>x.status==='open');
   if(!open.length)return '';
   const site=focusSite(S),o=officialById(S,site.sponsor),rounds=TALK_ROUNDS-talkRounds(S,site),credible=talkCredible(S,site);
   const pick=(id,list,val)=>'<select id="'+id+'">'+list.map(([k,label])=>option(k,label,String(k)===String(val))).join('')+'</select>';
@@ -3695,15 +3940,15 @@ function talksPanel(S){
 function landPanel(S){
   const u=stadiumUi.land,st=S.stadium,money=n=>'$'+round2(n)+'M',pct=x=>Math.round(x*100)+'%';
   const quarters=share=>'<div class="rquarters" role="img" aria-label="'+esc(pct(share)+' held')+'">'+[0,1,2,3].map(i=>'<span class="'+(share>i/4+.01?'on':'')+'"></span>').join('')+'</div>';
-  const held=st.land.map(h=>{const site=siteById(S,h.siteId),m=marketById(S,site.marketId),locked=h.siteId===(pendingApplication(S)?.siteId??buildOf(S)?.siteId);
+  const held=st.land.map(h=>{const site=offerById(S,h.siteId),m=marketById(S,site.marketId),locked=h.siteId===(pendingApplication(S)?.siteId??buildOf(S)?.siteId);
     return '<li><div><strong>'+esc(site.name+', '+m.name+' · '+pct(h.share))+'</strong><small>'+esc('Paid '+money(h.paid)+(h.leaked?' · word is out':' · nobody has traced it to us')+(locked?' · part of your application':' · sells back for '+money(h.paid*LAND_RESALE)))+'</small></div>'+
       (locked?'':'<button data-sellland="'+esc(h.siteId)+'">Sell</button>')+'</li>';}).join('');
   const heldList=held?'<ul class="rheld">'+held+'</ul>':'';
   const why=whyBox('Where a site is sold rather than leased, '+S.staff.president.name+' can buy it up a quarter at a time through a holding company, one closing a week, years before you file. Quietly, sellers ask less than the city’s price. If a closing is traced to us, the rest costs more, the city trims its offer, and '+byId.get(S.club).market+' knows we are looking. Land you hold comes off the bill when you file, and the site cannot lapse or go to another club while you hold any of it.');
-  if(st.landBuy){const site=siteById(S,st.landBuy.siteId);
+  if(st.landBuy){const site=offerById(S,st.landBuy.siteId);
     return rcard('Land','<span class="tag info">Closing this week</span>'+statRow([[money(st.landBuy.price),'Next quarter']])+'<p>'+esc('The next quarter of the '+site.name+' in '+marketById(S,site.marketId).name+'.')+'</p>'+heldList,'<button id="cancelLand">Cancel the closing</button>',' busy');}
   if(buildOf(S)||pendingApplication(S))return held?rcard('Land',heldList):'';
-  const buyable=S.world.sites.filter(x=>x.status==='open'&&x.landTerms==='purchase'&&landShare(S,x.id)<1);
+  const buyable=offersOf(S).filter(x=>x.status==='open'&&x.landTerms==='purchase'&&landShare(S,x.id)<1);
   const site=focusSite(S);
   if(!site)return rcard('Land',heldList+why,'',' off');
   if(!buyable.some(x=>x.id===site.id)){
@@ -3720,16 +3965,16 @@ function landPanel(S){
 }
 // The one site the Relocation page's visit, talks, land and move panels all act on, chosen under Working on.
 function focusSite(S){
-  const u=stadiumUi,open=S.world.sites.filter(x=>x.status==='open');
+  const u=stadiumUi,open=offersOf(S).filter(x=>x.status==='open');
   if(!open.some(x=>x.id===u.focus))u.focus=open[0]?.id??'';
   u.plan.site=u.talks.site=u.land.site=u.reloc.site=u.focus;
-  return siteById(S,u.focus)??null;
+  return offerById(S,u.focus)??null;
 }
 function focusPanel(S){
   const site=focusSite(S);
   if(!site)return '<h2>Working on</h2><p>'+esc('Every site offer has lapsed. They come back with new terms when the league year opens, '+weekLabel(MILESTONES.leagueYear)+'.')+'</p>';
   const m=marketById(S,site.marketId),o=officialById(S,site.sponsor),hold=siteHold(S,site),t=now(S);
-  const open=S.world.sites.filter(x=>x.status==='open');
+  const open=offersOf(S).filter(x=>x.status==='open');
   const opts=S.world.markets.map(mk=>{const list=open.filter(x=>x.marketId===mk.id);return list.length?'<optgroup label="'+esc(mk.name)+'">'+list.map(x=>option(x.id,x.name+' · $'+x.publicOffer+'M · until '+weekLabel(x.expiresWeek),x.id===site.id)).join('')+'</optgroup>':'';}).join('');
   const infra=site.infraKnown?site.infraTrue:site.infraEstimate,soon=!hold&&site.expiresWeek<=t+SITE_WARN_WEEKS;
   return '<section class="rtarget"><div class="rt-top"><div><small class="rt-label">Working on</small><h2>'+esc(site.name)+'</h2><span>'+esc(m.name+', '+m.region+' · '+site.landTerms+' · fits '+site.maxSeats.toLocaleString('en-US')+' seats')+'</span></div>'+
@@ -3771,7 +4016,7 @@ function relocationPanel(S){
   const rules=whyBox('Moving a club is rare. It needs three quarters of the owners, a new stadium, and the league’s fee, and the fans at home will not forgive an application. You may apply once your club has played '+RELOCATION_TENURE+' seasons in its city, and not within '+RELOCATION_COOLING+' seasons of being turned down. If they approve, the new stadium takes '+BUILD_SEASONS+' more seasons to build; you choose whether to wait at home or play in a borrowed stadium in the new city meanwhile.');
   const block=relocationBlock(S);
   if(block)return card(pre+'<span class="tag info">Locked</span><p class="rlock">'+esc(relocationBlockText(S,block))+'</p>'+rules,'',' off');
-  const openSites=S.world.sites.filter(x=>x.status==='open');
+  const openSites=offersOf(S).filter(x=>x.status==='open');
   if(!openSites.length)return card(pre+'<p>Every site offer has expired.</p>'+rules,'',' off');
   const site=focusSite(S),dest=marketById(S,site.marketId),F=S.finance;
   if(u.nickname!=='keep'&&!freeNicknames().includes(u.nickname))u.nickname='keep';
@@ -3863,6 +4108,9 @@ const TEMP_HOMES={
   edmonton:['Edmonton football stadium',56000],      // the Canadian football club's big open-air bowl
   ottawa:['Ottawa football stadium',24000],         // the Canadian football club's ground
   memphis:['Memphis bowl stadium',58000],           // the old bowl game stadium, home to a pro club once before
+  'hampton-roads':['Norfolk college stadium',22000], // a campus ground, the biggest in the region
+  milwaukee:['Madison university stadium',76000],   // eighty miles west, like Norman for Oklahoma City
+  raleigh:['Raleigh university stadium',57000],
 };
 // In a market with a club, the newcomer plays in that club's stadium while its own is built.
 function shareHome(S,dest){
@@ -4034,7 +4282,7 @@ function realignmentPlan(S,dest,clubId=S.club){
 
 // What filing would commit the owner to, or a status code saying why it cannot be filed. Changes nothing.
 function relocationTerms(S,siteId,opts={}){
-  const site=siteById(S,siteId),block=relocationBlock(S);
+  const site=offerById(S,siteId),block=relocationBlock(S);
   if(block)return block;
   if(!site||site.status!=='open'||site.marketId===byId.get(S.club).marketId||marketRoom(S,site.marketId)<1)return 'unavailable';
   const nickname=opts.nickname&&opts.nickname!=='keep'?opts.nickname:null,funding=opts.funding==='owner'?'owner':'mix';
@@ -4146,21 +4394,21 @@ function moveClub(S,r,entry,expireBase,plan){
   S.relocations.push(entry);
   applyIdentity(S);
   // The city leaves the open pool, with its offers and its broadcast deal; a two-club market keeps its other offers.
-  for(const x of S.world.sites.filter(x=>x.marketId===dest.id&&(x.id===entry.siteId||clubsIn(dest.id).length>=clubCap(dest.id))))x.status='taken';
+  for(const x of offersOf(S).filter(x=>x.marketId===dest.id&&(x.id===entry.siteId||clubsIn(dest.id).length>=clubCap(dest.id))))x.status='taken';
   const holder=L.markets[dest.id]?.holder??null;
   delete L.markets[dest.id];
   L.contests=L.contests.filter(c=>c.marketId!==dest.id);
   // The city left behind joins it.
   if(entry.vacated){
-    for(const x of S.world.sites.filter(x=>x.marketId===entry.vacated.id&&x.status!=='taken'))x.status='taken'; // offers for a second club
-    addSites(S,r,entry.vacated,expireBase);
+    for(const x of offersOf(S).filter(x=>x.marketId===entry.vacated.id&&x.status!=='taken'))x.status='taken'; // offers for a second club
+    addSites(S,entry.vacated,expireBase);
     const M=leagueMarket(r,entry.vacated);
     Object.assign(M,{renewal:entry.season});M.fans[entry.club]=22;
     L.markets[entry.vacated.id]=M;
   }
   const oldStadium=leftSt.name;
   settleHome(S,entry.club,plan,dest.id,entry.season);
-  openSecondSlots(S,r,expireBase); // a two-club market one of its clubs left, or the first club moved into
+  openSecondSlots(S,expireBase); // a two-club market one of its clubs left, or the first club moved into
   return {holder,oldStadium};
 }
 // ---------------------------------------------------------------------------
@@ -4181,16 +4429,17 @@ function moveClub(S,r,entry,expireBase,plan){
 // ---------------------------------------------------------------------------
 const buildOf=(S,clubId=S.club)=>(S.builds??[]).find(b=>b.club===clubId)??null;
 function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null}){
-  const s=cur(S),site=siteById(S,A.siteId),dest=A.destination,design=A.design in STADIUM_DESIGNS?A.design:'standard';
+  const s=cur(S),site=offerById(S,A.siteId),dest=A.destination,design=A.design in STADIUM_DESIGNS?A.design:'standard';
   const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,...(A.marketName?{marketName:A.marketName}:{}),realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
     approved:s.number,opens:s.number+1+BUILD_SEASONS+designOf(design).seasons,delayed:false,bridge,moved:false,design,
     stadium:dest.name+' '+['Stadium','Field','Coliseum'][randInt(r,3)],seats:designSeats(site,design),
     temp:shareHome(S,dest)??tempHome(S,r,dest)};
   // The city is spoken for from the vote on: nobody else can file for it, unless it has room for one more club.
   if(marketRoom(S,dest.id)<=1){
-    for(const x of S.world.sites.filter(x=>x.marketId===dest.id))x.status='taken';
+    for(const x of offersOf(S).filter(x=>x.marketId===dest.id))x.status='taken';
     strandLand(S,dest.id,club===S.club?A.siteId:null);
-  }else if(site)site.status='taken';
+  }
+  if(site)claimSite(S,site.siteId,'reserved');
   S.builds.push(b);
   return b;
 }
@@ -4202,10 +4451,11 @@ function setBridge(S,choice){
   return 'ok';
 }
 // Where a club will play next: a stadium to open ({build, owned?}) or a borrowed home ({temp}), with lease terms.
-const newStadiumPlan=(S,b,season)=>{const site=siteById(S,b.siteId);
-  return {build:{name:b.stadium,opened:2025+season,capacity:b.seats,design:b.design??'standard',condition:'Modern',parking:site.parking,landTerms:site.landTerms,siteId:site.id},
+const newStadiumPlan=(S,b,season)=>{const site=offerById(S,b.siteId);
+  return {build:{name:b.stadium,opened:2025+season,capacity:b.seats,design:b.design??'standard',condition:'Modern',parking:site.parking,landTerms:site.landTerms,siteId:site.siteId},
     terms:{yearsLeft:b.ai?30:site.terms?.leaseYears??30}};};
 function settleHome(S,clubId,plan,marketId,season){
+  if(plan.build?.siteId)claimSite(S,plan.build.siteId,'occupied');
   const W=S.world,st=plan.temp?tempStadium(S,plan.temp,marketId,season)
     :mintStadium(W,season,{...plan.build,marketId,built:true},ownerFor(W,plan.owned?'club':'public',marketId,clubId));
   return moveIn(S,clubId,st.id,plan.terms,season);
@@ -4436,7 +4686,7 @@ function openHomeStadium(S){
   const H=homeBuildOf(S),season=cur(S).number+1;
   if(H?.status!=='building'||H.opens!==season)return;
   const site=homeSite(H.location),was=homeOf(S,S.club).name,owned=!H.share;
-  settleHome(S,S.club,{build:{name:H.stadium,opened:2025+season,capacity:H.seats,design:H.design,condition:'Modern',parking:site.parking},owned,
+  settleHome(S,S.club,{build:{name:H.stadium,opened:2025+season,capacity:H.seats,design:H.design,condition:'Modern',parking:site.parking,siteId:homeBuildSite(S,S.club,H.location)},owned,
     terms:{yearsLeft:owned?99:H.leaseYears}},byId.get(S.club).marketId,season);
   // What belonged to the old building stays with it: its improvements, and a sponsor's name on it.
   const F=S.finance;F.naming={status:'none'};
@@ -4543,7 +4793,7 @@ function openAiHomeStadiums(S){
   for(const B of [...(S.homeBuilds??[])]){
     if(B.status!=='building'||B.opens!==season)continue;
     const owned=!B.share,was=homeOf(S,B.club).name;
-    settleHome(S,B.club,{build:{name:B.stadium,opened:2025+season,capacity:B.seats,design:B.design,condition:'Modern',parking:homeSite(B.location).parking},owned,
+    settleHome(S,B.club,{build:{name:B.stadium,opened:2025+season,capacity:B.seats,design:B.design,condition:'Modern',parking:homeSite(B.location).parking,siteId:homeBuildSite(S,B.club,B.location)},owned,
       terms:{yearsLeft:owned?99:B.leaseYears,...(owned?{}:{stayUntil:season+HOME_BOND_SEASONS})}},byId.get(B.club).marketId,season);
     S.homeBuilds.splice(S.homeBuilds.indexOf(B),1);
     news(S,B.stadium+' opens: the '+teamName(B.club)+' say goodbye to '+was);
@@ -5743,7 +5993,7 @@ function aiMoveCandidates(S){
     const lease=venueOf(S,t.id);
     if(t.id===S.club||buildOf(S,t.id)||aiHomeBuildOf(S,t.id)||lease.owned||(lease.stayUntil??0)>s.number||s.number-clubSince(S,t.id)<AI_MOVE_TENURE)continue;
     const here=localMetro(t),from=marketCoords(t.marketId);
-    for(const site of S.world.sites){
+    for(const site of offersOf(S)){
       if(site.status!=='open'||landHeld(S,site.id))continue;
       const m=marketById(S,site.marketId),metro=sharedMetro(m,t.id);
       if(milesBetween(from,[m.lat,m.lon])<AI_MOVE_MILES||marketRoom(S,m.id)<1)continue;
@@ -5801,7 +6051,7 @@ function resolveMoveVote(S){
     return;
   }
   const v=plannedVisit(S);
-  if(v&&siteById(S,v.siteId).marketId===dest.id)cancelVisit(S);
+  if(v&&offerById(S,v.siteId).marketId===dest.id)cancelVisit(S);
   const b=startBuild(S,r,P,{club:V.sponsor,ai:true,nickname:P.nickname,reason:P.reason,bridge:P.bridge});
   const realign=P.realign,holder=L.markets[dest.id]?.holder??null;
   record(S,'clubRelocated',{from:P.from.market+' '+P.from.nickname,to:dest.name+' '+(P.nickname??t.nickname),dest:dest.name,yes,no:32-yes,reason:P.reason,ratio:P.ratio,opens:b.opens,bridge:P.bridge,temp:b.temp.stadium,
@@ -8131,9 +8381,9 @@ function newLeagueYear(S,r){
   if(JP?.status==='signed'&&--JP.deal.years<=0){if(S.club)record(S,'patchEnded',{company:JP.deal.company});S.finance.patch={status:'none'};}
   // Lapsed stadium offers come back with fresh terms.
   const revived=[];
-  for(const site of S.world.sites.filter(x=>x.status==='expired')){
-    const m=marketById(S,site.marketId),k=SITE_KINDS[site.kind];
-    Object.assign(site,{status:'open',publicOffer:round5((180+m.potential*4)*between(r,k.offer)),expiresWeek:now(S)+6+randInt(r,14),renewals:(site.renewals??0)+1});
+  for(const site of offersOf(S).filter(x=>x.status==='expired')){
+    const m=marketById(S,site.marketId),land=siteById(S,site.siteId);
+    Object.assign(site,{status:'open',publicOffer:offerMoney(r,m,land,siteRatings(S,land)),expiresWeek:now(S)+6+randInt(r,14),renewals:(site.renewals??0)+1});
     if(S.stadium.knowledge.some(f=>f.siteId===site.id))revived.push(site.name+' in '+m.name);
   }
   delayBuilds(S,r);
@@ -8156,7 +8406,7 @@ function rollover(S,r){
   next.ratings=Object.fromEntries(clubs.map(t=>{const u=personnel(S.rosters[t.id]);return [t.id,{offense:u.offense,defense:u.defense}];}));
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
   const shift=x=>x-SEASON_TICKS;
-  for(const site of S.world.sites)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
+  for(const site of S.world.offers)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
   for(const st of S.stadium.studies)if(st.status==='underway')st.due=shift(st.due);
   if(S.finance.naming.status==='awaiting')S.finance.naming.expiresWeek=shift(S.finance.naming.expiresWeek);
   {const C=S.stadium.city;if(C.status==='talks')C.dueWeek=shift(C.dueWeek);if(C.status==='offer')C.offer.expiresWeek=shift(C.offer.expiresWeek);}
@@ -8238,13 +8488,13 @@ function pendingItems(S){
       'Mayor '+CD.mayor+' wants an answer'+(CD.offer.extraYears?', and '+CD.offer.extraYears+' more lease years in return.':'.'),
     route:'stadium',deadline:CD.offer.expiresWeek,fate:'The offer lapses.',actions:[['Stadium page','tab','stadium']]});
   const TK=S.stadium.talks;
-  if(TK?.status==='offer'){const site=siteById(S,TK.siteId),o=officialById(S,site.sponsor);
+  if(TK?.status==='offer'){const site=offerById(S,TK.siteId),o=officialById(S,site.sponsor);
     add({id:'talks',title:'$'+TK.offer.amount+'M more for the '+marketById(S,site.marketId).name+' '+site.name.toLowerCase(),
       detail:o.title+' '+o.name+' offers it'+(TK.offer.leaseYears||TK.offer.fund?' for '+[TK.offer.leaseYears?'a '+TK.offer.leaseYears+'-year lease':'',TK.offer.fund?'a $'+TK.offer.fund+'M community fund':''].filter(Boolean).join(' and '):', no strings')+'.'+
         (site.expiresWeek<=TK.offer.expiresWeek&&!landHeld(S,site.id)?' The site’s own deadline '+(site.expiresWeek<=t?'has passed':'falls after '+weekLabel(site.expiresWeek))+' and only these talks are holding it: turn this down or let it lapse and the site goes with it. Accepting holds it at least six more weeks.':''),
       route:'relocation',deadline:TK.offer.expiresWeek,fate:site.expiresWeek<=TK.offer.expiresWeek&&!landHeld(S,site.id)?'The offer lapses, and the site with it.':'The offer lapses.',actions:[['Accept','talks','accept'],['Decline','talks','decline']]});}
   // A site you have worked on that is about to lapse. Nothing holds it, so advancing past the deadline loses it.
-  for(const site of S.world.sites.filter(x=>x.status==='open'&&x.expiresWeek<=t+SITE_WARN_WEEKS&&!siteHold(S,x)&&siteTouched(S,x))){
+  for(const site of offersOf(S).filter(x=>x.status==='open'&&x.expiresWeek<=t+SITE_WARN_WEEKS&&!siteHold(S,x)&&siteTouched(S,x))){
     const m=marketById(S,site.marketId);
     add({id:'site-'+site.id,title:'The '+m.name+' '+site.name.toLowerCase()+' offer runs out',
       detail:'Their $'+site.publicOffer+'M offer expires after '+weekLabel(site.expiresWeek)+'. To keep it alive, send someone to ask for more time'+
@@ -8330,16 +8580,16 @@ function relocationWorks(S){
   const st=S.stadium,A=pendingApplication(S),V=S.league.meeting,t=now(S),out=[],where=site=>site.name+' in '+marketById(S,site.marketId).name;
   const soon=(d,what)=>d<=t+1?what+' when you advance':what+' after '+weekLabel(d);
   const v=plannedVisit(S);
-  if(v){const site=siteById(S,v.siteId);
+  if(v){const site=offerById(S,v.siteId);
     out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
       route:'relocation',deadline:t+1,when:'Report when you advance',actions:[['Relocation','tab','relocation']]});}
-  if(st.talks?.status==='talks'){const site=siteById(S,st.talks.siteId),o=officialById(S,site.sponsor);
+  if(st.talks?.status==='talks'){const site=offerById(S,st.talks.siteId),o=officialById(S,site.sponsor);
     out.push({id:'talks',title:'Talks over the '+where(site),detail:'Asking '+o.title+' '+o.name+' for '+Math.round(st.talks.ask*100)+'% more public money.',
       route:'relocation',deadline:st.talks.dueWeek,when:soon(st.talks.dueWeek,'Answer'),actions:[['Relocation','tab','relocation']]});}
-  if(st.landBuy){const site=siteById(S,st.landBuy.siteId);
+  if(st.landBuy){const site=offerById(S,st.landBuy.siteId);
     out.push({id:'land',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
       route:'relocation',deadline:t+1,when:'Closes when you advance',actions:[['Relocation','tab','relocation']]});}
-  for(const x of st.studies.filter(x=>x.status==='underway')){const site=siteById(S,x.siteId);
+  for(const x of st.studies.filter(x=>x.status==='underway')){const site=offerById(S,x.siteId);
     out.push({id:'study-'+x.siteId,title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
       route:'relocation',deadline:x.due,when:soon(x.due,'Report'),actions:[['Relocation','tab','relocation']]});}
   if(A?.status==='pending'&&V?.kind==='relocation'&&V.status==='scheduled'){
@@ -8350,7 +8600,7 @@ function relocationWorks(S){
       route:'owners',deadline:V.week,when:soon(V.week,'Owners vote'),actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners'],['Relocation','tab','relocation']]});
   }
   // Every open site you have worked on, with its deadline, so none lapses unseen. Ones about to lapse are also decisions.
-  const mine=S.world.sites.filter(x=>x.status==='open'&&siteTouched(S,x)).sort((a,b)=>a.expiresWeek-b.expiresWeek);
+  const mine=offersOf(S).filter(x=>x.status==='open'&&siteTouched(S,x)).sort((a,b)=>a.expiresWeek-b.expiresWeek);
   if(mine.length&&!A&&!buildOf(S)){
     const loose=mine.filter(x=>!siteHold(S,x)),next=loose[0];
     out.push({id:'sites',title:'Sites you are working on · '+mine.length,
@@ -10484,6 +10734,7 @@ const migrations={
   53:migrateV53,
   54:migrateV54,
   55:migrateV55,
+  56:migrateV56,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10645,7 +10896,7 @@ function migrateV53(old){
 function migrateV52(old){
   addOpenMarkets(old,V52_MARKETS,0x4d4d0000);
   const r=rngFor({state:(old.rng.seed^0x45450000)>>>0}),shown=identityOf;
-  try{applyIdentity(old);openSecondSlots(old,r,now(old));}
+  try{applyIdentity(old);legacyOpenSecondSlots(old,r,now(old));}
   finally{applyIdentity(shown??{relocations:[]});}
   old.schemaVersion=53;
   (old.migrations??=[]).push({from:52,to:53,at:new Date().toISOString()});
@@ -10676,6 +10927,51 @@ function migrateV55(old){
   finally{applyIdentity(shown??{relocations:[]});}
   old.schemaVersion=56;
   (old.migrations??=[]).push({from:55,to:56,at:new Date().toISOString()});
+  return old;
+}
+// v56 -> v57: land becomes permanent (world.sites, from the curated roster) and offers become terms on it
+// (world.offers). Each old offer keeps its id, so builds, studies, visits and land holdings still find it, and is
+// placed on an unused roster site of the same kind, which takes on the facts the old offer had (acres, seats, the
+// true infrastructure cost and any hidden issue), so nothing the owner learned changes. Land a build is waiting on
+// is reserved; land a club moved onto and built on is occupied, and the stadium records its site. Hampton Roads,
+// Milwaukee and Raleigh become relocation markets with offers of their own.
+function migrateV56(old){
+  const W=old.world,legacy=W.sites,sites=makeSites(old.saveId),used=new Set();
+  W.sites=sites;W.offers=[];
+  // Offers still on the table claim land first. A market that has seen more offers than its roster has sites puts
+  // the oldest taken ones on land already used, as earlier offers on that site.
+  const placed=new Map();
+  for(const x of [...legacy.filter(x=>x.status!=='taken'),...legacy.filter(x=>x.status==='taken')]){
+    const all=Object.values(sites).filter(y=>y.marketId===x.marketId),homes=new Set(clubs.map(t=>recordSiteOf(t.id)));
+    const free=all.filter(y=>!used.has(y.id)).sort((a,b)=>homes.has(a.id)-homes.has(b.id)); // a record home's land last
+    let site=free.find(y=>y.kind===x.kind)??free[0];
+    if(site){used.add(site.id);Object.assign(site,{kind:x.kind,acres:x.acres,maxSeats:x.maxSeats,infraTrue:x.infraTrue,issue:x.issue});}
+    else site=all.find(y=>y.kind===x.kind)??all[0];
+    if(!site)throw Error('No roster site for '+x.marketId);
+    placed.set(x.id,site.id);
+  }
+  for(const x of legacy){const o={...x,siteId:placed.get(x.id)};for(const k of SITE_FIELDS)delete o[k];W.offers.push(o);}
+  const siteOf=offerId=>W.offers.find(o=>o.id===offerId)?.siteId;
+  for(const b of old.builds??[])if(siteOf(b.siteId))sites[siteOf(b.siteId)].state='reserved';
+  // v56 stadiums opened on an offer recorded the offer's id; earlier ones recorded none and are found below.
+  for(const st of Object.values(W.stadiums))if(st.siteId!=null){st.siteId=siteOf(st.siteId)??null;if(st.siteId)sites[st.siteId].state='occupied';}
+  const shown=identityOf;
+  try{
+    applyIdentity(old);
+    for(const e of old.relocations??[]){
+      const siteId=siteOf(e.siteId);
+      if(!siteId||old.builds?.some(b=>b.siteId===e.siteId)||Object.values(W.stadiums).some(st=>st.siteId===siteId))continue;
+      const built=Object.values(W.stadiums).filter(st=>st.marketId===e.destination.id&&st.siteId==null&&st.history.some(h=>h.kind==='opened')&&st.opened>=2025+e.season);
+      const st=built.find(st=>homeOf(old,e.club)===st)??built[0];
+      if(!st)continue;
+      st.siteId=siteId;sites[siteId].state='occupied';
+    }
+    placeRecordHomes(old);
+    const t=now(old);
+    for(const id of V57_MARKETS)if(!clubsIn(id).length&&!marketById(old,id))addSites(old,BASE_OPEN.find(m=>m.id===id),t);
+  }finally{applyIdentity(shown??{relocations:[]});}
+  old.schemaVersion=57;
+  (old.migrations??=[]).push({from:56,to:57,at:new Date().toISOString()});
   return old;
 }
 function migrateV54(old){
@@ -10717,8 +11013,8 @@ function addOpenMarkets(old,ids,salt){
     const m=BASE_OPEN.find(x=>x.id===id);
     if(!L.markets[id].holder&&t<=REGULAR_WEEKS-RENEWAL_WINDOW&&!L.contests.some(c=>c.marketId===id&&c.season===s.number))
       L.contests.push({marketId:id,season:s.number,holder:null,deadlineWeek:t+RENEWAL_WINDOW,status:'open',bid:null,lobbied:false,locked:false});
-    if(known.has(id)||!m.relocation)continue;
-    const {market,sites}=worldMarket(r,m,0);
+    if(known.has(id)||!m.relocation||V57_MARKETS.has(id))continue;
+    const {market,sites}=legacyWorldMarket(r,m,0);
     for(const site of sites)site.expiresWeek=t+6+randInt(r,14);
     old.world.markets.push(market);old.world.sites.push(...sites);
   }
@@ -11091,9 +11387,9 @@ function migrateV13(old){
   }
   if(L.meeting)L.meeting.season??=s.number;
   openRenewals(old);
-  for(const m of RELOCATION_MARKETS){
+  for(const m of LEGACY_RELOCATION_MARKETS){
     if(known.has(m.id))continue;
-    const {market,sites}=worldMarket(r,m,0);
+    const {market,sites}=legacyWorldMarket(r,m,0);
     for(const site of sites)site.expiresWeek=t+6+randInt(r,14);
     old.world.markets.push(market);old.world.sites.push(...sites);
   }
@@ -11196,7 +11492,7 @@ function migrateV3(old){
 // president, and empty stadium records. Generated from the save's own seed.
 function migrateV2(old){
   const r=rngFor(old.rng);
-  old.world=makeWorld(r,cur(old)?.completed??0);
+  old.world=legacyMakeWorld(r,cur(old)?.completed??0);
   old.staff=makeStaff(r);
   old.stadium=newStadiumState();
   (old.migrations??=[]).push({from:2,to:3,at:new Date().toISOString()});
@@ -11317,14 +11613,22 @@ function validateSave(S){
     if(!isInt(S.nextEventId,max+1))fail('The report counter is behind the reports.');
   }
   const W=S.world;
-  if(!W||!Array.isArray(W.markets)||!Array.isArray(W.sites)||!W.leases||!W.stadiums||!W.homes||!W.entities)fail('The stadium market list is missing.');
+  if(!W||!Array.isArray(W.markets)||!Array.isArray(W.offers)||!W.sites||Array.isArray(W.sites)||!W.leases||!W.stadiums||!W.homes||!W.entities)fail('The stadium market list is missing.');
   else{
     const marketIds=new Set(W.markets.map(m=>m?.id)),officialIds=new Set(W.markets.flatMap(m=>Array.isArray(m?.officials)?m.officials.map(o=>o?.id):[]));
-    for(const site of W.sites){
-      if(!site||typeof site.id!=='string'||!marketIds.has(site.marketId)||!officialIds.has(site.sponsor)||!['open','expired','taken'].includes(site.status)||
-        !isInt(site.expiresWeek,0,99)||![site.publicOffer,site.parking,site.infraEstimate,site.infraTrue,site.maxSeats].every(Number.isFinite)||!LAND_TERMS.includes(site.landTerms))
+    for(const [id,site] of Object.entries(W.sites)){
+      if(!site||site.id!==id||typeof site.marketId!=='string'||typeof site.name!=='string'||!(site.kind in SITE_KINDS)||!SITE_STATES.includes(site.state)||
+        !Object.values(SITE_CLASSES).some(c=>c.id===site.classification)||![site.acres,site.maxSeats,site.infraTrue].every(Number.isFinite))
         fail('A stadium site record is invalid.');
     }
+    const offerIds=new Set();
+    for(const o of W.offers){
+      if(!o||typeof o.id!=='string'||offerIds.has(o.id)||!W.sites[o.siteId]||!marketIds.has(o.marketId)||!officialIds.has(o.sponsor)||!['open','expired','taken'].includes(o.status)||
+        !isInt(o.expiresWeek,0,99)||![o.publicOffer,o.parking,o.infraEstimate].every(Number.isFinite)||!LAND_TERMS.includes(o.landTerms))
+        fail('A stadium site offer is invalid.');
+      offerIds.add(o?.id);
+    }
+    for(const st of Object.values(W.stadiums))if(st?.siteId!=null&&!W.sites[st.siteId])fail('A stadium stands on a site the save does not have.');
     for(const m of propertyProblems(S))fail(m);
   }
   const st=S.stadium;
@@ -11333,21 +11637,21 @@ function validateSave(S){
   else{
     if(st.visits.filter(v=>v?.status==='planned').length>1)fail('More than one visit is planned.');
     const A=st.application;
-    if(A!==null&&(!A||!['pending','approved','denied','withdrawn','done'].includes(A.status)||!siteById(S,A.siteId)||!A.destination||!A.paid||!A.costs))fail('The relocation application is invalid.');
+    if(A!==null&&(!A||!['pending','approved','denied','withdrawn','done'].includes(A.status)||!offerById(S,A.siteId)||!A.destination||!A.paid||!A.costs))fail('The relocation application is invalid.');
     if(!isInt(st.coolingUntil,0))fail('The relocation waiting period is invalid.');
-    if(!Array.isArray(st.land)||st.land.some(h=>!h||!siteById(S,h.siteId)||![.25,.5,.75,1].includes(h.share)||!Number.isFinite(h.paid)||typeof h.leaked!=='boolean')||new Set(st.land.map(h=>h.siteId)).size!==st.land.length)fail('The land record is invalid.');
+    if(!Array.isArray(st.land)||st.land.some(h=>!h||!offerById(S,h.siteId)||![.25,.5,.75,1].includes(h.share)||!Number.isFinite(h.paid)||typeof h.leaked!=='boolean')||new Set(st.land.map(h=>h.siteId)).size!==st.land.length)fail('The land record is invalid.');
     const T=st.talks;
-    if(T!==null&&(!T||!siteById(S,T.siteId)||!TALK_ASKS.includes(T.ask)||!(T.give in TALK_GIVES)||!(T.approach in TALK_APPROACH)||!['talks','offer'].includes(T.status)||(T.status==='offer'&&!Number.isFinite(T.offer?.amount))))fail('The talks with a city are invalid.');
+    if(T!==null&&(!T||!offerById(S,T.siteId)||!TALK_ASKS.includes(T.ask)||!(T.give in TALK_GIVES)||!(T.approach in TALK_APPROACH)||!['talks','offer'].includes(T.status)||(T.status==='offer'&&!Number.isFinite(T.offer?.amount))))fail('The talks with a city are invalid.');
     if(!isInt(st.stayUntil,0))fail('The commitment to stay is invalid.');
     const H=st.homeBuild;
     if(H!==null&&(!H||!['vote','building'].includes(H.status)||!(H.location in HOME_SITES)||!(H.design in STADIUM_DESIGNS)||!HOME_SHARES.includes(H.share)||!(H.campaign in HOME_CAMPAIGNS)||
       typeof H.stadium!=='string'||!isInt(H.seats,1)||!H.costs||!Number.isFinite(H.costs.owner)||!Number.isFinite(H.costs.publicMoney)||!Number.isFinite(H.paid?.owner)||!Number.isFinite(H.paid?.debt)||
       (H.status==='vote'?!isInt(H.voteWeek,0)||!H.share:!isInt(H.approved,1)||!isInt(H.opens,H.approved+1))))fail('The new stadium at home is invalid.');
     if(!isInt(st.ballotSeason,0))fail('The stadium ballot record is invalid.');
-    if(st.landBuy!==null&&(!st.landBuy||!siteById(S,st.landBuy.siteId)||!Number.isFinite(st.landBuy.price)))fail('This week’s land closing is invalid.');
+    if(st.landBuy!==null&&(!st.landBuy||!offerById(S,st.landBuy.siteId)||!Number.isFinite(st.landBuy.price)))fail('This week’s land closing is invalid.');
     if(st.knowledge.some(f=>!f||!isInt(f.id,1)||!Array.isArray(f.knownBy)||f.id>=st.nextFactId))fail('A record of who knows what is invalid.');
   }
-  const buildOk=b=>b&&b.design in STADIUM_DESIGNS&&byId.has(b.club)&&siteById(S,b.siteId)&&b.destination&&b.from&&isInt(b.approved,1)&&isInt(b.opens,b.approved+1)&&[null,'stay','temp'].includes(b.bridge)&&
+  const buildOk=b=>b&&b.design in STADIUM_DESIGNS&&byId.has(b.club)&&offerById(S,b.siteId)&&b.destination&&b.from&&isInt(b.approved,1)&&isInt(b.opens,b.approved+1)&&[null,'stay','temp'].includes(b.bridge)&&
     typeof b.stadium==='string'&&isInt(b.seats,1)&&typeof b.temp?.stadium==='string'&&isInt(b.temp?.capacity,1)&&(b.realign===null||byId.has(b.realign?.swap));
   const aiHomeOk=x=>x&&byId.has(x.club)&&x.club!==S.club&&['vote','building','failed'].includes(x.status)&&typeof x.stadium==='string'&&x.location in HOME_SITES&&x.design in STADIUM_DESIGNS&&
     HOME_SHARES.includes(x.share)&&isInt(x.seats,1)&&isInt(x.announced,1)&&(x.status==='vote'?isInt(x.voteWeek,0)&&x.share>0:x.status==='building'?isInt(x.approved,1)&&isInt(x.opens,x.approved+1):isInt(x.season,1));
@@ -11402,7 +11706,7 @@ function validateSave(S){
     if(!OPEN_MARKETS.every(m=>isInt(Lg.markets[m.id]?.renewal,0)))fail('A broadcast deal has no renewal season.');
     if(!Array.isArray(Lg.contests)||!Lg.contests.every(c=>openMarket(c?.marketId)&&isInt(c.season,1)&&(c.holder===null||byId.has(c.holder))&&['open','decided'].includes(c.status)&&isInt(c.deadlineWeek,0)&&typeof c.locked==='boolean'))fail('A broadcast rights renewal is invalid.');
     if(!Lg.rules||typeof Lg.rules.firstRefusal!=='boolean')fail('League rules are missing.');
-    if(Lg.meeting&&(!byId.has(Lg.meeting.sponsor)||(Lg.meeting.kind!==undefined&&Lg.meeting.kind!=='relocation'&&Lg.meeting.kind!=='move')||(Lg.meeting.kind==='move'&&(!Lg.meeting.proposal?.destination||!Lg.meeting.proposal?.from||!siteById(S,Lg.meeting.proposal.siteId)))||!['scheduled','decided'].includes(Lg.meeting.status)||!isInt(Lg.meeting.callsLeft,0)))fail('The league meeting record is invalid.');
+    if(Lg.meeting&&(!byId.has(Lg.meeting.sponsor)||(Lg.meeting.kind!==undefined&&Lg.meeting.kind!=='relocation'&&Lg.meeting.kind!=='move')||(Lg.meeting.kind==='move'&&(!Lg.meeting.proposal?.destination||!Lg.meeting.proposal?.from||!offerById(S,Lg.meeting.proposal.siteId)))||!['scheduled','decided'].includes(Lg.meeting.status)||!isInt(Lg.meeting.callsLeft,0)))fail('The league meeting record is invalid.');
   }
   return errors;
 }
@@ -11744,14 +12048,14 @@ const deskTile=(icon,label,big,detail,extra='')=>'<div class="dk-tile'+(icon==='
   (big?'<b>'+esc(big)+'</b>':'')+(detail?'<span>'+esc(detail)+'</span>':'')+extra+'</div>';
 function comingDue(S){
   const v=plannedVisit(S);
-  if(v){const site=siteById(S,v.siteId);return deskTile('stadium','Stadium','Site visit','Visit to '+marketById(S,site.marketId).name+' this week');}
+  if(v){const site=offerById(S,v.siteId);return deskTile('stadium','Stadium','Site visit','Visit to '+marketById(S,site.marketId).name+' this week');}
   // Once a move is filed, no site deadline matters: the filed site is held, and no other can be filed.
   const A=pendingApplication(S);
   const B=buildOf(S);
   if(B)return deskTile('stadium','Relocation','Season '+B.opens,B.stadium+' opens season '+B.opens);
   if(A)return deskTile('stadium','Relocation','Vote '+shortLabel(S.league.meeting.week),'Owners vote on '+A.destination.name+' after '+weekLabel(S.league.meeting.week));
   const tracked=new Set(S.stadium.knowledge.map(f=>f.siteId));
-  const open=S.world.sites.filter(x=>x.status==='open').sort((a,b)=>Number(tracked.has(b.id))-Number(tracked.has(a.id))||a.expiresWeek-b.expiresWeek);
+  const open=offersOf(S).filter(x=>x.status==='open').sort((a,b)=>Number(tracked.has(b.id))-Number(tracked.has(a.id))||a.expiresWeek-b.expiresWeek);
   if(!open.length)return '';
   const site=open[0];
   return deskTile('stadium','Coming due',marketById(S,site.marketId).name,site.name+' offer expires after '+weekLabel(site.expiresWeek));

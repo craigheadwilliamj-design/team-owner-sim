@@ -412,6 +412,11 @@ ol.pbp li small{display:block}
 .stand .st-rank{width:22px;color:var(--muted);font:900 1rem var(--display)}
 .stand .st-rec{font-weight:700}
 .stand td.st-up{color:var(--gain)}.stand td.st-dn{color:var(--loss)}
+.rate th button{all:unset;cursor:pointer;font:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.rate th button[aria-pressed="true"]{text-decoration:none;color:var(--turf)}
+.rate td.num,.rate th.num{text-align:right;font-variant-numeric:tabular-nums}
+.rate td.r-sort{font-weight:800}
+.rate td.r-was{color:var(--muted)}
 .leaders{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .lcard{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
 .ltop{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px 14px;background:color-mix(in srgb,var(--turf) 9%,var(--surface));border-bottom:1px solid var(--rule)}
@@ -2770,9 +2775,10 @@ function staffTargets(){
 }
 // The draw gives each unit a swing of up to 8 points either way, as wide as the gap between a good club and a bad
 // one. A new league takes the swing out: each club's offensive and defensive players move together until the unit
-// rates where its 2025 rating puts it against the rest of the league; each player keeps his place among them.
+// rates where its 2025 rating puts it against the rest of the league; each player keeps his place among them. The
+// season then records what the rosters rate, as every later preseason does.
 function calibrateRosters(S){
-  const R=S.seasons[0].ratings,expect=b=>67+(b-78)*.65;
+  const R=startingRatings(),expect=b=>67+(b-78)*.65;
   for(const [unit,first,last] of [['offense',0,6],['defense',7,14]]){
     const own=new Set(positions.slice(first,last+1).map(x=>x[0]));
     for(let pass=0;pass<3;pass++){
@@ -2781,6 +2787,7 @@ function calibrateRosters(S){
         for(const p of S.rosters[t.id])if(own.has(p.pos)){p.rating=Math.max(45,Math.min(99,p.rating+d));p.potential=Math.max(p.rating,Math.min(99,p.potential+d));}});
     }
   }
+  for(const t of clubs){const u=personnel(S.rosters[t.id]);S.seasons[0].ratings[t.id]={offense:u.offense,defense:u.defense};}
 }
 // Bring each club's drawn coach and GM to the level its record gives it, keeping half of each one's own spread.
 function seatStaff(S){
@@ -11650,6 +11657,33 @@ function clubsView(){
         '<li>'+(logoSrc(t.id)?chipHtml(t.id,''):crestHtml(t.id))+'<button class="club" data-id="'+esc(t.id)+'"><small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>'+
         '<span class="rec">'+esc(rec(t.id))+(t.id===save.club?' · yours':'')+'</span></li>').join('')+'</ul></article>').join('')+'</div>').join('');
 }
+// Every club's football in one table: the units on the field, the head coach and GM, and where the club started.
+// Offense and defense are the starters' ratings (as on each club's page); a coach or GM rates as the average of his
+// meters. "Change" runs from this season's preseason; the 2025 column is the record's own rating, kept for reference.
+let ratingsSort='overall',ratingsConf='All';
+const RATING_COLS=[['overall','Overall'],['offense','Off.'],['defense','Def.'],['hc','Coach'],['gm','GM']];
+const staffLevel=p=>{const v=Object.values(p?.ratings??{});return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):0;};
+function ratingRows(S){
+  const pre=cur(S).ratings??{};
+  return clubs.map(t=>{const u=personnel(S.rosters[t.id]),was=pre[t.id],st=S.staff?.clubs?.[t.id];
+    return {id:t.id,conference:t.conference,offense:u.offense,defense:u.defense,overall:Math.round((u.offense+u.defense)/2),
+      hc:staffLevel(st?.hc),gm:staffLevel(st?.gm),change:was?Math.round((u.offense+u.defense)/2)-Math.round((was.offense+was.defense)/2):0,y2025:CLUB_RATINGS_2025[t.id]??null};});
+}
+function ratingsView(S=save){
+  const key=RATING_COLS.some(([k])=>k===ratingsSort)?ratingsSort:'overall';
+  const rows=ratingRows(S).sort((a,b)=>b[key]-a[key]||b.overall-a.overall||teamName(a.id).localeCompare(teamName(b.id)));
+  const head=RATING_COLS.map(([k,label])=>'<th class="num"><button data-rsort="'+k+'" aria-pressed="'+(k===key)+'">'+esc(label)+'</button></th>').join('');
+  const table=list=>'<table><thead><tr><th></th><th>Club</th>'+head+'<th class="num">Change</th><th class="num">2025</th></tr></thead><tbody>'+
+    list.map((r,i)=>'<tr'+(r.id===S.club?' class="me"':'')+'><td class="st-rank">'+(i+1)+'</td><td>'+club(r.id)+'</td>'+
+      RATING_COLS.map(([k])=>'<td class="num'+(k===key?' r-sort':'')+'">'+esc(r[k]||'—')+'</td>').join('')+
+      '<td class="num '+(r.change>0?'st-up':r.change<0?'st-dn':'')+'">'+esc(r.change>0?'+'+r.change:r.change<0?'−'+(-r.change):'–')+'</td>'+
+      '<td class="num r-was">'+esc(r.y2025?r.y2025[0]+'/'+r.y2025[1]:'—')+'</td></tr>').join('')+'</tbody></table>';
+  const confs=ratingsConf==='All'?[null]:[ratingsConf];
+  return heading('AROUND THE LEAGUE','Ratings')+
+    '<div class="dviews" role="group" aria-label="Conference">'+['All',...CONF_IDS].map(c=>'<button data-rconf="'+c+'" aria-pressed="'+(ratingsConf===c)+'">'+(c==='All'?'Whole league':c)+'</button>').join('')+'</div>'+
+    confs.map(c=>'<div class="wide stand rate">'+(c?'<h3>'+esc(confName(c)+' ('+c+')')+'</h3>':'')+table(c?rows.filter(r=>r.conference===c):rows)+'</div>').join('')+
+    whyBox('Offense and defense rate the starters on the depth chart; overall is the two together. The coach and GM columns average their ratings. Change is the overall since this season’s preseason. The 2025 column is the club’s offense and defense in the league’s 2025 ratings, where the game’s first season started. Click a column to rank by it.');
+}
 // The club page's stadium line: the building, and a new one on the way.
 function clubStadiumText(S,id,mine){
   const L=S.world.leases[id],B=mine?homeBuildOf(S):aiHomeBuildOf(S,id),R=buildOf(S,id);
@@ -12043,13 +12077,13 @@ const SECTIONS=[
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
   {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
-  {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['clubs','Clubs']],more:['club']}
+  {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['ratings','Ratings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
   finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
-  scoreboard:()=>scoreboard(),standings:()=>standingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
+  scoreboard:()=>scoreboard(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
 const LEGACY_TABS={newstadium:'stadium','Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
@@ -12286,6 +12320,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.id&&byId.has(b.dataset.id)){selected=b.dataset.id;clubTab='schedule';navigate('club');window.scrollTo(0,0);}
   if(b.dataset.ctab){clubTab=b.dataset.ctab;draw();}
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
+  if(b.dataset.rconf){ratingsConf=b.dataset.rconf;draw();}
+  if(b.dataset.rsort){ratingsSort=b.dataset.rsort;draw();}
   if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club)pickClaim(b.dataset.claimpick);
   if(b.dataset.claimstep&&!save.club){ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;ownerUi.hometown=$('#ownerHometown')?.value??ownerUi.hometown;
     ownerUi.step=b.dataset.claimstep==='owner'&&byId.has(ownerUi.club)?'owner':'club';draw();try{scrollTo(0,0);}catch{}}

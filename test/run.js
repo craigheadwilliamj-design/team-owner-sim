@@ -73,7 +73,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -1163,7 +1163,7 @@ test('2026 ratings: a new league starts every club where its 2025 season left it
   for (const seed of [11, 12]) {
     const S = api.newSave(seed);
     assert.deepEqual(api.validateSave(S), []);
-    for (const id of ids) assert.deepEqual(S.seasons[0].ratings[id], start[id], id);
+    for (const id of ids) { const u = api.personnel(S.rosters[id]); assert.deepEqual(S.seasons[0].ratings[id], { offense: u.offense, defense: u.defense }, id); }
     // The players on the field rate the same way, whatever the draw.
     for (const [i, k] of [[0, 'offense'], [1, 'defense']])
       assert(corr(ids.map(id => api.personnel(S.rosters[id])[k]), ids.map(id => R[id][i])) > .97, seed + ' ' + k);
@@ -1173,6 +1173,29 @@ test('2026 ratings: a new league starts every club where its 2025 season left it
     assert(avg(api.gmOf(S, 'club-14')) > avg(api.gmOf(S, 'club-12')) + 15, 'and its GM');
     for (const id of ids) for (const p of [api.hcOf(S, id), api.gmOf(S, id)]) for (const v of Object.values(p.ratings)) assert(v >= 40 && v <= 95);
   }
+});
+
+test('ratings tab: every club ranked by the column chosen, with staff, change since preseason and 2025', () => {
+  const { api, S } = ownedLive(11);
+  const rows = api.ratingRows(S);
+  assert.equal(rows.length, 32);
+  assert(rows.every(r => r.change === 0), 'nothing has changed in the preseason');
+  const kc = rows.find(r => r.id === 'club-14');
+  assert.equal(kc.hc, Math.round(Object.values(api.hcOf(S, 'club-14').ratings).reduce((a, x) => a + x) / Object.values(api.hcOf(S, 'club-14').ratings).length));
+  assert.deepEqual(kc.y2025, api.CLUB_RATINGS_2025['club-14']);
+  const order = html => [...html.matchAll(/data-id="(club-\d+)"/g)].map(m => m[1]);
+  let html = api.ratingsView(S);
+  assert.equal(order(html).length, 32);
+  assert.equal(order(html)[0], 'club-14', 'Kansas City on top');
+  assert.match(html, /<tr class="me">/);
+  api.setRatings('gm', 'NGC');
+  html = api.ratingsView(S);
+  const ngc = order(html), gm = id => rows.find(r => r.id === id).gm;
+  assert.equal(ngc.length, 16);
+  assert(ngc.every(id => api.byId.get(id).conference === 'NGC'));
+  for (let i = 1; i < ngc.length; i++) assert(gm(ngc[i - 1]) >= gm(ngc[i]), 'ranked by GM');
+  api.setRatings('overall', 'All');
+  assert(api.SECTIONS.find(x => x.id === 'around').views.some(([id]) => id === 'ratings'));
 });
 
 test('club history: the league’s record for every club, 1923-2025', () => {

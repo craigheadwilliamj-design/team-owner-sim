@@ -1602,7 +1602,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=48;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=49;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -5619,7 +5619,7 @@ const sponsorYear=S=>2025+cur(S).number;
 function clubSponsors(S){const F=S.finance;return [F.naming,F.patch,F.facilityNaming].filter(d=>d?.status==='signed').map(d=>d.deal.company);}
 function eligibleSponsors(S,sizes,clubId=S.club,also=[]){
   const year=sponsorYear(S),market=byId.get(clubId).marketId,taken=new Set([...(clubId===S.club?clubSponsors(S):[]),...also]);
-  return SPONSOR_POOL.filter(x=>x.from<=year&&year<=x.to&&sizes.includes(x.size)&&(!x.markets.length||x.markets.includes(market))&&!taken.has(x.company));
+  return SPONSOR_POOL.filter(x=>x.from<=year&&year<=x.to&&sizes.includes(x.size)&&(!x.markets.length||x.markets.includes(market))&&!taken.has(x.company)&&!S.league?.collapsed?.[x.company]);
 }
 // Four bidders from four different lines of business. Shady sponsors pay more for the club's name: that is the deal.
 const SHADY_PREMIUM=.15;
@@ -6209,6 +6209,58 @@ function ageRivalPatches(S){
   for(const [id,d] of Object.entries(P))if(--d.years<=0){delete P[id];news(S,possessive(teamName(id))+' patch deal with '+d.company+' has run out');}
 }
 
+// Sponsors go under. Every company on a deal, the owner's or a rival's, carries a small chance each week of collapsing:
+// more for a shady one, most for a crypto exchange. When it goes, its name comes off every building and jersey it is
+// on, the money stops, and the company is gone from the pool for good. A scandal on the owner's building or jerseys
+// costs the home crowd's goodwill as well.
+const COLLAPSE_YEARLY={clean:.01,neutral:.025,shady:.07},COLLAPSE_RISK={crypto:2.5,sportsbook:1.4,lending:1.4,casino:1.2},COLLAPSE_SCANDAL_MOOD=3;
+const COLLAPSE_WHY={crypto:'froze withdrawals and filed for bankruptcy',sportsbook:'lost its license and shut down',bank:'failed and was taken over by regulators',
+  airline:'grounded its fleet and filed for bankruptcy',lending:'was shut down by regulators',casino:'went into bankruptcy',tech:'ran out of money and shut down',telecom:'went into bankruptcy'};
+const collapseChance=x=>(COLLAPSE_YEARLY[x.reputation]??.02)*(COLLAPSE_RISK[x.category]??1)/SEASON_TICKS;
+// Every deal in the league, by company: the owner's three and the rivals' names and patches.
+function sponsorDeals(S){
+  const F=S.finance,L=S.league,out=[];
+  if(F?.naming?.status==='signed')out.push({company:F.naming.deal.company,kind:'naming',club:S.club});
+  if(F?.patch?.status==='signed')out.push({company:F.patch.deal.company,kind:'patch',club:S.club});
+  if(F?.facilityNaming?.status==='signed')out.push({company:F.facilityNaming.deal.company,kind:'facility',club:S.club});
+  for(const [club,d] of Object.entries(L?.naming??{}))out.push({company:d.company,kind:'naming',club});
+  for(const [club,d] of Object.entries(L?.patches??{}))out.push({company:d.company,kind:'patch',club});
+  return out;
+}
+function processCollapses(S){
+  const L=S.league,s=cur(S);if(!L)return;
+  L.collapsed??={};
+  const r=steadyRng(S,'collapse-'+s.number+'-'+s.tick);
+  for(const company of [...new Set(sponsorDeals(S).map(d=>d.company))].sort()){
+    const x=sponsorOf(company);
+    if(x&&r()<collapseChance(x))collapseSponsor(S,company,r);
+  }
+}
+function collapseSponsor(S,company,r=steadyRng(S,'collapse-'+company)){
+  const L=S.league,F=S.finance,s=cur(S),x=sponsorOf(company);
+  const scandal=x?.reputation==='shady'&&r()<.6,why=scandal?'collapsed in a fraud scandal':COLLAPSE_WHY[x?.category]??'filed for bankruptcy';
+  L.collapsed[company]={season:s.number,week:s.tick,why,scandal};
+  const off=[],jerseys=[],mine=[];
+  const unname=(lease,d)=>{if(lease?.stadium===d.newName){lease.stadium=d.originalName;off.push(d.newName);}};
+  for(const [id,d] of Object.entries(L.naming??{}))if(d.company===company){unname(S.world.leases[id],d);delete L.naming[id];}
+  for(const [id,d] of Object.entries(L.patches??{}))if(d.company===company){jerseys.push(possessive(teamName(id))+' jerseys');delete L.patches[id];}
+  if(S.club&&F){
+    if(F.naming?.status==='signed'&&F.naming.deal.company===company){unname(S.world.leases[S.club],F.naming.deal);mine.push({kind:'naming',annual:F.naming.deal.annual,name:F.naming.deal.newName,was:F.naming.deal.originalName});F.naming={status:'none'};}
+    if(F.patch?.status==='signed'&&F.patch.deal.company===company){jerseys.push(possessive(teamName(S.club))+' jerseys');mine.push({kind:'patch',annual:F.patch.deal.annual});F.patch={status:'none'};}
+    if(F.facilityNaming?.status==='signed'&&F.facilityNaming.deal.company===company){mine.push({kind:'facility',annual:F.facilityNaming.deal.annual,name:F.facilityNaming.deal.newName});F.facilityNaming={status:'none'};}
+    // Talks under way lose the bidder; an offer waiting on the owner is gone.
+    for(const k of ['naming','patch']){
+      const N=F[k];if(!N)continue;
+      if(N.status==='awaiting'&&N.offer?.company===company){F[k]={status:'none'};mine.push({kind:k,offer:true});}
+      else if(N.status==='negotiating'){N.bidders=N.bidders.filter(b=>b.company!==company);if(!N.bidders.length)F[k]={status:'none'};}
+    }
+    if(scandal&&mine.some(m=>!m.offer))S.stadium.homeMood=Math.max(0,S.stadium.homeMood-COLLAPSE_SCANDAL_MOOD);
+    if(mine.length)record(S,'sponsorCollapsed',{company,why,scandal,lost:mine});
+  }
+  off.push(...jerseys);
+  news(S,company+' '+why+(off.length?'. Its name comes off '+off.join(' and '):''));
+}
+
 // Naming the stadium after someone instead of selling it: a figure from the club's past (rolled from this list of
 // coaches, owners and players from the 1900s to the 1980s, none of them real) or any name the owner types. The home
 // crowd likes it; selling the name later takes it down, and they notice that too.
@@ -6301,6 +6353,9 @@ function financeEventText(e){
     case 'namingAwaiting':{const o=e.offer;return e.outside?
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Stadium page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
       o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Stadium page through '+weekLabel(e.expiresWeek)+'.';}
+    case 'sponsorCollapsed':{const deals=e.lost.filter(m=>!m.offer),lostMoney=round1(deals.reduce((a,m)=>a+m.annual,0));
+      return e.company+' '+e.why+'. '+(deals.length?deals.map(m=>m.kind==='naming'?m.name+' is '+m.was+' again':m.kind==='patch'?'the patch comes off our jerseys':m.name+' loses its name').join(', ')+
+        '. That is $'+lostMoney+'M a year we will not see; the name is ours to sell again.'+(e.scandal?' Our name was tied to theirs, and the home crowd has not forgotten it.':''):'Their offer is off the table.');}
     case 'stadiumHonored':return 'Done: '+e.was+' is now '+e.now+'. The home crowd likes a name with some history in it.';
     case 'namingEnded':return possessive(e.company)+' naming deal has run out. The stadium is '+e.originalName+' again, and the name is ours to sell.';
     case 'namingLapsed':return possessive(e.company)+' naming offer lapsed without an answer.';
@@ -6665,7 +6720,7 @@ function makeLeague(r){
   const owners=Object.fromEntries(clubs.map(t=>[t.id,{name:personName(r),style:OWNER_STYLES[randInt(r,3)],
     tradition:round2(r()-.5),subsidy:round2(r()*1.2-.6),sponsorAffinity:round2(r()*.6-.3),relation:randInt(r,26)-5,memory:[]}]));
   const markets=Object.fromEntries(OPEN_MARKETS.map(m=>[m.id,leagueMarket(r,m)]));
-  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{},naming:realNaming()};
+  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{},naming:realNaming(),collapsed:{}};
 }
 // Broadcast control and fan preference for one open market. A held market's
 // holder has the most fans and the next-nearest club a following; in an
@@ -7647,6 +7702,7 @@ function afterTick(S,r,{games=null,units=null,regularIndex=null}={}){
   processPatch(S);
   processRivalPatches(S);
   processRivalNaming(S);
+  processCollapses(S);
 }
 // GM proposals last one week; re-signing proposals last until the deal would expire.
 function expireProposals(S){
@@ -9974,7 +10030,7 @@ function describeEvent(e,S=save){
     case 'termsGone':return esc('The terms are no longer available.');
     case 'visitReport':return esc(visitReportText(e));
     case 'studyReport':return esc(studyReportText(e));
-    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'namingEnded':case 'stadiumHonored':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
+    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'namingEnded':case 'stadiumHonored':case 'sponsorCollapsed':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
     case 'rightsWon':case 'rightsLost':case 'rightsKept':case 'rightsLapsed':case 'rightsRenewed':case 'meetingCalled':case 'voteResult':return esc(leagueEventText(e));
     case 'playoffResult':case 'seasonReview':case 'leagueYear':case 'draftOpen':case 'draftUnattended':case 'draftDone':case 'calendarNote':case 'finalCuts':return esc(calendarEventText(S,e));
     case 'playerReleased':case 'contractRestructured':case 'contractExtended':case 'resignings':case 'capYear':case 'capWarning':case 'capCompliance':case 'faSigned':case 'faLost':case 'playerTagged':case 'optionExercised':case 'floorShortfall':case 'salaryPrepaid':case 'floorWarning':return esc(contractEventText(S,e));
@@ -10066,6 +10122,7 @@ const migrations={
   45:migrateV45,
   46:migrateV46,
   47:migrateV47,
+  48:migrateV48,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10118,6 +10175,13 @@ const V41_NICKNAMES={'club-22':'Wolves'};
 // v42 -> v43: the NGC clubs' new palettes, handled as v34 -> v35 was for the AGC: a brand record that kept an NGC
 // club's old default pair takes the new one, before and after alike; colors a player chose stay.
 const V42_NGC_COLORS={'club-17':['#244b51','#c6a573'],'club-18':['#273f5c','#fb876b'],'club-19':['#49446b','#ecc578'],'club-20':['#293b60','#aec8d2'],'club-21':['#215467','#f58c60'],'club-22':['#363e52','#a8d17c'],'club-23':['#24455d','#9bdad9'],'club-24':['#3b544b','#e9b777'],'club-25':['#702f46','#fcb974'],'club-26':['#2b5143','#f1ce91'],'club-27':['#493d67','#f3a781'],'club-28':['#285e66','#e5c882'],'club-29':['#823f36','#ecca85'],'club-30':['#373e67','#f1a573'],'club-31':['#294d58','#f9987f'],'club-32':['#294361','#89d3b2']};
+// v48 -> v49: sponsors can go under mid-deal. None has yet.
+function migrateV48(old){
+  if(old.league)old.league.collapsed??={};
+  old.schemaVersion=49;
+  (old.migrations??=[]).push({from:48,to:49,at:new Date().toISOString()});
+  return old;
+}
 // v47 -> v48: the owner can name the stadium for someone, once a season. Nobody has yet.
 function migrateV47(old){
   if(old.stadium)old.stadium.honoredSeason??=0;
@@ -10819,6 +10883,7 @@ function validateSave(S){
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(!S.league?.patches||typeof S.league.patches!=='object'||Object.entries(S.league.patches).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)))fail('The league’s jersey patches are invalid.');
     if(!S.league?.naming||typeof S.league.naming!=='object'||Object.entries(S.league.naming).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)||typeof d.newName!=='string'||typeof d.originalName!=='string'))fail('The league’s stadium naming deals are invalid.');
+    if(!S.league?.collapsed||typeof S.league.collapsed!=='object'||Object.values(S.league.collapsed).some(c=>!isInt(c?.season,0)||typeof c.why!=='string'))fail('The league’s record of failed sponsors is invalid.');
     if(S.stadium&&!isInt(S.stadium.honoredSeason??-1,0))fail('The stadium’s naming record is invalid.');
     if(!F.patch||!['none','negotiating','awaiting','signed'].includes(F.patch.status)||(F.patch.status==='signed'&&!(F.patch.deal&&Number.isFinite(F.patch.deal.annual)&&isInt(F.patch.deal.years,0))))fail('The jersey patch talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
@@ -11226,7 +11291,7 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
   [/^(playerReleased|contractRestructured|contractExtended|resignings|capYear|capWarning|capCompliance|faSigned|faLost|playerTagged|optionExercised|floorShortfall|salaryPrepaid|floorWarning)$/,'Contracts','money'],
   [/^(staffFired|staffHired|candidateLost|staffReview|proposalExpired|autoHired)$/,'Staff','staff'],
   [/^(rosterMoves|practicePoached|coachUnhappy)$/,'Roster','staff'],
-  [/^(projectDone|naming\w*|patch\w*|facilityNam\w*)$/,'Business','money'],
+  [/^(projectDone|naming\w*|patch\w*|facilityNam\w*|stadiumHonored|sponsorCollapsed)$/,'Business','money'],
   [/^(rights\w*|meetingCalled|voteResult)$/,'League','league'],
   [/^(playoffResult|seasonReview|leagueYear|draft\w*|calendarNote|finalCuts)$/,'Season','league'],
   [/^(visitReport|studyReport|relocation\w*|relocated|clubRelocated|stadiumOpened|buildDelayed|move\w*|land\w*|talks\w*|city\w*|siteExpired|home(BuildAnnounced|Ballot|BuildWithdrawn|BuildDelayed|StadiumOpened)|aiHome\w*)$/,'Stadium','stad'],

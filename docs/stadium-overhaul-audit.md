@@ -64,9 +64,17 @@ There are 30 home markets (`HOME_METRO`) and 26 open markets (`OPEN_MARKETS`),
 | Phoenix | `arizona` | id stays |
 | Montréal | `montreal` | display name lacks the accent |
 
-**Not in the spec roster: Memphis** (`memphis`). It was added as an open
-relocation market in save v53 (`V52_MARKETS`). The spec says not to remove
-markets silently, so this is flagged for a decision, not changed.
+**Memphis** (`memphis`) was added as an open relocation market in save v53
+(`V52_MARKETS`). The Memphis amendment confirms it: the market keeps its id and
+eligibility, has one NGA slot, and gets four curated sites:
+
+- Midtown — Liberty Park. Strong sporting heritage and collegiate tenancy
+  potential.
+- Downtown — Pinch District.
+- North Memphis — Firestone District.
+- Southaven, Mississippi — I-55 Corridor. Its own state and municipal
+  jurisdiction. This means a site's jurisdiction, and the officials who
+  negotiate public money for it, cannot be assumed from its market.
 
 **Eligibility gap:** `hampton-roads`, `milwaukee` and `raleigh` are open
 markets without `relocation: true`. Today they have no officials and no sites.
@@ -118,8 +126,15 @@ otherwise.
 **Phase 2: persistent sites versus offers, and the curated site database.**
 - `S.world.sites` becomes permanent geography, and `S.world.offers` holds the
   expiring municipal offers.
-- Add the handcrafted roster from spec 5.3, with the standardized attributes
-  from 5.4. The numbers are placeholders flagged for a balancing pass.
+- Add the handcrafted roster from spec 5.3, plus the Memphis amendment, with
+  the standardized attributes from 5.4. The numbers are placeholders flagged
+  for a balancing pass.
+- Each site carries its own jurisdiction (`state`, `country`, municipality)
+  and the officials who sponsor its offers. Today the officials belong to the
+  market (`market.officials`, a city one and a region one). Cross-border
+  sites like Southaven, Hammond, East Rutherford, Newport, Kansas City (KS),
+  Landover and National Harbor need officials of their own jurisdiction, so
+  officials have to move from the market level to the jurisdiction level.
 - `HOME_SITES` is replaced by the home market's own sites. The existing stadium
   occupies one of them.
 - Migrate existing offers onto the nearest curated site, and remap knowledge
@@ -151,7 +166,7 @@ beyond, still to be read).
 
 ## 5. Open questions for the owner
 
-1. Memphis: keep it as an off-roster market, or retire it from the market pool?
+1. ~~Memphis~~: resolved by the amendment (kept, four sites, one slot).
 2. Should Hampton Roads, Milwaukee and Raleigh become relocation markets with
    sites?
 3. The rest of the spec, from 12.1 on, is needed before the phase plan is final,

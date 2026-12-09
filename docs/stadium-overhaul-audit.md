@@ -28,7 +28,7 @@ Findings the spec does not mention:
   - Line ~3992 handles a relocation's new lease.
   - Line ~4070 handles a temporary home's lease.
   - `openHomeStadium` (~4262) and `openAiHomeStadiums` (~4368) open new buildings.
-  - `PROJECTS` `opens` hooks: `expand` sets `capacity += 6000`, and `renovate`
+  - `PROJECTS` `opens` hooks: `seats` sets `capacity += 6000`, and `renovation`
     sets `condition = 'Modern'` and extends `yearsLeft`.
   - Naming: `processNaming` and `processRivalNaming` rename the stadium, and so
     do expiry, honoring (`honoredSeason`), inheriting and the new-year unname.
@@ -37,13 +37,15 @@ Findings the spec does not mention:
 - **Condition never ages.** It is set from age once in `makeWorld`, set to
   `'Modern'` on opening or renovation, and `'Temporary'` for borrowed homes.
   Nothing moves a building from Modern to Worn over time.
-- **`owned` is a flag on the lease**, true only for the owner's own home builds
-  that took no public money. AI clubs never own their buildings.
+- **`owned` is a flag on the lease**, true for a home build (the owner's or an
+  AI club's, in `openAiHomeStadiums`) that took no public money. In the
+  measured runs (section 7.2) 5 to 9 of 32 clubs own their stadium by season
+  25, and 28 by season 100.
 - **`S.stadium` is the owner's relocation and site desk**, not a stadium. It
   holds visits, studies, knowledge (leak facts), talks, land, the application,
   the home build and the city mood. Despite its name, it stays as it is.
 - **Stadium improvements live in `S.finance.projects`**, with `group:'stadium'`
-  (`upgrade`, `suites`, `plaza`, `expand`, `renovate`). Their effects are read
+  (`upgrade`, `suites`, `plaza`, `seats`, `renovation`). Their effects are read
   through `effectActive(S, id)` inside `gate()`, for the owner's club only.
   `gate()` also leans on `designOf(lease.design).premium/concessions` and on the
   `Modern/Worn/Temporary` condition multipliers.
@@ -346,20 +348,10 @@ decisions in section 5.
 | Property debt | Phase G |
 | Historical records | stadium `history` plus the existing league record |
 
-### 6.4 Phase A gaps still to close
+### 6.4 Phase A gaps
 
-Spec Phase A asks for deliverables this audit does not have yet:
-
-- A dependency map of stadium-related callers across franchise, market,
-  construction, relocation, improvements, finance, naming, governance,
-  scheduling, history, AI, migration and UI (39.3).
-- An economic baseline across the 36.1 list (revenue, expenses, stadium
-  costs, rent, improvement returns, sponsorship, debt service, AI build
-  frequency, attendance, prices, premium, concessions, parking). Today only
-  the seeded season total ($130.0M result on $543M receipts) is recorded.
-- A performance baseline for 10, 25, 50 and 100 seasons: advance time, save
-  size, load time (35.10).
-- A risk assessment.
+Closed in section 7 (dependency map, economic and performance baselines, risk
+assessment).
 
 ### 6.5 Questions Part II leaves open
 
@@ -372,4 +364,128 @@ are not lost:
   engineering assumption, consistent with today's rent model. A different
   split (for example partial club ownership of some AI stadiums) would change
   finances, so it waits for Phase G.
+
+## 7. Phase A completion
+
+Measured at `ac5b56c` (schema 53). Clean baseline (39.2): working tree clean,
+`npm test` passes (375 game tests, 20 uniform-lab tests), and `npm run check`
+reports `index.html` up to date.
+
+### 7.1 Dependency map (39.3)
+
+Every function below reads or writes `S.world.leases`, unless marked. 52
+functions in all. Phase B has to move each one onto `homeOf` and
+`tenancyOf`, or onto the lease and stadium stores directly.
+
+| Area | Functions |
+|---|---|
+| World setup and markets | `makeWorld`, `addSites` (leftBehind), `tempHome`, `shareHome` |
+| Relocation (owner and AI) | `moveClub`, `relocationCosts`, `relocationWorks`, `relocationPanel`, `aiMoveCandidates`, `aiRelocations`, `setBridge` (build), `retentionOffer`, `resolveOffer` |
+| Construction and home builds | `processBuilds`, `delayBuilds`, `homeBuildCosts`, `homeBuildBlock`, `homeBuildConfirmHtml`, `announceHomeBuild`, `openHomeStadium`, `aiHomeNeed`, `aiHomeBuilds`, `aiBallotLean`, `openAiHomeStadiums`, `newStadiumSection` |
+| Improvements | `PROJECTS` hooks (`seats`, `renovation`), `projectCost`, `projectBlock`, `processProjects` |
+| Game day and finance | `gate`, `gameDaySales`, `afterHomeGame`, `weekLines` (rent), `financesView`, `guaranteedOwed`, `contractsView` |
+| City and politics | `cityPanel`, `cityLeverage`, `cityBlock`, `processCity` |
+| Naming | `namingValue`, `signSponsorTalks`, `collapseSponsor`, `processRivalNaming`, `inheritNaming`, `ageRivalNaming`, `honorBlock`, `honorStadium`, `namingPanel`, `honorPanel` |
+| League year | `newLeagueYear` (years left), `seasonReview` |
+| Scheduling and Leagues' Cup | `cupHost`, `cupOf`, `finalLabel`, `playPostseasonRound`, `newSave` (read `CUP_HOSTS`, not leases) |
+| History and display | `clubStadiumText`, `historyBody`, `stadiumView`, `stadiumParts` |
+| Migration and validation | `migrateV3`, `migrateV46`, `migrateV50` (`CUP_HOSTS`), `validateSave` |
+
+`S.stadium` (the owner's site desk) is touched by about 70 more functions
+(visits, studies, talks, land, applications, home build, city mood). Phase B
+leaves that object alone. Phase C reworks it around persistent sites.
+
+Records that carry stadium names into history: `stadiumOpened`,
+`homeStadiumOpened`, `relocated`, `clubRelocated`, `aiHomeBuild`,
+`stadiumHonored`, `namingEnded`. They store display names, not ids, so
+history survives migration as it is. New records should add the stadium id.
+
+### 7.2 Economic baseline (36.1)
+
+Script: `node scripts/stadium-baseline.js [seasons] [seeds]`. A new save with
+Cincinnati (club-06) as the owner's club advances whole seasons with no owner
+input. Figures are $M per season for the owner's club, over seeds 11, 12345
+and 54321.
+
+| Measure | Season 1 | Season 10 | Season 25 |
+|---|---|---|---|
+| Receipts | 510 to 527 | 513 to 547 | 514 to 532 |
+| Expenses | 450 to 460 | 476 to 525 | 719 to 783 |
+| Result | +59 to +73 | -12 to +55 | -187 to -262 |
+| Tickets | 39 to 50 | 42 to 61 | 43 to 52 |
+| Suites and club seats | 45 to 50 | 45 to 62 | 45 to 56 |
+| Concessions (net) | 7 to 9 | 8 to 11 | 8 to 9 |
+| Parking | 5 to 7 | 6 to 8 | 6 to 7 |
+| Stadium rent | 7.4 to 9.4 | same | same |
+| Debt service | 23 to 27 | 16 to 20 | 17 to 49 |
+| Club debt | 177 to 243 | 68 to 134 | 0 to 818 |
+| Owner cash | 470 to 743 | 1,411 to 1,721 | 2,981 to 3,679 |
+
+League-wide, season 1: average attendance about 54,000, average capacity
+67,000 to 68,000, average rent $9.1M to $9.5M, average ticket take $6.1M and
+premium take $6.0M per home game. Stadium conditions start 8 Modern, 16
+Serviceable, 8 Worn. No naming deal was signed in any run without owner input.
+
+Stadium costs today: a 90,000-seat site costs $720M (value), $1,010M
+(standard) or $1,515M (showpiece). Improvements: video boards and concourses
+$60M, suites $95M, plaza $40M, upper deck $160M (+6,000 seats), renovation
+priced per lease.
+
+AI construction frequency: 13 to 16 AI home builds and one relocation per 25
+seasons (45 builds and 4 relocations over 100 seasons for seed 12345).
+
+**Pre-existing economic drift (not caused by the overhaul).** Receipts are
+flat in nominal terms, while the salary cap grows 4% a year (`CAP_GROWTH`).
+A hands-off owner's expenses pass receipts around season 10 and reach about
+$95 billion a season by season 100. Spec 36.11 (inflation) needs this settled
+before stadium economics are calibrated. It belongs to Phase M, or earlier if
+the owner wants.
+
+### 7.3 Performance baseline (35.10)
+
+Seed 12345, one process, Node 22. "Advance" is the wall time to play one full
+season including the offseason. "Load" is `upgrade()` on the parsed save.
+
+| Season | Advance | Save size (JSON) | Load | Events | Ledger rows |
+|---|---|---|---|---|---|
+| 1 | 0.9 s | 0.9 MB | 14 ms | 60 | 20 |
+| 10 | 1.9 s | 2.1 MB | 29 ms | 571 | 237 |
+| 25 | 2.4 s | 3.4 MB | 44 ms | 1,534 | 632 |
+| 50 | 2.6 s | 5.3 MB | 77 ms | 3,018 | 1,227 |
+| 100 | 2.0 s | 9.0 MB | 133 ms | 5,880 | 2,397 |
+
+Advance time levels off after about season 10. Save size grows about 80 KB a
+season, mostly events and the weekly ledger. Saves are gzipped when the
+browser supports it. Budget proposed for the overhaul: season advance within
+10% of these figures, and stadium data adding no more than 5 KB a season.
+Stadium counts at season 100: 32 active (one per club), 58 sites, 29 markets.
+Today there are no dormant or historical stadiums, because left-behind
+buildings are not kept.
+
+**Pre-existing load failure (not caused by the overhaul).** From season 28 on,
+a hands-off save fails validation on load: "invalid player record", players
+aged over 60. Players who sit in the free-agent pool at the new league year
+age (`S.fa.pool` age++) but skip `developPlayers`, so they never retire or
+decline, and they are signed again later. For example, safety Curtis Bishop
+(seed 11) is 61 and rated 85 in season 28. Long-career tests beyond about 27
+seasons cannot round-trip a save until this is fixed. It is a player-system
+fix and outside the overhaul (spec 39.10), so it is reported, not changed.
+
+### 7.4 Risk assessment
+
+| Risk | Phase | Mitigation |
+|---|---|---|
+| A lease call site is missed, so behavior changes quietly | B | Remove `S.world.leases[clubId]` outright so stale reads fail; the seeded-season finance test pins results exactly |
+| Migration consumes RNG or reorders draws | B | Mint ids in club order with no RNG; the seeded test compares a migrated save with a fresh one |
+| Shared and temporary homes become duplicate stadiums | B | Match by `sharedWith` and `leftBehind`, not by name; integrity check for duplicates |
+| History breaks on names | B | Keep display names in records; add ids only to new records |
+| Dormant stadiums still get processed | B | Loops iterate an active index; test counts touches |
+| Adding markets shifts seeds | C | Done in Phase C with its own migration; new-save seeds change by design and the fixtures say so |
+| Officials move from market to jurisdiction | C | Remap ids in migration; keep the old ids as aliases for one version |
+| Component presets drift from today's costs | D, E | Calibrate presets to within a few percent of `stadiumCost()`; test AI build frequency stays in the 7.2 range |
+| Double-counting improvement bonuses | D, F | Convert completed projects into components and drop the `effectActive` path in the same change |
+| Stadium finance lets owners bypass debt rules | G | Decide the debt-ceiling question (6.5) before Phase G starts |
+| The existing economic drift distorts calibration | G, M | Settle inflation (7.2) before balancing stadium returns |
+| Save size grows with ledgers and events | G to K | Annual aggregation (35.4); stay inside the 7.3 budget |
+| Long-career tests can't reload after season 27 | M | Fix the free-agent aging bug first (7.3) |
 

@@ -1616,7 +1616,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=54;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=55;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -7660,25 +7660,36 @@ function seedIndex(seeds,id){for(const c of CONF_IDS){const i=seeds[c].indexOf(i
 
 // ---- Players: development, retirement, cuts --------------------------------
 const lateBloomers=new Set(['K','P','LS','QB']);
+// A year on: the player ages, then either retires (true) or his rating moves with his age.
+function ageOneYear(p,r,factor){
+  p.age++;
+  const grace=lateBloomers.has(p.pos)?3:0,age=p.age-grace;
+  if(age>=36||(age>=34&&r()<.45)||(age>=31&&p.rating<55&&r()<.4))return true;
+  if(age<=26)p.rating+=Math.max(0,Math.round(((p.potential??p.rating)-p.rating)*(.14+r()*.28)*factor));
+  else if(age<=29)p.rating+=randInt(r,3)-1;
+  else if(age<=32)p.rating-=1+randInt(r,3);
+  else p.rating-=2+randInt(r,4);
+  p.rating=Math.max(40,Math.min(99,p.rating));
+  return false;
+}
+// Free agents have no club to coach them; they develop at the slowest club's pace.
+const FA_DEV_FACTOR=.72;
 function developPlayers(S,r){
   const retired=[],risers=[];
   for(const t of clubs){
     S.rosters[t.id]=S.rosters[t.id].filter(p=>{
-      p.age++;
-      const grace=lateBloomers.has(p.pos)?3:0,age=p.age-grace;
-      const quits=age>=36||(age>=34&&r()<.45)||(age>=31&&p.rating<55&&r()<.4);
-      if(quits){if(t.id===S.club)retired.push(snap(p));S.cap.dead[t.id]=round2((S.cap.dead[t.id]??0)+p.contract.prorated*p.contract.yearsLeft);return false;}
       const before=p.rating;
-      if(age<=26)p.rating+=Math.max(0,Math.round(((p.potential??p.rating)-p.rating)*(.14+r()*.28)*devFactor(S,t.id)));
-      else if(age<=29)p.rating+=randInt(r,3)-1;
-      else if(age<=32)p.rating-=1+randInt(r,3);
-      else p.rating-=2+randInt(r,4);
-      p.rating=Math.max(40,Math.min(99,p.rating));
+      if(ageOneYear(p,r,devFactor(S,t.id))){if(t.id===S.club)retired.push(snap(p));S.cap.dead[t.id]=round2((S.cap.dead[t.id]??0)+p.contract.prorated*p.contract.yearsLeft);return false;}
       if(t.id===S.club&&p.rating-before>=4)risers.push({...snap(p),gain:p.rating-before});
       return true;
     });
   }
   if(S.practice)for(const t of clubs)for(const p of S.practice[t.id]){p.age++;if(p.age<=26)p.rating=Math.min(99,p.rating+Math.max(0,Math.round(((p.potential??p.rating)-p.rating)*(.14+r()*.28)*devFactor(S,t.id))));}
+  // The free-agent pool ages by the same rules, so a player who is unsigned at the turn of the year still declines and
+  // retires. It draws from a generator of its own, so the rest of the league year plays out as before.
+  const fr=steadyRng(S,'faYear:'+cur(S).number);
+  S.fa.pool=S.fa.pool.filter(p=>!ageOneYear(p,fr,FA_DEV_FACTOR));
+  for(const id of Object.keys(S.fa.offers))if(!S.fa.pool.some(p=>p.id===id))delete S.fa.offers[id];
   return {retired,risers:risers.sort((a,b)=>b.gain-a.gain).slice(0,3)};
 }
 // Camp work: young players inch toward their potential.
@@ -7934,7 +7945,6 @@ function newLeagueYear(S,r){
   turnCapYear(S);
   staffYear(S);
   const {retired,risers}=developPlayers(S,r);
-  for(const p of S.fa.pool)p.age++;
   for(const lease of Object.values(S.world.leases))lease.yearsLeft=Math.max(0,lease.yearsLeft-1);
   const NR=S.finance.naming;
   if(NR.status==='signed'&&--NR.deal.years<=0){
@@ -10302,6 +10312,7 @@ const migrations={
   51:migrateV51,
   52:migrateV52,
   53:migrateV53,
+  54:migrateV54,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10445,6 +10456,21 @@ const V51_MARKETS=['edmonton','ottawa'];
 // a generator of its own. Home markets carry no broadcast rights. Memphis also joins as an open market, open to
 // relocation, with Tennessee holding its broadcast rights, as v41 and v52 added theirs.
 const V52_MARKETS=['memphis'];
+// v53 -> v54: free agents now age by the same rules as rostered players. Before, a player unsigned at the turn of the
+// league year only got older, skipped retirement and decline, and was signed again at his old rating, so long saves
+// filled with players in their 40s and 50s (past 60 they failed to load). Free agents past retirement age leave the
+// pool now; rostered ones keep their contracts and retire at the next league year, as anyone their age would. Ages
+// past what a save allows are held at that limit until then.
+const MAX_PLAYER_AGE=60;
+function migrateV53(old){
+  const past=p=>p.age-(lateBloomers.has(p.pos)?3:0)>=36;
+  old.fa.pool=old.fa.pool.filter(p=>!past(p));
+  for(const id of Object.keys(old.fa.offers))if(!old.fa.pool.some(p=>p.id===id))delete old.fa.offers[id];
+  for(const list of [...Object.values(old.rosters),...Object.values(old.practice??{})])for(const p of list)p.age=Math.min(p.age,MAX_PLAYER_AGE);
+  old.schemaVersion=54;
+  (old.migrations??=[]).push({from:53,to:54,at:new Date().toISOString()});
+  return old;
+}
 function migrateV52(old){
   addOpenMarkets(old,V52_MARKETS,0x4d4d0000);
   const r=rngFor({state:(old.rng.seed^0x45450000)>>>0}),shown=identityOf;
@@ -10454,7 +10480,7 @@ function migrateV52(old){
   (old.migrations??=[]).push({from:52,to:53,at:new Date().toISOString()});
   return old;
 }
-// v53 -> v54: the game keeps constant dollars. Before, the cap, the salary scale and the minimum salary grew 4% a
+// v54 -> v55: the game keeps constant dollars. Before, the cap, the salary scale and the minimum salary grew 4% a
 // year while receipts and costs stayed put, so payroll outgrew revenue. Money tied to the cap is rebased to today's
 // dollars: the cap goes back to where it started, and every contract, ask, offer, tag, carryover and dead-money charge
 // shrinks by the same factor. History (ledgers, records, snapshots) keeps the amounts as they were.
@@ -10470,10 +10496,10 @@ function rebaseCapMoney(old){
   for(const o of Object.values(old.fa?.offers??{}))terms(o);
   for(const P of old.staff?.proposals??[])terms(P.terms);
 }
-function migrateV53(old){
+function migrateV54(old){
   rebaseCapMoney(old);
-  old.schemaVersion=54;
-  (old.migrations??=[]).push({from:53,to:54,at:new Date().toISOString()});
+  old.schemaVersion=55;
+  (old.migrations??=[]).push({from:54,to:55,at:new Date().toISOString()});
   return old;
 }
 function migrateV51(old){
@@ -11057,7 +11083,7 @@ function validateSave(S){
       for(const p of roster){
         if(!p||typeof p.id!=='string'||ids.has(p.id)){fail(teamName(t.id)+' has a player with a missing or duplicate id.');continue;}
         ids.add(p.id);
-        if(typeof p.name!=='string'||!positionNames.has(p.pos)||!Number.isFinite(p.rating)||!isInt(p.age,15,60)||(p.out!==undefined&&!isInt(p.out,1,52)))fail(teamName(t.id)+' has an invalid player record ('+p.id+').');
+        if(typeof p.name!=='string'||!positionNames.has(p.pos)||!Number.isFinite(p.rating)||!isInt(p.age,15,MAX_PLAYER_AGE)||(p.out!==undefined&&!isInt(p.out,1,52)))fail(teamName(t.id)+' has an invalid player record ('+p.id+').');
         if(p.stats!==undefined&&(!Array.isArray(p.stats)||p.stats.some(L=>!L||!isInt(L.season,1)||!isInt(L.gp,0)||!byId.has(L.club))))fail(teamName(t.id)+' has invalid season stats ('+p.id+').');
       }
     }

@@ -76,7 +76,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -1201,6 +1201,20 @@ test('ratings tab: every club ranked by the column chosen, with staff, change si
   for (let i = 1; i < ngc.length; i++) assert(gm(ngc[i - 1]) >= gm(ngc[i]), 'ranked by GM');
   api.setRatings('overall', 'All');
   assert(api.SECTIONS.find(x => x.id === 'around').views.some(([id]) => id === 'ratings'));
+});
+
+test('club history on the Desk: the owner’s own club, one click from the desk, without the directory', () => {
+  const { api, S } = ownedLive(11);
+  assert.deepEqual(api.SECTIONS.find(x => x.id === 'desk').views.map(([id]) => id), ['desk', 'history', 'owner']);
+  const html = api.ownHistoryView(S);
+  assert.equal(html, '<div class="crumbs"><button data-id="club-06">Club page</button></div>' + html.slice(html.indexOf('<small>')));
+  assert(html.includes(api.historyBody(S, 'club-06')), 'the same record as the club page');
+  assert(html.includes(api.esc(api.teamName('club-06'))));
+  api.navigate('history');
+  assert.equal(api.tab(), 'history');
+  assert.equal(api.hashOf('history'), '#desk/history');
+  S.club = null;
+  assert.match(api.ownHistoryView(S), /Buy a franchise/);
 });
 
 test('club history: the league’s record for every club, 1923-2025', () => {

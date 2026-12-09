@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Generated from season-desk.html by scripts/build.js. Edit that file, then run: npm run build -->
 <title>Gridiron Empire</title>
+<meta name="claude:search" content="A football club owner simulation: buy a franchise in a 32-club league and run it season by season, from the depth chart, trades, draft and staff to the stadium, sponsors, broadcast rights and relocation. Each club carries a century of league history, and the league is ranked on a sortable ratings board. A sports management sim in the spirit of franchise-mode games, with a desk-and-scoreboard look.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&amp;family=Big+Shoulders+Display:wght@700;800;900&amp;family=Graduate&amp;family=Courier+Prime:wght@400;700&amp;family=Permanent+Marker&amp;family=Cinzel:wght@600;700&amp;family=Cormorant+Garamond:ital,wght@1,500&amp;display=swap">
@@ -11796,6 +11797,12 @@ function clubView(){
 
 // A club's history: what it has won, every season since it joined, the names it played under and its homes. The
 // league's record runs through 2025; the seasons played in this save follow it.
+// The owner's own club's past, on the Desk: the same record as its club page, without going through the directory.
+function ownHistoryView(S=save){
+  if(!S.club||!byId.has(S.club))return heading('CLUB HISTORY','No club yet')+'<p>Buy a franchise and its history shows here.</p>';
+  const t=byId.get(S.club);
+  return '<div class="crumbs"><button data-id="'+esc(t.id)+'">Club page</button></div>'+heading(divisionName(t)+' · since '+(recordOf(t.id).seasons[0]?.year??2026),teamName(t.id))+historyBody(S,t.id);
+}
 function historyBody(S,id){
   const R=recordOf(id),played=playedSeasons(S,id),all=[...R.seasons,...played];
   if(!all.length)return '<p>No history on record for this club.</p>';
@@ -12162,7 +12169,7 @@ function playerView(){
 // Navigation: five sections, each with its own pages. A page's route is its id; the address bar shows section/page
 // (#football/depth) so back, forward and refresh work. The game broadcast is a page with no tab of its own.
 const SECTIONS=[
-  {id:'desk',label:'Desk',views:[['desk','Owner desk'],['owner','You']]},
+  {id:'desk',label:'Desk',views:[['desk','Owner desk'],['history','Club history'],['owner','You']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
   {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
@@ -12170,7 +12177,7 @@ const SECTIONS=[
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
-const VIEWS={desk:()=>ownershipDesk(),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
+const VIEWS={desk:()=>ownershipDesk(),history:()=>ownHistoryView(save),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
   finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;

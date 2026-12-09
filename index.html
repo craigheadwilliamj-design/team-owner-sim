@@ -2345,13 +2345,16 @@ function newSave(seed=newSeed()){
   applyIdentity({relocations:[]}); // a new league starts from the original map
   const rng={seed,state:seed},r=rngFor(rng);
   const season=makeSeason(r,1);
+  Object.assign(season.ratings,startingRatings()); // the record's 2025 finals, not the draw
   const S={schemaVersion:SCHEMA_VERSION,saveId:randomId(r),rng,club:null,owner:null,relocations:[],builds:[],homeBuilds:[],brands:[],logos:{},subLogos:{},seasonIndex:0,seasons:[season],
     rosters:generateRosters(r,season.ratings),picks:defaultPicks(),offer:null,events:[],nextEventId:1,revision:0,
     world:makeWorld(r,0),staff:makeStaff(r),stadium:newStadiumState(),finance:makeFinance(r),league:makeLeague(r),
     draft:makeDraft(r,1),history:[],draftHistory:[],cupHosts:{}};
+  calibrateRosters(S);
   S.facilities=makeClubFacilities(steadyRng(S,'facilities'));
   makeCap(S,r);
   makeStaffAll(S,r);
+  seatStaff(S);
   initDepth(S,r);
   initScouting(S);
   openRenewals(S);
@@ -2747,6 +2750,47 @@ const CLUB_HISTORY={"club-01":{"n":["Buffalo Thunder"],"s":"1972,0,AGC,East,2,10
 // 1966, is the league's final from the 1972 merger on, and in every season played here.
 const ngaTitle=year=>year>=1951?'Caldwell Trophy':'NGA Championship';
 const finishText=(code,year)=>code==='n'?'Won the '+ngaTitle(year):code==='N'?'Lost the '+ngaTitle(year):code==='nK'||code==='nL'?'Won the '+ngaTitle(year)+'; '+(code==='nK'?'won':'lost')+' the Leagues’ Cup':FINISH_TEXT[code]??code;
+// Where the league stands entering 2026: every club's approved ratings at the end of 2025, [OFF, DEF, ORG,
+// competence], from the league's record (league-history's seasons.json, by tools/game_history.py).
+const CLUB_RATINGS_2025={"club-01":[77,64,67,3],"club-02":[69,59,55,2],"club-03":[53,69,52,2],"club-04":[64,53,66,3],"club-05":[80,73,71,4],"club-06":[63,62,66,3],"club-07":[75,67,66,3],"club-08":[69,68,58,2],"club-09":[75,73,70,4],"club-10":[64,62,67,3],"club-11":[54,46,68,3],"club-12":[42,31,37,0],"club-13":[74,67,67,3],"club-14":[83,79,96,6],"club-15":[64,72,67,3],"club-16":[46,44,48,1],"club-17":[52,48,51,2],"club-18":[69,76,60,3],"club-19":[57,61,66,3],"club-20":[65,54,57,2],"club-21":[51,66,69,3],"club-22":[49,44,77,4],"club-23":[59,54,51,2],"club-24":[48,51,40,1],"club-25":[54,59,63,3],"club-26":[54,52,58,2],"club-27":[60,55,62,3],"club-28":[66,64,64,3],"club-29":[56,44,66,3],"club-30":[56,65,61,3],"club-31":[75,82,68,3],"club-32":[54,50,64,3]};
+// A new league starts from them. Offense and defense map onto the game's band for a club's units, 64 to 93, on one
+// scale for both, so the order between clubs and between a club's two units holds: the league's weakest 2025 unit
+// starts at 64 and its best at 93. ORG sets the head coach's level and competence the general manager's, each about
+// where the record puts the club, with the coach's own strengths and weaknesses around it.
+const UNIT_BAND=[64,93],STAFF_BAND=[52,88];
+function startingRatings(){
+  const all=Object.values(CLUB_RATINGS_2025).flatMap(([o,d])=>[o,d]),lo=Math.min(...all),hi=Math.max(...all);
+  const at=x=>Math.round(UNIT_BAND[0]+(x-lo)/(hi-lo)*(UNIT_BAND[1]-UNIT_BAND[0]));
+  return Object.fromEntries(clubs.map(t=>{const R=CLUB_RATINGS_2025[t.id];return [t.id,R?{offense:at(R[0]),defense:at(R[1])}:null];}).filter(([,v])=>v));
+}
+function staffTargets(){
+  const org=Object.values(CLUB_RATINGS_2025).map(x=>x[2]),comp=Object.values(CLUB_RATINGS_2025).map(x=>x[3]);
+  const scale=(x,xs)=>STAFF_BAND[0]+(x-Math.min(...xs))/(Math.max(...xs)-Math.min(...xs)||1)*(STAFF_BAND[1]-STAFF_BAND[0]);
+  return Object.fromEntries(Object.entries(CLUB_RATINGS_2025).map(([id,[,,o,c]])=>[id,{hc:scale(o,org),gm:scale(c,comp)}]));
+}
+// The draw gives each unit a swing of up to 8 points either way, as wide as the gap between a good club and a bad
+// one. A new league takes the swing out: each club's offensive and defensive players move together until the unit
+// rates where its 2025 rating puts it against the rest of the league; each player keeps his place among them.
+function calibrateRosters(S){
+  const R=S.seasons[0].ratings,expect=b=>67+(b-78)*.65;
+  for(const [unit,first,last] of [['offense',0,6],['defense',7,14]]){
+    const own=new Set(positions.slice(first,last+1).map(x=>x[0]));
+    for(let pass=0;pass<3;pass++){
+      const off=clubs.map(t=>personnel(S.rosters[t.id])[unit]-expect(R[t.id][unit])),level=off.reduce((a,x)=>a+x,0)/off.length;
+      clubs.forEach((t,i)=>{const d=Math.round(level-off[i]);if(!d)return;
+        for(const p of S.rosters[t.id])if(own.has(p.pos)){p.rating=Math.max(45,Math.min(99,p.rating+d));p.potential=Math.max(p.rating,Math.min(99,p.potential+d));}});
+    }
+  }
+}
+// Bring each club's drawn coach and GM to the level its record gives it, keeping half of each one's own spread.
+function seatStaff(S){
+  const T=staffTargets(),mid=(STAFF_BAND[0]+STAFF_BAND[1])/2;
+  for(const [id,x] of Object.entries(S.staff?.clubs??{})){
+    const t=T[id];if(!t)continue;
+    for(const [who,target] of [['hc',t.hc],['gm',t.gm]]){const R=x[who]?.ratings;if(R)for(const k of Object.keys(R))R[k]=Math.max(40,Math.min(95,Math.round(target+(R[k]-mid)*.5)));}
+  }
+}
+
 const FINISH_TEXT={'-':'Missed the playoffs',O:'Lost in the opening round',S:'Lost in the semifinals',W:'Lost in the wild-card round',D:'Lost in the divisional round',
   C:'Lost the conference championship',N:'Lost the NGA championship',n:'Won the NGA championship',L:'Lost the Leagues’ Cup',K:'Won the Leagues’ Cup',P:'Playoffs',
   nK:'Won the Caldwell Trophy; won the Leagues’ Cup',nL:'Won the Caldwell Trophy; lost the Leagues’ Cup'};

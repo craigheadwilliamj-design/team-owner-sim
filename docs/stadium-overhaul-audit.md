@@ -1,6 +1,7 @@
 # Stadium overhaul: repository audit and phase plan
 
-Status: audit only. No game code has changed. The overhaul spec received so far
+Status: audit only. No game code has changed. Phase 1 is on hold until the
+spec from section 12.1 on arrives (section 5, question 3). The overhaul spec received so far
 breaks off partway through section 12.1 (stadium financial ownership). Sections
 12.1 onward are not reviewed here.
 
@@ -192,7 +193,9 @@ beyond, still to be read).
    All three become relocation markets with sites in Phase 2 (section 2).
 3. The rest of the spec, from 12.1 on, is needed before the phase plan is final,
    especially the finance and multi-tenant sections, which shape Phase 1's
-   `owners` and stadium finance fields.
+   `owners` and stadium finance fields. **Decided (owner, 2026-12-09): Phase 1
+   waits** until the owner supplies sections 12.1 onward and they are reviewed
+   here.
 4. ~~Vacated stadiums~~: decided by the owner on 2026-12-09. See "Vacated
    stadiums" below.
 

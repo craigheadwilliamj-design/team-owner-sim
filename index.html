@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=43;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=44;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3137,6 +3137,7 @@ function factText(S,f){
   if(f.kind==='relocation')return 'Your application to relocate to '+where;
   if(f.kind==='ownerFunding')return 'You paid personally for the '+projectDef(f.project).name.toLowerCase();
   if(f.kind==='namingTalks')return 'Naming-rights talks for your stadium';
+  if(f.kind==='patchTalks')return 'Jersey patch talks';
   if(f.kind==='homeBuild')return 'Your plan for a new stadium at home';
   if(f.kind==='cityTalks')return 'You asked the city to help pay for a renovation';
   if(f.kind==='cityThreat')return 'You told City Hall the club could leave unless the city pays for a renovation';
@@ -4645,7 +4646,14 @@ function kitJersey(x,back=false,dx=0){
   return '<g'+(dx?' transform="translate('+dx+',0)"':'')+'>'+x.use('jersey',c(J.base))+x.use('sleeve',c(J.arms==='none'?J.base:J.arms))+(pat?'<g'+x.clip('jersey')+'>'+pat+'</g>':'')+
     (J.yoke!=='none'?'<g'+x.clip('jersey')+'><rect x="0" y="30" width="100" height="16.5" fill="'+c(J.yoke)+'"/></g>':'')+cuffs+kitLine(KIT_SEAMS+(J.sleeve==='plain'?KIT_CUFF_SEAM:''))+
     '<path d="'+(back?KIT_COLLAR_BACK:KIT_COLLARS[J.collarStyle]??KIT_COLLARS.v)+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
-    num+(back?'':kitSpot(x,J.chestLogo,'chest'))+kitSpot(x,J.sleeveLogo,'sleeve')+x.edge('jersey')+'</g>';
+    num+(back?'':kitSpot(x,J.chestLogo,'chest')+kitPatch(x))+kitSpot(x,J.sleeveLogo,'sleeve')+x.edge('jersey')+'</g>';
+}
+// The jersey patch, front only: a white tag on the wearer's left chest with the sponsor's first word.
+function kitPatch(x){
+  const co=x.logos?.patch;if(!co)return '';
+  const word=co.split(/\s+/)[0].replace(/'s$/,'').toUpperCase().slice(0,9);
+  return '<g class="kit-patch"><rect x="58.6" y="40.6" width="11.6" height="5.4" rx="1" fill="#fff" stroke="#111" stroke-width=".45"/>'+
+    '<text x="64.4" y="44.4" text-anchor="middle" font-size="'+(word.length>6?2.1:2.6)+'" font-weight="700" fill="#111" font-family="Arial,Helvetica,sans-serif">'+esc(word)+'</text></g>';
 }
 // The side detail, in the sheet's frame: the sleeve with its trim straight along the hem and its logo, and the
 // torso's side under it with the body's pattern.
@@ -4721,7 +4729,9 @@ function cuffArt(kind,tc){
 }
 // A club's sets side by side, each with its name. sets: which to show; o.pressed marks one as picked (a button).
 // The club's logos for its uniforms: {logo, sub1, sub2}, each a checked image source or null.
-const kitLogos=(id,S=save,look)=>({logo:logoSrc(id,S,look),sub1:subLogoOf(id,'sub1',S),sub2:subLogoOf(id,'sub2',S)});
+const kitLogos=(id,S=save,look)=>({logo:logoSrc(id,S,look),sub1:subLogoOf(id,'sub1',S),sub2:subLogoOf(id,'sub2',S),patch:patchOn(id,S)});
+// The sponsor on a club's jerseys: the owner's club only, while the deal runs.
+const patchOn=(id,S=save)=>S?.club===id&&S.finance?.patch?.status==='signed'?S.finance.patch.deal.company:null;
 function kitRowHtml(S,clubId,look,kits,o={}){
   const logos=kitLogos(clubId,S,look);
   return KIT_SETS.filter(s=>kits[s]).map(s=>{
@@ -4999,7 +5009,8 @@ function brandView(){
     '</div></article></div>'+
     kitDesignerHtml(S,S.club,d,brandUi,'brand',dis)+
     (block?'':'<div class="br-deal"><div id="brandCost">'+brandCostHtml(S,d)+'</div><div class="br-go"><small>Your cash '+esc(money(S.finance.ownerCash))+'</small><button id="brandUnveil" class="primary">Unveil the new look</button></div></div>')+
-    (brandUi.notice?'<p class="fnotice">'+esc(brandUi.notice)+'</p>':'');
+    (brandUi.notice?'<p class="fnotice">'+esc(brandUi.notice)+'</p>':'')+
+    '<div class="grouphead"><h2>Jersey patch</h2><span>A sponsor’s mark on every jersey, for money every year.</span></div><div class="flife narrow">'+patchPanel(S)+'</div>';
   const past=S.brands.filter(b=>b.club===S.club&&b.kind!=='custom');
   if(past.length)html+='<h2>Past looks</h2><ul class="brand-history">'+past.map(b=>'<li><span class="chip" style="background-color:'+esc(color(b.from.primary))+';border-color:'+esc(color(b.from.secondary))+'"></span>'+
     esc('Season '+b.season+', '+weekLabel(b.week)+': '+(b.kind==='nickname'?'the '+(b.from.market?b.from.market+' ':'')+b.from.nickname+' ('+b.from.abbr+') became the '+(b.to.market?b.to.market+' ':'')+b.to.nickname+' ('+b.to.abbr+')':b.kind==='uniform'?'new uniforms for the '+b.to.nickname:'new colors for the '+b.to.nickname+(b.from.abbr!==b.to.abbr?', '+b.from.abbr+' to '+b.to.abbr:''))+', '+money(b.cost)+'.')+'</li>').join('')+'</ul>';
@@ -5566,24 +5577,73 @@ const projectCost=(S,def,refresh=false)=>{
 };
 const recurringOf=(S,def)=>{const lv=levelOf(S,def.id);return lv?(def.tiers?def.tiers[lv-1].recurring:def.recurring):0;};
 const projectBlock=(S,def)=>def.group==='stadium'&&buildOf(S)?'The club is leaving this building for '+buildOf(S).stadium+'.':def.group==='stadium'&&homeBuildOf(S)?'We are replacing this building with '+homeBuildOf(S).stadium+'.':def.block?.(S,S.world.leases[S.club])??null;
-const NAMING_SPONSORS={
-  bank:['Riverline Bank','Keystone Federal','First Meridian Bank'],insurance:['Summit Mutual','Harborview Insurance','Granite Life'],
-  airline:['Northstar Air','Skyway Airlines'],telecom:['Beacon Wireless','Lattice Telecom'],sportsbook:['Lucky Lane Sportsbook','Overtime Bet'],
-  crypto:['CoinHarbor Exchange','Blockfield'],energy:['Prairie Power','Lakeshore Energy'],grocery:['FreshWay Markets','Cornerstone Foods']};
-const CATEGORY_LABEL={bank:'Bank',insurance:'Insurance',airline:'Airline',telecom:'Telecom',sportsbook:'Sportsbook',crypto:'Crypto exchange',energy:'Energy',grocery:'Grocery'};
+// The sponsor pool, from the league history (league-history/data/sponsors.json). Each entry:
+// company|category|size (M major, m mid, l local)|markets for a local or regional company|reputation (c clean,
+// n neutral, s shady)|first year|last year. National companies leave markets empty; no years means always around.
+const SPONSOR_POOL=[
+  "Riverline Bank|bank|M||c","Keystone Federal|bank|M||c","First Meridian Bank|bank|M||c","Fairhaven Trust|bank|M||c","Tallgrass Bank|bank|m||c","Ironwood Savings|bank|m||c","Cardinal Point Bank|bank|m||c","Lodestar Financial|bank|M||c","Oakmere Bank|bank|m||c","Bellhaven Savings|bank|l|baltimore|c","Thistledown Credit Union|bank|l|pittsburgh|c","Pilgrim Savings Bank|bank|l|new-england|c","Tristate Credit Union|bank|l|cincinnati|c","St. Johns River Bank|bank|l|jacksonville|c","Ten Thousand Lakes Credit Union|bank|l|minnesota|c","Longleaf Bank|bank|l|carolina|c","Copper State Credit Union|bank|l|arizona|c","Embarcadero Wealth|bank|l|san-francisco|c","Orca Bank|bank|l|seattle|c",
+  "Summit Mutual|insurance|M||c","Harborview Insurance|insurance|M||c","Granite Life|insurance|M||c","Bluewater Insurance|insurance|M||c","Larkspur Mutual|insurance|m||c","Ironclad Mutual|insurance|m||c","Fourpoint Insurance|insurance|m||c","Wardell Life|insurance|m||c","Pinion Mutual|insurance|l|cincinnati|c","Magnolia Mutual|insurance|l|atlanta|c",
+  "Northstar Air|airline|M||c","Skyway Airlines|airline|M||c","Kestrel Air|airline|M||c","Tradewind Airlines|airline|M||c","Bluebird Airways|airline|m||c","Altair Airlines|airline|m||c","Contrail Air|airline|m||c|1971|2009","Pelican Air|airline|l|new-orleans|c","Polaris Air|airline|M||c","Cloudhopper Airways|airline|m||n","Sunhop Airlines|airline|m||c|2003",
+  "Beacon Wireless|telecom|M||c","Lattice Telecom|telecom|M||c","Sundial Wireless|telecom|M||c","Ridgeway Telecom|telecom|M||c","Relay Mobile|telecom|m||c|2004","Fathom Wireless|telecom|m||c","Brightpost Communications|telecom|m||c|1984|2012","Wavelength Mobile|telecom|M||c|1999","Arcadia Wireless|telecom|M||c","Signalbird|telecom|m||c|2015",
+  "Lucky Lane Sportsbook|sportsbook|M||s|2018","Overtime Bet|sportsbook|M||s|2018","Hot Streak Sportsbook|sportsbook|m||s|2019","Parlay Palace|sportsbook|m||s|2019","Sharp Line Bet|sportsbook|m||s|2020","Two-Minute Bets|sportsbook|l|new-york,new-england|s|2021",
+  "CoinHarbor Exchange|crypto|M||s|2017","Blockfield|crypto|M||s|2018","Hashmint|crypto|m||s|2019","Moonvault Exchange|crypto|m||s|2020","Ledgerly|crypto|m||s|2018|2023",
+  "Prairie Power|energy|M||n","Lakeshore Energy|energy|M||n","Cobalt Power|energy|M||n","Westwind Energy|energy|M||n","Redrock Petroleum|energy|M||s","Gulfline Oil|energy|m|houston,new-orleans|n","Heliotrope Solar|energy|m||c|2008","Bramble Gas & Electric|energy|l|philadelphia|n","Trinity Oil & Gas|energy|l|dallas|n",
+  "FreshWay Markets|grocery|M||c","Cornerstone Foods|grocery|M||c","Marigold Markets|grocery|M|jacksonville,tampa-bay,miami|c","Harvest Table Markets|grocery|m||c","Pantry Plus|grocery|m||c","Greenbasket Grocers|grocery|m||c","Corner Cart Markets|grocery|l|chicago|c","Kowalski's Kielbasa|grocery|l|pittsburgh|c","Curd Country Dairy|grocery|l|green-bay|c","Sourdough & Sons Bakery|grocery|l|san-francisco|c",
+  "Halvorsen Motors|auto|l|minnesota|c","Crestline Automotive|auto|M||c","Vantage Motor Co.|auto|M||c","Dunmore Trucks|auto|M||c","Voltaic Motors|auto|m||c|2012","Torque & Tread Tire|auto|m||c","Rusty's Used Cars|auto|l|dallas|n","Snowbelt Auto Glass|auto|l|buffalo|c","Biscayne Motors|auto|l|miami|c","Flats Auto Body|auto|l|cleveland|c","Brickyard Auto Mall|auto|l|indianapolis|c","Music Row Motors|auto|l|tennessee|c","Sunset Strip Motors|auto|l|los-angeles|c","Beltway Auto Group|auto|l|washington|c","Motor City Collision|auto|l|detroit|c",
+  "Old Kettle Lager|beer|M||n","Brannigan Brewing|beer|m|green-bay|n","Hopwell Brewing|beer|m||n","Six Mile Pale Ale|beer|l|detroit|n","Frostline Light|beer|M||n","Lone Ridge Brewery|beer|l|denver|n","Arch City Lager|beer|l|st-louis|n",
+  "Fizz Rocket|beverage|M||n","Kick Energy|beverage|M||n|1997","Glacier Spring Water|beverage|m||n","Zingo Cola|beverage|M||n","Rampage Energy|beverage|m||s|2006",
+  "Big Barney's Burgers|restaurant|m|cincinnati|n","Cluckers Chicken|restaurant|M||n","Taco Tornado|restaurant|M||n","Pizza Palooza|restaurant|M||n","Smokehouse Sam's BBQ|restaurant|l|kansas-city|n","Wing Kingdom|restaurant|m||n","Sully's Wing Shack|restaurant|l|buffalo|n","Cortadito Coffee Co.|restaurant|l|miami|n","Quahog Clam Shack|restaurant|l|new-england|n","Sal's Famous Slice|restaurant|l|new-york|n","Crabtown Seafood|restaurant|l|baltimore|n","Three-Way Chili House|restaurant|l|cincinnati|n","Pierogi Palace|restaurant|l|cleveland|n","Galveston Bay Seafood|restaurant|l|houston|n","Tenderloin Shack|restaurant|l|indianapolis|n","Swampside Grill|restaurant|l|jacksonville|n","Honky Tonk Hot Chicken|restaurant|l|tennessee|n","Neon Nights Buffet|restaurant|l|las-vegas|n","Cantina Grande|restaurant|l|dallas|n","Wit Wiz Steaks|restaurant|l|philadelphia|n","Half Smoke Hut|restaurant|l|washington|n","Deep Dish Dan's|restaurant|l|chicago|n","Coney Corner|restaurant|l|detroit|n","Hotdish Heaven|restaurant|l|minnesota|n","Sweet Tea Fried Chicken|restaurant|l|atlanta|n","Lexington Pit BBQ|restaurant|l|carolina|n","Sponge Dock Seafood|restaurant|l|tampa-bay|n","Fogline Coffee|restaurant|l|san-francisco|n","Drizzle Coffee Roasters|restaurant|l|seattle|n",
+  "Bargain Barn|retail|M||c","Hammer & Nail Home Centers|retail|M||c","Sleep Cloud Mattress|retail|m||c","Outfitters Row|retail|m||c","Penny Pinch Outlet|retail|m||n","Gilded Lane Jewelers|retail|l|new-york|c","Fells Point Furniture|retail|l|baltimore|c","Allegheny Hardware|retail|l|pittsburgh|c","Mile Marker Outfitters|retail|l|denver|c","Plaza Furniture Gallery|retail|l|kansas-city|c","Saguaro Pools|retail|l|arizona|c",
+  "Nimbus Cloud|tech|M||c|2006","Quillon Software|tech|M||c","Pixelforge|tech|m||c|1998","Stackwise|tech|m||c|2011","Omnigrid Systems|tech|M||c","Brightloop AI|tech|M||c|2019","Genesis Bio-Tech|tech|M||c|2017",
+  "Swipe Pay|payments|M||n|2012","Vaultline Credit|payments|M||n","Paywise|payments|m||n|2009","Crescent Card|payments|M||n","Tapcard|payments|m||n|2015","Goldleaf Credit|payments|M||n","PayLater Plus|payments|m||s|2019",
+  "Payday Pal|lending|m||s","Fast Fifty Loans|lending|l|tennessee,carolina|s","Easy Street Title Loans|lending|m||s","Cash Corral|lending|l|arizona,las-vegas|s","Quickbuck Loans|lending|m||s","Lendmore Financial|lending|M||s","Paycheck Pronto|lending|m||s","Goldmine Pawn|lending|m||s","Titletown Title Loans|lending|l|green-bay|s",
+  "Mercy Ridge Health|health|m||c","St. Aldric Medical|health|l|cleveland|c","Lakemont Orthopedics|health|l|seattle|c","Unity Valley Health|health|M||c","Clearbright Dental|health|m||c","Holloway Health|health|M||c","Kinetic Physical Therapy|health|m||c","Halcyon Health Partners|health|m||c","Altitude Orthopedics|health|l|denver|c","Hollywood Hills Cosmetic Surgery|health|l|los-angeles|n",
+  "Haulmark Freight|logistics|M||c","Swiftbox Delivery|logistics|M||c|2005","Ironhorse Rail|logistics|M||c","Parcel Pilot|logistics|m||c","Bluefin Shipping|logistics|m||c","Overland Express Freight|logistics|M||c","Packmule Couriers|logistics|m||c",
+  "Starlight Casino Resort|casino|M||s","Crown Jewel Casino|casino|m||s","Dune Palace Hotel|casino|m|las-vegas|s","Wayfarer Inns|casino|M||c","Riverboat Royale Casino|casino|l|new-orleans|s","Double Down Casinos|casino|m||s","Paradise Pier Casino|casino|m||s","Moonstone Resorts|casino|M||s",
+  "Frontrow Streaming|media|M||n|2011","Galaxy Cable|media|M||n","Hightide Radio|media|m||n","Gridcast Sports Network|media|M||n","Reelhouse Streaming|media|M||n|2014","Starboard Radio|media|m||n","Bullhorn Podcast Network|media|m||n|2016",
+  "Dalton Cigarettes|tobacco|M||s|1920|1998","Red Mesa Tobacco|tobacco|m||s|1920|1998",
+  "Hammond & Hale Injury Law|law|m||n","Chiodo & Burke Injury Lawyers|law|l|buffalo|n","Reyes & Ramos Accident Law|law|l|miami|n","Doyle & Finch Injury Attorneys|law|l|new-england|n","Rosenblatt & Cruz, Attorneys at Law|law|l|new-york|n","Bauer & Kohl Injury Law|law|l|cincinnati|n","Mancuso Law Group|law|l|cleveland|n","Garza Accident Lawyers|law|l|houston|n","Pruitt & Pruitt Law|law|l|indianapolis|n","Westport Injury Law|law|l|kansas-city|n","Delgado & Price Injury Law|law|l|los-angeles|n","Kowalczyk & Byrne Injury Law|law|l|philadelphia|n","Federal Triangle Law|law|l|washington|n","Wabash Injury Law|law|l|chicago|n","Okafor & Banks Injury Law|law|l|atlanta|n",
+].map(s=>{const [company,category,size,markets,rep,from,to]=s.split('|');
+  return {company,category,size:{M:'major',m:'mid',l:'local'}[size],markets:markets?markets.split(','):[],reputation:{c:'clean',n:'neutral',s:'shady'}[rep],from:from?Number(from):0,to:to?Number(to):9999};});
+const CATEGORY_LABEL={bank:"Bank",insurance:"Insurance",airline:"Airline",telecom:"Telecom",sportsbook:"Sportsbook",crypto:"Crypto exchange",energy:"Energy",grocery:"Grocery",auto:"Automotive",beer:"Beer",beverage:"Soft drinks & energy drinks",restaurant:"Fast food",retail:"Retail",tech:"Technology",payments:"Credit cards & payments",lending:"Payday & title loans",health:"Health care",logistics:"Shipping & freight",casino:"Casinos & resorts",media:"Media & streaming",tobacco:"Tobacco",law:"Law firms"};
+// Who can sponsor the owner's club this year: in business, big enough for the deal, and national or local to the
+// club's market. A company already on one of the club's deals is not asked again.
+const sponsorYear=S=>2025+cur(S).number;
+function clubSponsors(S){const F=S.finance;return [F.naming,F.patch,F.facilityNaming].filter(d=>d?.status==='signed').map(d=>d.deal.company);}
+function eligibleSponsors(S,sizes){
+  const year=sponsorYear(S),market=byId.get(S.club).marketId,taken=new Set(clubSponsors(S));
+  return SPONSOR_POOL.filter(x=>x.from<=year&&year<=x.to&&sizes.includes(x.size)&&(!x.markets.length||x.markets.includes(market))&&!taken.has(x.company));
+}
+// Four bidders from four different lines of business. Shady sponsors pay more for the club's name: that is the deal.
+const SHADY_PREMIUM=.15;
+function pickBidders(S,r,sizes,term){
+  const pool=eligibleSponsors(S,sizes),cats=shuffled(r,[...new Set(pool.map(x=>x.category))]).slice(0,4);
+  return cats.map((category,i)=>{
+    const names=pool.filter(x=>x.category===category),x=names[randInt(r,names.length)];
+    return {id:'b'+(i+1),company:x.company,category,reputation:x.reputation,appetite:round2(.75+r()*.55+(x.reputation==='shady'?SHADY_PREMIUM:0)),years:term(r)};
+  });
+}
+const sponsorOf=company=>SPONSOR_POOL.find(x=>x.company===company);
+// Fans notice who the club sells itself to: a shady sponsor on the stadium or the jersey costs goodwill at home.
+const SHADY_MOOD_HIT=4;
+function soldOut(S,company){
+  if(sponsorOf(company)?.reputation!=='shady')return false;
+  S.stadium.homeMood=Math.max(0,S.stadium.homeMood-SHADY_MOOD_HIT);
+  return true;
+}
 const NAMING_ROUNDS=3;
 const LINE_LABELS={
-  nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',
+  nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',jerseyPatch:'Jersey patch',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions (after food costs)',parking:'Parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
-const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','tickets','premium','concessions','parking','visitorShare'];
+const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','jerseyPatch','tickets','premium','concessions','parking','visitorShare'];
 const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
     lossPolicy:'borrow',projects:PROJECTS.map(p=>({id:p.id,status:'proposed',level:0})),ledger:[],capitalLog:[],
-    contributions:{capital:0,operating:0},naming:{status:'none'},cafeteria:{quality:0,price:'even'},facilityNaming:{status:'none'},gameDay:null};
+    contributions:{capital:0,operating:0},naming:{status:'none'},patch:{status:'none'},cafeteria:{quality:0,price:'even'},facilityNaming:{status:'none'},gameDay:null};
 }
 // The players' cafeteria. The club sets what it spends on food and what it charges players for it. Players think food
 // at work should be free, so any charge annoys them; better food makes up for it, and the best keeps them healthier.
@@ -5823,6 +5883,7 @@ function weekLines(S,g){
   const id=S.club,team=byId.get(id),lease=S.world.leases[id],F=S.finance,metro=localMetro(team);
   const L={nationalTV:perWeek(300),localMedia:perWeek((40+18*Math.sqrt(metro))*(1+(fortuneOf(S)?.localMedia??0))),sponsorship:perWeek((25+10*Math.sqrt(metro))*(1+brandLift(S)+(fortuneOf(S)?.sponsorship??0))),
     namingRights:F.naming.status==='signed'?perWeek(F.naming.deal.annual):0,facilityNaming:F.facilityNaming?.status==='signed'?perWeek(F.facilityNaming.deal.annual):0,
+    jerseyPatch:F.patch?.status==='signed'?perWeek(F.patch.deal.annual):0,
     marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,parking:0,visitorShare:0,
     payroll:-perWeek(payroll(S,id)),footballOps:-perWeek(54+(S.staff?.clubs?(hcOf(S,id).contract.salary+gmOf(S,id).contract.salary):16)),businessOps:-perWeek(45),travel:-perWeek(effectActive(S,'plane')?3:8),
     stadiumRent:-perWeek(leaseRent(lease)),gameDay:0,
@@ -6002,9 +6063,8 @@ const FACILITY_NAMING_YEARS=8;
 function facilityNamingOffer(S){
   const F=S.finance,N=F.facilityNaming,season=cur(S).number,tier=tierOf(S,'facility');
   if(!S.club||!N||N.status!=='none'||N.declinedSeason===season||tier<1)return null;
-  const r=steadyRng(S,'facility-naming-'+season),taken=F.naming.status==='signed'?F.naming.deal.company:null;
-  const pool=Object.entries(NAMING_SPONSORS).flatMap(([category,names])=>names.filter(n=>n!==taken).map(company=>({company,category})));
-  const pick=pool[randInt(r,pool.length)];
+  const r=steadyRng(S,'facility-naming-'+season),pool=eligibleSponsors(S,['major','mid','local']);
+  const x=pool[randInt(r,pool.length)],pick={company:x.company,category:x.category};
   return {...pick,annual:round1((.8+.7*tier)*(.8+.2*Math.sqrt(localMetro(byId.get(S.club))))*between(r,[.9,1.1])),years:FACILITY_NAMING_YEARS,
     newName:pick.company+' Performance Center'};
 }
@@ -6019,29 +6079,33 @@ function namingValue(S){
   const lease=S.world.leases[S.club];
   return round1((6+4*Math.sqrt(localMetro(byId.get(S.club))))*({Modern:1.15,Worn:.8}[lease.condition]??1)*designOf(lease.design).naming);
 }
-function startNaming(S,mandate){
-  const s=cur(S),F=S.finance;
+// Sponsor talks: the president negotiates on the owner's mandate, for the stadium's name or the jersey patch. Both run
+// the same way: up to three weekly rounds with four bidders, signing within the terms or bringing the best offer home.
+// SPONSOR_TALKS[kind]: the terms the owner may set, how long bidders want, how far over the longest term they will bend.
+const SPONSOR_TALKS={
+  naming:{state:'naming',sizes:['major','mid'],maxFloor:60,terms:[10,15,20,25],term:r=>8+randInt(r,14),bend:6,value:S=>namingValue(S),fact:'namingTalks'},
+  patch:{state:'patch',sizes:['major','mid'],maxFloor:30,terms:[3,5,8],term:r=>3+randInt(r,6),bend:2,value:S=>patchValue(S),fact:'patchTalks'}};
+function startSponsorTalks(S,kind,mandate){
+  const T=SPONSOR_TALKS[kind],s=cur(S),F=S.finance,D=F[T.state];
   if(!S.club)return 'closed';
-  if(F.naming.status==='negotiating'||F.naming.status==='awaiting')return 'busy';
-  if(F.naming.status==='signed')return 'signed';
+  if(D.status==='negotiating'||D.status==='awaiting')return 'busy';
+  if(D.status==='signed')return 'signed';
   const m={minAnnual:Number(mandate?.minAnnual),maxYears:Number(mandate?.maxYears),
     exclude:Array.isArray(mandate?.exclude)?mandate.exclude.filter(c=>c in CATEGORY_LABEL):[],authority:mandate?.authority};
-  if(!(m.minAnnual>0&&m.minAnnual<=60)||![10,15,20,25].includes(m.maxYears)||!['sign','report'].includes(m.authority))return 'invalid';
-  const r=rngFor(S.rng);
-  const bidders=shuffled(r,Object.keys(NAMING_SPONSORS)).slice(0,4).map((category,i)=>{
-    const names=NAMING_SPONSORS[category];
-    return {id:'b'+(i+1),company:names[randInt(r,names.length)],category,appetite:round2(.75+r()*.55),years:8+randInt(r,14)};
-  });
-  const f=learn(S,{kind:'namingTalks'},['owner','president','sponsors']);
-  F.naming={status:'negotiating',round:0,mandate:m,bidders,value:namingValue(S),startedWeek:s.tick,factId:f.id};
+  if(!(m.minAnnual>0&&m.minAnnual<=T.maxFloor)||!T.terms.includes(m.maxYears)||!['sign','report'].includes(m.authority))return 'invalid';
+  const r=rngFor(S.rng),bidders=pickBidders(S,r,T.sizes,T.term);
+  const f=learn(S,{kind:T.fact},['owner','president','sponsors']);
+  F[T.state]={status:'negotiating',round:0,mandate:m,bidders,value:T.value(S),bend:T.bend,startedWeek:s.tick,factId:f.id};
   return 'ok';
 }
+const startNaming=(S,mandate)=>startSponsorTalks(S,'naming',mandate);
+const startPatch=(S,mandate)=>startSponsorTalks(S,'patch',mandate);
 function namingOffers(N){
   const m=N.mandate;
   return N.bidders.map(b=>{
     let annual=N.value*b.appetite*Math.min(1,.86+.05*N.round),years=b.years,reason=null;
     if(years>m.maxYears){
-      if(years-m.maxYears<=6){years=m.maxYears;annual*=.95;}
+      if(years-m.maxYears<=(N.bend??6)){years=m.maxYears;annual*=.95;}
       else reason='they will not go below '+b.years+' years';
     }
     annual=round1(annual);
@@ -6050,39 +6114,58 @@ function namingOffers(N){
     return {bidderId:b.id,company:b.company,category:b.category,annual,years,reason};
   }).sort((a,b)=>b.annual-a.annual);
 }
-function processNaming(S){
+function processSponsorTalks(S,kind){
   if(!S.club)return;
-  const s=cur(S),F=S.finance,N=F.naming;
+  const T=SPONSOR_TALKS[kind],s=cur(S),F=S.finance,N=F[T.state];
   if(N.status==='awaiting'&&s.tick>=N.expiresWeek){
-    record(S,'namingLapsed',{company:N.offer.company});
-    F.naming={status:'none'};return;
+    record(S,kind+'Lapsed',{company:N.offer.company});
+    F[T.state]={status:'none'};return;
   }
   if(N.status!=='negotiating')return;
   N.round++;
   const offers=namingOffers(N),valid=offers.find(o=>!o.reason);
-  if(valid&&N.mandate.authority==='sign')return signNaming(S,valid,true);
+  if(valid&&N.mandate.authority==='sign')return signSponsorTalks(S,kind,valid,true);
   if(valid||N.round>=NAMING_ROUNDS){
     const offer=valid??offers[0];
     Object.assign(N,{status:'awaiting',offer,outside:!valid,expiresWeek:s.tick+2});
-    record(S,'namingAwaiting',{offer,outside:!valid,expiresWeek:N.expiresWeek,rounds:N.round});
+    record(S,kind+'Awaiting',{offer,outside:!valid,expiresWeek:N.expiresWeek,rounds:N.round});
   }
 }
-function signNaming(S,offer,delegated){
-  const lease=S.world.leases[S.club],old=lease.stadium;
+const processNaming=S=>processSponsorTalks(S,'naming');
+const processPatch=S=>processSponsorTalks(S,'patch');
+// The stadium's new name: the sponsor and the building's last word, unless the sponsor's name already ends in it
+// (Blockfield on a Field) — then it is a Stadium.
+function sponsoredName(company,old){
   const suffix=['Stadium','Field','Coliseum'].find(w=>old.endsWith(w))??'Stadium';
-  lease.stadium=offer.company+' '+suffix;
-  const deal={company:offer.company,category:offer.category,annual:offer.annual,years:offer.years,season:cur(S).number,week:cur(S).tick,originalName:old,newName:lease.stadium,delegated};
-  const f=S.stadium.knowledge.find(x=>x.id===S.finance.naming.factId);
-  if(f)tell(f,'press','home');
-  S.finance.naming={status:'signed',deal};
-  news(S,old+' will become '+lease.stadium+' under a '+deal.years+'-year naming deal');
-  record(S,'namingSigned',{deal});
+  return company+' '+(company.toLowerCase().endsWith(suffix.toLowerCase())?'Stadium':suffix);
 }
-function approveNaming(S){const N=S.finance.naming;if(N.status==='awaiting')signNaming(S,N.offer,false);}
-function declineNaming(S){
-  const N=S.finance.naming;
-  if(N.status==='awaiting')record(S,'namingDeclined',{company:N.offer.company});
-  if(N.status==='awaiting'||N.status==='negotiating')S.finance.naming={status:'none'};
+function signSponsorTalks(S,kind,offer,delegated){
+  const T=SPONSOR_TALKS[kind],s=cur(S),fact=S.stadium.knowledge.find(x=>x.id===S.finance[T.state].factId);
+  const deal={company:offer.company,category:offer.category,annual:offer.annual,years:offer.years,season:s.number,week:s.tick,delegated};
+  if(kind==='naming'){
+    const lease=S.world.leases[S.club];
+    Object.assign(deal,{originalName:lease.stadium,newName:sponsoredName(offer.company,lease.stadium)});
+    lease.stadium=deal.newName;
+  }
+  deal.soldOut=soldOut(S,offer.company);
+  if(fact)tell(fact,'press','home');
+  S.finance[T.state]={status:'signed',deal};
+  news(S,kind==='naming'?deal.originalName+' will become '+deal.newName+' under a '+deal.years+'-year naming deal':
+    byId.get(S.club).nickname+' to wear a '+deal.company+' patch on their jerseys under a '+deal.years+'-year deal');
+  record(S,kind+'Signed',{deal});
+}
+const signNaming=(S,offer,delegated)=>signSponsorTalks(S,'naming',offer,delegated);
+function approveSponsorTalks(S,kind){const N=S.finance[SPONSOR_TALKS[kind].state];if(N.status==='awaiting')signSponsorTalks(S,kind,N.offer,false);}
+function declineSponsorTalks(S,kind){
+  const k=SPONSOR_TALKS[kind].state,N=S.finance[k];
+  if(N.status==='awaiting')record(S,kind+'Declined',{company:N.offer.company});
+  if(N.status==='awaiting'||N.status==='negotiating')S.finance[k]={status:'none'};
+}
+const approveNaming=S=>approveSponsorTalks(S,'naming'),declineNaming=S=>declineSponsorTalks(S,'naming');
+const approvePatch=S=>approveSponsorTalks(S,'patch'),declinePatch=S=>declineSponsorTalks(S,'patch');
+// The jersey patch: worth less than the stadium's name, more for a big market and a club with a fresh look.
+function patchValue(S){
+  return round1((3+2.5*Math.sqrt(localMetro(byId.get(S.club))))*(1+brandLift(S)));
 }
 
 // Words for money events.
@@ -6095,7 +6178,7 @@ function financeEventText(e){
       renovation:'The renovation is finished. The stadium is modern again, and the city has added '+RENOVATION_LEASE_YEARS+' years to our lease.',
       plaza:'The fan plaza and tailgate lots are open.'}[e.project]??(e.refresh?'The new '+def.name.toLowerCase()+' is installed.':
       e.tier?def.tiers[e.tier-1].name+' is open: the '+def.name.toLowerCase()+' is now tier '+e.tier+' of '+def.tiers.length+'.':def.name+' is finished.');
-    case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.';}
+    case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.'+(d.soldOut?' Some at home are not happy about whose name it is.':'');}
     case 'namingAwaiting':{const o=e.offer;return e.outside?
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Stadium page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
       o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Stadium page through '+weekLabel(e.expiresWeek)+'.';}
@@ -6103,6 +6186,13 @@ function financeEventText(e){
     case 'facilityNamed':return 'Signed: the training facility is now the '+e.deal.newName+', for $'+e.deal.annual+'M a year over '+e.deal.years+' years.';
     case 'facilityNamingEnded':return possessive(e.company)+' naming deal for the training facility has run out. Another sponsor will call.';
     case 'namingDeclined':return 'I told '+e.company+' we are passing on their naming offer.';
+    case 'patchSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' goes on our jerseys for '+d.years+' years at $'+d.annual+'M a year.'+(d.soldOut?' Some at home are not happy about whose name it is.':'');}
+    case 'patchAwaiting':{const o=e.offer;return e.outside?
+      'After '+e.rounds+' rounds nobody met your terms for the jersey patch. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Brand page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
+      o.company+' offered $'+o.annual+'M a year for '+o.years+' years to go on our jerseys, inside your terms. You asked to approve it yourself, so it is on the Brand page through '+weekLabel(e.expiresWeek)+'.';}
+    case 'patchLapsed':return possessive(e.company)+' jersey patch offer lapsed without an answer.';
+    case 'patchDeclined':return 'I told '+e.company+' we are passing on their jersey patch offer.';
+    case 'patchEnded':return possessive(e.company)+' jersey patch deal has run out. The patch comes off; we can sell the spot again.';
   }
   return '';
 }
@@ -6111,7 +6201,7 @@ function financeEventText(e){
 // Finances view
 // ---------------------------------------------------------------------------
 const m1=n=>(n<0?'−':'')+'$'+Math.abs(n).toFixed(1)+'M';
-const financeUi={notice:'',mandate:null,pane:'money',fund:null};
+const financeUi={notice:'',mandate:null,patchMandate:null,pane:'money',fund:null};
 const FINANCE_PANES=[['money','Money'],['tickets','Tickets'],['food','Concessions'],['parking','Parking'],['life','Cafeteria']];
 // Finances shows five panes (Money, Tickets, Concessions, Parking, Cafeteria), all rendered, one shown. Numbers and short tags lead;
 // the longer explanations sit behind a "?" that opens in place. Funding a project opens a choice of who pays.
@@ -6245,6 +6335,33 @@ function namingPanel(S){
   }
   naming+='</div>';
   return naming;
+}
+// The jersey patch: a sponsor's mark on the club's jerseys, sold the way the stadium's name is. Shady money pays more,
+// and the home crowd notices.
+function patchPanel(S){
+  const N=S.finance.patch,president=S.staff.president.name;
+  let h='<div class="fpanel">';
+  if(N.status==='signed'){const d=N.deal;h+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.company+' is on our jerseys: $'+d.annual+'M a year, '+d.years+' year'+(d.years===1?'':'s')+' left. '+(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.')+'</p>'+
+    (d.soldOut?tagRow(['!Some fans hate whose name it is']):'');}
+  else if(N.status==='negotiating'){
+    const m=N.mandate;
+    h+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endPatch">Call off talks</button>';
+  }else if(N.status==='awaiting'){
+    const o=N.offer,shady=sponsorOf(o.company)?.reputation==='shady';
+    h+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
+      '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'.')+'</p><div class="controls"><button id="signPatch" class="primary">Sign the deal</button><button id="declinePatch">Turn it down</button></div>';
+  }else{
+    const value=patchValue(S);
+    financeUi.patchMandate??={minAnnual:Math.max(1,Math.round(value*.9)),maxYears:5,exclude:[],authority:'report'};
+    const m=financeUi.patchMandate,floors=[...new Set([1,2,3,4,5,6,8,10,12,15,20,25,30,m.minAnnual])].sort((a,b)=>a-b);
+    h+='<small>No patch on our jerseys</small><div class="bignum pos">~$'+esc(value)+'M<small> a year</small></div><small>'+esc(president+'’s estimate · talks take up to '+NAMING_ROUNDS+' weeks')+'</small>'+
+      '<label class="frow">Minimum a year <select id="patchMin">'+floors.map(v=>option(v,'$'+v+'M',v===m.minAnnual)).join('')+'</select></label>'+
+      '<label class="frow">Longest term <select id="patchYears">'+SPONSOR_TALKS.patch.terms.map(v=>option(v,v+' years',v===m.maxYears)).join('')+'</select></label>'+
+      '<label class="frow">Authority <select id="patchAuthority">'+option('report','Bring me the best offer',m.authority==='report')+option('sign','Sign anything within these terms',m.authority==='sign')+'</select></label>'+
+      '<details class="fullreport"><summary>Rule out sponsors'+(m.exclude.length?' ('+m.exclude.length+')':'')+'</summary><fieldset class="exclude"><legend>Rule out sponsors in</legend>'+Object.entries(CATEGORY_LABEL).map(([c,label])=>'<label><input type="checkbox" id="pexcl-'+c+'"'+(m.exclude.includes(c)?' checked':'')+'> '+label+'</label>').join('')+'</fieldset></details>'+
+      '<button id="delegatePatch" class="go">Hand it to '+esc(president)+'</button>';
+  }
+  return h+'</div>';
 }
 // The Facilities page: the team's own buildings and staff, which go with the club wherever it plays.
 function facilitiesView(){
@@ -7377,6 +7494,7 @@ function afterTick(S,r,{games=null,units=null,regularIndex=null}={}){
   processProjects(S);
   distributeToOwner(S);
   processNaming(S);
+  processPatch(S);
 }
 // GM proposals last one week; re-signing proposals last until the deal would expire.
 function expireProposals(S){
@@ -7438,6 +7556,8 @@ function newLeagueYear(S,r){
   if(S.finance.naming.status==='signed')S.finance.naming.deal.years=Math.max(0,S.finance.naming.deal.years-1);
   const FN=S.finance.facilityNaming;
   if(FN?.status==='signed'&&--FN.deal.years<=0){if(S.club)record(S,'facilityNamingEnded',{company:FN.deal.company});S.finance.facilityNaming={status:'none'};}
+  const JP=S.finance.patch;
+  if(JP?.status==='signed'&&--JP.deal.years<=0){if(S.club)record(S,'patchEnded',{company:JP.deal.company});S.finance.patch={status:'none'};}
   // Lapsed stadium offers come back with fresh terms.
   const revived=[];
   for(const site of S.world.sites.filter(x=>x.status==='expired')){
@@ -9694,7 +9814,7 @@ function describeEvent(e,S=save){
     case 'termsGone':return esc('The terms are no longer available.');
     case 'visitReport':return esc(visitReportText(e));
     case 'studyReport':return esc(studyReportText(e));
-    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
+    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
     case 'rightsWon':case 'rightsLost':case 'rightsKept':case 'rightsLapsed':case 'rightsRenewed':case 'meetingCalled':case 'voteResult':return esc(leagueEventText(e));
     case 'playoffResult':case 'seasonReview':case 'leagueYear':case 'draftOpen':case 'draftUnattended':case 'draftDone':case 'calendarNote':case 'finalCuts':return esc(calendarEventText(S,e));
     case 'playerReleased':case 'contractRestructured':case 'contractExtended':case 'resignings':case 'capYear':case 'capWarning':case 'capCompliance':case 'faSigned':case 'faLost':case 'playerTagged':case 'optionExercised':case 'floorShortfall':case 'salaryPrepaid':case 'floorWarning':return esc(contractEventText(S,e));
@@ -9781,6 +9901,7 @@ const migrations={
   40:migrateV40,
   41:migrateV41,
   42:migrateV42,
+  43:migrateV43,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -9833,6 +9954,13 @@ const V41_NICKNAMES={'club-22':'Wolves'};
 // v42 -> v43: the NGC clubs' new palettes, handled as v34 -> v35 was for the AGC: a brand record that kept an NGC
 // club's old default pair takes the new one, before and after alike; colors a player chose stay.
 const V42_NGC_COLORS={'club-17':['#244b51','#c6a573'],'club-18':['#273f5c','#fb876b'],'club-19':['#49446b','#ecc578'],'club-20':['#293b60','#aec8d2'],'club-21':['#215467','#f58c60'],'club-22':['#363e52','#a8d17c'],'club-23':['#24455d','#9bdad9'],'club-24':['#3b544b','#e9b777'],'club-25':['#702f46','#fcb974'],'club-26':['#2b5143','#f1ce91'],'club-27':['#493d67','#f3a781'],'club-28':['#285e66','#e5c882'],'club-29':['#823f36','#ecca85'],'club-30':['#373e67','#f1a573'],'club-31':['#294d58','#f9987f'],'club-32':['#294361','#89d3b2']};
+// v43 -> v44: jersey patches. The league allows them from now on; no club has one yet.
+function migrateV43(old){
+  old.finance.patch??={status:'none'};
+  old.schemaVersion=44;
+  (old.migrations??=[]).push({from:43,to:44,at:new Date().toISOString()});
+  return old;
+}
 function migrateV42(old){
   recolorDefaults(old,V42_NGC_COLORS);
   old.schemaVersion=43;
@@ -10479,6 +10607,7 @@ function validateSave(S){
     const FN=F.facilityNaming;
     if(!FN||!['none','signed'].includes(FN.status)||(FN.status==='signed'&&!(Number.isFinite(FN.deal?.annual)&&isInt(FN.deal.years,1)&&typeof FN.deal.newName==='string')))fail('The training facility naming deal is invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
+    if(!F.patch||!['none','negotiating','awaiting','signed'].includes(F.patch.status)||(F.patch.status==='signed'&&!(F.patch.deal&&Number.isFinite(F.patch.deal.annual)&&isInt(F.patch.deal.years,0))))fail('The jersey patch talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');
   }
@@ -10884,7 +11013,7 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
   [/^(playerReleased|contractRestructured|contractExtended|resignings|capYear|capWarning|capCompliance|faSigned|faLost|playerTagged|optionExercised|floorShortfall|salaryPrepaid|floorWarning)$/,'Contracts','money'],
   [/^(staffFired|staffHired|candidateLost|staffReview|proposalExpired|autoHired)$/,'Staff','staff'],
   [/^(rosterMoves|practicePoached|coachUnhappy)$/,'Roster','staff'],
-  [/^(projectDone|naming\w*|facilityNam\w*)$/,'Business','money'],
+  [/^(projectDone|naming\w*|patch\w*|facilityNam\w*)$/,'Business','money'],
   [/^(rights\w*|meetingCalled|voteResult)$/,'League','league'],
   [/^(playoffResult|seasonReview|leagueYear|draft\w*|calendarNote|finalCuts)$/,'Season','league'],
   [/^(visitReport|studyReport|relocation\w*|relocated|clubRelocated|stadiumOpened|buildDelayed|move\w*|land\w*|talks\w*|city\w*|siteExpired|home(BuildAnnounced|Ballot|BuildWithdrawn|BuildDelayed|StadiumOpened)|aiHome\w*)$/,'Stadium','stad'],
@@ -11788,6 +11917,9 @@ document.addEventListener('click',e=>{
   if(b.id==='delegateNaming'){const result=startNaming(save,financeUi.mandate);financeUi.notice='';if(result==='ok')commit();else draw();}
   if(b.id==='endNaming'||b.id==='declineNaming'){declineNaming(save);commit();}
   if(b.id==='signNaming'){approveNaming(save);commit();}
+  if(b.id==='delegatePatch'){const result=startPatch(save,financeUi.patchMandate);if(result==='ok')commit();else draw();}
+  if(b.id==='endPatch'||b.id==='declinePatch'){declinePatch(save);commit();}
+  if(b.id==='signPatch'){approvePatch(save);commit();}
   if(b.id==='submitBid'&&leagueUi.bid){
     const result=submitBid(save,leagueUi.market,leagueUi.bid.annual,leagueUi.bid.years,leagueUi.lobby);
     leagueUi.notice=result==='ok'?'':result==='closed'?'The station has already decided.':'Choose an amount and term.';
@@ -11954,6 +12086,18 @@ app.onchange=e=>{
     if(e.target.id==='nameMin')m.minAnnual=Number(e.target.value);
     if(e.target.id==='nameYears')m.maxYears=Number(e.target.value);
     if(e.target.id==='nameAuthority')m.authority=e.target.value;
+    return;
+  }
+  if(financeUi.patchMandate&&['patchMin','patchYears','patchAuthority'].includes(e.target.id)){
+    const m=financeUi.patchMandate;
+    if(e.target.id==='patchMin')m.minAnnual=Number(e.target.value);
+    if(e.target.id==='patchYears')m.maxYears=Number(e.target.value);
+    if(e.target.id==='patchAuthority')m.authority=e.target.value;
+    return;
+  }
+  if(financeUi.patchMandate&&e.target.id?.startsWith('pexcl-')){
+    const c=e.target.id.slice(6),m=financeUi.patchMandate;
+    m.exclude=e.target.checked?[...new Set([...m.exclude,c])]:m.exclude.filter(x=>x!==c);
     return;
   }
   if(financeUi.mandate&&e.target.id?.startsWith('excl-')){

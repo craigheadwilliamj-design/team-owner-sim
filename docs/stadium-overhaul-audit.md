@@ -1,7 +1,8 @@
 # Stadium overhaul: repository audit and phase plan
 
-Status: audit only. No game code has changed. Phase 1 is on hold until the
-spec from section 12.1 on arrives (section 5, question 3). The overhaul spec received so far
+Status: audit only. No game code has changed. Part II of the spec (sections
+12.2 to 39) arrived on 2026-12-09 and is reviewed in section 6. Its phases A to
+M replace the numbered phases in section 4. The overhaul spec received so far
 breaks off partway through section 12.1 (stadium financial ownership). Sections
 12.1 onward are not reviewed here.
 
@@ -107,6 +108,10 @@ Chicago, San Francisco and Toronto.
   offer's id, so it has to be remapped during migration.
 
 ## 4. Proposed phase order
+
+> **Superseded by spec section 38.** The spec's implementation phases A to M
+> replace this list. See section 6 for the mapping and the revised Phase B
+> scope. This section is kept for its call-site detail.
 
 Each phase ships on its own: its own schema bump, migration, fixture and tests.
 `npm test` stays green, and gameplay stays the same unless the phase says
@@ -261,3 +266,110 @@ a chance to intervene.
   weekly sweep.
 - *Historical:* demolished or permanently retired. Records only, no
   processing.
+
+## 6. Spec Part II review (sections 12.2 to 39)
+
+Received 2026-12-09. Part II says its later clarifications (inactive stadiums,
+demolition negotiations, market additions) win over Part I. They match the
+decisions in section 5.
+
+### 6.1 Phase mapping
+
+| Spec phase | Scope | Old audit phase |
+|---|---|---|
+| A | Audit and architectural plan | this document (gaps in 6.4) |
+| B | Persistent property foundation | 1, widened (6.2) |
+| C | Markets and sites, incl. Memphis, Milwaukee, Hampton Roads, Raleigh | 2 |
+| D | Component model, derived capacity, land use | 3, first half |
+| E | Cost engine and designer | 3 second half, 5 |
+| F | Construction and renovation, unified projects | 4 |
+| G | Property finances, ownership, financing, valuation | 8 |
+| H | Game-day economics, deterioration, maintenance | 6 |
+| I | Multi-tenancy, external organizations, leases | 8 |
+| J | Events, bidding, naming, commercial development | new |
+| K | Sales, retirement, disposition, demolition, reactivation, history | 7 |
+| L | Delegation and management experience | new |
+| M | AI completion, long-career tests, final balancing | new |
+
+### 6.2 What Part II changes in Phase B
+
+- **Leases are their own entities** (16.1). The plan keyed a tenancy by club
+  (`S.world.leases[clubId]`). The spec wants a stable lease id, a stadium id
+  and a tenant id, and a stadium may hold several leases. Phase B therefore
+  stores leases by lease id, with an index from club to its current lease.
+  Only the fields in use today are filled (dates, years left, temporary);
+  rent terms and the rest arrive in Phases G and I.
+- **Owners are entities, not just clubs** (14.1, 14.2). An ownership interest
+  names an owner entity, a property, a percentage, control rights and
+  distribution rights. Phase B adds a light owner registry: clubs, the
+  player, and one public owner per market or jurisdiction. Every existing
+  leased stadium migrates to 100% public ownership, and the player's own
+  builds that took no public money migrate to 100% player ownership. The old
+  `owned` flag becomes derived from these interests and keeps choosing
+  between `ownedUpkeep` and `leaseRent`, so ownership has a real financial
+  effect from day one (39.9 rules out ownership fields that do nothing).
+- **Shared stadiums are one asset** (34.6). Today `shareHome` gives a club
+  that moves into a two-club market a temporary lease that copies the
+  incumbent's stadium name and capacity. Phase B points both leases at one
+  stadium. College stadiums from `TEMP_HOMES` and `tempHome` become stadium
+  assets owned by an external organization, in the dormant tier once no NGA
+  club plays there.
+- **Left-behind buildings already exist in a weak form.** A vacated market
+  stores `leftBehind: {stadium, capacity}` and `tempHome` reuses it. Phase B
+  replaces that copy with a reference to the dormant stadium.
+- **No site yet.** Spec 35.5 wants every stadium on a valid site. Sites
+  arrive in Phase C, so Phase B leaves `siteId` null and the integrity check
+  allows that until then.
+- **Integrity checks** (35.5 to 35.7): every lease points at a stadium, every
+  active franchise has a venue, ownership shares total 100% at most, no
+  interest is duplicated. These run in tests and on load.
+- **Migration from several versions** (34.9): the v54 migration is tested
+  from v53 and from at least one much older fixture, through the existing
+  migration chain.
+- **Acceptance criteria** are spec 39.6, including dormant stadiums being
+  skipped by recurring processing and the deployment build being updated.
+
+### 6.3 Data ownership in Phase B (spec 39.4)
+
+| Data | Authoritative home |
+|---|---|
+| Stadium identity, name, display name, opened | stadium |
+| Capacity | stadium (derived from components after Phase D) |
+| Condition | stadium |
+| Site occupancy | stadium `siteId` (Phase C) |
+| Land ownership | site (Phase C) |
+| Stadium ownership | ownership interests on the stadium |
+| Lease duration, temporary flag | lease |
+| Tenant rights | lease |
+| Naming rights | stadium (agreement), as today's naming code writes it |
+| Construction projects | project record (unified in Phase F) |
+| Property debt | Phase G |
+| Historical records | stadium `history` plus the existing league record |
+
+### 6.4 Phase A gaps still to close
+
+Spec Phase A asks for deliverables this audit does not have yet:
+
+- A dependency map of stadium-related callers across franchise, market,
+  construction, relocation, improvements, finance, naming, governance,
+  scheduling, history, AI, migration and UI (39.3).
+- An economic baseline across the 36.1 list (revenue, expenses, stadium
+  costs, rent, improvement returns, sponsorship, debt service, AI build
+  frequency, attendance, prices, premium, concessions, parking). Today only
+  the seeded season total ($130.0M result on $543M receipts) is recorded.
+- A performance baseline for 10, 25, 50 and 100 seasons: advance time, save
+  size, load time (35.10).
+- A risk assessment.
+
+### 6.5 Questions Part II leaves open
+
+None that block Phase B. Two belong to later phases and are noted here so they
+are not lost:
+
+- **Debt ceiling versus property financing** (13.1). Whether stadium loans sit
+  outside the club debt ceiling is a Phase G decision.
+- **Who owns a legacy stadium.** The 100% public default above is an
+  engineering assumption, consistent with today's rent model. A different
+  split (for example partial club ownership of some AI stadiums) would change
+  finances, so it waits for Phase G.
+

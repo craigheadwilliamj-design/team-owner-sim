@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=46;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=47;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2730,13 +2730,25 @@ function worldMarket(r,m,completed){
   });
   return {market,sites};
 }
+// Every club's home as the league's record has it in 2025 (generated from league-history's stadiums.json by
+// tools/game_homes.py, which also checks it): [name, opened, capacity or 0, lease years left or 0, naming deal or
+// null], a deal being [company, category, name on the building, $M a year, years left, year signed]. Where the record
+// has no capacity or lease, the game draws one.
+const REAL_HOMES={"club-01":["Niagara Frontier Stadium",1973,0,0,["Summit Mutual","insurance","Summit Mutual Stadium",8.1,10,2016]],"club-02":["Coral Coast Stadium",1987,0,0,["Beacon Wireless","telecom","Beacon Wireless Stadium",11.0,5,2011]],"club-03":["Bay State Stadium",2002,0,0,["Fairhaven Trust","bank","Fairhaven Trust Stadium",14.9,11,2022]],"club-04":["Willets Point Stadium",1966,55000,0,null],"club-05":["Chesapeake Field",1998,0,0,["Kestrel Air","airline","Kestrel Air Field",15.1,7,2018]],"club-06":["Ohio Valley Stadium",2000,0,0,null],"club-07":["Cuyahoga Field",1999,0,0,null],"club-08":["Ironworks Field",2001,0,0,["Lattice Telecom","telecom","Lattice Telecom Field",11.2,11,2022]],"club-09":["Bayou City Stadium",2002,0,0,["Cobalt Power","energy","Cobalt Power Stadium",16.0,12,2023]],"club-10":["Crossroads Stadium",2008,0,0,["Sundial Wireless","telecom","Sundial Wireless Stadium",9.5,2,2008]],"club-11":["First Coast Stadium",1999,0,0,["Marigold Markets","grocery","Marigold Markets Stadium",12.6,1,2014]],"club-12":["Cumberland Field",1997,0,0,["Lucky Lane Sportsbook","sportsbook","Lucky Lane Sportsbook Field",10.4,4,2020]],"club-13":["Front Range Stadium",2001,0,0,["Overtime Bet","sportsbook","Overtime Bet Stadium",13.5,7,2021]],"club-14":["Heartland Stadium",1972,0,0,["Prairie Power","energy","Prairie Power Stadium",9.9,10,2021]],"club-15":["Silver State Stadium",2020,0,0,["CoinHarbor Exchange","crypto","CoinHarbor Exchange Stadium",12.5,5,2021]],"club-16":["Orangewood Stadium",1966,60000,0,["Skyway Airlines","airline","Skyway Airlines Stadium",10.5,7,2018]],"club-17":["Great Southwest Stadium",2009,0,0,["Ironwood Savings","bank","Ironwood Savings Stadium",14.2,7,2013]],"club-18":["Palisades Stadium",2012,70000,0,["Keystone Federal","bank","Keystone Federal Stadium",16.5,7,2012]],"club-19":["Schuylkill Field",2003,0,0,["Riverline Bank","bank","Riverline Bank Field",18.4,7,2023]],"club-20":["Potomac Stadium",1997,0,0,["Harborview Insurance","insurance","Harborview Insurance Stadium",15.2,8,2019]],"club-21":["Calumet Field",1928,0,0,null],"club-22":["Voyageurs Field",2002,0,0,["Northstar Air","airline","Northstar Air Field",15.2,6,2022]],"club-23":["Fox River Stadium",1957,0,30,null],"club-24":["Mill City Stadium",2016,0,0,["Granite Life","insurance","Granite Life Stadium",15.2,10,2016]],"club-25":["Peachtree Stadium",2017,0,0,["Bluewater Insurance","insurance","Bluewater Insurance Stadium",15.2,11,2017]],"club-26":["Piedmont Stadium",1999,0,0,["First Meridian Bank","bank","First Meridian Bank Stadium",13.3,12,2018]],"club-27":["Louisiana Superdome",1975,0,0,null],"club-28":["Bayshore Stadium",1998,0,0,["Cornerstone Foods","grocery","Cornerstone Foods Stadium",12.3,8,2022]],"club-29":["Sonoran Stadium",2006,0,0,["Bluebird Airways","airline","Bluebird Airways Stadium",11.3,1,2006]],"club-30":["Memorial Coliseum",1923,0,0,null],"club-31":["South Bay Stadium",2014,0,0,["Ridgeway Telecom","telecom","Ridgeway Telecom Stadium",14.2,8,2014]],"club-32":["Cascade Field",2002,0,0,["Westwind Energy","energy","Westwind Energy Field",15.5,11,2022]]};
+// The record's naming deals as the league holds them: the owner's club takes over its deal when it is claimed.
+function realNaming(){
+  return Object.fromEntries(Object.entries(REAL_HOMES).filter(([,h])=>h[4]).map(([id,[name,,,,[company,category,newName,annual,years,signedYear]]])=>
+    [id,{company,category,annual,years,season:signedYear-2025,week:1,signedYear,originalName:name,newName}]));
+}
 function makeWorld(r,completed){
   const built=RELOCATION_MARKETS.map(m=>worldMarket(r,m,completed));
   const markets=built.map(b=>b.market),sites=built.flatMap(b=>b.sites);
   const leases=Object.fromEntries(clubs.map(t=>{
-    const opened=1962+randInt(r,56),age=2026-opened;
-    return [t.id,{stadium:t.market+' '+['Memorial Stadium','Municipal Stadium','Stadium','Field','Coliseum'][randInt(r,5)],
-      opened,capacity:61000+randInt(r,16)*1000,yearsLeft:2+randInt(r,13),condition:age>40?'Worn':age>20?'Serviceable':'Modern'}];
+    // The draws stay in the same order as before the record came in, so a seed plays the same league.
+    const drawn=1962+randInt(r,56);randInt(r,5);
+    const capacity=61000+randInt(r,16)*1000,yearsLeft=2+randInt(r,13);
+    const [name,opened=drawn,cap,lease,deal]=REAL_HOMES[t.id]??[t.market+' Stadium'],age=2026-opened;
+    return [t.id,{stadium:deal?.[2]??name,opened,capacity:cap||capacity,yearsLeft:lease||yearsLeft,condition:age>40?'Worn':age>20?'Serviceable':'Modern'}];
   }));
   return {markets,sites,leases};
 }
@@ -6214,7 +6226,8 @@ function processRivalNaming(S){
   L.naming??={};
   for(const t of clubs){
     const id=t.id,o=L.owners[id],lease=S.world.leases[id],d=L.naming[id];
-    if(id===S.club||!o||!lease)continue;
+    if(id===S.club){inheritNaming(S,id);continue;}
+    if(!o||!lease)continue;
     // A club that has moved out left its sponsor's name on the old building.
     if(d){if(lease.stadium!==d.newName)delete L.naming[id];continue;}
     if(lease.temporary||lease.condition==='Temporary'||(/Memorial/.test(lease.stadium)&&o.tradition>=0))continue;
@@ -6397,7 +6410,7 @@ function namingPanel(S){
   const F=S.finance,lease=S.world.leases[S.club];
   const N=F.naming,president=S.staff.president.name;
   let naming='<div class="fpanel">';
-  if(N.status==='signed'){const d=N.deal;naming+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.newName+': '+d.company+' pays $'+d.annual+'M a year for '+d.years+' years. '+(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.')+'</p>';}
+  if(N.status==='signed'){const d=N.deal;naming+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.newName+': '+d.company+' pays $'+d.annual+'M a year for '+d.years+' years. '+(d.inherited?'It came with the club'+(d.signedYear?', signed in '+d.signedYear:'')+'.':(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.'))+'</p>';}
   else if(N.status==='negotiating'){
     const m=N.mandate;
     naming+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endNaming">Call off talks</button>';
@@ -6439,7 +6452,7 @@ function leaguePatchesHtml(S){
 function patchPanel(S){
   const N=S.finance.patch,president=S.staff.president.name;
   let h='<div class="fpanel">';
-  if(N.status==='signed'){const d=N.deal;h+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.company+' is on our jerseys: $'+d.annual+'M a year, '+d.years+' year'+(d.years===1?'':'s')+' left. '+(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.')+'</p>'+
+  if(N.status==='signed'){const d=N.deal;h+='<div class="bignum pos">'+esc('$'+d.annual+'M')+'<small> a year</small></div><p>'+esc(d.company+' is on our jerseys: $'+d.annual+'M a year, '+d.years+' year'+(d.years===1?'':'s')+' left. '+(d.inherited?'It came with the club.':(d.delegated?president+' signed it within your mandate':'You approved it')+' after '+weekLabel(d.week)+'.'))+'</p>'+
     (d.soldOut?tagRow(['!Some fans hate whose name it is']):'');}
   else if(N.status==='negotiating'){
     const m=N.mandate;
@@ -6613,7 +6626,7 @@ function makeLeague(r){
   const owners=Object.fromEntries(clubs.map(t=>[t.id,{name:personName(r),style:OWNER_STYLES[randInt(r,3)],
     tradition:round2(r()-.5),subsidy:round2(r()*1.2-.6),sponsorAffinity:round2(r()*.6-.3),relation:randInt(r,26)-5,memory:[]}]));
   const markets=Object.fromEntries(OPEN_MARKETS.map(m=>[m.id,leagueMarket(r,m)]));
-  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{},naming:{}};
+  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{},naming:realNaming()};
 }
 // Broadcast control and fan preference for one open market. A held market's
 // holder has the most fans and the next-nearest club a following; in an
@@ -10012,6 +10025,7 @@ const migrations={
   43:migrateV43,
   44:migrateV44,
   45:migrateV45,
+  46:migrateV46,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10064,6 +10078,31 @@ const V41_NICKNAMES={'club-22':'Wolves'};
 // v42 -> v43: the NGC clubs' new palettes, handled as v34 -> v35 was for the AGC: a brand record that kept an NGC
 // club's old default pair takes the new one, before and after alike; colors a player chose stay.
 const V42_NGC_COLORS={'club-17':['#244b51','#c6a573'],'club-18':['#273f5c','#fb876b'],'club-19':['#49446b','#ecc578'],'club-20':['#293b60','#aec8d2'],'club-21':['#215467','#f58c60'],'club-22':['#363e52','#a8d17c'],'club-23':['#24455d','#9bdad9'],'club-24':['#3b544b','#e9b777'],'club-25':['#702f46','#fcb974'],'club-26':['#2b5143','#f1ce91'],'club-27':['#493d67','#f3a781'],'club-28':['#285e66','#e5c882'],'club-29':['#823f36','#ecca85'],'club-30':['#373e67','#f1a573'],'club-31':['#294d58','#f9987f'],'club-32':['#294361','#89d3b2']};
+// v46 -> v47: the league's record comes in. A club still in the building the game made up for it takes the record's
+// name and opening year (and its seats, where the record knows them); a sponsor already on it stays, and a rival
+// without one takes the record's deal if that company is free. Moved clubs and new buildings keep what they have.
+function migrateV46(old){
+  const made=/^.+ (Memorial Stadium|Municipal Stadium|Stadium|Field|Coliseum)$/;
+  const L=old.league,N=(L.naming??={}),F=old.finance;
+  const taken=new Set([...Object.values(N).map(d=>d.company),...(F?.naming?.status==='signed'?[F.naming.deal.company]:[])]);
+  for(const [id,lease] of Object.entries(old.world?.leases??{})){
+    const h=REAL_HOMES[id];if(!h||lease.temporary||lease.siteId||!(lease.opened<=2025))continue;
+    const own=id===old.club&&F?.naming?.status==='signed'?F.naming.deal:null,deal=own??N[id];
+    const base=deal&&lease.stadium===deal.newName?deal.originalName:lease.stadium;
+    if(!made.test(base))continue;
+    const [name,opened,capacity,,real]=h;
+    if(deal&&lease.stadium===deal.newName)deal.originalName=name;
+    else if(id!==old.club&&real&&!taken.has(real[0])){
+      const [company,category,newName,annual,years,signedYear]=real;
+      N[id]={company,category,annual,years,season:signedYear-2025,week:1,signedYear,originalName:name,newName};taken.add(company);
+    }
+    lease.stadium=N[id]&&id!==old.club?N[id].newName:deal&&lease.stadium===deal.newName?lease.stadium:name;
+    lease.opened=opened;if(capacity)lease.capacity=capacity;
+  }
+  old.schemaVersion=47;
+  (old.migrations??=[]).push({from:46,to:47,at:new Date().toISOString()});
+  return old;
+}
 // v44 -> v45: the other clubs' jersey patches. None signed yet; they start signing from the next week played.
 // v45 -> v46: the other clubs sell their stadiums' names. None has yet.
 function migrateV45(old){
@@ -10732,7 +10771,7 @@ function validateSave(S){
     if(!FN||!['none','signed'].includes(FN.status)||(FN.status==='signed'&&!(Number.isFinite(FN.deal?.annual)&&isInt(FN.deal.years,1)&&typeof FN.deal.newName==='string')))fail('The training facility naming deal is invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(!S.league?.patches||typeof S.league.patches!=='object'||Object.entries(S.league.patches).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)))fail('The league’s jersey patches are invalid.');
-    if(!S.league?.naming||typeof S.league.naming!=='object'||Object.entries(S.league.naming).some(([id,d])=>!byId.has(id)||id===S.club||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)||typeof d.newName!=='string'||typeof d.originalName!=='string'))fail('The league’s stadium naming deals are invalid.');
+    if(!S.league?.naming||typeof S.league.naming!=='object'||Object.entries(S.league.naming).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)||typeof d.newName!=='string'||typeof d.originalName!=='string'))fail('The league’s stadium naming deals are invalid.');
     if(!F.patch||!['none','negotiating','awaiting','signed'].includes(F.patch.status)||(F.patch.status==='signed'&&!(F.patch.deal&&Number.isFinite(F.patch.deal.annual)&&isInt(F.patch.deal.years,0))))fail('The jersey patch talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');

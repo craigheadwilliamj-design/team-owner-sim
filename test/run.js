@@ -59,6 +59,7 @@ const v48Save = fs.readFileSync(path.join(FIX, 'v48-save.json'), 'utf8');
 const v49Save = fs.readFileSync(path.join(FIX, 'v49-save.json'), 'utf8');
 const v50Save = fs.readFileSync(path.join(FIX, 'v50-save.json'), 'utf8');
 const v51Save = fs.readFileSync(path.join(FIX, 'v51-save.json'), 'utf8');
+const v53Save = fs.readFileSync(path.join(FIX, 'v53-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
@@ -106,6 +107,10 @@ const unmarket = y => {
   if (y?.world) { y.world.markets = y.world.markets.filter(m => !V41_MARKETS.includes(m.id)); y.world.sites = y.world.sites.filter(x => !V41_MARKETS.includes(x.marketId) && !/-\d+$/.test(x.id)); } // and v45's reopened offers in a two-club market
   return y;
 };
+// v54 keeps constant dollars: a save whose cap had grown has its cap money rebased to today's dollars. Upgrade tests
+// that compare whole saves rebase the old copy the same way (a no-op on a save already in today's dollars).
+let capApi = null;
+const rebaseCap = y => { if (y?.cap) (capApi ??= loadGame(GAME, { exportNames: ['rebaseCapMoney'] }).api).rebaseCapMoney(y); return y; };
 // v47 brings in the league's record: real stadium names, opening years and seats, and the record's naming deals.
 // Upgrade tests from before it compare everything else.
 const unrecord = y => {
@@ -116,6 +121,7 @@ const unrecord = y => {
   if (y?.league) delete y.league.collapsed; // v49
   delete y?.cupHosts; // v51
   unmarket(y); // v52 and v53
+  rebaseCap(y); // v54
   // v51: the final is the Leagues' Cup, numbered by season, wherever its name was written.
   const final = v => { if (!v || typeof v !== 'object') return; for (const [k, x] of Object.entries(v)) if (typeof x === 'string') v[k] = x.replace(/NGA Championship|Leagues’ Cup(?: [IVXLC]+)?/g, 'FINAL'); else final(x); };
   final(y);
@@ -2272,12 +2278,12 @@ test('rookie deals follow the draft slot', () => {
   assert(S.finance.ledger.some(x => x.week === 34 && x.lines.signingBonuses < 0), 'rookie bonuses paid in draft week');
 });
 
-test('the cap year turns at March Week 2: cap grows, deals lose a year, expired players hit the market', () => {
+test('the cap year turns at March Week 2: the cap holds in constant dollars, deals lose a year, expired players hit the market', () => {
   const { api, S } = owned(205);
   api.jumpTo(S, 27);
-  const limit = S.cap.limit, expiring = new Map(Object.values(S.rosters).flat().filter(p => p.contract.yearsLeft === 1).map(p => [p.id, p.contract]));
+  const limit = S.cap.limit, scale = S.cap.scale, minSalary = S.cap.minSalary, expiring = new Map(Object.values(S.rosters).flat().filter(p => p.contract.yearsLeft === 1).map(p => [p.id, p.contract]));
   api.advance(S); // March Week 2
-  assert.equal(S.cap.limit, Math.round(limit * 1.04 * 100) / 100);
+  assert.deepEqual([S.cap.limit, S.cap.scale, S.cap.minSalary], [limit, scale, minSalary], 'receipts and costs do not inflate, so neither does the cap');
   const now = new Map(Object.values(S.rosters).flat().map(p => [p.id, p.contract]));
   assert([...expiring].every(([id, c]) => now.get(id) !== c), 'no expired deal is still in force; some players re-signed on the open market');
   assert(S.fa.pool.length > 0 && S.fa.pool.every(p => p.ask && !p.contract));
@@ -6627,6 +6633,36 @@ test('v33 save upgrades to v34: every club on its default uniforms, nothing else
   assert.equal(api.byId.get('club-01').nickname, 'Bison');
   assert.equal(api.byId.get('club-06').primary, '#7a1f2b');
   for (const t of api.clubs) assert.deepEqual(api.kitsOf(t.id), api.defaultKits(t.id));
+});
+
+test('v53 save upgrades to v54: cap money is rebased to today\'s dollars, nothing else moves, and the cap then holds', () => {
+  const { api } = load();
+  const old = JSON.parse(v53Save);
+  assert(old.cap.limit > 255, 'the fixture is from a season the cap had grown');
+  const f = 255 / old.cap.limit;
+  const S = api.upgrade(JSON.parse(v53Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 53 && m.to === 54));
+  assert.deepEqual([S.cap.limit, S.cap.minSalary], [255, .9]);
+  const r2 = x => Math.round(x * 100) / 100;
+  const was = new Map([...Object.values(old.rosters), ...Object.values(old.practice ?? {})].flat().map(p => [p.id, p.contract]));
+  for (const p of [...Object.values(S.rosters), ...Object.values(S.practice ?? {})].flat()) {
+    const c = was.get(p.id);
+    assert.deepEqual([p.contract.salary, p.contract.prorated, p.contract.yearsLeft], [r2(c.salary * f), r2(c.prorated * f), c.yearsLeft], p.id);
+  }
+  for (const id of Object.keys(old.cap.dead)) assert.equal(S.cap.dead[id], r2(old.cap.dead[id] * f));
+  assert(S.fa.pool.every(p => p.ask.salary >= S.cap.minSalary));
+  // Payroll against the cap is where it was: the same share of a smaller cap.
+  const used = (X, id) => api.committed(X, id) / X.cap.limit;
+  for (const t of api.clubs) assert(Math.abs(used(S, t.id) - used(old, t.id)) < .01, t.id);
+  // Only cap money changed: the old copy, rebased by hand, is the upgraded save.
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return rebaseCap(y); };
+  assert.deepEqual(strip(S), strip(old));
+  assert.deepEqual(api.validateSave(S), []);
+  const limit = S.cap.limit;
+  for (let guard = 0; guard < 80 && api.cur(S).number === 3; guard++) api.advance(S);
+  assert.equal(api.cur(S).number, 4);
+  assert.equal(S.cap.limit, limit, 'the next cap year keeps the cap');
 });
 
 (async () => {

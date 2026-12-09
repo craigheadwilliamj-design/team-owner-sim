@@ -78,8 +78,13 @@ eligibility, has one NGA slot, and gets four curated sites:
 
 **Eligibility gap:** `hampton-roads`, `milwaukee` and `raleigh` are open
 markets without `relocation: true`. Today they have no officials and no sites.
-Spec 5.2 gives them site rosters. Giving them sites changes their gameplay
-eligibility, so this also needs a decision.
+Spec 5.2 gives them site rosters. **Decided (owner, 2026-12-09):** all three
+become relocation markets, with officials and curated sites, in Phase 2. They
+were left out in save v13 as broadcast-only markets, not for balance reasons.
+They are not added in Phase 1, because adding markets changes the random draws
+in `makeWorld`, and a seed would then build a different league. Existing saves
+gain them by migration (the loop near line 10482 already adds missing
+relocation markets). Their `INITIAL_RIGHTS` holders do not change.
 
 The two-club markets match the spec exactly: New York, Los Angeles, Mexico City,
 Chicago, San Francisco and Toronto.
@@ -116,9 +121,18 @@ otherwise.
   `tenancyOf(S, clubId)`. **Recommendation: no legacy projection object.** The
   number of sites is small enough to convert directly, which avoids a second
   mutable copy (spec 4.6).
-- Old buildings are kept: a relocation or home build creates a new stadium and
-  marks the old one `retired` (or leaves it `operational` with no tenant), so
-  historical names survive.
+- Old buildings are kept as persistent assets (see section 5, "Vacated
+  stadiums"). A relocation or home build creates a new stadium. The old one
+  is never retired or demolished automatically. In Phase 1 it moves to the
+  `dormant` tier with status `available` and records the season it was last
+  active. Nothing decides its future yet, so finances do not move.
+- Each stadium carries a simulation `tier` (`active`, `dormant`,
+  `historical`), a `status` (`operational`, `available`, `repurposed`,
+  `mothballed`, `abandoned`, `demolished`, `retired`), `lastActive` (the
+  season of its last full simulation), `maintenance`, and a `disposition`
+  slot (null in Phase 1) for a pending demolition or redevelopment decision.
+  Routine weekly and yearly loops (for example `newLeagueYear`) run over
+  active stadiums only.
 - Migration v53 to v54 mints stadium ids from the leases, in club order, so
   seeds stay deterministic. Test: a v53 fixture upgrades, and a seeded season
   produces identical finances before and after the phase.
@@ -161,16 +175,86 @@ warnings), auto-sizing, and renovation that loads the current components.
 policy, backlog, and the capital forecast. This replaces the static
 Modern/Serviceable/Worn condition.
 
-**Phase 7 onward: stadium finances and multi-tenancy** (spec section 12 and
+**Phase 7: departures and vacated stadiums.** Departure negotiations, municipal
+disposition decisions, the outcomes from section 5, lazy catch-up for dormant
+stadiums, and existing stadiums as relocation and expansion options (occupy,
+renovate, lease temporarily, buy, or demolish and replace). It needs Phase 2
+(a stadium occupies a site), Phase 6 (lazy deterioration) and stadium debt from
+the finance sections, so its exact place may move once 12.1 onward is read.
+
+**Phase 8 onward: stadium finances and multi-tenancy** (spec section 12 and
 beyond, still to be read).
 
 ## 5. Open questions for the owner
 
 1. ~~Memphis~~: resolved by the amendment (kept, four sites, one slot).
-2. Should Hampton Roads, Milwaukee and Raleigh become relocation markets with
-   sites?
+2. ~~Hampton Roads, Milwaukee, Raleigh~~: decided by the owner on 2026-12-09.
+   All three become relocation markets with sites in Phase 2 (section 2).
 3. The rest of the spec, from 12.1 on, is needed before the phase plan is final,
    especially the finance and multi-tenant sections, which shape Phase 1's
    `owners` and stadium finance fields.
-4. In Phase 1, should a vacated stadium stay `operational` and empty (available
-   to a future tenant), or retire right away as today's behavior implies?
+4. ~~Vacated stadiums~~: decided by the owner on 2026-12-09. See "Vacated
+   stadiums" below.
+
+### Vacated stadiums (owner's ruling, 2026-12-09)
+
+A stadium a franchise leaves stays a persistent physical asset. It is never
+retired or demolished automatically. Its future depends on ownership,
+condition, remaining tenants, operating costs, redevelopment potential and
+demolition feasibility.
+
+**Outcomes:** remain operational (other tenants and events continue); remain
+available (maintained, no anchor tenant, open to temporary tenancy, relocating
+or expansion franchises, collegiate programs and others); repurposed (another
+sport, reduced capacity, other uses); sold or transferred (to a municipality,
+investor, sporting organization or other party); mothballed (closed, minimal
+maintenance while the owner decides); abandoned (vacant and deteriorating,
+rare: only when demolition is too expensive, politically complicated, legally
+disputed or otherwise impractical); demolished (removed, land freed for
+redevelopment after any remediation).
+
+**Departure negotiations** can cover demolition costs, remaining stadium debt,
+lease termination, transfer of the property, land and redevelopment rights,
+environmental remediation, public contributions toward demolition, historical
+preservation, and continued operation until a replacement tenant is found. The
+municipality may ask the departing franchise to contribute to demolition,
+especially for a publicly financed stadium. A stadium the player owns stays
+under the player's authority, subject to contracts and regulation. A
+municipally owned stadium's future is the city's call.
+
+**Municipal AI** weighs continued operation against demolition and
+redevelopment, using condition, remaining useful life, maintenance cost,
+potential tenants, other event demand, demolition cost, land value,
+redevelopment potential, sporting heritage and outstanding obligations.
+Abandonment is exceptional, never the default.
+
+**Relocation:** vacant stadiums are considered when franchises choose a
+destination. A relocating or expansion franchise may occupy, renovate, lease
+temporarily while building, buy, or demolish and replace an existing stadium
+where ownership and development rights allow. Not every move needs a new build.
+
+**Records:** every former stadium keeps its identity, history, physical
+condition, ownership history and financial obligations until its disposition
+is resolved. Retired and demolished stadiums stay in the historical database
+forever. Routine municipal decisions are automatic. The player is involved
+only with an ownership interest, contractual obligation, financial exposure, or
+a chance to intervene.
+
+**Simulation tiers.** Former stadiums must not slow down long careers.
+
+- *Active:* hosts an NGA franchise, carries a player ownership or financial
+  interest, or is part of an active development project. Full operational and
+  financial simulation.
+- *Dormant:* none of the above. Keeps identity and location, ownership,
+  configuration and capacity, last known condition, date of last active
+  simulation, maintenance status, availability, external tenants, pending
+  demolition or redevelopment decisions, and history. No weekly simulation.
+  External events and tenants are folded into maintenance and operational
+  status, with no event schedules, staff or ledgers. When it becomes relevant
+  again (relocation, acquisition, temporary tenancy, renovation, expansion),
+  elapsed deterioration, maintenance effects and value change are computed
+  lazily and it reactivates. Municipal decisions happen on departure, at
+  scheduled disposition events, or when someone shows interest, never as a
+  weekly sweep.
+- *Historical:* demolished or permanently retired. Records only, no
+  processing.

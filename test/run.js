@@ -59,6 +59,7 @@ const v48Save = fs.readFileSync(path.join(FIX, 'v48-save.json'), 'utf8');
 const v49Save = fs.readFileSync(path.join(FIX, 'v49-save.json'), 'utf8');
 const v50Save = fs.readFileSync(path.join(FIX, 'v50-save.json'), 'utf8');
 const v51Save = fs.readFileSync(path.join(FIX, 'v51-save.json'), 'utf8');
+const v53Save = fs.readFileSync(path.join(FIX, 'v53-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
@@ -106,6 +107,13 @@ const unmarket = y => {
   if (y?.world) { y.world.markets = y.world.markets.filter(m => !V41_MARKETS.includes(m.id)); y.world.sites = y.world.sites.filter(x => !V41_MARKETS.includes(x.marketId) && !/-\d+$/.test(x.id)); } // and v45's reopened offers in a two-club market
   return y;
 };
+// v54 retires free agents past retirement age (36, or 39 for kickers, punters, snappers and quarterbacks).
+const unretire = y => {
+  if (!Array.isArray(y?.fa?.pool)) return y;
+  y.fa.pool = y.fa.pool.filter(p => p.age - (['K', 'P', 'LS', 'QB'].includes(p.pos) ? 3 : 0) < 36);
+  for (const id of Object.keys(y.fa.offers ?? {})) if (!y.fa.pool.some(p => p.id === id)) delete y.fa.offers[id];
+  return y;
+};
 // v47 brings in the league's record: real stadium names, opening years and seats, and the record's naming deals.
 // Upgrade tests from before it compare everything else.
 const unrecord = y => {
@@ -116,6 +124,7 @@ const unrecord = y => {
   if (y?.league) delete y.league.collapsed; // v49
   delete y?.cupHosts; // v51
   unmarket(y); // v52 and v53
+  unretire(y); // v54
   // v51: the final is the Leagues' Cup, numbered by season, wherever its name was written.
   const final = v => { if (!v || typeof v !== 'object') return; for (const [k, x] of Object.entries(v)) if (typeof x === 'string') v[k] = x.replace(/NGA Championship|Leagues’ Cup(?: [IVXLC]+)?/g, 'FINAL'); else final(x); };
   final(y);
@@ -6456,6 +6465,54 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
   assert.deepEqual([gb.primary, gb.secondary], ['#0b3d91', '#ff6f61'], 'colors the player chose stay');
   assert.deepEqual([S.brands.find(b => b.club === 'club-23').from.primary], ['#044424'], 'and what Green Bay wore before is its new default');
   api.playWeek(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+// Everyone in the league, wherever he is: rostered, on a practice squad, or a free agent.
+const everyPlayer = (api, S) => [...api.clubs.flatMap(t => [...S.rosters[t.id], ...(S.practice?.[t.id] ?? [])]), ...S.fa.pool];
+const oldestAge = (api, S) => Math.max(...everyPlayer(api, S).map(p => p.age));
+
+test('free agents age like everyone else: thirty hands-off seasons, every save loads and nobody plays past 38', () => {
+  const { api, S } = owned(11);
+  for (let n = 1; n <= 30; n++) {
+    for (let guard = 0; guard < 80 && api.cur(S).number === n; guard++) api.advance(S);
+    assert.equal(api.cur(S).number, n + 1, 'season ' + n + ' finishes');
+    assert(oldestAge(api, S) <= 38, 'season ' + n + ': the oldest player is ' + oldestAge(api, S));
+    const { save } = api.upgrade(JSON.parse(JSON.stringify(S)));
+    assert.equal(save.schemaVersion, api.SCHEMA_VERSION);
+  }
+});
+
+test('an unsigned veteran declines and retires at the league year, as he would on a roster', () => {
+  const { api, S } = owned(11);
+  while (api.cur(S).tick < api.MILESTONES.leagueYear - 1) api.advance(S);
+  const pool = S.fa.pool, vet = { ...pool[0], id: 'fa-vet', pos: 'S', age: 35, rating: 85 }, mid = { ...pool[0], id: 'fa-mid', pos: 'S', age: 31, rating: 85 };
+  pool.push(vet, mid);
+  api.advance(S);
+  assert(!S.fa.pool.some(p => p.id === 'fa-vet') && !api.clubs.some(t => S.rosters[t.id].some(p => p.id === 'fa-vet')), 'a 36-year-old retires');
+  const m = [...S.fa.pool, ...api.clubs.flatMap(t => S.rosters[t.id])].find(p => p.id === 'fa-mid');
+  assert(m && m.age === 32 && m.rating < 85, 'a 32-year-old free agent declines');
+});
+
+test('v53 save upgrades to v54: players who should have retired go at the next league year, and the save plays on', () => {
+  const { api } = load();
+  const old = JSON.parse(v53Save);
+  assert(api.clubs.some(t => old.rosters[t.id].some(p => p.age > 40)), 'the fixture carries players past 40');
+  const broken = JSON.parse(v53Save), ancient = broken.rosters['club-01'][0];
+  ancient.age = 61; broken.fa.pool.push({ ...broken.fa.pool[0], id: 'fa-ancient', age: 58 });
+  assert(api.validateSave(broken).some(e => /invalid player record/.test(e)), 'past 60, the save does not load as it is');
+  const S = api.upgrade(broken).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 53 && m.to === 54));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.equal(S.rosters['club-01'].find(p => p.id === ancient.id).age, 60, 'held at the limit until he retires');
+  assert(!S.fa.pool.some(p => p.id === 'fa-ancient'), 'a free agent past retirement age leaves the pool');
+  const plain = api.upgrade(JSON.parse(v53Save)).save;
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(plain), strip(old), 'a save with no player past the limits is otherwise as it was');
+  const n = api.cur(S).number;
+  while (api.cur(S).number === n) api.advance(S);
+  assert(oldestAge(api, S) <= 38, 'after the league year the oldest player is ' + oldestAge(api, S));
   assert.deepEqual(api.validateSave(S), []);
 });
 

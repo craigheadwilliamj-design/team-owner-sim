@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=47;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=48;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2752,7 +2752,7 @@ function makeWorld(r,completed){
   }));
   return {markets,sites,leases};
 }
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const siteById=(S,id)=>S.world.sites.find(s=>s.id===id);
@@ -4173,7 +4173,8 @@ function aiHomeBuilds(S){
   const d=r(),design=metro>=5&&d<.45?'showpiece':metro<2&&d<.4?'value':'standard';
   const share=r()<.5?0:r()<.6?.25:.5,site=homeSite(location),seats=designSeats(site,design);
   const names=[' Stadium',' Field',' Park'].map(x=>t.market+x).filter(n=>n!==lease.stadium);
-  const B={club:best.id,status:share?'vote':'building',stadium:names[randInt(r,names.length)],location,design,share,seats,leaseYears:share>=.5?35:30,announced:s.number,delayed:false};
+  const hr=steadyRng(S,'home-build-honor-'+s.number+'-'+best.id),honored=hr()<.25+.25*Math.max(0,S.league.owners[best.id]?.tradition??0);
+  const B={club:best.id,status:share?'vote':'building',stadium:(n=>honored?honorName(HONOREES[randInt(hr,HONOREES.length)],['memorial','stadium','field'][randInt(hr,3)]):n)(names[randInt(r,names.length)]),location,design,share,seats,leaseYears:share>=.5?35:30,announced:s.number,delayed:false};
   if(share)B.voteWeek=Math.min(s.tick+REFERENDUM_WEEKS,SEASON_TICKS-1);
   else Object.assign(B,{approved:s.number,opens:s.number+1+BUILD_SEASONS+designOf(design).seasons});
   S.homeBuilds.push(B);
@@ -6159,6 +6160,7 @@ function signSponsorTalks(S,kind,offer,delegated){
   if(kind==='naming'){
     const lease=S.world.leases[S.club];
     Object.assign(deal,{originalName:lease.stadium,newName:sponsoredName(offer.company,lease.stadium)});
+    if(/Memorial/.test(lease.stadium)){deal.memorial=true;S.stadium.homeMood=Math.max(0,S.stadium.homeMood-HONOR_MOOD);}
     lease.stadium=deal.newName;
   }
   deal.soldOut=soldOut(S,offer.company);
@@ -6213,6 +6215,36 @@ function inheritPatch(S,clubId){
 function ageRivalPatches(S){
   const P=S.league?.patches;if(!P)return;
   for(const [id,d] of Object.entries(P))if(--d.years<=0){delete P[id];news(S,possessive(teamName(id))+' patch deal with '+d.company+' has run out');}
+}
+
+// Naming the stadium after someone instead of selling it: a figure from the club's past (rolled from this list of
+// coaches, owners and players from the 1900s to the 1980s, none of them real) or any name the owner types. The home
+// crowd likes it; selling the name later takes it down, and they notice that too.
+const HONOREES='Walt Kessler|Earl Haverkamp|Dutch Brandauer|Harold Oakes|Vernon Lindqvist|Lyle Mercer|Orville Tolliver|Floyd Pruett|Elmer Kowalczyk|Chet Dunleavy|Hank Sorensen|Roy Whitcomb|Virgil Ostrander|Marvin Pelletier|Ernie Galbraith|Stan Wojcik|Gus Pappadakis|Lou Castellano|Bud Hollister|Ike Brannigan|Wendell Ashby|Otis Merriweather|Rollie Vandermeer|Augie Falcone|Cal Lundgren|Mel Eckhardt|Dewey Stroud|Homer Pettibone|Merle Haskins|Ward Kincaid|Lowell Fenwick|Royce Hatfield|Leland Crowder|Archie McAllister|Leroy Tibbs|Willis Granger|Rufus Calloway|Thaddeus Wren|Bert Szymanski|Sly Montague|Jack Delafield|Frank Borowski|Joe Cardella|Eddie Rourke|Tom Garrity|Bill Kerrigan|George Pemberton|Charlie Voss|Fred Ammerman|Al Tedesco|Red Callister|Buck Ransome|Skip Tolbert|Moose Halvorsen|Whitey Brenneke|Pug Lattimore|Tiny Okerlund|Swede Nordahl|Bull Dempsey|Ace Lockridge|Jesse Whitlow|Ezra Pettaway|Moses Garland|Isaiah Burkett|Booker Hollins|Clarence Odom|Amos Redding|Cyrus Beaumont|Nathaniel Greer|Lucius Fairley|Ramon Delgado|Tony Escobedo|Manny Villarreal|Rudy Arguello|Sal Benedetto|Vince Moretti|Dom Santangelo|Carmine Ruggiero|Nick Kostas|Pete Andropoulos|Mike Szczepanski|Walt Jablonski|Ed Novak|Stosh Kaminski|Johnny Hrabec|Steve Dragovich|Paddy Shevlin|Mickey Flannery|Seamus Dolan|Jim Fennelly|Otto Kranzler|Fritz Ebersole|Herman Stoltz|Emil Lindemann|Karl Wiegand|Arne Gustafson|Olaf Brekke|Nils Engstrom|Lars Thorvaldsen|Hjalmar Dahl|Ben Sutcliffe|Russ Abernathy|Cliff Wainwright|Dale Hennessey|Glenn Ostrowski|Wayne Ballard|Gene Tremont|Jerry Vukovich|Ray Lindahl|Lyle Bancroft|Howard Prentiss|Edgar Thornbury|Ambrose Kittredge|Silas Underhill|Ezekiel Pratt|Horace Wendt|Cornelius Fitch|Obadiah Kerns|Jasper Vail|Mortimer Graves|Bob Hartwick|Dick Strickland|Don Mazzarella|Ron Pulaski|Larry Dombrowski|Gary Whitford|Butch Kowalski|Duke Fenimore|Sonny Pickering|Rip Collingwood|Big Jim Kearney|Slim Trotter|Doc Ainsworth|Judge Ridley|Coach Halloran|Pop Ellsworth|Cap Wetherby|Chief Ostrom|Smokey Daniels|Hoss Ledbetter|Mary Kessler Hart|Edith Langford|Ruth Ellingson|Josephine Delacroix|Margaret Hollis Lowe|Agnes Brophy|Clara Witherspoon|Ida Mae Fontaine|Helen Varga|Dorothy Pruitt'.split('|');
+const HONOR_FORMATS={memorial:{label:'Memorial Stadium',name:n=>n+' Memorial Stadium'},stadium:{label:'Stadium',name:n=>n+' Stadium'},
+  field:{label:'Field (surname)',name:n=>n.split(' ').at(-1)+' Field'},fieldFull:{label:'Field (full name)',name:n=>n+' Field'},coliseum:{label:'Memorial Coliseum',name:n=>n+' Memorial Coliseum'}};
+const HONOR_MOOD=3,HONOR_NAME_MAX=32;
+function rollHonoree(S,n){const r=steadyRng(S,'honoree-'+cur(S).number+'-'+n);return HONOREES[randInt(r,HONOREES.length)];}
+const honorName=(name,format)=>HONOR_FORMATS[format]?.name(String(name).trim().replace(/\s+/g,' '));
+function honorBlock(S){
+  const lease=S.world.leases[S.club],N=S.finance.naming;
+  if(!lease||lease.temporary||lease.condition==='Temporary')return 'temporary';
+  if(N.status!=='none')return 'sponsor';
+  if(buildOf(S))return 'leaving';
+  if(S.stadium.honoredSeason===cur(S).number)return 'season';
+  return null;
+}
+function honorStadium(S,name,format){
+  const why=honorBlock(S);if(why)return why;
+  const clean=String(name??'').trim().replace(/\s+/g,' ');
+  if(!(format in HONOR_FORMATS)||clean.length<2||clean.length>HONOR_NAME_MAX||!/^[A-Za-z][A-Za-z .'’-]*$/.test(clean))return 'invalid';
+  const lease=S.world.leases[S.club],was=lease.stadium,now=honorName(clean,format);
+  if(now===was)return 'same';
+  lease.stadium=now;S.stadium.honoredSeason=cur(S).number;
+  S.stadium.homeMood=Math.min(100,S.stadium.homeMood+HONOR_MOOD);
+  news(S,was+' is now '+now+': the '+byId.get(S.club).nickname+' name their stadium for '+clean);
+  record(S,'stadiumHonored',{was,now,honoree:clean});
+  return 'ok';
 }
 
 // The other clubs sell their stadiums' names too, more slowly than a patch: a building's name is a bigger thing to
@@ -6273,10 +6305,11 @@ function financeEventText(e){
       renovation:'The renovation is finished. The stadium is modern again, and the city has added '+RENOVATION_LEASE_YEARS+' years to our lease.',
       plaza:'The fan plaza and tailgate lots are open.'}[e.project]??(e.refresh?'The new '+def.name.toLowerCase()+' is installed.':
       e.tier?def.tiers[e.tier-1].name+' is open: the '+def.name.toLowerCase()+' is now tier '+e.tier+' of '+def.tiers.length+'.':def.name+' is finished.');
-    case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.'+(d.soldOut?' Some at home are not happy about whose name it is.':'');}
+    case 'namingSigned':{const d=e.deal;return (d.delegated?'Done. Inside your terms, I signed ':'Signed, as you approved: ')+d.company+' names the stadium for '+d.years+' years at $'+d.annual+'M a year. '+d.originalName+' becomes '+d.newName+'.'+(d.memorial?' Taking a memorial name down has not gone over well at home.':'')+(d.soldOut?' Some at home are not happy about whose name it is.':'');}
     case 'namingAwaiting':{const o=e.offer;return e.outside?
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Stadium page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
       o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Stadium page through '+weekLabel(e.expiresWeek)+'.';}
+    case 'stadiumHonored':return 'Done: '+e.was+' is now '+e.now+'. The home crowd likes a name with some history in it.';
     case 'namingEnded':return possessive(e.company)+' naming deal has run out. The stadium is '+e.originalName+' again, and the name is ours to sell.';
     case 'namingLapsed':return possessive(e.company)+' naming offer lapsed without an answer.';
     case 'facilityNamed':return 'Signed: the training facility is now the '+e.deal.newName+', for $'+e.deal.annual+'M a year over '+e.deal.years+' years.';
@@ -6430,7 +6463,21 @@ function namingPanel(S){
       '<button id="delegateNaming" class="go">Hand it to '+esc(president)+'</button>';
   }
   naming+='</div>';
-  return naming;
+  return naming+honorPanel(S);
+}
+// Naming the building for someone: roll a figure from the club's past or type a name. Not while a sponsor holds it.
+function honorPanel(S){
+  const why=honorBlock(S);
+  if(why==='sponsor'||why==='temporary'||why==='leaving')return '';
+  const H=stadiumUi.honor??={name:'',format:'memorial',rolls:0},lease=S.world.leases[S.club];
+  const preview=H.name.trim()?honorName(H.name,H.format):'';
+  return '<div class="fpanel"><h3>Or name it for someone</h3><small>'+esc('No money in it, but the home crowd likes a name with history. Selling the name later takes it down.')+'</small>'+
+    (why==='season'?'<p><small>'+esc(lease.stadium+' was named this season. It can be renamed next season.')+'</small></p>':
+    '<label class="frow">Name <input id="honorName" type="text" maxlength="'+HONOR_NAME_MAX+'" autocomplete="off" placeholder="Type a name or roll one" value="'+esc(H.name)+'"></label>'+
+    '<label class="frow">Style <select id="honorFormat">'+Object.entries(HONOR_FORMATS).map(([k,f])=>option(k,f.label,k===H.format)).join('')+'</select></label>'+
+    '<p><small>'+esc(lease.stadium)+' → <b id="honorPreview">'+esc(preview||'…')+'</b></small></p>'+
+    (stadiumUi.honorNotice?'<p class="setup-note">'+esc(stadiumUi.honorNotice)+'</p>':'')+
+    '<button id="rollHonoree">Roll a name</button> <button id="honorStadium" class="go"'+(preview?'':' disabled')+'>Rename the stadium</button>')+'</div>';
 }
 // Every other club's patch, richest first: what the market pays, and which sponsors are spoken for.
 function leagueNamingHtml(S){
@@ -9935,7 +9982,7 @@ function describeEvent(e,S=save){
     case 'termsGone':return esc('The terms are no longer available.');
     case 'visitReport':return esc(visitReportText(e));
     case 'studyReport':return esc(studyReportText(e));
-    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'namingEnded':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
+    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'namingEnded':case 'stadiumHonored':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
     case 'rightsWon':case 'rightsLost':case 'rightsKept':case 'rightsLapsed':case 'rightsRenewed':case 'meetingCalled':case 'voteResult':return esc(leagueEventText(e));
     case 'playoffResult':case 'seasonReview':case 'leagueYear':case 'draftOpen':case 'draftUnattended':case 'draftDone':case 'calendarNote':case 'finalCuts':return esc(calendarEventText(S,e));
     case 'playerReleased':case 'contractRestructured':case 'contractExtended':case 'resignings':case 'capYear':case 'capWarning':case 'capCompliance':case 'faSigned':case 'faLost':case 'playerTagged':case 'optionExercised':case 'floorShortfall':case 'salaryPrepaid':case 'floorWarning':return esc(contractEventText(S,e));
@@ -10026,6 +10073,7 @@ const migrations={
   44:migrateV44,
   45:migrateV45,
   46:migrateV46,
+  47:migrateV47,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10078,6 +10126,13 @@ const V41_NICKNAMES={'club-22':'Wolves'};
 // v42 -> v43: the NGC clubs' new palettes, handled as v34 -> v35 was for the AGC: a brand record that kept an NGC
 // club's old default pair takes the new one, before and after alike; colors a player chose stay.
 const V42_NGC_COLORS={'club-17':['#244b51','#c6a573'],'club-18':['#273f5c','#fb876b'],'club-19':['#49446b','#ecc578'],'club-20':['#293b60','#aec8d2'],'club-21':['#215467','#f58c60'],'club-22':['#363e52','#a8d17c'],'club-23':['#24455d','#9bdad9'],'club-24':['#3b544b','#e9b777'],'club-25':['#702f46','#fcb974'],'club-26':['#2b5143','#f1ce91'],'club-27':['#493d67','#f3a781'],'club-28':['#285e66','#e5c882'],'club-29':['#823f36','#ecca85'],'club-30':['#373e67','#f1a573'],'club-31':['#294d58','#f9987f'],'club-32':['#294361','#89d3b2']};
+// v47 -> v48: the owner can name the stadium for someone, once a season. Nobody has yet.
+function migrateV47(old){
+  if(old.stadium)old.stadium.honoredSeason??=0;
+  old.schemaVersion=48;
+  (old.migrations??=[]).push({from:47,to:48,at:new Date().toISOString()});
+  return old;
+}
 // v46 -> v47: the league's record comes in. A club still in the building the game made up for it takes the record's
 // name and opening year (and its seats, where the record knows them); a sponsor already on it stays, and a rival
 // without one takes the record's deal if that company is free. Moved clubs and new buildings keep what they have.
@@ -10772,6 +10827,7 @@ function validateSave(S){
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(!S.league?.patches||typeof S.league.patches!=='object'||Object.entries(S.league.patches).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)))fail('The league’s jersey patches are invalid.');
     if(!S.league?.naming||typeof S.league.naming!=='object'||Object.entries(S.league.naming).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)||typeof d.newName!=='string'||typeof d.originalName!=='string'))fail('The league’s stadium naming deals are invalid.');
+    if(S.stadium&&!isInt(S.stadium.honoredSeason??-1,0))fail('The stadium’s naming record is invalid.');
     if(!F.patch||!['none','negotiating','awaiting','signed'].includes(F.patch.status)||(F.patch.status==='signed'&&!(F.patch.deal&&Number.isFinite(F.patch.deal.annual)&&isInt(F.patch.deal.years,0))))fail('The jersey patch talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');
@@ -12079,6 +12135,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.decline){declineProject(save,b.dataset.decline);financeUi.notice='';financeUi.fund=null;commit();}
   if(b.dataset.fname){if(b.dataset.fname==='sign')signFacilityNaming(save);else declineFacilityNaming(save);commit();}
   if(b.dataset.reopen){reopenProject(save,b.dataset.reopen);financeUi.notice='';commit();}
+  if(b.id==='rollHonoree'){const H=stadiumUi.honor??={name:'',format:'memorial',rolls:0};H.name=rollHonoree(save,H.rolls++);stadiumUi.honorNotice='';draw();}
+  if(b.id==='honorStadium'){const H=stadiumUi.honor;const res=honorStadium(save,H?.name,H?.format);
+    stadiumUi.honorNotice={invalid:'Letters, spaces, apostrophes, periods and hyphens only, up to '+HONOR_NAME_MAX+' characters.',same:'That is already its name.',season:'Once a season.'}[res]??'';
+    if(res==='ok'){H.name='';commit();}else draw();}
   if(b.id==='delegateNaming'){const result=startNaming(save,financeUi.mandate);financeUi.notice='';if(result==='ok')commit();else draw();}
   if(b.id==='endNaming'||b.id==='declineNaming'){declineNaming(save);commit();}
   if(b.id==='signNaming'){approveNaming(save);commit();}
@@ -12246,6 +12306,7 @@ app.onchange=e=>{
   if(leagueUi.bid&&e.target.id==='bidYears'){leagueUi.bid.years=Number(e.target.value);return;}
   if(e.target.id==='bidLobby'){leagueUi.lobby=e.target.checked;return;}
   if(e.target.id==='bidMarket'){Object.assign(leagueUi,{market:e.target.value,bid:null,lobby:false,notice:''});draw();return;}
+  if(e.target.id==='honorFormat'&&stadiumUi.honor){stadiumUi.honor.format=e.target.value;draw();return;}
   if(financeUi.mandate&&['nameMin','nameYears','nameAuthority'].includes(e.target.id)){
     const m=financeUi.mandate;
     if(e.target.id==='nameMin')m.minAnnual=Number(e.target.value);
@@ -12331,6 +12392,9 @@ function start(data){
 document.addEventListener('input',e=>{
   if(e.target.dataset?.gd){const out=e.target.closest('.gdrow')?.querySelector('.gdval');if(out)out.textContent=gdFmt(e.target.dataset.fmt,Number(e.target.value));return;}
   if(e.target.id==='draftFind'){draftUi.q=e.target.value;draw();const el=$('#draftFind');if(el){el.focus();const n=el.value.length;el.setSelectionRange?.(n,n);}return;}
+  if(e.target.id==='honorName'&&stadiumUi.honor){
+    stadiumUi.honor.name=e.target.value;const t=e.target.value.trim(),out=$('#honorPreview'),go=$('#honorStadium');
+    if(out)out.textContent=t?honorName(t,stadiumUi.honor.format):'…';if(go)go.disabled=!t;return;}
   if(e.target.id!=='findPlayer')return;
   const res=$('#findResults'),q=e.target.value.trim(),hits=findPlayers(save,q);
   res.hidden=!q;

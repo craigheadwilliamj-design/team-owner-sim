@@ -7,7 +7,7 @@
 const path = require('path');
 const { loadGame } = require('../test/harness');
 
-const NAMES = ['newSave', 'advance', 'cur', 'clubs', 'upgrade', 'gate', 'leaseRent', 'ownedUpkeep', 'stadiumCost',
+const NAMES = ['venueOf', 'newSave', 'advance', 'cur', 'clubs', 'upgrade', 'gate', 'leaseRent', 'ownedUpkeep', 'stadiumCost',
   'designOf', 'PROJECTS', 'RECEIPT_LINES', 'EXPENSE_LINES', 'SCHEMA_VERSION'];
 const { api } = loadGame(path.join(__dirname, '..', 'season-desk.html'), { exportNames: NAMES });
 
@@ -25,7 +25,7 @@ function seasonRow(S, n) {
   for (const e of rows) for (const [k, v] of Object.entries(e.lines)) lines[k] = (lines[k] ?? 0) + v;
   const receipts = api.RECEIPT_LINES.reduce((a, k) => a + (lines[k] ?? 0), 0);
   const expenses = -api.EXPENSE_LINES.reduce((a, k) => a + (lines[k] ?? 0), 0);
-  const leases = Object.values(S.world.leases);
+  const leases = api.clubs.map(t => api.venueOf(S, t.id)), W = S.world, st = Object.values(W.stadiums ?? {});
   const gates = api.clubs.map(t => api.gate(S, t.id));
   const own = api.gate(S, S.club);
   return {
@@ -34,7 +34,7 @@ function seasonRow(S, n) {
       receipts: r1(receipts), expenses: r1(expenses), result: r1(receipts - expenses),
       lines: Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, r1(v)])),
       ownerCash: r1(F.ownerCash), clubCash: r1(F.clubCash), debt: r1(F.debt),
-      rent: api.leaseRent(S.world.leases[S.club]), naming: F.naming.status === 'signed' ? F.naming.deal.annual : 0,
+      rent: api.leaseRent(api.venueOf(S, S.club)), naming: F.naming.status === 'signed' ? F.naming.deal.annual : 0,
       stadiumProjects: F.projects.filter(p => api.PROJECTS.find(d => d.id === p.id)?.group === 'stadium')
         .map(p => p.id + ':' + p.status),
       gate: { attendance: Math.round(own.attendance), tickets: r1(own.tickets), premium: r1(own.premium),
@@ -48,7 +48,8 @@ function seasonRow(S, n) {
       avgCapacity: Math.round(mean(leases.map(l => l.capacity))),
       conditions: leases.reduce((a, l) => (a[l.condition] = (a[l.condition] ?? 0) + 1, a), {}),
       owned: leases.filter(l => l.owned).length, temporary: leases.filter(l => l.temporary).length,
-      markets: S.world.markets.length, sites: S.world.sites.length,
+      markets: W.markets.length, sites: W.sites.length,
+      stadiums: Object.fromEntries(['active', 'dormant', 'historical'].map(k => [k, st.filter(x => x.tier === k).length])),
     },
   };
 }
@@ -66,7 +67,8 @@ for (const seed of seeds) {
     const t1 = process.hrtime.bigint(); let loadError = null;
     try { api.upgrade(JSON.parse(json)); } catch (e) { loadError = e.message.slice(0, 160); }
     const loadMs = Number(process.hrtime.bigint() - t1) / 1e6;
-    run.perf.push({ season: n, advanceMs: Math.round(ms), saveKB: Math.round(json.length / 1024), loadMs: Math.round(loadMs),
+    const tiers = Object.values(S.world.stadiums).reduce((a, x) => (a[x.tier] = (a[x.tier] ?? 0) + 1, a), {});
+    run.perf.push({ season: n, stadiums: tiers, advanceMs: Math.round(ms), saveKB: Math.round(json.length / 1024), loadMs: Math.round(loadMs),
       events: S.events.length, ledger: S.finance.ledger.length, ...(loadError ? { loadError } : {}) });
     if (i < 3 || i === seasons - 1 || (i + 1) % 10 === 0) run.perSeason.push(seasonRow(S, n));
   }

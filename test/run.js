@@ -52,6 +52,7 @@ const v41Save = fs.readFileSync(path.join(FIX, 'v41-save.json'), 'utf8');
 const v42Save = fs.readFileSync(path.join(FIX, 'v42-save.json'), 'utf8');
 const v43Save = fs.readFileSync(path.join(FIX, 'v43-save.json'), 'utf8');
 const v44Save = fs.readFileSync(path.join(FIX, 'v44-save.json'), 'utf8');
+const v45Save = fs.readFileSync(path.join(FIX, 'v45-save.json'), 'utf8');
 const NAMES = ['aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
@@ -67,7 +68,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -96,7 +97,7 @@ const unmarket = y => {
   if (y?.world) { y.world.markets = y.world.markets.filter(m => !V41_MARKETS.includes(m.id)); y.world.sites = y.world.sites.filter(x => !V41_MARKETS.includes(x.marketId)); }
   return y;
 };
-const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; if (y?.finance) { delete y.finance.gameDay; delete y.finance.patch; } if (y?.league) delete y.league.patches; return unmarket(y); };
+const unhome = y => { if (y?.stadium) { delete y.stadium.homeBuild; delete y.stadium.ballotSeason; } delete y.homeBuilds; if (y?.finance) { delete y.finance.gameDay; delete y.finance.patch; } if (y?.league) { delete y.league.patches; delete y.league.naming; } return unmarket(y); };
 
 // v33 renames the conferences (Charter, Union -> AGC, NGC) and the final (Championship Game -> NGA Championship).
 // Upgrade tests that compare whole saves put the old copy in those terms too.
@@ -919,7 +920,7 @@ test('v37 save upgrades to v38: no other club is building at home yet, nothing e
   assert(S.migrations.some(m => m.from === 37 && m.to === 38));
   assert.deepEqual(S.homeBuilds, []);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.subLogos; delete y.migrations; delete y.homeBuilds; delete y.finance.gameDay; delete y.finance.patch; if (y.league) delete y.league.patches; return unmarket(y); };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.subLogos; delete y.migrations; delete y.homeBuilds; delete y.finance.gameDay; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return unmarket(y); };
   assert.deepEqual(strip(S), strip(old));
 });
 
@@ -1089,6 +1090,100 @@ test('a company on one of the club’s deals is not asked for another, and spons
   assert.equal(api.sponsoredName('Granite Life', 'Cincinnati Field'), 'Granite Life Field');
 });
 
+test('rival clubs sell their stadiums’ names over the season, one stadium per sponsor', () => {
+  const { api, S } = owned(91);
+  for (let i = 0; i < 18; i++) api.playWeek(S);
+  const N = S.league.naming, ids = Object.keys(N);
+  assert(ids.length >= 4 && ids.length <= 20, 'some sell in the first season, not all: ' + ids.length);
+  assert(!N['club-06'], 'the owner sells their own');
+  assert.equal(new Set(Object.values(N).map(d => d.company)).size, ids.length, 'one stadium per sponsor');
+  for (const [id, d] of Object.entries(N)) {
+    const x = api.sponsorOf(d.company), o = S.league.owners[id];
+    assert(x && x.size !== 'local');
+    if (x.reputation === 'shady') assert(o.tradition < .2, 'a traditionalist does not take shady money');
+    if (/Memorial/.test(d.originalName)) assert(o.tradition < 0, 'a traditionalist keeps a Memorial Stadium');
+    assert.equal(S.world.leases[id].stadium, d.newName, 'the building carries the name');
+    assert(d.newName.startsWith(d.company) && d.years >= 8 && d.annual > 0);
+  }
+  const [, d] = Object.entries(N)[0];
+  assert(S.league.news.some(n => n.text === d.originalName + ' will become ' + d.newName + ' under a ' + d.years + '-year naming deal'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('sponsor-friendly owners sell the stadium’s name sooner than traditionalists, and the owner’s bidders leave rivals’ sponsors out', () => {
+  const { api, S } = owned(92);
+  assert(api.rivalNamingChance({ sponsorAffinity: .3, tradition: -.5 }) > api.rivalNamingChance({ sponsorAffinity: -.3, tradition: .5 }));
+  assert(api.rivalNamingChance({ sponsorAffinity: .3, tradition: -.5 }) < api.rivalPatchChance({ sponsorAffinity: .3, tradition: -.5 }), 'slower than a patch');
+  const rivals = Object.keys(S.league.owners).filter(id => id !== 'club-06');
+  api.eligibleSponsors(S, ['major', 'mid']).slice(0, rivals.length).forEach((company, i) => {
+    S.league.naming[rivals[i]] = { company: company.company, category: company.category, annual: 9, years: 10, season: 1, week: 1, originalName: 'Old', newName: S.world.leases[rivals[i]].stadium };
+  });
+  const named = new Set(Object.values(S.league.naming).map(d => d.company));
+  api.startNaming(S, mandate({ minAnnual: 1 }));
+  assert(S.finance.naming.bidders.every(b => !named.has(b.company)));
+});
+
+test('naming deals run out at the turn of the league year: renewed, or the old name comes back, the owner’s too', () => {
+  const { api, S } = owned(93);
+  const rivals = Object.keys(S.league.owners).filter(id => id !== 'club-06').slice(0, 12);
+  const pool = api.eligibleSponsors(S, ['major', 'mid']);
+  const old = {};
+  rivals.forEach((id, i) => {
+    const L = S.world.leases[id], x = pool.find(c => !c.markets.length && !Object.values(S.league.naming).some(d => d.company === c.company));
+    old[id] = L.stadium;
+    const newName = api.sponsoredName(x.company, L.stadium);
+    S.league.naming[id] = { company: x.company, category: x.category, annual: 10, years: 1, season: 1, week: 1, originalName: L.stadium, newName };
+    L.stadium = newName;
+  });
+  const lease = S.world.leases['club-06'], home = lease.stadium;
+  lease.stadium = 'Granite Life Stadium';
+  S.finance.naming = { status: 'signed', deal: { company: 'Granite Life', category: 'insurance', annual: 12, years: 1, season: 1, week: 1, originalName: home, newName: 'Granite Life Stadium' } };
+  api.newLeagueYear(S, api.rngFor(S.rng));
+  let renewed = 0, reverted = 0;
+  for (const id of rivals) {
+    const d = S.league.naming[id];
+    if (d) { renewed++; assert(d.years >= 8 && d.annual > 10 && S.world.leases[id].stadium === d.newName); }
+    else { reverted++; assert.equal(S.world.leases[id].stadium, old[id]); }
+  }
+  assert(renewed && reverted, 'some stay on, some leave: ' + renewed + '/' + reverted);
+  assert(S.league.news.some(n => / is .+ again: .+ naming deal has run out/.test(n.text)) && S.league.news.some(n => /keeps its name on/.test(n.text)));
+  assert.equal(S.finance.naming.status, 'none');
+  assert.equal(lease.stadium, home, 'the owner’s stadium takes back its name');
+  assert(S.events.some(e => e.type === 'namingEnded' && e.company === 'Granite Life'));
+});
+
+test('a rival that moves leaves its sponsor’s name behind, and a new owner takes over the club’s naming deal', () => {
+  const { api, S } = owned(94);
+  const L = S.world.leases['club-17'];
+  S.league.naming['club-17'] = { company: 'Overtime Bet', category: 'sportsbook', annual: 9, years: 10, season: 1, week: 1, originalName: L.stadium, newName: 'Overtime Bet Stadium' };
+  L.stadium = 'Overtime Bet Stadium';
+  S.league.owners['club-17'].sponsorAffinity = -.3; S.league.owners['club-17'].tradition = .5;
+  api.processRivalNaming(S);
+  assert(S.league.naming['club-17'], 'still there while it plays there');
+  S.world.leases['club-17'] = { ...L, stadium: 'Somewhere New Field' };
+  api.processRivalNaming(S);
+  assert(!S.league.naming['club-17'] || S.league.naming['club-17'].originalName === 'Somewhere New Field');
+  const { api: a2 } = load();
+  const T = a2.newSave(95), TL = T.world.leases['club-06'];
+  T.league.naming['club-06'] = { company: 'Riverline Bank', category: 'bank', annual: 11, years: 12, season: 1, week: 1, originalName: TL.stadium, newName: 'Riverline Bank Stadium' };
+  TL.stadium = 'Riverline Bank Stadium';
+  assert.equal(a2.claimClub(T, 'club-06', { name: 'New Owner', fortune: 'family' }), 'ok');
+  assert.equal(T.finance.naming.status, 'signed');
+  assert.equal(T.finance.naming.deal.company, 'Riverline Bank');
+  assert(!T.league.naming['club-06']);
+  assert.deepEqual(a2.validateSave(T), []);
+});
+
+test('Stadium page lists the names around the league', () => {
+  const { api } = load();
+  const S = api.save; S.club = 'club-06';
+  let html = api.stadiumView();
+  assert(html.includes('No other club has sold its stadium’s name yet'));
+  S.league.naming['club-17'] = { company: 'Overtime Bet', category: 'sportsbook', annual: 14.2, years: 12, season: 1, week: 2, originalName: 'Dallas Field', newName: 'Overtime Bet Field' };
+  html = api.stadiumView();
+  assert(html.includes('1 of 31 other stadiums carry a sponsor’s name') && html.includes('Overtime Bet Field') && html.includes('was Dallas Field') && html.includes('shady'));
+});
+
 test('rival clubs sign jersey patches as the season goes, each sponsor on one club only', () => {
   const { api, S } = owned(81);
   for (let i = 0; i < 12; i++) api.playWeek(S);
@@ -1166,7 +1261,7 @@ test('v38 save upgrades to v39: the owner starts at typical game-day prices with
   assert.equal(G.seats.lower, api.typicalSeat('club-06', api.SEAT_TIERS[0]));
   assert.equal(G.menu.beer, 12);
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.subLogos; delete y.migrations; delete y.finance.gameDay; delete y.finance.patch; if (y.league) delete y.league.patches; return unmarket(y); };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.subLogos; delete y.migrations; delete y.finance.gameDay; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return unmarket(y); };
   assert.deepEqual(strip(S), strip(old));
   S.finance.gameDay.menu.beer = -1;
   assert(api.validateSave(S).some(e => /game-day/.test(e)));
@@ -1189,7 +1284,7 @@ test('v39 save upgrades to v40: the alternate becomes the first of three, old de
     assert.deepEqual([now[set].helmet.maskStyle, now[set].helmet.decalSize, now[set].jersey.collarStyle, now[set].jersey.numFont, now[set].jersey.numOut2, now[set].jersey.chestLogo, now[set].pants.sockStyle],
       ['classic', 'standard', 'v', 'block', 'none', 'none', 'solid'], set + ' wears what it wore');
   }
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.subLogos; delete y.brands; delete y.finance.patch; if (y.league) delete y.league.patches; return unmarket(y); };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.subLogos; delete y.brands; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return unmarket(y); };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
   api.applyIdentity(S);
   assert.equal(api.kitsOf('club-01').alt1.jersey.base, old.brands.find(b => b.club === 'club-01').to.kits.alt.jersey.base);
@@ -1218,7 +1313,7 @@ test('v40 save upgrades to v41: Honolulu, Halifax and Anchorage join as unclaime
   assert.equal(sites.length, 6);
   assert(sites.every(x => x.status === 'open' && x.expiresWeek > api.cur(S).tick));
   assert.deepEqual(S.world.markets.find(m => m.id === 'halifax').officials.map(o => o.title), ['Mayor', 'Premier']);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const k of ['schemaVersion', 'migrations', 'league', 'world']) delete y[k]; delete y.finance.patch; if (y.league) delete y.league.patches; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const k of ['schemaVersion', 'migrations', 'league', 'world']) delete y[k]; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return y; };
   assert.deepEqual(strip(S), strip(old), 'only the league and world records change');
   api.playWeek(S);
 });
@@ -5751,7 +5846,7 @@ test('v41 save upgrades to v42: Detroit becomes the Voyageurs, and a recolor tha
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert(S.migrations.some(m => m.from === 41 && m.to === 42));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; delete y.finance.patch; if (y.league) delete y.league.patches; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return y; };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
   const det = S.brands.find(b => b.club === 'club-22');
   assert.deepEqual([det.from.nickname, det.to.nickname], ['Voyageurs', 'Voyageurs'], 'a recolor still changes only the colors');
@@ -5935,7 +6030,7 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
   assert(S.migrations.some(m => m.from === 42 && m.to === 43));
   assert.deepEqual(api.validateSave(S), []);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; delete y.finance.patch; if (y.league) delete y.league.patches; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.brands; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return y; };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
   assert.equal(S.brands.length, old.brands.length);
   api.applyIdentity(S);
@@ -5950,6 +6045,20 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
   assert.deepEqual(api.validateSave(S), []);
 });
 
+test('v45 save upgrades to v46: no other stadium carries a sponsor’s name yet, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v45Save);
+  const S = api.upgrade(JSON.parse(v45Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 45 && m.to === 46));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.deepEqual(S.league.naming, {});
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.league.naming; return y; };
+  assert.deepEqual(strip(S), strip(old), 'only the league’s naming deals are new');
+  api.playWeek(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
 test('v44 save upgrades to v45: no other club has a patch yet, the owner’s stands, nothing else changes', () => {
   const { api } = load();
   const old = JSON.parse(v44Save);
@@ -5958,7 +6067,7 @@ test('v44 save upgrades to v45: no other club has a patch yet, the owner’s sta
   assert(S.migrations.some(m => m.from === 44 && m.to === 45));
   assert.deepEqual(api.validateSave(S), []);
   assert.deepEqual(S.league.patches, {});
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.league.patches; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.league.patches; delete y.league.naming; return y; };
   assert.deepEqual(strip(S), strip(old), 'only the league’s patches are new');
   assert.deepEqual(S.finance.patch, old.finance.patch);
   api.playWeek(S);
@@ -5973,7 +6082,7 @@ test('v43 save upgrades to v44: no club has a jersey patch yet, the old naming d
   assert(S.migrations.some(m => m.from === 43 && m.to === 44));
   assert.deepEqual(api.validateSave(S), []);
   assert.deepEqual(S.finance.patch, { status: 'none' });
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.finance.patch; delete y.league.patches; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.finance.patch; delete y.league.patches; delete y.league.naming; return y; };
   assert.deepEqual(strip(S), strip(old), 'only the patch is new');
   assert.equal(S.finance.naming.deal.company, 'First Meridian Bank');
   api.playWeek(S);

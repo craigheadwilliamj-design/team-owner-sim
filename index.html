@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=45;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=46;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3153,7 +3153,7 @@ function stadiumView(){
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
   return heading('BUSINESS','Stadium')+P.summary+leaving+(B?'':P.improve)+
-    '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+
+    '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
     (B||A?'':newStadiumSection(S))+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
@@ -5107,6 +5107,7 @@ function claimClub(S,clubId,profile={}){
   inheritFacilities(S,clubId);
   inheritHomeBuild(S,clubId);
   inheritPatch(S,clubId);
+  inheritNaming(S,clubId);
   S.owner={name,fortune,hometown,age,ageSeason:s.number,since:s.number,reputation,stance,rival:null,outreach:0,succession:null,past:[]};
   F.ownerCash=f.cash+(R.cash??0);
   if(f.rate)F.rate=f.rate;
@@ -6076,15 +6077,15 @@ function signFacilityNaming(S){
   return 'ok';
 }
 function declineFacilityNaming(S){if(facilityNamingOffer(S))S.finance.facilityNaming={status:'none',declinedSeason:cur(S).number};}
-function namingValue(S){
-  const lease=S.world.leases[S.club];
-  return round1((6+4*Math.sqrt(localMetro(byId.get(S.club))))*({Modern:1.15,Worn:.8}[lease.condition]??1)*designOf(lease.design).naming);
+function namingValue(S,clubId=S.club){
+  const lease=S.world.leases[clubId];
+  return round1((6+4*Math.sqrt(localMetro(byId.get(clubId))))*({Modern:1.15,Worn:.8}[lease.condition]??1)*designOf(lease.design).naming);
 }
 // Sponsor talks: the president negotiates on the owner's mandate, for the stadium's name or the jersey patch. Both run
 // the same way: up to three weekly rounds with four bidders, signing within the terms or bringing the best offer home.
 // SPONSOR_TALKS[kind]: the terms the owner may set, how long bidders want, how far over the longest term they will bend.
 const SPONSOR_TALKS={
-  naming:{state:'naming',sizes:['major','mid'],maxFloor:60,terms:[10,15,20,25],term:r=>8+randInt(r,14),bend:6,value:S=>namingValue(S),fact:'namingTalks'},
+  naming:{state:'naming',sizes:['major','mid'],maxFloor:60,terms:[10,15,20,25],term:r=>8+randInt(r,14),bend:6,value:S=>namingValue(S),fact:'namingTalks',taken:S=>leagueNamingCompanies(S)},
   patch:{state:'patch',sizes:['major','mid'],maxFloor:30,terms:[3,5,8],term:r=>3+randInt(r,6),bend:2,value:S=>patchValue(S),fact:'patchTalks',taken:S=>leaguePatchCompanies(S)}};
 function startSponsorTalks(S,kind,mandate){
   const T=SPONSOR_TALKS[kind],s=cur(S),F=S.finance,D=F[T.state];
@@ -6202,6 +6203,53 @@ function ageRivalPatches(S){
   for(const [id,d] of Object.entries(P))if(--d.years<=0){delete P[id];news(S,possessive(teamName(id))+' patch deal with '+d.company+' has run out');}
 }
 
+// The other clubs sell their stadiums' names too, more slowly than a patch: a building's name is a bigger thing to
+// give up. A traditionalist keeps a Memorial Stadium as it is, and none of them take shady money. A company names one
+// stadium at a time, the owner's included. When a deal runs out, half the time the sponsor stays on for a new term.
+const RIVAL_NAMING_WEEKLY=.02;
+const leagueNamingCompanies=S=>[...Object.values(S.league.naming??{}).map(d=>d.company),...(S.finance?.naming?.status==='signed'?[S.finance.naming.deal.company]:[])];
+function rivalNamingChance(o){return Math.min(.06,Math.max(.005,RIVAL_NAMING_WEEKLY*(1+2*o.sponsorAffinity-.8*o.tradition)));}
+function processRivalNaming(S){
+  const L=S.league,s=cur(S);if(!L)return;
+  L.naming??={};
+  for(const t of clubs){
+    const id=t.id,o=L.owners[id],lease=S.world.leases[id],d=L.naming[id];
+    if(id===S.club||!o||!lease)continue;
+    // A club that has moved out left its sponsor's name on the old building.
+    if(d){if(lease.stadium!==d.newName)delete L.naming[id];continue;}
+    if(lease.temporary||lease.condition==='Temporary'||(/Memorial/.test(lease.stadium)&&o.tradition>=0))continue;
+    const r=steadyRng(S,'rival-naming-'+s.number+'-'+s.tick+'-'+id);
+    if(r()>=rivalNamingChance(o))continue;
+    const pool=eligibleSponsors(S,['major','mid'],id,leagueNamingCompanies(S)).filter(x=>x.reputation!=='shady'||o.tradition<.2);
+    if(!pool.length)continue;
+    const x=pool[randInt(r,pool.length)],shady=x.reputation==='shady',originalName=lease.stadium,newName=sponsoredName(x.company,originalName);
+    const deal={company:x.company,category:x.category,annual:round1(namingValue(S,id)*between(r,[.85,1.2])*(shady?1+SHADY_PREMIUM:1)),years:8+randInt(r,14),
+      season:s.number,week:s.tick,originalName,newName};
+    L.naming[id]=deal;lease.stadium=newName;
+    news(S,originalName+' will become '+newName+' under a '+deal.years+'-year naming deal');
+  }
+}
+// A new owner takes over the name on the building as it stands.
+function inheritNaming(S,clubId){
+  const d=S.league?.naming?.[clubId];if(!d)return;
+  delete S.league.naming[clubId];
+  if(S.world.leases[clubId]?.stadium===d.newName)S.finance.naming={status:'signed',deal:{...d,delegated:true,inherited:true}};
+}
+// At the turn of the league year every rival naming deal has a year less. One that runs out is renewed, or the
+// building takes back its old name.
+function ageRivalNaming(S){
+  const N=S.league?.naming;if(!N)return;
+  for(const [id,d] of Object.entries(N)){
+    if(--d.years>0)continue;
+    const r=steadyRng(S,'rival-naming-renew-'+cur(S).number+'-'+id),lease=S.world.leases[id];
+    if(lease?.stadium===d.newName&&eligibleSponsors(S,['major','mid'],id).some(x=>x.company===d.company)&&r()<.5){
+      d.years=8+randInt(r,8);d.annual=round1(d.annual*between(r,[1.05,1.25]));
+      news(S,d.company+' keeps its name on '+d.newName+': '+d.years+' more years at $'+d.annual+'M a year');continue;}
+    delete N[id];
+    if(lease?.stadium===d.newName){lease.stadium=d.originalName;news(S,d.newName+' is '+d.originalName+' again: '+possessive(d.company)+' naming deal has run out');}
+  }
+}
+
 // Words for money events.
 function financeEventText(e){
   const def=e.project&&projectDef(e.project);
@@ -6216,6 +6264,7 @@ function financeEventText(e){
     case 'namingAwaiting':{const o=e.offer;return e.outside?
       'After '+e.rounds+' rounds nobody met your terms. The best offer is '+o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+') at $'+o.annual+'M a year for '+o.years+' years, but '+o.reason+'. It is on the Stadium page through '+weekLabel(e.expiresWeek)+' if you want it anyway.':
       o.company+' offered $'+o.annual+'M a year for '+o.years+' years, inside your terms. You asked to approve it yourself, so it is on the Stadium page through '+weekLabel(e.expiresWeek)+'.';}
+    case 'namingEnded':return possessive(e.company)+' naming deal has run out. The stadium is '+e.originalName+' again, and the name is ours to sell.';
     case 'namingLapsed':return possessive(e.company)+' naming offer lapsed without an answer.';
     case 'facilityNamed':return 'Signed: the training facility is now the '+e.deal.newName+', for $'+e.deal.annual+'M a year over '+e.deal.years+' years.';
     case 'facilityNamingEnded':return possessive(e.company)+' naming deal for the training facility has run out. Another sponsor will call.';
@@ -6371,6 +6420,13 @@ function namingPanel(S){
   return naming;
 }
 // Every other club's patch, richest first: what the market pays, and which sponsors are spoken for.
+function leagueNamingHtml(S){
+  const rows=Object.entries(S.league?.naming??{}).sort((a,b)=>b[1].annual-a[1].annual);
+  const n=clubs.length-1,shady=c=>sponsorOf(c)?.reputation==='shady';
+  return '<h3>Around the league <small>'+esc(rows.length+' of '+n+' other stadiums carry a sponsor’s name')+'</small></h3>'+(rows.length?'<div class="wide"><table class="patches"><thead><tr><th>Club</th><th>Stadium</th><th>Sponsor</th><th>A year</th><th>Years left</th></tr></thead><tbody>'+
+    rows.map(([id,d])=>'<tr><td>'+esc(teamName(id))+'</td><td>'+esc(d.newName)+'<br><small>'+esc('was '+d.originalName)+'</small></td><td>'+esc(d.company)+(shady(d.company)?' <span class="tag down">shady</span>':'')+'</td><td>'+esc('$'+d.annual+'M')+'</td><td>'+d.years+'</td></tr>').join('')+'</tbody></table></div>':
+    '<p><small>No other club has sold its stadium’s name yet.</small></p>');
+}
 function leaguePatchesHtml(S){
   const rows=Object.entries(S.league?.patches??{}).sort((a,b)=>b[1].annual-a[1].annual);
   const n=clubs.length-1,shady=c=>sponsorOf(c)?.reputation==='shady';
@@ -6557,7 +6613,7 @@ function makeLeague(r){
   const owners=Object.fromEntries(clubs.map(t=>[t.id,{name:personName(r),style:OWNER_STYLES[randInt(r,3)],
     tradition:round2(r()-.5),subsidy:round2(r()*1.2-.6),sponsorAffinity:round2(r()*.6-.3),relation:randInt(r,26)-5,memory:[]}]));
   const markets=Object.fromEntries(OPEN_MARKETS.map(m=>[m.id,leagueMarket(r,m)]));
-  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{}};
+  return {owners,markets,contests:[],rules:{firstRefusal:false},meeting:null,news:[],promises:[],planeNoted:false,patches:{},naming:{}};
 }
 // Broadcast control and fan preference for one open market. A held market's
 // holder has the most fans and the next-nearest club a following; in an
@@ -7538,6 +7594,7 @@ function afterTick(S,r,{games=null,units=null,regularIndex=null}={}){
   processNaming(S);
   processPatch(S);
   processRivalPatches(S);
+  processRivalNaming(S);
 }
 // GM proposals last one week; re-signing proposals last until the deal would expire.
 function expireProposals(S){
@@ -7596,10 +7653,17 @@ function newLeagueYear(S,r){
   const {retired,risers}=developPlayers(S,r);
   for(const p of S.fa.pool)p.age++;
   for(const lease of Object.values(S.world.leases))lease.yearsLeft=Math.max(0,lease.yearsLeft-1);
-  if(S.finance.naming.status==='signed')S.finance.naming.deal.years=Math.max(0,S.finance.naming.deal.years-1);
+  const NR=S.finance.naming;
+  if(NR.status==='signed'&&--NR.deal.years<=0){
+    const lease=S.world.leases[S.club];
+    if(lease?.stadium===NR.deal.newName)lease.stadium=NR.deal.originalName;
+    if(S.club)record(S,'namingEnded',{company:NR.deal.company,originalName:NR.deal.originalName});
+    S.finance.naming={status:'none'};
+  }
   const FN=S.finance.facilityNaming;
   if(FN?.status==='signed'&&--FN.deal.years<=0){if(S.club)record(S,'facilityNamingEnded',{company:FN.deal.company});S.finance.facilityNaming={status:'none'};}
   ageRivalPatches(S);
+  ageRivalNaming(S);
   const JP=S.finance.patch;
   if(JP?.status==='signed'&&--JP.deal.years<=0){if(S.club)record(S,'patchEnded',{company:JP.deal.company});S.finance.patch={status:'none'};}
   // Lapsed stadium offers come back with fresh terms.
@@ -9858,7 +9922,7 @@ function describeEvent(e,S=save){
     case 'termsGone':return esc('The terms are no longer available.');
     case 'visitReport':return esc(visitReportText(e));
     case 'studyReport':return esc(studyReportText(e));
-    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
+    case 'projectDone':case 'namingSigned':case 'namingAwaiting':case 'namingLapsed':case 'namingDeclined':case 'namingEnded':case 'patchSigned':case 'patchAwaiting':case 'patchLapsed':case 'patchDeclined':case 'patchEnded':case 'facilityNamed':case 'facilityNamingEnded':return esc(financeEventText(e));
     case 'rightsWon':case 'rightsLost':case 'rightsKept':case 'rightsLapsed':case 'rightsRenewed':case 'meetingCalled':case 'voteResult':return esc(leagueEventText(e));
     case 'playoffResult':case 'seasonReview':case 'leagueYear':case 'draftOpen':case 'draftUnattended':case 'draftDone':case 'calendarNote':case 'finalCuts':return esc(calendarEventText(S,e));
     case 'playerReleased':case 'contractRestructured':case 'contractExtended':case 'resignings':case 'capYear':case 'capWarning':case 'capCompliance':case 'faSigned':case 'faLost':case 'playerTagged':case 'optionExercised':case 'floorShortfall':case 'salaryPrepaid':case 'floorWarning':return esc(contractEventText(S,e));
@@ -9947,6 +10011,7 @@ const migrations={
   42:migrateV42,
   43:migrateV43,
   44:migrateV44,
+  45:migrateV45,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -10000,6 +10065,13 @@ const V41_NICKNAMES={'club-22':'Wolves'};
 // club's old default pair takes the new one, before and after alike; colors a player chose stay.
 const V42_NGC_COLORS={'club-17':['#244b51','#c6a573'],'club-18':['#273f5c','#fb876b'],'club-19':['#49446b','#ecc578'],'club-20':['#293b60','#aec8d2'],'club-21':['#215467','#f58c60'],'club-22':['#363e52','#a8d17c'],'club-23':['#24455d','#9bdad9'],'club-24':['#3b544b','#e9b777'],'club-25':['#702f46','#fcb974'],'club-26':['#2b5143','#f1ce91'],'club-27':['#493d67','#f3a781'],'club-28':['#285e66','#e5c882'],'club-29':['#823f36','#ecca85'],'club-30':['#373e67','#f1a573'],'club-31':['#294d58','#f9987f'],'club-32':['#294361','#89d3b2']};
 // v44 -> v45: the other clubs' jersey patches. None signed yet; they start signing from the next week played.
+// v45 -> v46: the other clubs sell their stadiums' names. None has yet.
+function migrateV45(old){
+  old.league.naming??={};
+  old.schemaVersion=46;
+  (old.migrations??=[]).push({from:45,to:46,at:new Date().toISOString()});
+  return old;
+}
 function migrateV44(old){
   old.league.patches??={};
   old.schemaVersion=45;
@@ -10660,6 +10732,7 @@ function validateSave(S){
     if(!FN||!['none','signed'].includes(FN.status)||(FN.status==='signed'&&!(Number.isFinite(FN.deal?.annual)&&isInt(FN.deal.years,1)&&typeof FN.deal.newName==='string')))fail('The training facility naming deal is invalid.');
     if(!['none','negotiating','awaiting','signed'].includes(F.naming.status))fail('The naming-rights talks are invalid.');
     if(!S.league?.patches||typeof S.league.patches!=='object'||Object.entries(S.league.patches).some(([id,d])=>!byId.has(id)||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)))fail('The league’s jersey patches are invalid.');
+    if(!S.league?.naming||typeof S.league.naming!=='object'||Object.entries(S.league.naming).some(([id,d])=>!byId.has(id)||id===S.club||typeof d?.company!=='string'||!Number.isFinite(d.annual)||!isInt(d.years,1)||typeof d.newName!=='string'||typeof d.originalName!=='string'))fail('The league’s stadium naming deals are invalid.');
     if(!F.patch||!['none','negotiating','awaiting','signed'].includes(F.patch.status)||(F.patch.status==='signed'&&!(F.patch.deal&&Number.isFinite(F.patch.deal.annual)&&isInt(F.patch.deal.years,0))))fail('The jersey patch talks are invalid.');
     if(F.naming.status==='signed'&&!(F.naming.deal&&Number.isFinite(F.naming.deal.annual)))fail('The naming-rights deal is invalid.');
     if(F.ledger.some(x=>!x||!x.lines||!Number.isFinite(x.result)))fail('An operating report is invalid.');

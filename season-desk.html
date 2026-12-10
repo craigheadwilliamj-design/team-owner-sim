@@ -3921,16 +3921,31 @@ function factText(S,f){
   return 'Note about '+where;
 }
 // The Stadium page: the building the club plays in now. The Relocation page: everything about leaving it.
-function stadiumView(){
+// The Stadium page in sections, one at a time (spec 33.1): the summary and the president's briefing head every
+// section; the rest sits behind the tabs so the page is never one long scroll.
+const STADIUM_VIEWS=[['overview','Overview'],['building','Building & upkeep'],['property','Property & tenants'],['business','Events & naming'],['renovate','Renovate'],['newstadium','New stadium'],['history','History']];
+// Where each in-page link lands: the anchors the briefing and alerts point at.
+const STADIUM_ANCHORS={operations:'building',property:'property',tenants:'property',business:'business',history:'history',renovate:'renovate','new-stadium':'newstadium','stadium-designs':'newstadium','stadium-projects':'overview'};
+function stadiumView(view=stadiumUi.view){
   const S=save;
   if(!S.club)return heading('STADIUM','Choose a club first')+'<p>Take ownership on the Owner desk to open your stadium file.</p>';
-  const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S),lease=venueOf(S,S.club);
+  const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S);
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+briefingPanel(S)+buildingPanel(S)+operationsPanel(S)+propertyPanel(S)+tenantsPanel(S)+businessPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
-    '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
-    (B||A?'':newStadiumSection(S))+(B?'':designerPanel(S))+historyPanel(S)+rivalBuildingsPanel(S)+(B?'':projectParts(S).fundDialog());
+  const views=STADIUM_VIEWS.filter(([k])=>!(B&&k==='renovate')),v=views.some(([k])=>k===view)?view:'overview';
+  const tabs='<div role="tablist" class="pc-tabs st-tabs" aria-label="Stadium sections">'+views.map(([k,l])=>'<button role="tab" data-stview="'+k+'" aria-selected="'+(k===v)+'">'+esc(l)+'</button>').join('')+'</div>';
+  const naming='<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S);
+  const body={
+    overview:()=>briefingPanel(S)+projectsPanel(S),
+    building:()=>buildingPanel(S)+operationsPanel(S),
+    property:()=>propertyPanel(S)+tenantsPanel(S),
+    business:()=>businessPanel(S)+naming,
+    renovate:()=>renovationPanel(S)+P.improve,
+    newstadium:()=>B||A?'<p class="dk-empty">'+esc(B?'The club is moving; a new stadium here is off the table.':'We have applied to move. A new stadium here waits on the league’s answer.')+'</p>'+designerPanel(S):newStadiumSection(S)+designerPanel(S),
+    history:()=>historyPanel(S)+rivalBuildingsPanel(S),
+  }[v]();
+  return heading('BUSINESS','Stadium')+P.summary+leaving+tabs+body+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
 // land), the application, and the compare table. Each card leads with numbers and tags; the rules sit behind "?".
@@ -4219,8 +4234,10 @@ function stadiumParts(S){
 
   // Stadium projects: the same cards and funding dialog Finances used to carry.
   const PP=projectParts(S);
-  const improve='<div class="grouphead"><h2>Improvements</h2><span>'+esc(lease.stadium+' · '+lease.capacity.toLocaleString('en-US')+' seats · '+lease.condition.toLowerCase()+'. Stays with the building if the club moves.')+'</span></div>'+PP.notice+
-    PP.group('stadium').replace(/<\/div>$/,cityPanel(S)+'</div>');
+  // Boards, lounges, the plaza and the upper deck are parts in Renovate; only the full renovation, which the city
+  // can help pay for, keeps its own card.
+  const improve='<div class="grouphead"><h2>Full renovation</h2><span>'+esc('Bring '+lease.stadium+' up to modern standard, with or without the city’s money. '+capital(lease.condition)+' now.')+'</span></div>'+PP.notice+
+    PP.group('stadium',['renovation']).replace(/<\/div>$/,cityPanel(S)+'</div>');
   return {summary,improve,compare,visit,knows};
 }
 // Projects under way for the owner's club (spec 33.8): stage, how far along, the money, the forecast, what is closed.
@@ -4620,7 +4637,7 @@ function relocationPanel(S){
     (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),
     '<button class="go" id="fileRelocation">File the application</button>');
 }
-const stadiumUi={manage:{notice:''},rivals:{open:false},history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
+const stadiumUi={view:'overview',manage:{notice:''},rivals:{open:false},history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
   reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''}};
 
 // ---------------------------------------------------------------------------
@@ -9797,7 +9814,7 @@ function projectParts(S){
     return '<div class="offer"><p>'+esc(o.company+' offers '+m1(o.annual)+' a year for '+o.years+' years to call it the '+o.newName+'.')+'</p>'+
       '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div></div>';
   };
-  const group=g=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
+  const group=(g,only=null)=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g&&(!only||only.includes(d.id))).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
   // The funding dialog: the project's numbers and three ways to pay, each showing where the money ends up.
   const fundDialog=()=>{
     const f=financeUi.fund,d=f&&projectDef(f.id),p=d&&projectOf(S,d.id);
@@ -15979,7 +15996,8 @@ document.addEventListener('click',e=>{
     u.notice={ok:propertyEventText(save.events.at(-1)??{})||'Done.',clubShort:'The club account is short.',ownerShort:'You do not have that much.',debtLimit:'That would take the club over the league debt limit.',blocked:'That deal is closed for now.',unavailable:'That deal is no longer open.'}[r]??r;r==='ok'?commit():draw();}
   if(b.dataset?.tenantOffer){const id=b.dataset.tenantOffer,u=stadiumUi.tenants,r=offerLease(save,id,$('#tenantPreset-'+id)?.value??u.preset);
     u.notice=r.result==='signed'?tenancyEventText(save.events.at(-1)??{})||'Signed.':(r.why??'That did not work.')+(r.ask?' They would talk on '+LEASE_PRESETS[r.ask].label.toLowerCase()+' terms.':'');r.result==='signed'||r.result==='declined'?commit():draw();}
-  if(b.dataset?.jump){document.getElementById(b.dataset.jump)?.scrollIntoView();return;}
+  if(b.dataset?.stview){stadiumUi.view=b.dataset.stview;draw();return;}
+  if(b.dataset?.jump){const v=STADIUM_ANCHORS[b.dataset.jump];if(tab==='stadium'&&v&&v!==stadiumUi.view){stadiumUi.view=v;draw();}document.getElementById(b.dataset.jump)?.scrollIntoView();return;}
   if(b.dataset?.rivals!==undefined){stadiumUi.rivals.open=!stadiumUi.rivals.open;draw();return;}
   if(b.dataset?.proposal){const [id,a]=b.dataset.proposal.split(':'),r=answerProposal(save,id,a==='yes');stadiumUi.manage.notice=r==='ok'?(a==='yes'?'Signed.':'Turned down.'):r;r==='ok'?commit():draw();return;}
   if(b.dataset?.former){const [id,a]=b.dataset.former.split(':'),r=formerAction(save,id,a);stadiumUi.history.notice=r==='ok'?lifecycleEventText(save.events.at(-1)??{}):r;r==='ok'?commit():draw();return;}

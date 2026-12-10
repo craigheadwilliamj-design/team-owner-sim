@@ -449,6 +449,8 @@ test('ordinary depth trades still go through', () => {
 
 
 // ---- Stadium talks ---------------------------------------------------------
+// The Stadium page shows one section at a time; tests read every section together.
+const stadiumAll = api => ['overview', 'building', 'property', 'business', 'renovate', 'newstadium', 'history'].map(v => api.stadiumView(v)).join('');
 const owned = (seed = 11, club = 'club-06') => { const { api } = load(); const S = api.newSave(seed); S.club = club; return { api, S }; };
 // The same seeded save, made the page's live save so views (stadiumView, financesView) render it.
 const ownedLive = (seed = 11, club = 'club-06') => {
@@ -753,7 +755,7 @@ test('a renovation costs more for a worn stadium, modernizes it and extends the 
   L.condition = 'Modern';
   assert(api.projectBlock(S, def));
   assert.equal(api.fundProject(S, 'renovation', 'owner'), 'unavailable');
-  assert(api.stadiumView().includes('The stadium is already modern.'));
+  assert(stadiumAll(api).includes('The stadium is already modern.'));
   L.condition = 'Serviceable';
   const mid = api.projectCost(S, def);
   L.condition = 'Worn';
@@ -789,7 +791,7 @@ test('the city pays part of a renovation: leverage gets money, strings come atta
   assert.equal(C.offer.extraYears, 10);
   assert(S.events.some(e => e.type === 'cityOffer'));
   assert(api.pendingItems(S).some(x => x.id === 'city'));
-  assert(api.stadiumView().includes('Accept the city’s money'));
+  assert(stadiumAll(api).includes('Accept the city’s money'));
   assert.equal(api.acceptCity(S), 'ok');
   assert.equal(api.projectCost(S, api.projectDef('renovation')), 120);
   S.finance.ownerCash = 500;
@@ -831,7 +833,7 @@ test('the city calls a bluff: a threat with nowhere to go and no reason to pay g
   assert(S.events.find(x => x.type === 'cityRefused')?.bluff);
   assert.equal(S.stadium.city.status, 'none');
   assert.equal(api.askCity(S, { ask: .25, approach: 'partner' }), 'season');
-  assert(api.stadiumView().includes('next season'));
+  assert(stadiumAll(api).includes('next season'));
   assert.equal(api.fundProject(S, 'renovation', 'debt'), 'ok', 'the owner can still pay for it all');
 });
 
@@ -860,7 +862,7 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   Object.assign(L, { condition: 'Worn', yearsLeft: 8 });
   S.finance.naming = { status: 'none' };
   api.stadiumUi().home.share = 0;
-  const html = api.stadiumView();
+  const html = stadiumAll(api);
   assert(html.indexOf('Improvements') < html.indexOf('id="new-stadium"'), 'a section of the Stadium page, after the improvements');
   assert(html.includes('Break ground') && html.includes('Replacing ' + L.stadium));
   assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'facilities', 'relocation', 'brand'], 'no tab of its own');
@@ -885,7 +887,7 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   assert.equal(api.projectBlock(S, api.projectDef('facility')), null, 'team facilities are not the building');
   assert.equal(api.announceHomeBuild(S, homePlan()), 'busy');
   assert(api.waitingItems(S).some(x => x.id === 'homebuild'));
-  assert(api.stadiumView().includes('Under construction'));
+  assert(stadiumAll(api).includes('Under construction'));
   assert.equal(api.waitingItems(S).find(x => x.id === 'homebuild').route, 'stadium');
   assert.deepEqual(api.validateSave(S), []);
   // Skip to the rollover before it opens.
@@ -905,7 +907,7 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   const e = S.events.find(x => x.type === 'homeStadiumOpened');
   assert(e && api.describeEvent(e, S).includes('no rent'));
   assert.equal(api.relocationCosts(S, offers(S).find(x => x.status === 'open')).exit, 0, 'nothing to buy out if it ever moves');
-  assert(api.stadiumView().includes('the club owns it'));
+  assert(stadiumAll(api).includes('the club owns it'));
   assert.deepEqual(api.validateSave(S), []);
 });
 
@@ -921,8 +923,8 @@ test('home stadium: public money goes on the ballot; a yes builds it on a long l
   const H = S.stadium.homeBuild;
   assert.equal(H.status, 'vote');
   assert(api.waitingItems(S).some(x => x.id === 'ballot'));
-  assert(api.stadiumView().includes('On the ballot'));
-  assert(api.stadiumView().includes('Take it off the ballot'));
+  assert(stadiumAll(api).includes('On the ballot'));
+  assert(stadiumAll(api).includes('Take it off the ballot'));
   assert.deepEqual(api.validateSave(S), []);
   for (let i = 0; i < api.REFERENDUM_WEEKS; i++) api.advance(S);
   const e = S.events.find(x => x.type === 'homeBallot');
@@ -1074,11 +1076,11 @@ test('team facilities: the development center speeds growth, and the Finances pa
   assert.equal(api.devFactor(S, 'club-01'), other, 'only the owner’s club');
   S.finance.projects.find(p => p.id === 'rehab').status = 'active';
   assert.equal(api.injuryFactor(S), 1, 'rehab shortens absences, it does not prevent injuries');
-  const html = api.facilitiesView(), stadium = api.stadiumView();
+  const html = api.facilitiesView(), stadium = stadiumAll(api);
   assert(html.indexOf('Team facilities') < html.indexOf('Player development center'));
   assert(!html.includes('Upper-deck expansion') && !api.financesView().includes('Player development center'), 'each on its own page');
-  assert(stadium.indexOf('Improvements') < stadium.indexOf('Upper-deck expansion'));
-  assert(stadium.includes('data-fundopen="seats"'), 'the Stadium page carries the Build button');
+  assert(stadium.indexOf('Full renovation') < stadium.indexOf('Stadium renovation'));
+  assert(!stadium.includes('Upper-deck expansion') && !stadium.includes('data-fundopen="seats"'), 'the old part packages live in Renovate now');
 });
 
 test('loss policy: borrow by default, or the owner covers the shortfall', () => {
@@ -1458,7 +1460,7 @@ test('naming the stadium for someone: rolled or typed, once a season, never over
   assert(rolls.every(x => api.HONOREES.includes(x)) && new Set(rolls).size > 1);
   assert.equal(api.honorName('Walt Kessler', 'memorial'), 'Walt Kessler Memorial Stadium');
   assert.equal(api.honorName('Walt Kessler', 'field'), 'Kessler Field');
-  let html = api.stadiumView();
+  let html = stadiumAll(api);
   assert(html.includes('Or name it for someone') && html.includes('rollHonoree') && html.includes('honorName'));
   assert.equal(api.honorStadium(S, 'Walt <b>', 'memorial'), 'invalid');
   assert.equal(api.honorStadium(S, 'Walt Kessler', 'nope'), 'invalid');
@@ -1469,7 +1471,7 @@ test('naming the stadium for someone: rolled or typed, once a season, never over
   assert(S.league.news.some(n => n.text === was + ' is now Ida Mae Fontaine Memorial Stadium: the Centurions name their stadium for Ida Mae Fontaine'));
   assert(S.events.some(e => e.type === 'stadiumHonored'));
   assert.equal(api.honorStadium(S, 'Walt Kessler', 'field'), 'season', 'once a season');
-  assert(api.stadiumView().includes('It can be renamed next season'));
+  assert(stadiumAll(api).includes('It can be renamed next season'));
   assert.deepEqual(api.validateSave(S), []);
   // Selling it later takes the memorial name down, and the crowd notices.
   S.stadium.honoredSeason = 0;
@@ -1478,7 +1480,7 @@ test('naming the stadium for someone: rolled or typed, once a season, never over
   assert.equal(S.finance.naming.status, 'signed');
   assert(S.finance.naming.deal.memorial && S.finance.naming.deal.originalName === 'Ida Mae Fontaine Memorial Stadium');
   assert.equal(api.honorStadium(S, 'Walt Kessler', 'field'), 'sponsor', 'not over a sponsor');
-  assert(!api.stadiumView().includes('Or name it for someone'));
+  assert(!stadiumAll(api).includes('Or name it for someone'));
 });
 
 test('a new league opens in the homes the record gives, with the record’s naming deals', () => {
@@ -1507,7 +1509,7 @@ test('a new league opens in the homes the record gives, with the record’s nami
   assert.equal(T.finance.naming.deal.newName, 'Ironwood Savings Stadium');
   assert.equal(T.finance.naming.deal.signedYear, 2013);
   Object.assign(a2.save, T);
-  assert(a2.stadiumView().includes('It came with the club, signed in 2013.'));
+  assert(stadiumAll(a2).includes('It came with the club, signed in 2013.'));
 });
 
 test('rival clubs sell their stadiums’ names over the season, one stadium per sponsor', () => {
@@ -1601,10 +1603,10 @@ test('a rival that moves leaves its sponsor’s name behind, and a new owner tak
 test('Stadium page lists the names around the league', () => {
   const { api } = load();
   const S = unnamed(api.save); S.club = 'club-06';
-  let html = api.stadiumView();
+  let html = stadiumAll(api);
   assert(html.includes('No other club has sold its stadium’s name yet'));
   S.league.naming['club-17'] = { company: 'Overtime Bet', category: 'sportsbook', annual: 14.2, years: 12, season: 1, week: 2, originalName: 'Dallas Field', newName: 'Overtime Bet Field' };
-  html = api.stadiumView();
+  html = stadiumAll(api);
   assert(html.includes('1 of 31 other stadiums carry a sponsor’s name') && html.includes('Overtime Bet Field') && html.includes('was Dallas Field') && html.includes('shady'));
 });
 
@@ -1857,10 +1859,10 @@ test('finances page renders every state without raw markup', () => {
   let html = api.financesView();
   assert(html.includes('Operating report') && html.includes('Player cafeteria'));
   assert(!html.includes('delegateNaming') && !html.includes('Team facilities'), 'Finances is money, budgets and prices');
-  assert(api.stadiumView().includes('Naming rights') && api.stadiumView().includes('delegateNaming'));
+  assert(stadiumAll(api).includes('Naming rights') && stadiumAll(api).includes('delegateNaming'));
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
-  html = api.financesView() + api.stadiumView() + api.facilitiesView() + api.ownershipDesk();
+  html = api.financesView() + stadiumAll(api) + api.facilitiesView() + api.ownershipDesk();
   assert(html.includes('Sign the deal') && html.includes('Needs your decision'));
   assert(!/<script|onerror/i.test(html));
 });
@@ -4487,6 +4489,15 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.deepEqual(api.validateSave(S), []);
 });
 
+test('the Stadium page shows one section at a time, and the briefing’s links open the right one', () => {
+  const { api } = ownedLive();
+  const over = api.stadiumView('overview'), build = api.stadiumView('newstadium'), reno = api.stadiumView('renovate');
+  assert(over.includes('data-stview="newstadium"') && over.includes('Briefing') && !over.includes('id="new-stadium"') && !over.includes('Stadium designs'));
+  assert(build.includes('id="new-stadium"') && build.includes('Stadium designs') && !build.includes('Briefing'), 'building at home and the designer sit together');
+  assert(reno.includes('id="renovate"') && reno.includes('Full renovation') && !reno.includes('Improvements'), 'no duplicate improvement cards');
+  assert(api.stadiumView('nonsense').includes('aria-selected="true">Overview'), 'an unknown section falls back to the overview');
+});
+
 test('finances: one pane shows at a time; stadium Build opens a choice of who pays on the Stadium page', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
@@ -4497,15 +4508,16 @@ test('finances: one pane shows at a time; stadium Build opens a choice of who pa
   assert(/id="fp-money" role="tabpanel">/.test(api.financesView()), 'an old pane falls back to Money');
   html = api.facilitiesView();
   assert(html.includes('data-fundopen="facility"') && !html.includes('data-fundopen="upgrade"'), 'team facilities only');
-  html = api.stadiumView();
-  assert(html.includes('data-fundopen="upgrade"') && !html.includes('data-fund="upgrade:club"'), 'cards carry one Build button');
+  html = stadiumAll(api);
+  assert(!html.includes('data-fundopen="upgrade"') && html.includes('id="reno-boards"'), 'boards are a part in Renovate, not a card of their own');
+  assert(html.includes('data-fundopen="renovation"') && !html.includes('data-fund="renovation:club"'), 'the full renovation carries one Build button');
   assert(!html.includes('id="fundPane"'));
   S.finance.clubCash = 10;
-  api.financeUi.fund = { id: 'upgrade', mode: '' };
-  html = api.stadiumView();
+  api.financeUi.fund = { id: 'renovation', mode: '' };
+  html = stadiumAll(api);
   assert(html.includes('id="fundPane"') && html.includes('Who pays?'));
-  assert(/data-fund="upgrade:club" disabled/.test(html), 'the club cannot pay $60M from $10M');
-  assert(/data-fund="upgrade:owner">/.test(html) && html.includes('data-decline="upgrade"'));
+  assert(/data-fund="renovation:club" disabled/.test(html), 'the club cannot pay for it from $10M');
+  assert(/data-fund="renovation:owner">/.test(html) && html.includes('data-decline="renovation"'));
   api.financeUi.fund = null; api.financeUi.pane = 'money';
 });
 
@@ -4623,14 +4635,14 @@ test('relocation pages render in every state, and names are escaped', () => {
   html = api.relocationView();
   assert(html.includes('Withdraw the application') && html.includes('set aside'));
   assert(!html.includes('Compare sites') && !html.includes('Authorize visit') && !html.includes('Open talks'), 'no scouting once the club is going');
-  assert(api.stadiumView().includes('We have applied to move'));
+  assert(stadiumAll(api).includes('We have applied to move'));
   assert(!html.includes('<img src=x'));
   const league = api.leagueView();
   assert(league.includes('You have asked the owners') && league.includes('Promise support') && !league.includes('Your vote'));
   runVote(api, S);
   assert(api.relocationView().includes('approved the move') && api.relocationView().includes('data-bridge="temp"'));
   assert(!api.relocationView().includes('Compare sites'));
-  const home = api.stadiumView();
+  const home = stadiumAll(api);
   assert(home.includes('We are leaving') && !home.includes('Compare sites') && !home.includes('Improvements') && !home.includes('of your search'));
   assert.equal(api.authorizeVisit(S, offers(S).find(x => x.status === 'open').id, plan()), 'moving');
   assert(api.waitingItems(S).find(x => x.id === 'build').route === 'relocation');
@@ -7281,7 +7293,7 @@ test('a saved design builds at home too, and the building that opens is made of 
 
 test('designer: the Stadium page prices a draft part by part, checks it, keeps it, and escapes its name', () => {
   const { api, S } = ownedLive(11);
-  let html = api.stadiumView();
+  let html = stadiumAll(api);
   assert(html.includes('id="stadium-designs"') && html.includes('Where the money goes') && html.includes('No saved designs yet'));
   const u = api.stadiumUi().designer;
   assert.equal(u.draft.base, 'standard');
@@ -7292,12 +7304,12 @@ test('designer: the Stadium page prices a draft part by part, checks it, keeps i
   assert(api.designerChange('designSeatsTarget', '55000'));
   assert.equal(u.draft.seats, 55000);
   assert(!api.designerChange('designName', '<b>Big</b> House'));
-  html = api.stadiumView();
+  html = stadiumAll(api);
   assert(html.includes('55,000') && html.includes('&lt;b&gt;Big&lt;/b&gt; House') && !html.includes('<b>Big</b>'));
   // A design too big for the site it is priced on cannot be kept.
   assert(api.designerChange('designPlaza', 'yes'));
   assert.equal(api.saveDesign(S, u.draft), 'design-1');
-  html = api.stadiumView();
+  html = stadiumAll(api);
   assert(html.includes('data-design-edit="design-1"') && html.includes('&lt;b&gt;Big&lt;/b&gt; House'));
   assert(html.match(/id="homeDesign"[^]*?value="design-1"/), 'the home build picker lists it');
 });
@@ -7440,7 +7452,7 @@ test('the stadium improvements are renovation packages: a project on the buildin
   assert.equal(api.operatingCapacity(S, S.club), cap - 3000);
   const g = api.gate(S, S.club);
   assert(g.detail.seats.reduce((a, x) => a + x.seats, 0) <= cap - 3000 + 5, 'tickets are sold only for the seats open');
-  assert(api.stadiumView().includes('3,000 seats closed'));
+  assert(stadiumAll(api).includes('3,000 seats closed'));
   weeks(api, S, 40);
   assert.equal(p.status, 'active');
   assert.equal(api.capacityOf(st), cap + 6000, 'the deck is built once');
@@ -7479,10 +7491,10 @@ test('every club’s new stadium under way has a project, and the pages show the
   // The Stadium page: the planner shows now and after, the seats open meanwhile, and starts the work.
   api.stadiumUi().reno.actions = { seating: 'enhanced', lounge: true };
   S.finance.clubCash = 500;
-  let html = api.stadiumView();
+  let html = stadiumAll(api);
   assert(html.includes('id="renovate"') && html.includes('Seats open meanwhile') && html.includes('Now') && html.includes('After'));
   assert.equal(api.startRenovation(S, [{ type: 'seating', to: 'enhanced' }, { type: 'lounge' }], 'club', '<i>Refit</i>'), 'ok');
-  html = api.stadiumView();
+  html = stadiumAll(api);
   assert(html.includes('id="stadium-projects"') && html.includes('&lt;i&gt;Refit&lt;/i&gt;') && !html.includes('<i>Refit</i>'));
   assert(html.includes('A renovation is already under way'));
 });

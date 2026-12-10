@@ -14,6 +14,8 @@
 - Land is permanent in `S.world.sites` (keyed `marketId/slug`, from `SITE_ROSTER`); offers on it are in
   `S.world.offers`. Read offers with `offersOf(S)` / `offerById(S, id)`, which add the site's facts; write physical
   facts to the site (`siteById`), never to an offer.
+- A stadium is made of parts (`stadium.components`). Capacity is `capacityOf(st)`, the sum of its seats; change a
+  building through its parts (`installPart`), and read what they do for the tenant with `componentEffects`.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

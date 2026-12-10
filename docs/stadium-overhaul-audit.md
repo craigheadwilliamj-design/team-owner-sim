@@ -1288,3 +1288,161 @@ building bought with a mortgage.
 
 **Next:** Phase J, events and commercial development.
 
+
+## 16. Phase J report (events and commercial development)
+
+**What changed (save v64).**
+- Routine events (spec 18). A building the club holds a stake in can book
+  concerts, festivals, neutral-site college games, shows and community days.
+  - The owner picks a venue strategy: football first (the default, nothing
+    booked), conservative, balanced or aggressive.
+  - Management books a whole season at once from the building's own stream
+    (`bookEvents`). The same building, season and strategy always book the same
+    dates. Before the first game a change books this season; after, the next.
+  - Records are compact: one row per kind a season on `stadium.events`.
+  - Promoters run the shows. The building keeps a rental fee, a cut of the
+    gross, half the concessions and its parking, and pays to convert the field
+    and open the gates (`routineTake`). A concert's ticket money is never the
+    building's profit.
+  - Events sit on the calendar. Games and festivals on the grass take field
+    dates (`busyDays`); everything counts against the weather's event dates
+    (16 open-air, 30 under a roof). Events wear the field by their real use
+    (`eventUse`, added to `tenantUse`).
+  - Their money reaches the building's books (`events`) and comes back to the
+    club as property income. Community days lift the home crowd's mood a little.
+- Major event bidding (spec 19). `world.majors` holds hosting rights for
+  seasons ahead: the Leagues' Cup, a college championship game, bowls, soccer
+  tournament matches (every fourth season), soccer exhibitions, stadium concert
+  residencies, and rugby and minor-league finals.
+  - Each has mandatory requirements (seats, suites, a wide or grass field,
+    condition, an NGA tenant for the Cup) and weighted criteria (capacity,
+    quality, hospitality, market, transit, experience, rotation).
+    A bid may count on renovations already approved (`plannedBuilding`).
+  - The owner bids from the club's home with a guarantee (none, one or two
+    steps) and an optional hospitality commitment. Both strengthen the bid
+    and come out of the money.
+  - Bids close a season after they open. The award goes to a stadium id, with
+    a little seeded luck per candidate, so reopening a menu changes nothing.
+    Light soccer grounds compete for soccer and rugby events.
+  - Hosting pays by `majorTake`: the organizer's fee, concessions and parking,
+    against staff days, any guarantee and any commitment. Small events are
+    marginal by design.
+  - Money goes to whoever runs the building: through its books when the club
+    holds a stake, otherwise to the club on a new `events` ledger line (only
+    the Cup can be bid for from a leased home).
+  - Stadiums remember what they hosted (history `hosted`), which counts as
+    experience in later bids.
+- Leagues' Cup (19.6). Cups through LXV keep their recorded hosts
+  (`CUP_HOSTS`). From the first Cup after those, hosting goes to bidding,
+  announced three seasons ahead and awarded two ahead.
+  - `cupHost` reads the award (`cupAward`): the building's first NGA tenant
+    names the club, so a shared stadium hosts once.
+  - A club leaving the building does not take the rights with it. If no club
+    plays there any more, the old rule picks a replacement.
+- Naming value (20.3). `namingValue` is multiplied by the building's
+  commercial reach (`exposureOf`):
+  - tenants' and events' crowds, with diminishing returns, up to +18%;
+  - major events hosted or awarded within two seasons, up to +12%;
+  - an entertainment district, +5%.
+  A building that hosts nothing else is valued exactly as before.
+- Stadium partners (20.5 and 20.6). Six packages belong to the building:
+  presenting, hospitality, concessions and beverage, digital, transportation
+  and entertainment district.
+  - The owner sends a package to market. Management signs within its mandate,
+    or nobody bites. One try a season per package, from a seeded stream.
+  - Some packages have needs: 60 suites, modern boards, transit or a garage,
+    a district.
+  - A soccer tenant's own beverage sponsor cuts the concessions package's
+    value by 15%.
+  - Deals run three to five years, pay through the building's books
+    (`partners`), and stay with the building if it is sold.
+- Developments (spec 21). `world.developments` holds retail, restaurants,
+  hotels, offices, a team store, entertainment venues, a museum and parking
+  garages on the building's site, owned by the club's owner.
+  - Land comes from the site's spare acres first, then from surface parking,
+    which loses spaces, with a warning. A store and a museum are one each.
+    Low expansion land is flagged.
+  - Building takes a season. The money is paid on approval (club, owner or
+    borrowing within `debtRoom`).
+  - Occupancy follows from:
+    - the site's ratings and the market;
+    - the stadium's crowds, with diminishing returns;
+    - its own kind next door;
+    - convention centers, for hotels;
+    - a district;
+    - its condition, which slips 2 points a year.
+  - A lease to an operator pays a steady share. Running it ourselves earns
+    more when busy and less when not, with a seeded yearly swing.
+  - Income goes to the club on a new `developments` ledger line. A garage adds
+    2,500 spaces to the building (`outside.garages`).
+- Entertainment districts (21.7). A district forms from what is built: three
+  kinds of hospitality and entertainment plus a plaza. It lifts occupancy,
+  events and reach, and opens the district partner package.
+- Competing venues (29.1 and 29.2). `world.venues` holds light arenas,
+  convention centers and soccer grounds per market, drawn from the save id.
+  - Arenas take concerts.
+  - Convention centers take shows and fill hotels.
+  - Soccer grounds bid for soccer and rugby events.
+- The Stadium page has an Events and business section with five cards:
+  - the strategy and the season's events;
+  - major events to bid for, with the hosting estimate;
+  - partner packages;
+  - developments, with a build form showing cost, occupancy and yield;
+  - the market's other venues.
+
+**Preserved.**
+- The baseline seeds give identical owner and league finances and the same
+  stadium events over ten seasons. Nothing moves money until the owner acts.
+- The Cup's host changes for seasons after Cup LXV, now chosen by bidding.
+  The host has no effect on any club's books.
+- A v63 save plays two seasons with the owner's ledger identical to the cent.
+- New ledger lines (`events`, `developments`) appear only when they carry
+  money.
+- Saves grow about 28 KB.
+
+**Migration (v63 to v64).**
+- Venues are added from the save id, with no developments and no partner
+  tries.
+- Future major events are announced.
+- The Cups of the current and next season keep the old choice; later ones are
+  open for bids.
+- No randomness is taken from the game's stream.
+- Fixture `test/fixtures/v63-save.json`: seed 6363, season 3, the owner's
+  building bought with a mortgage.
+
+**Tests.**
+- 13 new tests:
+  - strategy booking;
+  - calendar, wear, arenas and books;
+  - announcements, eligibility and non-rerollable awards;
+  - bids, guarantees and hosting money;
+  - Cup awards by stadium with the replacement rule;
+  - Cup money from a leased home;
+  - commercial reach;
+  - partner packages;
+  - developments, land, garages and districts;
+  - venues;
+  - the v63 upgrade;
+  - two seasons from a v63 save.
+- `npm test`: 447 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- Permanent versus commercial stadium names (20.4) and naming deals keyed to
+  the stadium rather than the club's lease (20.2) are not refactored yet. The
+  naming system still writes the lease's display name. A safe move needs every
+  historical record checked, so it is left to Phase K with the other
+  ownership-change consequences.
+- International mega-events (World Cup, Olympics) are not offered. The
+  catalogue is a table, so they can join as event kinds with geographic
+  eligibility.
+- AI owners do not book routine events or build developments (Phase M). They
+  do compete for major events through their buildings.
+- Selling a completed development, ground leases and joint development (21.4)
+  are not offered.
+- Competing venues do not yet affect tenant recruitment or rents (29.2).
+- A franchise's own sponsors and the stadium's packages are not checked for
+  category exclusivity against each other. Only the tenant beverage conflict
+  is modeled.
+
+**Next:** Phase K: sales, retirement, disposition, demolition, reactivation
+and history.

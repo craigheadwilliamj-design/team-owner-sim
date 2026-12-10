@@ -33,6 +33,11 @@
 - Outside organizations are light profiles in `S.world.orgs` (no rosters or results). A stadium can hold several
   leases; an organization's lease has `org:true` and `terms`. Sign with `offerLease`/`signTenant`, end with
   `endOrgLease`; tenants' money reaches the building through `tenantWeek`. Count use with `tenantUse`.
+- Events and business (Phase J): a building's venue strategy and season of events are `stadium.events` (book with
+  `bookEvents`, set with `setVenueStrategy`); major events are `S.world.majors`, awarded to stadium ids (`bidMajor`,
+  `awardMajor`; the Cup reads `cupAward` before its old rule). Naming value includes `exposureOf`. Partner packages
+  live on the stadium (`stadium.partners`), developments in `S.world.developments`, competing venues in
+  `S.world.venues`. Ledger lines that only appear when they carry money are listed in `CONDITIONAL_LINES`.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

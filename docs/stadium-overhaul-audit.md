@@ -715,3 +715,90 @@ building's parts. `npm test`: 395 game and 20 uniform-lab tests pass.
 - Technology has a grade but does not age yet (Phase H maintenance).
 
 **Next:** Phase E, the cost engine and the design interface.
+
+## 11. Phase E report (cost engine and designer)
+
+Save format v59.
+
+**Implemented.**
+- Component costs (spec 8.1, `costEstimate`): the stands priced per 1,000
+  seats by level (decks dearer than the lower bowl), the seats and their
+  finish, concourses and amenities (expanded concessions cost a quarter
+  more), suites and club lounges, the roof (from a partial roof to a
+  retractable one), the field, video boards, plaza and parking, then
+  architects, permits and contingency as shares of the hard costs. The
+  estimate comes back line by line.
+- Quality tiers (spec 8.2): economy, standard, enhanced, premium and luxury,
+  set separately for structure, seating, hospitality and technology. Each
+  multiplies its own part's price. The structure's tier sets the foundation
+  (economy is light, enhanced and up reinforced); premium technology brings
+  modern boards. A stadium's seating and hospitality finish is stored on the
+  building (`components.quality`).
+- Site and market modifiers (spec 8.3): ground conditions (brownfield 1.08,
+  waterfront 1.06, greenfield 0.97) and a local construction index from the
+  metro size, cheaper in Mexico (0.88) and a little dearer in Canada (1.05).
+  Land and the city's site work are priced with the site and never scaled.
+- Calibration (spec 8.4): a standard 60,000-seat stadium on plain ground in
+  an average market still costs $650M; every other price follows from the
+  parts. Against the old flat formula, on plain ground: value 453 vs 460,
+  standard 650 vs 650, showpiece 1,043 vs 975 at 60,000 seats; 617 / 831 /
+  1,277 vs 615 / 865 / 1,300 at 78,000. Very large bowls now cost less than
+  the old straight line (a 90,000-seat site: $940M vs $1,010M).
+- Designs are specs: name, the preset it started from, a seat target or
+  fill the site, roof, field, suites, concessions, plaza and the four
+  quality tiers. The three presets are specs. What fans and sponsors make
+  of a building (opening mood, naming value) now comes from its roof and
+  finishes (`prestigeOf`), which gives the presets exactly their old values.
+- Saved design proposals (spec 9.5): up to eight on the stadium file, kept
+  by name (saving the same name updates it). Every Build picker (home build
+  and relocation) lists them after the presets. A filed plan, ballot or
+  build keeps a copy, so editing the design later does not change it.
+  Validation refuses unknown roofs, tiers, seat targets out of range, and
+  names left blank.
+- The designer (spec 9): a "Stadium designs" section on the Stadium page.
+  Start from a preset or a saved design, change any part or tier, price it
+  at any of the home sites or the relocation site in focus, and see seats,
+  cost, years to open, opening mood, naming value, the line-by-line bill and
+  the architects' checks (`stadiumChecks`). A design that fails a check
+  cannot be kept.
+- Naming rights read the building: a domed or roofed home is worth 8 to 10%
+  more to a sponsor than an open-air one.
+
+**Behavior changes (intended).** New stadiums cost what their market and
+ground say: Toronto builds dearer than before, Mexico City cheaper, and the
+biggest bowls cost a little less. AI home builds and relocations price the
+same way, so their public money and choices can differ from main's in long
+games. A save carried over from main's v58 build plays two seasons with the
+owner's books identical (test), and the baseline seeds (11, 12345, 54321)
+give identical owner and league finances and the same stadium events over
+ten seasons: the hands-off owner never builds, and AI construction in those
+seeds is unaffected in that window.
+
+**Migration (v58 to v59).** Each stadium's seating and hospitality finish
+comes from the design it was built to (record homes: standard). The stadium
+file gets an empty list of saved designs. Builds under way keep their preset
+key. No randomness. Fixture `test/fixtures/v58-save.json` (seed 5858: owner
+improvements, an AI home build under way).
+
+**Tests.** Eight new tests: calibration and part prices, market and ground
+modifiers, quality and prestige, saved designs (limits, updates, building
+from one, a filed copy surviving edits, validation, round trip), a saved
+design at home, the designer page (pricing, checks, escaping, saving), the
+v58 upgrade, and two seasons against main. A failing deepEqual on large
+values now prints the first differing paths instead of a diff that could
+kill the run. `npm test`: 403 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- Complexity modifiers beyond the roof and foundations (unusual shapes,
+  phased construction, cantilevers) are not modeled.
+- Automatic sizing is the seat target clamped to the site; there is no
+  solver that trades decks against land.
+- Home sites (next door, downtown, the interstate) have no ground class and
+  are not checked against acreage, as in Phase D.
+- Renovations and additions are still the improvement projects; pricing
+  them through the cost engine belongs with Phase F (unified construction and renovation projects).
+- Financing and politics are unchanged: public shares, ballots, league
+  votes and debt work on the new price exactly as they did on the old one.
+
+**Next:** Phase F, construction and renovation as unified projects.
+

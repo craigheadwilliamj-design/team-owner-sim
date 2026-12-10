@@ -800,5 +800,132 @@ kill the run. `npm test`: 403 game and 20 uniform-lab tests pass.
 - Financing and politics are unchanged: public shares, ballots, league
   votes and debt work on the new price exactly as they did on the old one.
 
-**Next:** Phase F, construction and renovation as unified projects.
+**Next:** Phase F, construction and renovation as unified projects (section 12).
+
+## 12. Phase F report (construction and renovation)
+
+Save format v60.
+
+**Implemented.**
+- Unified development projects (`S.world.projects`). Every piece of
+  stadium construction is one record:
+  - Kinds: a new stadium (relocation build, a build at home, or an AI
+    club's build at home) or a renovation of a standing building.
+  - Each record carries its stage, actions, budget, spending, funding,
+    schedule, seats closed and slips.
+  - New-stadium build records keep their plan and name their project
+    (`projectId`). The integrity check refuses a build with no live project.
+  - Finished and cancelled projects stay listed for three seasons. After
+    that, the stadium's history keeps them.
+- Stages: approval (a ballot), construction, complete or cancelled.
+  - A withdrawn plan or a lost ballot cancels its project.
+  - The opening completes it and records the new stadium's id.
+- Progressive spending (spec 13.4):
+  - Renovations spend week by week, once, in step with the schedule. Owner
+    or club money is set aside at approval.
+  - Borrowing is approved at the start but drawn as the work is done.
+    Undrawn approved borrowing counts against the league limit from day
+    one (`debtRoom`), so commitments reduce what is available.
+  - New stadiums record what they have spent at each league year. How they
+    are paid is unchanged (see deferred).
+- Schedules and delays:
+  - Renovations run in weeks, offseason included. New stadiums run in
+    seasons, with the forecast opening on the project.
+  - A renovation slips about 30% of the time, by 2 to 6 weeks. This is
+    settled when it starts, from the project's own stream, so the league's
+    luck is untouched. The budget's contingency covers it, and the owner is
+    told.
+  - New-stadium slips (unchanged rules) update the project's forecast.
+- Renovation actions (spec 33.8, 37.6, `RENOVATION_ACTIONS`):
+  - The actions: reinforce the structure, take out or add an upper deck,
+    replace the seats at a quality tier, add or replace a roof, replace the
+    field, change the suite count, a club lounge, boards and concourses,
+    expanded concessions, a fan plaza, and general renovation.
+  - `renovationPlan` applies them in a fixed order to a copy of the
+    building, so reinforcing in the same plan lets it carry a roof or a deck.
+  - Each action is priced in the building's market and closes the seats it
+    takes out of use.
+  - The plan is checked with the Phase D rules: a roof needs supports, a
+    deck needs structure, the site's land limits what fits.
+- Component dates: parts record when they were installed
+  (`components.installed`).
+  - Replacing a part sets its year; kept parts keep theirs.
+  - General renovation modernizes the building without resetting its age.
+- Temporary restrictions (spec 22.5):
+  - Seats closed by work under way leave the operating capacity
+    (`operatingCapacity`), which is what tickets, premium seating and
+    game-day sales read. The building's capacity is unchanged.
+  - Closures end with the work.
+- Improvements are renovation packages:
+  - The upgrade, suites, plaza, upper-deck and renovation improvements are
+    now fixed-price bundles of actions run as projects.
+  - The upper deck closes 3,000 seats while it is built, and general
+    renovation about one seat in fifteen.
+  - A package installs its part once, when the work finishes.
+- The Stadium page:
+  - A Projects section shows stage, spent against budget, the forecast,
+    slips and seats closed.
+  - A Renovate planner shows the building now and after (kept, changed,
+    removed), the seats open meanwhile, the price line by line, weeks and
+    checks, and starts the work with club cash, borrowing or the owner's
+    money. One custom renovation runs at a time.
+
+**Preserved.**
+- A save carried over from main's v59 build, with two improvements under
+  construction (one borrowed for), plays two seasons with the owner's
+  ledger and books identical (test).
+- The baseline seeds (11, 12345, 54321) give identical owner and league
+  finances and the same stadium events over ten seasons. Saves grow about
+  5 KB.
+
+**Behavior changes (intended).** These apply to projects started from now on:
+- Borrowing for stadium improvements is drawn as the work goes, so it costs
+  less interest during construction.
+- Improvements can slip a few weeks.
+- The upper deck and general renovation close seats while they run.
+
+**Migration (v59 to v60).**
+- Every stadium under way gets a project, with its spending so far by its
+  schedule.
+- The owner's stadium improvements under construction become renovation
+  projects with their weeks done. They are already paid in full, close
+  nothing and never slip, so they finish exactly when they would have.
+- Parts record the year the building opened, or unknown. No randomness.
+- Fixture `test/fixtures/v59-save.json`: seed 5959, an AI home build under
+  way, and video boards (owner's money) and the upper deck (borrowed) under
+  construction.
+
+**Tests.**
+- Nine new tests:
+  - Plans and structural rules.
+  - A renovation from start to finish (money set aside, seats closed,
+    spending once, kept parts unchanged, age kept).
+  - Slips from the project's own stream.
+  - Progressive borrowing and cancellation.
+  - Packages as projects.
+  - New-stadium stages, slips and opening.
+  - Projects for AI builds, and the page.
+  - The v59 upgrade.
+  - Two seasons against main.
+- `npm test`: 412 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- New stadiums are still paid when they are approved: owner money and
+  borrowing are set aside at filing or announcement, as before. Drawing
+  their financing as they are built belongs with Phase G (project financing,
+  property-backed loans).
+- Cost overruns beyond contingency, rescoping a project mid-build and
+  suspending construction are not modeled. A slip uses the contingency
+  only.
+- Renovations are only for the owner's club. AI capital planning
+  (renovate, expand, replace) is Phase M.
+- Component condition and wear by part (repairs that restore a part) wait
+  for Phase H, deterioration and maintenance. General renovation still
+  works on the building's condition.
+- The relocation application before the league vote is not a project
+  stage. The build becomes a project when the owners approve it.
+- Event-specific capacity (concert stages, closed decks for soccer) is
+  Phase J.
+
+**Next:** Phase G, property finances and ownership.
 

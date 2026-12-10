@@ -19,6 +19,9 @@
 - A design is a spec (`PRESET_SPECS`, or one the owner kept in `S.stadium.designs`); resolve a picker value with
   `designChoice(S,key)` and store the result, so later edits do not change a filed plan. Price new building with
   `costEstimate`/`stadiumCost`, never a flat formula.
+- Construction is a development project in `S.world.projects` (stages, schedule, spending, closures). Renovations
+  change a building through `RENOVATION_ACTIONS` (`renovationPlan`, `startRenovation`); sell seats against
+  `operatingCapacity`, not `capacityOf`, and check borrowing room with `debtRoom` (it counts approved, undrawn debt).
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

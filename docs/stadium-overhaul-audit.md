@@ -1446,3 +1446,140 @@ building bought with a mortgage.
 
 **Next:** Phase K: sales, retirement, disposition, demolition, reactivation
 and history.
+
+## 17. Phase K report (lifecycle and history)
+
+Run under William's standing approval of Dec 10 to finish Phases K to M back to
+back, merging each PR once CI passes. Choices made without asking are marked
+**Decided (recommended option)**.
+
+**What changed (save v65).**
+- Disposition (30.1 to 30.3, 30.8). When the last tenant leaves a building,
+  `refreshTier` schedules a disposition event for the next season
+  (`stadium.disposition {due, reason}`). `dispositionsYear` runs at the
+  rollover and looks only at buildings with an event due. It never sweeps
+  every inactive stadium.
+  - The owner decides.
+    - A city decides its own buildings (`cityDisposition`).
+    - An AI club hands its former building to the city.
+    - An organization keeps its own.
+    - The owner's club decides for buildings it holds a stake in.
+  - The city weighs (`keepScore`) condition, remaining life, heritage, and
+    whether the market still has an NGA club. Against that it sets the
+    building's land value and its demolition cost. A newer building on the same
+    site means the old one comes down.
+  - Outcomes:
+    - kept available (reviewed again in five seasons);
+    - repurposed for a seeking outside organization, with the upper deck
+      removed for a small crowd;
+    - sold to an investor;
+    - mothballed (when heritage is high);
+    - demolished;
+    - rarely abandoned (only when demolition costs far more than the land is
+      worth, and then only a quarter of the time).
+  - Each decision is drawn from the building's own stream for that season.
+    It is recorded in the building's history, and repeating it changes
+    nothing.
+  - In a 30-season hands-off run (seed 12345), 16 buildings were vacated.
+    Nine were demolished, two repurposed, three mothballed, two kept
+    available, and none abandoned.
+- Demolition (30.5, 30.10). `demolitionCost` covers:
+  - size;
+  - roof (a dome costs 1.8 times as much, a retractable roof 1.9 times);
+  - setting (urban 1.4, waterfront 1.2, brownfield 1.15);
+  - remediation, on a fifth of buildings;
+  - the local building index;
+  - less salvage.
+  A demolished building goes to the historical tier and its site becomes
+  available. A market's left-behind pointer to it is cleared, and `tempHome`
+  will not send a club to it. Nothing recurring touches it again.
+- Departure negotiations (30.4). When a city takes down a public building the
+  owner's club left within three seasons, it asks for 30% of the cost
+  (`S.stadium.claims`).
+  - The owner pays, or contests. Contesting costs $0.5M in legal fees and a
+    little home mood, and the club loses in court half the time, paying the
+    claim plus a quarter. That makes it a gamble, not a free pass.
+  - **Decided (recommended option):** an unanswered claim is paid by the
+    president at the next rollover, rather than left open indefinitely.
+  - Lease exit payments stay in `relocationCosts`. Nothing is counted twice.
+- Buildings the owner's club owns but no longer plays in (30.2). They stay
+  active and the owner decides:
+  - mothball;
+  - reopen;
+  - sell to the city, at 55% of value for the club's share, less debt;
+  - demolish, paying the cost and getting the land's value back.
+  - Each week they cost money: half the upkeep while open and empty, a fifth
+    while mothballed, plus loans in full, less any tenants. This goes on a new
+    conditional ledger line, `otherProperty`.
+  - **Decided (recommended option):** before Phase K such a building cost
+    nothing at all. It now carries its holding cost. This only affects saves
+    where the owner built or bought a building and then left it.
+- Reactivation (30.9). An empty building's catch-up wear depends on its
+  status: mothballed 0.7, abandoned 2. It is applied once, when the building
+  is used again or when its disposition comes due.
+- History (31.1 and 31.2).
+  - `stadium.permanentName` is kept apart from the sponsor's name. A naming
+    deal only changes the display name, and every rename goes into the
+    history. A commemorative name becomes the permanent name.
+  - The capacity after each renovation is recorded.
+  - `stadiumProfile` reads any building, in any tier, from its record alone.
+- Heritage (31.3). `heritageOf` is built from:
+  - seasons of football, from opening to the last NGA departure;
+  - Cups hosted, worth 8 each;
+  - other major events, worth 2 each.
+  A new building starts at zero whatever it cost.
+- Owner legacy (31.4). `S.legacy` counts:
+  - buildings built, renovations, purchases and sales;
+  - developments, tenants signed, major events and Cups hosted;
+  - money that came back from property.
+  `ownerLegacy` adds what was put in, from the capital log, and the property
+  equity held now. Money spent and money returned are kept apart.
+- The Stadium page has a Lifecycle and history section:
+  - buildings we left, with their actions;
+  - the city's claim;
+  - a record for any stadium in the league;
+  - our property record.
+
+**Preserved.**
+- Over ten seasons the baseline seeds give identical owner and league
+  finances and the same stadium events. Only the league's count of buildings
+  by tier changes, because cities now decide what happens to empty buildings.
+- A v64 save plays two seasons with the owner's books the same outside game
+  day.
+- Saves grow by about 5 KB.
+
+**Migration (v64 to v65).**
+- Every building gets a permanent name. Where a naming deal applies, that is
+  the deal's original name.
+- Empty public and club-owned buildings get a disposition event next season.
+- Claims start empty and the legacy counters start at zero.
+- Fixture `test/fixtures/v64-save.json`: seed 6464, owner's building bought
+  in season 2, balanced events.
+
+**Tests.** 11 new tests:
+- scheduled, deterministic decisions;
+- what the city weighs, and replacement on the same site;
+- demolition cost, site release, no further simulation, and `tempHome`;
+- repurposing;
+- claims (paid, contested, and settled when unanswered);
+- former buildings;
+- wear by status;
+- names, profiles and heritage;
+- legacy;
+- the v64 upgrade;
+- carry-over.
+
+`npm test`: 458 game and 20 uniform-lab tests pass. One older test now allows
+a dormant building's single scheduled disposition.
+
+**Partially implemented or deferred.**
+- Relocating and expansion clubs still build. Choosing an existing available
+  stadium as a permanent home (30.7) belongs with AI completion in Phase M.
+- Naming deals still live on the club side. A club that leaves keeps its deal
+  with it, as before. Stadium-keyed naming contracts are not modeled.
+- Investors who buy a building only hold it until its next review. They do
+  not redevelop.
+- Owner-initiated demolition on a building the club shares with a partner is
+  blocked unless the club controls it.
+
+**Next:** Phase L: management experience.

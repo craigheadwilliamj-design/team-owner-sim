@@ -22,6 +22,10 @@
 - Construction is a development project in `S.world.projects` (stages, schedule, spending, closures). Renovations
   change a building through `RENOVATION_ACTIONS` (`renovationPlan`, `startRenovation`); sell seats against
   `operatingCapacity`, not `capacityOf`, and check borrowing room with `debtRoom` (it counts approved, undrawn debt).
+- A building the club holds a stake in keeps its own books (`stadium.books`). Charge rent with `rentFor(S,clubId)`;
+  `propertyWeek` passes the building's surplus to its owners and returns the club's share (`propertyIncome`). Property
+  loans live in `S.world.loans` (secured on the building, outside `debtRoom`). Value a building with `propertyValue`,
+  never its cost; ownership changes go through `propertyDeal`.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

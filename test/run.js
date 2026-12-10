@@ -84,9 +84,10 @@ const v56Save = fs.readFileSync(path.join(FIX, 'v56-save.json'), 'utf8');
 const v57Save = fs.readFileSync(path.join(FIX, 'v57-save.json'), 'utf8');
 const v58Save = fs.readFileSync(path.join(FIX, 'v58-save.json'), 'utf8');
 const v59Save = fs.readFileSync(path.join(FIX, 'v59-save.json'), 'utf8');
+const v60Save = fs.readFileSync(path.join(FIX, 'v60-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
-const NAMES = ['venueOf', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['venueOf', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -141,6 +142,9 @@ const unproject = y => {
   for (const p of y.finance?.projects ?? []) if (p.projectId) { const P = W?.projects?.[p.projectId]; if (P) p.weeksLeft = P.schedule.weeks - P.schedule.done; delete p.projectId; }
   for (const b of [...(y.builds ?? []), y.stadium?.homeBuild, ...(y.homeBuilds ?? [])]) if (b) delete b.projectId;
   if (W) { delete W.projects; delete W.nextProjectId; for (const st of Object.values(W.stadiums ?? {})) delete st.components?.installed; }
+  // v61: buildings' books, property loans, one property deal a season, and borrowing marked as taken up front.
+  if (W) { delete W.loans; delete W.nextLoanId; for (const st of Object.values(W.stadiums ?? {})) delete st.books; }
+  if (y.stadium) { delete y.stadium.propertySeason; if (y.stadium.application?.paid) delete y.stadium.application.paid.upfront; if (y.stadium.homeBuild?.paid) delete y.stadium.homeBuild.paid.upfront; }
   return y;
 };
 const unsite = y => {
@@ -620,7 +624,7 @@ test('v3 save upgrades with finances, and stadium talks survive', () => {
   const old = JSON.parse(v3Save);
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
-  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0, designs: [], nextDesignId: 1 });
+  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0, designs: [], nextDesignId: 1, propertySeason: 0 });
   assert.deepEqual(S.world.markets.slice(0, old.world.markets.length), old.world.markets);
   assert.deepEqual(sitesAsBefore(S).slice(0, old.world.sites.length), sitesAsBefore(old));
   const homes = S => Object.fromEntries(venueEntries(S).map(([id, L]) => { const x = JSON.parse(JSON.stringify(L)); delete x.stadium; delete x.opened; delete x.capacity; delete x.siteId; return [id, x]; }));
@@ -852,7 +856,8 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   assert.equal(H.status, 'building');
   assert.equal(H.opens, n + 1 + api.BUILD_SEASONS);
   assert.equal(S.finance.ownerCash, Math.round((cash - T.paid.owner) * 100) / 100);
-  assert.equal(S.finance.debt, 450);
+  assert(S.finance.debt < 450, 'the borrowing for the building is drawn as it goes up');
+  assert.equal(Math.round((S.finance.debt + api.undrawnDebt(S)) * 100) / 100, 450, 'and all of it counts against the limit now');
   assert(S.stadium.homeMood > mood, 'the fans like hearing it');
   assert.equal(api.relocationBlock(S), 'homeBuild', 'no move while it goes up');
   assert.equal(api.cityBlock(S), 'nothing', 'no renovation to ask the city for');
@@ -3678,7 +3683,8 @@ test('filing sets money aside, shows the city’s estimate but charges the true 
   assert.equal(A.paid.owner + A.paid.debt, total);
   assert(A.paid.debt > 0 && F.debt <= 450, 'borrows what the league allows first');
   assert.equal(F.ownerCash, +(cash - A.paid.owner - api.RELOCATION_FILING).toFixed(2));
-  assert.equal(F.debt, +(debt + A.paid.debt).toFixed(2));
+  assert.equal(F.debt, debt, 'the borrowing is approved, not drawn, until the owners vote');
+  assert.equal(api.undrawnDebt(S), A.paid.debt, 'but it counts against the limit');
   assert.equal(api.withdrawRelocation(S), 'ok');
   assert.equal(F.ownerCash, +(cash - api.RELOCATION_FILING).toFixed(2), 'the filing cost is not refunded');
   assert.equal(F.debt, debt);
@@ -7468,6 +7474,154 @@ test('projects carry over: a v59 save with improvements under way plays two seas
   const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y; };
   assert.deepEqual(f(B), f(A));
   assert(Object.values(B.world.projects).filter(P => P.package).every(P => P.stage === 'complete'));
+});
+
+// Phase G: property finances and ownership.
+test('valuation: a building is worth what it would cost again, less age and wear, blended with its rent, plus land; never what it cost', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06'), v = api.propertyValue(S, st);
+  assert(v > 50 && v < 1000, String(v));
+  const opened = st.opened;
+  st.opened = 2025; const fresh = api.propertyValue(S, st);
+  st.opened = 1960; const old = api.propertyValue(S, st);
+  st.opened = opened;
+  assert(fresh > v && old < fresh, 'older is worth less (heritage adds only a little)');
+  st.condition = 'Worn'; const worn = api.propertyValue(S, st);
+  st.condition = 'Modern'; const modern = api.propertyValue(S, st);
+  assert(worn < modern);
+  assert(modern - worn < 240, 'a renovation that costs $240M adds less than that, because the building keeps its age');
+  const pos = api.propertyPosition(S, st);
+  assert.deepEqual([pos.share, pos.debt, pos.equity], [0, 0, 0], 'the city owns it; the club has no equity');
+});
+
+test('property deals: buy the home from the city, one deal a season, and selling straight back loses money', () => {
+  const { api, S } = owned(11);
+  const F = S.finance, st = api.homeOf(S, 'club-06');
+  F.clubCash = 2000;
+  const rentBefore = api.rentFor(S, 'club-06'), buy = api.propertyDeals(S).find(d => d.kind === 'buy');
+  assert.equal(buy.price, Math.round(api.propertyValue(S, st) * 1.1 / 5) * 5);
+  assert.equal(api.propertyDeal(S, 'sell'), 'unavailable', 'a tenant cannot sell a building it does not own');
+  assert.equal(api.propertyDeal(S, 'buy', 'club'), 'ok');
+  assert.equal(F.clubCash, Math.round((2000 - buy.price) * 100) / 100);
+  assert.equal(api.clubStake(S, st), 1);
+  assert(venue(S, 'club-06').owned);
+  assert(api.rentFor(S, 'club-06') < rentBefore, 'upkeep instead of rent');
+  assert.equal(api.propertyDeals(S).find(d => d.kind === 'sell').why, 'One property deal a season. Next season.');
+  assert.equal(api.propertyDeal(S, 'sell'), 'blocked');
+  api.cur(S).number++;
+  const sell = api.propertyDeals(S).find(d => d.kind === 'sell');
+  assert(sell.price < buy.price, 'the round trip costs money');
+  assert.equal(api.propertyDeal(S, 'sell'), 'ok');
+  assert.equal(api.clubStake(S, st), 0);
+  assert.equal(venue(S, 'club-06').yearsLeft, 30, 'a long lease to play on');
+  assert(S.events.some(e => e.type === 'propertyDeal' && e.deal === 'sell'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('an investor’s stake: the building charges a fair rent, passes its surplus on by share, and the club’s share comes back as property income', () => {
+  const { api, S } = owned(11);
+  const F = S.finance, st = api.homeOf(S, 'club-06');
+  F.clubCash = 2000;
+  api.propertyDeal(S, 'buy', 'club');
+  const upkeepRent = api.rentFor(S, 'club-06');
+  assert.equal(api.propertyWeek(S, upkeepRent / 18), 0, 'owned outright, the rent covers the upkeep and nothing is passed on');
+  api.cur(S).number++;
+  const stake = api.propertyDeals(S).find(d => d.kind === 'stake' && d.share === .25);
+  assert.equal(api.propertyDeal(S, 'stake'), 'ok');
+  assert.deepEqual(st.owners.map(o => [o.share, o.control]), [[.75, true], [.25, false]]);
+  const rent = api.rentFor(S, 'club-06');
+  assert(rent > upkeepRent, 'a fair rent now');
+  const mine = api.propertyWeek(S, rent / 18), B = st.books.seasons[api.cur(S).number];
+  const surplus = rent / 18 - B.upkeep;
+  assert(Math.abs(mine - surplus * .75) < .02 && mine > 0);
+  assert(Math.abs(B.distributions['investor:' + st.id] - surplus * .25) < .02);
+  assert.deepEqual(api.validateSave(S), []);
+  api.cur(S).number++;
+  const back = api.propertyDeals(S).find(d => d.kind === 'buyback');
+  assert(back.price > stake.price, 'buying back costs more than the stake fetched');
+  assert.equal(api.propertyDeal(S, 'buyback', 'club'), 'ok');
+  assert.equal(api.clubStake(S, st), 1);
+  api.cur(S).number++;
+  assert.equal(api.propertyDeal(S, 'stake', 'club', .49), 'ok', 'the larger stake sells what it says');
+  assert.deepEqual(st.owners.map(o => o.share), [.51, .49]);
+  // A game week books it: rent out of the club, property income back.
+  const { api: a2, S: S2 } = ownedLive(11);
+  S2.finance.clubCash = 2000; a2.propertyDeal(S2, 'buy', 'club'); a2.cur(S2).number++; a2.propertyDeal(S2, 'stake');
+  for (let i = 0; i < 25 && !S2.finance.ledger.length; i++) a2.advance(S2);
+  for (let i = 0; i < 3; i++) a2.advance(S2);
+  assert(S2.finance.ledger.some(e => e.lines.propertyIncome > 0), 'property income on the club’s books');
+});
+
+test('a stadium loan: secured on a building the club builds itself, drawn as it goes up, interest added while it is built, then repaid through the rent', () => {
+  const { api, S } = ownedLive(11);
+  const F = S.finance;
+  F.ownerCash = 3000; F.debt = 0;
+  Object.assign(venue(S, 'club-06'), { condition: 'Worn', yearsLeft: 8 });
+  const T = api.homeBuildTerms(S, homePlan({ funding: 'loan' }));
+  assert.equal(typeof T, 'object', String(T));
+  assert.equal(T.paid.loan, Math.round((T.costs.build + T.costs.land + T.costs.infra) * api.PROPERTY_LTV * 100) / 100);
+  assert.equal(api.homeBuildTerms(S, homePlan({ funding: 'loan', share: .25, campaign: 'modest' })).paid.loan, undefined, 'no stadium loan on a building the city will own');
+  assert.equal(api.announceHomeBuild(S, homePlan({ funding: 'loan' })), 'ok');
+  const H = S.stadium.homeBuild, P = api.projectById(S, H.projectId), L = S.world.loans[P.loanId];
+  assert.deepEqual([L.status, L.drawn, L.approved], ['construction', 0, T.paid.loan]);
+  api.cur(S).number++; api.syncNewProjects(S);
+  assert(L.drawn > 0 && L.drawn < L.approved, 'drawn as the work goes');
+  const drawn = L.balance;
+  api.accrueConstructionLoans(S);
+  assert(L.balance > drawn, 'interest is added while it is built');
+  H.opens = api.cur(S).number + 1;
+  api.openHomeStadium(S);
+  const st = api.homeOf(S, 'club-06');
+  assert.deepEqual([L.status, L.stadiumId, L.drawn], ['repaying', st.id, L.approved]);
+  assert(L.payment > 0);
+  assert(Math.abs(api.rentFor(S, 'club-06') - (2 + (api.capacityOf(st) - 61000) / 1000 * .1 + L.payment)) < .2, 'the club pays the loan through its rent');
+  const before = L.balance, mine = api.propertyWeek(S, api.rentFor(S, 'club-06') / 18);
+  assert(L.balance < before, 'principal comes down');
+  assert(Math.abs(mine) < .02, 'nothing left over to pass on');
+  assert(api.propertyPanel(S).includes('construction loan'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('new stadiums are paid for as they are built: a relocation borrows the fee now and the stadium as it goes up; a denied one never borrowed', () => {
+  const { api, S } = ready();
+  const site = siteIn(S, 'toronto'), F = S.finance, debt = F.debt;
+  assert.equal(api.fileRelocation(S, site.id, { funding: 'mix' }), 'ok');
+  const A = S.stadium.application;
+  assert.equal(F.debt, debt);
+  for (const t of api.clubs) S.league.meeting.lobby[t.id] = 3;
+  assert(runVote(api, S).passed);
+  const b = api.buildOf(S), P = api.projectById(S, b.projectId);
+  const now = F.debt - debt;
+  assert(now > 0 && now < A.paid.debt, 'the fee and the rest now, not the stadium');
+  assert(Math.abs(now + (P.funding.debt ?? 0) - A.paid.debt) < .02, 'the stadium’s share is drawn as it is built');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('v60 save upgrades to v61: a plan that borrowed up front is marked so its refund pays the debt back; no loans or books on a leased building', () => {
+  const { api } = load();
+  const old = JSON.parse(v60Save);
+  const S = api.upgrade(JSON.parse(v60Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 60 && m.to === 61));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.deepEqual([S.world.loans, S.world.nextLoanId, S.stadium.propertySeason, S.stadium.homeBuild.paid.upfront], [{}, 1, 0, true]);
+  assert(!api.homeOf(S, 'club-06').books, 'the city’s building keeps no books of ours');
+  const strip = x => { const y = unproject(JSON.parse(JSON.stringify(x))); delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old), 'nothing else changes');
+  const debt = S.finance.debt;
+  api.applyIdentity(S);
+  assert.equal(api.withdrawHomeBuild(S), 'ok');
+  assert.equal(S.finance.debt, Math.round(Math.max(0, debt - old.stadium.homeBuild.paid.debt) * 100) / 100, 'the borrowing taken up front is paid back');
+});
+
+test('property carries over: a v60 save with a ballot pending plays two seasons with the owner’s books the same', () => {
+  const { api } = load();
+  const before = loadGame(path.join(FIX, 'v60-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
+  const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
+  const A = play(before, before.upgrade(JSON.parse(v60Save)).save), B = play(api, api.upgrade(JSON.parse(v60Save)).save);
+  assert.deepEqual(B.finance.ledger, A.finance.ledger);
+  const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y; };
+  assert.deepEqual(f(B), f(A));
 });
 
 (async () => {

@@ -38,6 +38,10 @@
   `awardMajor`; the Cup reads `cupAward` before its old rule). Naming value includes `exposureOf`. Partner packages
   live on the stadium (`stadium.partners`), developments in `S.world.developments`, competing venues in
   `S.world.venues`. Ledger lines that only appear when they carry money are listed in `CONDITIONAL_LINES`.
+- Lifecycle (Phase K): when the last tenant leaves, `refreshTier` schedules `stadium.disposition`; `dispositionsYear`
+  decides due ones at the rollover (`cityDisposition`; `demolishStadium` moves a building to the historical tier and
+  frees its site). A historical building gets no simulation. Keep `permanentName` apart from the display name
+  (renames go into `history`); owner career counters are `S.legacy` (updated in `record`).
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

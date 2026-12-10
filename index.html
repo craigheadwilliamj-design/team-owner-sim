@@ -796,6 +796,7 @@ button.go.alt{background:var(--surface);color:var(--fg);border:1px solid var(--c
 .rfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
 .rfield{display:grid;gap:3px;font-size:.8rem;color:var(--muted);font-weight:600}
 .rfield select{width:100%;color:var(--fg);font-weight:400}
+select.wide{display:block;width:100%;max-width:100%;margin:6px 0}
 .rcard .costrow b{font-size:1.15rem}
 .rland{display:flex;align-items:baseline;gap:8px}.rland b{font:900 2.4rem/1 var(--display)}.rland span{color:var(--muted)}
 .rquarters{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.rquarters span{height:10px;border-radius:3px;background:var(--rule-soft)}.rquarters span.on{background:var(--gain)}
@@ -1617,7 +1618,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=60;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=61;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -2360,7 +2361,7 @@ function newSave(seed=newSeed()){
     draft:makeDraft(r,1),history:[],draftHistory:[],cupHosts:{}};
   propertyFromLeases(S,S.world.leases,id=>byId.get(id).marketId,1);
   placeRecordHomes(S);
-  Object.assign(S.world,{projects:{},nextProjectId:1});
+  Object.assign(S.world,{projects:{},nextProjectId:1,loans:{},nextLoanId:1});
   calibrateRosters(S);
   S.facilities=makeClubFacilities(steadyRng(S,'facilities'));
   makeCap(S,r);
@@ -3510,7 +3511,7 @@ function propertyFromLeases(S,legacy,marketOf,season){
   for(const st of Object.values(W.stadiums))refreshTier(S,st,season);
 }
 
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const marketById=(S,id)=>S.world.markets.find(m=>m.id===id);
@@ -3921,7 +3922,7 @@ function stadiumView(){
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
+  return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+propertyPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
     '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
     (B||A?'':newStadiumSection(S))+(B?'':designerPanel(S))+(B?'':projectParts(S).fundDialog());
 }
@@ -4052,6 +4053,32 @@ function projectsPanel(S){
 }
 const actionLabel=a=>{const d=RENOVATION_ACTIONS[a.type];if(!d)return a.type;
   return a.to===undefined?d.label:d.label+': '+(a.type==='suites'?a.to+' suites':a.type==='seating'?QUALITY[a.to]?.label.toLowerCase()+' seats':a.type==='roof'?ROOFS[a.to]?.label.toLowerCase():SURFACES[a.to]?.label.toLowerCase());};
+// The building as property (spec 12.5, 14): who owns it, what it is worth, what is owed on it, its books this
+// season, and the deals open on it.
+function propertyPanel(S){
+  const st=homeOf(S,S.club),L=homeLease(S,S.club);
+  if(!st||L.temporary)return '';
+  const W=S.world,pos=propertyPosition(S,st),n=cur(S).number,B=st.books?.seasons?.[n],pct=x=>Math.round(x*100)+'%',u=stadiumUi.property;
+  const who=o=>{const e=W.entities[o.entity];return e?.kind==='club'?teamName(o.entity.slice(5)):e?.kind==='public'?'The city of '+(marketById(S,e.marketId)?.name??marketNames(e.marketId)[0]):e?.kind==='investor'?'A private investor':e?.kind==='organization'?'A local organization':o.entity;};
+  const owners='<ul class="plain">'+st.owners.map(o=>'<li>'+esc(who(o)+': '+pct(o.share)+(o.control?', in control':', no say in decisions'))+'</li>').join('')+'</ul>';
+  const loans=loansOn(S,st.id),construction=Object.values(W.loans??{}).filter(x=>x.status==='construction'&&x.borrower===clubOwner(S.club));
+  const debtList=loans.length||construction.length?'<ul class="plain">'+[...loans,...construction].map(x=>'<li>'+esc(x.name+': '+m1(x.balance)+' owed at '+(x.rate*100).toFixed(1)+'%'+(x.status==='repaying'?', '+m1(x.payment)+' a year for '+x.years+' years':', drawn as it is built ('+m1(x.drawn)+' of '+m1(x.approved)+')'))+'</li>').join('')+'</ul>':'<p class="dk-empty">Nothing is owed on the building.</p>';
+  const books=pos.share&&B?'<details class="fullreport"><summary>The building’s books this season</summary><div class="wide"><table class="compare"><tbody>'+
+    [['Rent from the club',B.rent],['Upkeep',-B.upkeep],['Loan interest',-B.interest],['Loan principal (repaid, not spent)',-B.principal],['Renovation spending',-B.capex],['Sale proceeds',B.proceeds]]
+      .filter(([,v])=>Math.abs(v)>=.05).map(([l,v])=>'<tr><th>'+esc(l)+'</th><td>'+esc(m1(v))+'</td></tr>').join('')+
+    Object.entries(B.distributions).map(([e,v])=>'<tr><th>'+esc('Passed on to '+who({entity:e}).toLowerCase())+'</th><td>'+esc(m1(v))+'</td></tr>').join('')+
+    '</tbody></table></div><p class="dk-empty">'+esc(pos.share===1&&!loans.length?'The club owns the building outright: the rent it pays itself covers the upkeep, and nothing is counted twice.':'The club’s share of what the building passes on comes back to the club as property income.')+'</p></details>':'';
+  const deals=propertyDeals(S),labels={buy:'Buy the building from the city',sell:'Sell the building to the city and lease it back',stake:'Sell a stake to an investor',buyback:'Buy back the investor’s stake'};
+  const notes={buy:'Upkeep instead of rent, and the building is the club’s asset.',sell:'Cash now; the club signs a 30-year lease and pays the city rent. Loans on the building are repaid from the price.',
+    stake:'Cash now; the club keeps control, but the building charges the club a fair rent and pays the investor its share.',buyback:'The building is the club’s alone again.'};
+  const funding=k=>k==='buy'||k==='buyback'?'<select class="wide" id="propFunding-'+k+'">'+option('club','Club cash ('+m1(S.finance.clubCash)+')',u.funding==='club')+option('debt','Borrow ('+m1(debtRoom(S))+' room)',u.funding==='debt')+option('owner','Your money ('+m1(S.finance.ownerCash)+')',u.funding==='owner')+
+    (k==='buy'?option('loan','A mortgage on the building for '+Math.round(PROPERTY_LTV*100)+'%, the rest your money',u.funding==='loan'):'')+'</select> ':'';
+  const deal=d=>'<li><b>'+esc(labels[d.kind]+(d.share?' ('+pct(d.share)+')':'')+': '+m1(d.price))+'</b> '+esc(notes[d.kind])+'<br>'+(d.why?'<small class="blocked">'+esc(d.why)+'</small>':funding(d.kind)+'<button data-propdeal="'+esc(d.kind+(d.share?':'+d.share:''))+'">'+esc(d.kind==='sell'||d.kind==='stake'?'Sell':'Buy')+'</button>')+'</li>';
+  return '<div class="grouphead" id="property"><h2>Property</h2>'+whyBox('A stadium is an asset and a business of its own. Its value is what it would cost to build again, less its age and wear, blended with what its rent earns, plus the land. It is not what it cost: a renovation adds less than it costs, because the building keeps its age. Loans secured on the building sit outside the league’s club debt limit, and the club pays them through its rent. Buying and selling straight back loses money.')+'</div>'+
+    '<div class="fcards rcards">'+rcard('Ownership',statRow([[m1(pos.value),'Estimated value'],[m1(pos.debt),'Owed on it'],[m1(pos.equity),'Our equity'],[m1(rentFor(S,S.club)),'Rent a year']])+owners+debtList+books+
+      '<p class="dk-empty">'+esc('Maintenance reserve the building should carry: '+m1(pos.reserve)+' a year.')+'</p>')+
+    (deals.length?rcard('Deals',(u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+'<ul class="plain">'+deals.map(deal).join('')+'</ul>'):'')+'</div>';
+}
 // The renovation planner (spec 33.8): pick changes to the building, see it before and after, the seats open while
 // the work runs, the price and the time, then start it. No redesign needed for a small job.
 function renovationPanel(S){
@@ -4196,7 +4223,7 @@ function newStadiumSection(S){
       [[m1(c.owner),'Our share'],[m1(c.publicMoney),'Public money','pos'],[c.seats.toLocaleString('en-US'),'Seats'],['Season '+(cur(S).number+c.seasons),u.share?'Opens, if voters agree':'Opens']],
       [u.share?'Goes on the ballot':'No vote needed',c.seats>lease.capacity?(c.seats-lease.capacity).toLocaleString('en-US')+' more seats':c.seats<lease.capacity?'!'+(lease.capacity-c.seats).toLocaleString('en-US')+' fewer seats':'~Same seats'])+
     '<div class="fcards rcards">'+where+kind+pub+'</div>'+
-    build('<div class="rfields">'+rfield('Funding','<select id="homeFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding!=='owner')+option('owner','Entirely from your cash',u.funding==='owner')+'</select>')+'</div>'+
+    build('<div class="rfields">'+rfield('Funding','<select id="homeFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding!=='owner')+option('owner','Entirely from your cash',u.funding==='owner')+(u.share?'':option('loan','A stadium loan for '+Math.round(PROPERTY_LTV*100)+'% of the building, the rest as above',u.funding==='loan'))+'</select>')+'</div>'+
       statRow([[m1(c.owner),'Our share'],[m1(F.ownerCash),'Your cash'],[m1(room),'Room to borrow']])+
       '<details class="fullreport"><summary>Where the money goes</summary><div class="wide"><table class="compare"><tbody>'+
       line('New stadium',money(c.build),d.label+': '+c.seats.toLocaleString('en-US')+' seats, '+c.seasons+' seasons to open.')+
@@ -4396,7 +4423,7 @@ function relocationPanel(S){
     '<button class="go" id="fileRelocation">File the application</button>');
 }
 const stadiumUi={a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''}};
+  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -4706,7 +4733,7 @@ function fileRelocation(S,siteId,opts={}){
   if(typeof T==='string')return T;
   const s=cur(S),F=S.finance,{site,nickname,marketName,funding,design,costs,rebrand,total,paid}=T;
   const home=byId.get(S.club),dest={...marketById(S,site.marketId)};delete dest.officials;
-  F.ownerCash=round2(F.ownerCash-paid.owner-RELOCATION_FILING);F.debt=round2(F.debt+paid.debt);
+  F.ownerCash=round2(F.ownerCash-paid.owner-RELOCATION_FILING); // the borrowing is approved now and drawn once the owners say yes
   F.contributions.capital=round2(F.contributions.capital+RELOCATION_FILING);
   F.capitalLog.push({season:s.number,week:s.tick,project:'relocation',amount:RELOCATION_FILING,funding:'owner'});
   const vacates=!clubs.some(t=>t.marketId===home.marketId&&t.id!==home.id);
@@ -4733,7 +4760,8 @@ function withdrawRelocation(S){
 }
 function refundRelocation(S,A){
   const F=S.finance;
-  F.ownerCash=round2(F.ownerCash+A.paid.owner);F.debt=round2(Math.max(0,F.debt-A.paid.debt));
+  F.ownerCash=round2(F.ownerCash+A.paid.owner);
+  if(A.paid.upfront)F.debt=round2(Math.max(0,F.debt-A.paid.debt)); // borrowed at filing before v61; since, never drawn
 }
 
 // The vote. Owners start against a move (tradition, the league's wish to keep
@@ -4764,6 +4792,12 @@ function resolveRelocationVote(S){
   if(passed){
     A.status='approved';
     b=startBuild(S,rngFor(S.rng),A,{club:S.club,nickname:A.nickname});
+    // The fee, the lease buyout and the rest are due now; the borrowing for the stadium is drawn as it is built.
+    if(A.paid.debt&&!A.paid.upfront){
+      const P=projectById(S,b.projectId),total=A.costs.total||1,forStadium=round2(A.paid.debt*Math.min(1,(A.costs.stadium??0)/total)),now=round2(A.paid.debt-forStadium);
+      F.debt=round2(F.debt+now);
+      if(P&&forStadium>0)P.funding.debt=forStadium;else F.debt=round2(F.debt+forStadium);
+    }
     S.stadium.land=S.stadium.land.filter(x=>x.siteId!==A.siteId); // the land goes into the stadium
     S.stadium.homeMood=Math.min(S.stadium.homeMood,LAME_DUCK_MOOD);
     F.contributions.capital=round2(F.contributions.capital+A.paid.owner);
@@ -5017,10 +5051,11 @@ function homeBuildTerms(S,opts={}){
   const s=cur(S);
   if(share&&S.stadium.ballotSeason===s.number)return 'season';
   if(share&&s.tick+REFERENDUM_WEEKS>=SEASON_TICKS)return 'late';
-  const funding=opts.funding==='owner'?'owner':'mix',campaign=share?opts.campaign:'none';
+  const funding=opts.funding==='owner'?'owner':opts.funding==='loan'&&!share?'loan':'mix',campaign=share?opts.campaign:'none';
   const costs=homeBuildCosts(S,{...opts,share,campaign});
-  const F=S.finance,borrow=funding==='owner'?0:Math.min(debtRoom(S),costs.owner-costs.campaign);
-  const paid={owner:round2(costs.owner-borrow),debt:round2(borrow)};
+  const F=S.finance,loanable=share||funding!=='loan'?0:round2((costs.build+costs.land+costs.infra)*PROPERTY_LTV);
+  const borrow=funding==='owner'?0:Math.min(debtRoom(S),costs.owner-costs.campaign-loanable);
+  const paid={owner:round2(costs.owner-borrow-loanable),debt:round2(borrow),...(loanable?{loan:loanable}:{})};
   if(F.ownerCash<paid.owner)return 'short';
   return {location:opts.location,design:designChoice(S,opts.design),share,campaign,funding,costs,paid,leaseYears:share>=.5?35:30,
     voteWeek:share?s.tick+REFERENDUM_WEEKS:null,opens:share?null:s.number+costs.seasons};
@@ -5029,12 +5064,15 @@ function announceHomeBuild(S,opts={}){
   const T=homeBuildTerms(S,opts);
   if(typeof T==='string')return T;
   const s=cur(S),F=S.finance,home=byId.get(S.club),r=rngFor(S.rng);
-  F.ownerCash=round2(F.ownerCash-T.paid.owner);F.debt=round2(F.debt+T.paid.debt);
+  F.ownerCash=round2(F.ownerCash-T.paid.owner); // borrowing is approved now and drawn as the stadium goes up
   const names=[' Stadium',' Field',' Park'].map(x=>home.market+x).filter(n=>n!==venueOf(S,S.club).stadium);
   const H=S.stadium.homeBuild={status:T.share?'vote':'building',location:T.location,design:T.design,share:T.share,campaign:T.campaign,funding:T.funding,
     seats:T.costs.seats,stadium:names[randInt(r,names.length)],costs:T.costs,paid:T.paid,leaseYears:T.leaseYears,announced:{season:s.number,week:s.tick},
     voteWeek:T.voteWeek,approved:null,opens:null,delayed:false};
-  newBuildProject(S,H,{club:S.club,marketId:home.marketId,budget:round2(T.costs.build+T.costs.land+T.costs.infra),funding:{owner:round2(T.costs.build+T.costs.land+T.costs.infra-T.costs.publicMoney),public:T.costs.publicMoney},stage:T.share?'approval':'construction'});
+  {const budget=round2(T.costs.build+T.costs.land+T.costs.infra),loan=T.paid.loan??0,debt=Math.min(T.paid.debt,budget-loan-T.costs.publicMoney);
+    const P=newBuildProject(S,H,{club:S.club,marketId:home.marketId,budget,funding:{owner:round2(budget-T.costs.publicMoney-loan-debt),public:T.costs.publicMoney,...(debt>0?{debt}:{}),...(loan?{loan}:{})},stage:T.share?'approval':'construction'});
+    if(T.paid.debt>debt)F.debt=round2(F.debt+T.paid.debt-debt); // what is not for the building (the old lease) is borrowed now
+    if(loan)P.loanId=newLoan(S,{borrower:clubOwner(S.club),projectId:P.id,name:H.stadium+' construction loan',approved:loan}).id;}
   // The renovation the city agreed to pay toward is moot now.
   if(S.stadium.city.status==='agreed')S.stadium.city={status:'none',mayor:S.stadium.city.mayor,lastSeason:S.stadium.city.lastSeason};
   learn(S,{kind:'homeBuild'},['owner','president','home','press','league']);
@@ -5065,7 +5103,8 @@ function withdrawHomeBuild(S){
 }
 function refundHomeBuild(S,H){
   const F=S.finance,spent=H.costs.campaign;
-  F.ownerCash=round2(F.ownerCash+H.paid.owner-spent);F.debt=round2(Math.max(0,F.debt-H.paid.debt));
+  F.ownerCash=round2(F.ownerCash+H.paid.owner-spent);
+  if(H.paid.upfront)F.debt=round2(Math.max(0,F.debt-H.paid.debt)); // borrowed at once before v61; since, drawn only as built
   if(spent){F.contributions.capital=round2(F.contributions.capital+spent);F.capitalLog.push({season:cur(S).number,week:cur(S).tick,project:'homeBallot',amount:spent,funding:'owner'});}
 }
 // Runs after each played week: the ballot, when its week comes.
@@ -6649,11 +6688,11 @@ function soldOut(S,company){
 }
 const NAMING_ROUNDS=3;
 const LINE_LABELS={
-  nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',jerseyPatch:'Jersey patch',
+  propertyIncome:'Property income (our share of the building’s surplus)',nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',jerseyPatch:'Jersey patch',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions (after food costs)',parking:'Parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
-const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','jerseyPatch','tickets','premium','concessions','parking','visitorShare'];
+const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','jerseyPatch','tickets','premium','concessions','parking','visitorShare','propertyIncome'];
 const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
@@ -6904,7 +6943,7 @@ function weekLines(S,g){
     jerseyPatch:F.patch?.status==='signed'?perWeek(F.patch.deal.annual):0,
     marketRights:S.league?Object.entries(S.league.markets).filter(([,M])=>M.holder===id).reduce((sum,[mk,M])=>sum+perWeek(adValue(mk,M.fans[id]??0)-M.fee),0):0,tickets:0,premium:0,concessions:0,parking:0,visitorShare:0,
     payroll:-perWeek(payroll(S,id)),footballOps:-perWeek(54+(S.staff?.clubs?(hcOf(S,id).contract.salary+gmOf(S,id).contract.salary):16)),businessOps:-perWeek(45),travel:-perWeek(effectActive(S,'plane')?3:8),
-    stadiumRent:-perWeek(leaseRent(lease)),gameDay:0,
+    stadiumRent:-perWeek(rentFor(S,id)),gameDay:0,
     projects:-perWeek(PROJECTS.reduce((sum,d)=>sum+recurringOf(S,d),0)),cafeteria:F.cafeteria?perWeek(cafeteriaNet(F.cafeteria)):0,
     debtService:-perWeek(F.debt*F.rate+(F.debt>0?12:0))};
   if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});}
@@ -6918,7 +6957,9 @@ function processFinance(S){
   if(!S.club)return;
   const s=cur(S),F=S.finance,week=s.completed;
   const g=s.weeks[week-1].find(x=>x.home===S.club||x.away===S.club);
-  const lines=weekLines(S,g),result=sumLines(lines);
+  const lines=weekLines(S,g),prop=propertyWeek(S,-lines.stadiumRent);
+  if(prop)lines.propertyIncome=prop; // only when the building passes money on, so a plain lease's books look as they did
+  const result=sumLines(lines);
   if(g?.home===S.club)afterHomeGame(S,gate(S,S.club));
   F.clubCash=round2(F.clubCash+result);
   if(F.debt>0)F.debt=round2(Math.max(0,F.debt-perWeek(12)));
@@ -6978,7 +7019,8 @@ function newProject(S,f){
 const projectById=(S,id)=>S.world.projects?.[id]??null;
 const liveProjects=(S,pred=()=>true)=>Object.values(S.world.projects??{}).filter(P=>(P.stage==='approval'||P.stage==='construction')&&pred(P));
 // Debt a project may still draw: approved, not yet borrowed. It counts against the league limit like debt.
-const undrawnDebt=S=>round2(liveProjects(S,P=>P.sponsor===S.club&&P.funding.debt>0).reduce((a,P)=>a+P.funding.debt*(1-P.spent/(P.budget||1)),0));
+const undrawnDebt=S=>{const A=S.stadium?.application;
+  return round2(liveProjects(S,P=>P.sponsor===S.club&&P.funding.debt>0).reduce((a,P)=>a+P.funding.debt*(1-P.spent/(P.budget||1)),0)+(A?.status==='pending'&&!A.paid?.upfront?A.paid.debt??0:0));};
 const debtRoom=S=>round2(Math.max(0,DEBT_LIMIT-S.finance.debt-undrawnDebt(S)));
 // Seats closed in a building by work under way.
 const closedSeats=(S,stadiumId)=>liveProjects(S,P=>P.stadiumId===stadiumId&&P.stage==='construction').reduce((a,P)=>a+P.closures,0);
@@ -6997,6 +7039,10 @@ function drawProject(S,P,frac){
     const d=round2(draw*P.funding.debt/P.budget);
     S.finance.debt=round2(S.finance.debt+d);
   }
+  const loan=S.world.loans?.[P.loanId];
+  if(loan&&P.funding.loan){const d=round2(Math.min(loan.approved-loan.drawn,draw*P.funding.loan/P.budget));loan.drawn=round2(loan.drawn+d);loan.balance=round2(loan.balance+d);}
+  const st=P.kind==='renovation'?S.world.stadiums[P.stadiumId]:null;
+  if(st&&clubStake(S,st))addTo(bookOf(st,cur(S).number),'capex',draw);
   return draw;
 }
 function endProject(S,P,stage){P.stage=stage;P.ended=cur(S).number;if(stage==='complete')P.spent=P.budget;}
@@ -7038,8 +7084,17 @@ function syncNewProjects(S){
   if(S.stadium?.homeBuild)syncNewProject(S,S.stadium.homeBuild);
   for(const B of S.homeBuilds??[])syncNewProject(S,B);
 }
-function openProject(S,rec,stadiumId){const P=projectById(S,rec?.projectId);if(P){P.stadiumId=stadiumId;endProject(S,P,'complete');}}
-function cancelProject(S,rec){const P=projectById(S,rec?.projectId);if(P&&P.stage!=='complete')endProject(S,P,'cancelled');}
+function openProject(S,rec,stadiumId){
+  const P=projectById(S,rec?.projectId);if(!P)return;
+  P.stadiumId=stadiumId;drawProject(S,P,1);endProject(S,P,'complete');
+  const loan=S.world.loans?.[P.loanId];
+  if(loan&&loan.status==='construction'){loan.approved=loan.drawn;startRepaying(loan,stadiumId);}
+}
+function cancelProject(S,rec){
+  const P=projectById(S,rec?.projectId);if(!P||P.stage==='complete')return;
+  endProject(S,P,'cancelled');
+  const loan=S.world.loans?.[P.loanId];if(loan&&loan.status==='construction'&&!loan.drawn){loan.status='repaid';loan.approved=0;}
+}
 function newBuildProject(S,rec,{club,marketId,budget,funding,stage}){
   const P=newProject(S,{kind:'new',sponsor:club,marketId,name:rec.stadium,stage,budget,funding,approved:rec.approved??null,opens:rec.opens??null});
   rec.projectId=P.id;
@@ -7199,6 +7254,180 @@ function renovationEventText(e){
       (e.after!==e.before?'When it is done the building holds '+n(e.after)+'.':'The seat count stays at '+n(e.before)+'.');
     case 'renovationDone':return e.name+' is finished'+(e.capacity?'. The building holds '+n(e.capacity)+'.':'.');
     case 'projectDelayed':return 'Work on '+e.name+' has slipped '+e.weeks+' weeks; '+e.left+' weeks to go. The money set aside covers it.';
+  }
+  return '';
+}
+// ---------------------------------------------------------------------------
+// Property finances and ownership (spec 12 to 14, Phase G)
+//
+// A building the owner's club holds a stake in is a business of its own. It charges its tenant rent, pays for its
+// upkeep and its own loans, spends on its renovations, and passes what is left to its owners by their shares. The
+// franchise's books show the rent it pays and, as property income, its share of what the building passes on, so
+// the rent the club pays its own building is never counted twice. A building the club only leases is the city's
+// (or a college's) business, and its books are not kept.
+//   stadium.books {seasons:{[n]:{rent, upkeep, interest, principal, capex, proceeds, distributions:{[entity]:$M}}}}
+//   loans  {id, borrower, stadiumId (the building it is secured on, once open), projectId (a build it pays for),
+//           name, approved, drawn, balance, rate, years, payment (a year, once repaying), status:'construction'|'repaying'|'repaid', start}
+// Property loans are secured on the building, not on the club, so they sit outside the league's club debt limit.
+// They are only offered on a building the club owns outright, up to PROPERTY_LTV of its cost, and the club pays them
+// through its rent, so the league still sees what they cost.
+// ---------------------------------------------------------------------------
+const PROPERTY_LTV=.6,PROPERTY_YEARS=25,PROPERTY_SPREAD=.01,BOOK_SEASONS=5;
+const STAKE_SALES=[.25,.49],BUY_PREMIUM=1.1,SALE_DISCOUNT=.85,STAKE_DISCOUNT=.9;
+const stakeOf=(st,entity)=>st?.owners.find(o=>o.entity===entity)?.share??0;
+const clubStake=(S,st,clubId=S.club)=>stakeOf(st,clubOwner(clubId));
+const loansOn=(S,stadiumId)=>Object.values(S.world.loans??{}).filter(L=>L.stadiumId===stadiumId&&L.status==='repaying');
+const propertyDebt=(S,stadiumId)=>round2(loansOn(S,stadiumId).reduce((a,L)=>a+L.balance,0));
+const loanPayment=(S,stadiumId)=>round2(loansOn(S,stadiumId).reduce((a,L)=>a+L.payment,0));
+const annuity=(balance,rate,years)=>round2(balance*rate/(1-Math.pow(1+rate,-years)));
+function newLoan(S,f){
+  const W=S.world,id='loan-'+W.nextLoanId++;
+  return W.loans[id]={id,borrower:f.borrower,stadiumId:f.stadiumId??null,projectId:f.projectId??null,name:f.name,approved:round2(f.approved),drawn:round2(f.drawn??0),
+    balance:round2(f.drawn??0),rate:f.rate??round2(S.finance.rate+PROPERTY_SPREAD),years:f.years??PROPERTY_YEARS,payment:0,status:f.status??'construction',start:cur(S).number};
+}
+// A construction loan becomes a mortgage on the building when it opens; a purchase loan starts as one.
+function startRepaying(L,stadiumId){
+  L.stadiumId=stadiumId;L.status='repaying';L.payment=annuity(L.balance,L.rate,L.years);
+  if(L.balance<=0){L.status='repaid';L.payment=0;}
+}
+// Interest during construction is added to the loan: once a season, at the rollover.
+function accrueConstructionLoans(S){
+  for(const L of Object.values(S.world.loans??{}))if(L.status==='construction'&&L.balance>0)L.balance=round2(L.balance*(1+L.rate));
+}
+// What the club pays for its home building. A building it owns outright costs its upkeep and its loan payments; one
+// it shares with an investor charges the fair rent a city would (never less than it costs to keep); one it leases,
+// the lease rent.
+function rentFor(S,clubId){
+  const lease=venueOf(S,clubId),L=homeLease(S,clubId),st=homeOf(S,clubId);
+  if(L.temporary||!clubStake(S,st,clubId))return leaseRent(lease);
+  const own=round2(ownedUpkeep({capacity:capacityOf(st)})+loanPayment(S,st.id));
+  return lease.owned?own:Math.max(own,round1(4+(capacityOf(st)-61000)/1000*.3+({Modern:6,Serviceable:3}[st.condition]??1)));
+}
+function bookOf(st,n){
+  const B=(st.books??={seasons:{}}).seasons;
+  B[n]??={rent:0,upkeep:0,interest:0,principal:0,capex:0,proceeds:0,distributions:{}};
+  for(const k of Object.keys(B))if(Number(k)<=n-BOOK_SEASONS)delete B[k];
+  return B[n];
+}
+const addTo=(o,k,v)=>{o[k]=round2((o[k]??0)+v);};
+// A finance week for the home building: rent in, upkeep and loan payments out, the rest to its owners by share.
+// Returns the club's share, which the franchise books as property income.
+function propertyWeek(S,rentPaid){
+  const st=homeOf(S,S.club),L=homeLease(S,S.club);
+  if(!st||L.temporary||!clubStake(S,st))return 0;
+  const n=cur(S).number,B=bookOf(st,n),upkeep=perWeek(ownedUpkeep({capacity:capacityOf(st)}));
+  let interest=0,principal=0;
+  for(const loan of loansOn(S,st.id)){
+    const i=loan.balance*loan.rate/REGULAR_WEEKS,p=Math.min(loan.balance,Math.max(0,loan.payment/REGULAR_WEEKS-i));
+    loan.balance=round2(loan.balance-p);interest+=i;principal+=p;
+    if(loan.balance<=0){loan.status='repaid';loan.payment=0;}
+  }
+  addTo(B,'rent',rentPaid);addTo(B,'upkeep',upkeep);addTo(B,'interest',interest);addTo(B,'principal',principal);
+  const surplus=round2(rentPaid-upkeep-interest-principal);
+  if(Math.abs(surplus)<.005)return 0;
+  let mine=0;
+  for(const o of st.owners){const v=round2(surplus*o.share);addTo(B.distributions,o.entity,v);if(o.entity===clubOwner(S.club))mine=v;}
+  return mine;
+}
+// What a building is worth (spec 14.4): what it would cost to build again, less its age and wear, blended with what
+// its rent earns, plus its land. Never what it cost; a renovation adds less than it costs, because the building
+// keeps its age.
+const PROPERTY_LIFE=60,CAP_RATE=.08;
+function specOfBuilding(st){
+  const C=st.components;
+  return {name:st.name,base:'standard',seats:capacityOf(st),roof:C.roof,surface:C.field.surface,suites:C.hospitality.suites,concessions:C.amenities.concessions,plaza:C.outside.plaza>0,
+    quality:{structure:C.structure.foundation==='light'?'economy':C.structure.foundation==='reinforced'?'enhanced':'standard',seating:C.quality?.seating??'standard',
+      hospitality:C.quality?.hospitality??'standard',technology:C.technology.boards==='modern'?'premium':'standard'}};
+}
+function propertyValue(S,st){
+  const site=S.world.sites?.[st.siteId],cap=capacityOf(st),n=cur(S).number,age=st.opened?Math.max(0,2025+n-st.opened):30;
+  const replace=costEstimate(specOfBuilding(st),{maxSeats:Math.max(cap,MIN_DESIGN_SEATS),classification:site?.classification},st.marketId).total;
+  const wear=Math.max(.25,1-age/PROPERTY_LIFE)*({Modern:1,Serviceable:.85,Worn:.65}[st.condition]??.8);
+  const fair=round1(4+(cap-61000)/1000*.3+({Modern:6,Serviceable:3}[st.condition]??1)),noi=Math.max(0,fair-ownedUpkeep({capacity:cap}));
+  const land=round5((site?.acres??30)*LAND_PRICE),heritage=age>=40?Math.min(.1,(age-40)/200):0;
+  return round5((.6*replace*wear+.4*noi/CAP_RATE)*(1+heritage)+land);
+}
+// The club's stake in its home building, priced: value, debt on it, and the club's equity.
+function propertyPosition(S,st=homeOf(S,S.club)){
+  const value=propertyValue(S,st),debt=propertyDebt(S,st.id),share=clubStake(S,st);
+  return {value,debt,share,equity:round2(share*(value-debt)),reserve:round1(costEstimate(specOfBuilding(st),{maxSeats:Math.max(capacityOf(st),MIN_DESIGN_SEATS)},st.marketId).total*.01)};
+}
+// Buying and selling (spec 14.3). Only the owner of a building can sell it, a club can buy its home only from the
+// city that owns it outright, and one deal a season, priced so that buying and selling straight back loses money.
+function propertyBlock(S){
+  if(!S.club)return 'Take ownership of a club first.';
+  const L=homeLease(S,S.club);
+  if(!L||L.temporary)return 'We play here on a temporary lease.';
+  if(buildOf(S)||homeBuildOf(S)||pendingApplication(S))return 'Not while the club is moving or building a new stadium.';
+  if(liveProjects(S,P=>P.stadiumId===L.stadiumId&&P.kind==='renovation').length)return 'Not while the building is being renovated.';
+  if((S.stadium.propertySeason??0)===cur(S).number)return 'One property deal a season. Next season.';
+  return null;
+}
+// The deals open to the owner on the home building now, each with its price, or why it is closed.
+function propertyDeals(S){
+  const st=homeOf(S,S.club),block=propertyBlock(S),pos=propertyPosition(S,st),W=S.world;
+  const cityOwns=st.owners.length===1&&W.entities[st.owners[0].entity]?.kind==='public',alone=leasesAt(W,st.id).length===1;
+  const investor=st.owners.find(o=>W.entities[o.entity]?.kind==='investor');
+  const deals=[];
+  if(cityOwns)deals.push({kind:'buy',price:round5(pos.value*BUY_PREMIUM),why:block??(alone?null:'Another club plays here too; the city will not sell.')});
+  if(pos.share===1){
+    deals.push({kind:'sell',price:round5(pos.value*SALE_DISCOUNT),why:block});
+    for(const share of STAKE_SALES)deals.push({kind:'stake',share,price:round5(share*(pos.value-pos.debt)*STAKE_DISCOUNT),why:block});
+  }
+  if(investor)deals.push({kind:'buyback',share:investor.share,price:round5(investor.share*(pos.value-pos.debt)*BUY_PREMIUM),why:block});
+  return deals;
+}
+function payFor(S,price,funding,st){
+  const F=S.finance;
+  if(funding==='club'){if(F.clubCash<price)return 'clubShort';F.clubCash=round2(F.clubCash-price);return null;}
+  if(funding==='owner'){if(F.ownerCash<price)return 'ownerShort';F.ownerCash=round2(F.ownerCash-price);F.contributions.capital=round2(F.contributions.capital+price);return null;}
+  if(funding==='debt'){if(price>debtRoom(S))return 'debtLimit';F.debt=round2(F.debt+price);return null;}
+  if(funding==='loan'){ // a mortgage for most of it, the rest from the owner
+    const loan=round2(price*PROPERTY_LTV),rest=round2(price-loan);
+    if(F.ownerCash<rest)return 'ownerShort';
+    F.ownerCash=round2(F.ownerCash-rest);F.contributions.capital=round2(F.contributions.capital+rest);
+    startRepaying(newLoan(S,{borrower:clubOwner(S.club),name:st.name+' mortgage',approved:loan,drawn:loan}),st.id);
+    return null;
+  }
+  return 'invalid';
+}
+function propertyDeal(S,kind,funding='club',share){
+  const d=propertyDeals(S).find(x=>x.kind===kind&&(share==null||kind!=='stake'||x.share===share));
+  if(!d)return 'unavailable';
+  if(d.why)return 'blocked';
+  const st=homeOf(S,S.club),L=homeLease(S,S.club),W=S.world,F=S.finance,s=cur(S),me=ensureEntity(W,clubOwner(S.club),'club');
+  if(kind==='buy'){
+    const err=payFor(S,d.price,funding,st);if(err)return err;
+    st.owners=soleOwner(me);L.yearsLeft=99;bookOf(st,s.number);
+    F.capitalLog.push({season:s.number,week:s.tick,project:'stadiumPurchase',amount:d.price,funding});
+  }else if(kind==='sell'){
+    const repay=propertyDebt(S,st.id);
+    for(const loan of loansOn(S,st.id)){loan.balance=0;loan.status='repaid';loan.payment=0;}
+    F.clubCash=round2(F.clubCash+d.price-repay);
+    addTo(bookOf(st,s.number),'proceeds',d.price);
+    st.owners=soleOwner(ensureEntity(W,publicOwner(st.marketId),'public',st.marketId));L.yearsLeft=30;
+  }else if(kind==='stake'){
+    const inv=ensureEntity(W,'investor:'+st.id,'investor',st.marketId);
+    st.owners=[{entity:me,share:round2(1-d.share),control:true,distributions:true},{entity:inv,share:d.share,control:false,distributions:true}];
+    F.clubCash=round2(F.clubCash+d.price);addTo(bookOf(st,s.number),'proceeds',d.price);
+  }else if(kind==='buyback'){
+    const err=payFor(S,d.price,funding==='loan'?'club':funding,st);if(err)return err;
+    st.owners=soleOwner(me);
+    F.capitalLog.push({season:s.number,week:s.tick,project:'stakeBuyback',amount:d.price,funding});
+  }
+  S.stadium.propertySeason=s.number;
+  st.history.push({season:s.number,kind:'ownership',deal:kind,price:d.price,...(d.share?{share:d.share}:{})});
+  refreshTier(S,st);
+  record(S,'propertyDeal',{deal:kind,stadium:st.name,price:d.price,share:d.share??null});
+  return 'ok';
+}
+function propertyEventText(e){
+  const pct=x=>Math.round(x*100)+'%';
+  switch(e.deal){
+    case 'buy':return 'We bought '+e.stadium+' from the city for $'+e.price+'M. The building is the club’s: upkeep instead of rent.';
+    case 'sell':return 'We sold '+e.stadium+' to the city for $'+e.price+'M and signed a 30-year lease to play on there.';
+    case 'stake':return 'An investor bought '+pct(e.share)+' of '+e.stadium+' for $'+e.price+'M. We keep control; the building now charges the club a fair rent and pays the investor its share.';
+    case 'buyback':return 'We bought back the investor’s '+pct(e.share)+' of '+e.stadium+' for $'+e.price+'M.';
   }
   return '';
 }
@@ -8755,7 +8984,7 @@ function playPostseasonRound(S,r){
   afterTick(S,r,{games,units});
 }
 function postseasonFinance(S,g){
-  const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).map(k=>[k,0]));
+  const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).filter(k=>k!=='propertyIncome').map(k=>[k,0]));
   if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});afterHomeGame(S,G);}
   else if(!g.neutral)lines.visitorShare=.34*gate(S,g.home).tickets;
   for(const k in lines)lines[k]=round2(lines[k]);
@@ -9106,7 +9335,7 @@ function rollover(S,r){
   next.tick=0;
   next.ratings=Object.fromEntries(clubs.map(t=>{const u=personnel(S.rosters[t.id]);return [t.id,{offense:u.offense,defense:u.defense}];}));
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
-  syncNewProjects(S);pruneProjects(S);
+  accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);
   const shift=x=>x-SEASON_TICKS;
   for(const site of S.world.offers)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
   for(const st of S.stadium.studies)if(st.status==='underway')st.due=shift(st.due);
@@ -9658,7 +9887,7 @@ const draftClassCost=(S,id)=>S.draft?.status==='done'?0:round2(S.picks.filter(k=
 function postCash(S,line,amount){
   const s=cur(S),F=S.finance;
   let entry=F.ledger.find(x=>x.season===s.number&&x.week===s.tick);
-  if(!entry){entry={season:s.number,week:s.tick,lines:Object.fromEntries(Object.keys(LINE_LABELS).map(k=>[k,0])),result:0,ownerIncome:0,ownerOperating:0,borrowed:0,offweek:true};F.ledger.push(entry);}
+  if(!entry){entry={season:s.number,week:s.tick,lines:Object.fromEntries(Object.keys(LINE_LABELS).filter(k=>k!=='propertyIncome').map(k=>[k,0])),result:0,ownerIncome:0,ownerOperating:0,borrowed:0,offweek:true};F.ledger.push(entry);}
   entry.lines[line]=round2((entry.lines[line]??0)+amount);
   entry.result=round2(entry.result+amount);
   F.clubCash=round2(F.clubCash+amount);
@@ -11344,6 +11573,7 @@ function describeEvent(e,S=save){
     case 'rosterMoves':case 'practicePoached':case 'coachUnhappy':return esc(depthEventText(S,e));
     case 'tradeAway':case 'autoHired':case 'tradeExpired':return esc(tradeEventText(S,e));
     case 'renovationStarted':case 'renovationDone':case 'projectDelayed':return esc(renovationEventText(e));
+    case 'propertyDeal':return esc(propertyEventText(e));
     case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':case 'moveProposed':case 'moveRejected':return esc(relocationEventText(e));
     case 'landBought':case 'landSold':return esc(landEventText(e));
     case 'talksOffer':case 'talksRefused':case 'talksAgreed':case 'talksDeclined':case 'talksLapsed':return esc(talksEventText(e));
@@ -11441,6 +11671,7 @@ const migrations={
   57:migrateV57,
   58:migrateV58,
   59:migrateV59,
+  60:migrateV60,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -11653,6 +11884,21 @@ function migrateV55(old){
 // owner's stadium improvements under construction become renovation projects with their weeks done, already paid
 // in full, closing no seats and never slipping, so they finish exactly as they would have. Each building's parts
 // record when they were installed: the year it opened, or unknown. No game randomness is used.
+// v60 -> v61: buildings the club holds a stake in keep books, and loans can be secured on a building (world.loans,
+// none yet). Borrowing for a new stadium is now drawn as it is built; a plan announced or filed before, whose
+// borrowing was taken at once, is marked upfront so a refund still pays it back. One property deal a season.
+// No game randomness is used.
+function migrateV60(old){
+  const W=old.world;
+  Object.assign(W,{loans:{},nextLoanId:1});
+  for(const st of Object.values(W.stadiums))if(old.club&&st.owners.some(o=>o.entity===clubOwner(old.club)))st.books={seasons:{}};
+  const A=old.stadium?.application;if(A?.paid&&A.status==='pending')A.paid.upfront=true;
+  const H=old.stadium?.homeBuild;if(H?.paid)H.paid.upfront=true;
+  if(old.stadium)old.stadium.propertySeason=0;
+  old.schemaVersion=61;
+  (old.migrations??=[]).push({from:60,to:61,at:new Date().toISOString()});
+  return old;
+}
 function migrateV59(old){
   const W=old.world,s=cur(old);
   Object.assign(W,{projects:{},nextProjectId:1});
@@ -12325,6 +12571,13 @@ function propertyProblems(S){
   }
   if(Object.keys(W.homes).length!==clubs.length||tenants.size!==Object.keys(W.leases).length)say('A club holds more than one lease.');
   for(const m of W.markets)if(m.leftBehind&&!W.stadiums[m.leftBehind.stadiumId])say('A left-behind stadium is missing.');
+  if(!W.loans||typeof W.loans!=='object'||!isInt(W.nextLoanId,1))say('The property loans are missing.');
+  else for(const [id,L] of Object.entries(W.loans)){
+    if(!L||L.id!==id||!W.entities[L.borrower]||!['construction','repaying','repaid'].includes(L.status)||![L.approved,L.drawn,L.balance,L.rate,L.payment].every(Number.isFinite)||
+      L.drawn>L.approved+.01||L.balance<0||(L.status==='repaying'&&!W.stadiums[L.stadiumId])||!isInt(L.years,1))say('A property loan is invalid ('+id+').');
+    if(Number(id.slice(5))>=W.nextLoanId)say('The loan counter is behind the loans.');
+  }
+  for(const st of Object.values(W.stadiums))if(st?.owners&&st.owners.filter(o=>o.control).length!==1)say((st.name??'A stadium')+' needs exactly one controlling owner.');
   if(!W.projects||typeof W.projects!=='object'||!isInt(W.nextProjectId,1))say('The development projects are missing.');
   else{
     for(const [id,P] of Object.entries(W.projects)){
@@ -13806,6 +14059,8 @@ document.addEventListener('click',e=>{
   if(b.id==='askCity'){const res=askCity(save,stadiumUi.city);stadiumUi.city.notice={busy:'Talks with the city are already under way.',season:'The city will not hear it again this season.',nothing:'There is no renovation to pay for.',agreed:'The city has already agreed.',invalid:'Choose an ask and an approach.'}[res]??'';res==='ok'?commit():draw();}
   if(b.id==='acceptCity'){acceptCity(save);commit();}
   if(b.id==='homeBuild'){const u=stadiumUi.home,T=homeBuildTerms(save,u);u.notice=typeof T==='string'?homeBuildBlockText(T):'';if(typeof T!=='string'){ui.confirm={kind:'homeBuild'};draw();$('#confirmGo')?.focus?.();}else draw();}
+  if(b.dataset?.propdeal){const [kind,share]=b.dataset.propdeal.split(':'),u=stadiumUi.property,r=propertyDeal(save,kind,$('#propFunding-'+kind)?.value??u.funding,share?Number(share):undefined);
+    u.notice={ok:propertyEventText(save.events.at(-1)??{})||'Done.',clubShort:'The club account is short.',ownerShort:'You do not have that much.',debtLimit:'That would take the club over the league debt limit.',blocked:'That deal is closed for now.',unavailable:'That deal is no longer open.'}[r]??r;r==='ok'?commit():draw();}
   if(b.id==='renoStart'){const u=stadiumUi.reno,r=startRenovation(save,renovationActionsOf(u),u.funding);if(r==='ok'){u.actions={};u.notice='Work has started.';commit();}else{u.notice=r;draw();}}
   if(b.id==='designSave'){const u=stadiumUi.designer,r=saveDesign(save,u.draft);u.notice=r==='invalid'?'Give the design a name first.':r==='full'?'You can keep '+MAX_DESIGNS+' designs. Delete one first.':'Kept. It is in every Build picker now.';if(r.startsWith('design-'))commit();else draw();}
   if(b.dataset?.designEdit){const x=save.stadium.designs.find(y=>y.id===b.dataset.designEdit);if(x){stadiumUi.designer.draft=draftOf(x);stadiumUi.designer.notice='';}draw();}
@@ -14069,6 +14324,7 @@ app.onchange=e=>{
   if(e.target.id==='relocDesign'){stadiumUi.reloc.design=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id?.startsWith('design')&&stadiumUi.designer.draft&&designerChange(e.target.id,e.target.value)){draw();return;}
   if(e.target.id?.startsWith('reno-')){const k=e.target.id.slice(5);stadiumUi.reno.actions[k]=e.target.value==='yes'?true:e.target.value;stadiumUi.reno.notice='';draw();return;}
+  if(e.target.id?.startsWith('propFunding-')){stadiumUi.property.funding=e.target.value;stadiumUi.property.notice='';return;}
   if(e.target.id==='renoFunding'){stadiumUi.reno.funding=e.target.value;stadiumUi.reno.notice='';draw();return;}
   if(e.target.id==='talkAsk'){stadiumUi.talks.ask=Number(e.target.value);stadiumUi.talks.notice='';}
   if(e.target.id==='talkGive'){stadiumUi.talks.give=e.target.value;stadiumUi.talks.notice='';}

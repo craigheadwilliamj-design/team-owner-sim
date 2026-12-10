@@ -929,3 +929,108 @@ Save format v60.
 
 **Next:** Phase G, property finances and ownership.
 
+## 13. Phase G report (property finances and ownership)
+
+Save format v61.
+
+**Implemented.**
+- Separate stadium books (spec 12, 13.1). A building the owner's club holds a
+  stake in keeps its own books (`stadium.books`, the last five seasons): rent
+  in, upkeep, loan interest and principal, renovation spending, sale proceeds,
+  and what it passed to each owner.
+  - The franchise's ledger still shows the rent it pays. The building's
+    surplus after upkeep and loan service goes to its owners by share, and the
+    club's share comes back as a new receipt line, "Property income". Rent
+    the club pays its own building is never counted twice.
+  - A building the club only leases is the city's (or a college's) business;
+    its books are not kept. A plain lease's ledger looks exactly as before.
+- Rent by ownership (`rentFor`):
+  - Owned outright: upkeep plus the building's loan payments.
+  - Shared with an investor: a fair market rent, never less than upkeep plus
+    loan payments, so the investor's share is real money.
+  - Leased: the lease rent, as before.
+- Property loans (spec 13.3, `S.world.loans`). Loans secured on the building,
+  not on the club:
+  - Up to 60% of cost, at the league rate plus a point, over 25 years.
+  - A construction loan is drawn as the build spends, adds its interest once a
+    season while building, and becomes a mortgage (fixed annual payment) when
+    the stadium opens.
+  - They sit outside the league's club debt limit; the club pays them through
+    its rent, so the league still sees what they cost.
+- New stadiums paid as they are built (deferred from Phase F, spec 13.4):
+  - A home build no longer borrows when it is announced. Club borrowing is
+    approved then and drawn week by week as the project spends, counting
+    against `debtRoom` from the start.
+  - A home build can be paid with a property loan (the new funding option),
+    with the owner covering the rest.
+  - A relocation borrows nothing at filing. If the owners approve it, the
+    non-stadium costs (fee, moving) are borrowed then and the stadium share is
+    drawn as the building goes up. A withdrawn or rejected plan has nothing to
+    pay back.
+- Valuation (spec 14.4, `propertyValue`): 60% replacement cost (from the
+  Phase E cost engine) less age and wear, plus 40% capitalized net operating
+  income at 8%, plus a heritage premium for buildings over 40, plus land.
+  What a building cost does not set its value; a renovation adds less than it
+  costs, because the building keeps its age.
+- Ownership deals (spec 14.3, `propertyDeals`/`propertyDeal`), one a season,
+  not while moving, building or renovating:
+  - Buy the home building from the city that owns it outright (alone in it),
+    at a 10% premium, with club cash, borrowing, the owner's money, or a
+    property mortgage for 60% with the owner covering the rest.
+  - Sell it back to the city at 85% of value and lease back for 30 years.
+    Loans on the building are repaid from the price.
+  - Sell a 25% or 49% stake to a private investor (a new entity kind) at 90%
+    of equity. The club keeps control.
+  - Buy the investor back out at a 10% premium.
+  - Buying and selling straight back always loses money.
+- Internal transfers (spec 13.5): owner money put into a property deal is
+  recorded as a capital contribution, as for other capital projects.
+- The Stadium page has a Property section: owners and shares, estimated value,
+  debt, the club's equity and rent, loans, the building's books this season,
+  the maintenance reserve it should carry (1% of replacement), and the deals
+  open now with their prices or why they are closed.
+
+**Preserved.**
+- Saves carried over from main's v60 build play two seasons with identical
+  owner ledgers and books (existing carry-over tests, now through v61).
+- The baseline seeds (11, 12345, 54321) give identical owner and league
+  finances and the same stadium events over ten seasons.
+
+**Behavior changes (intended).** These apply to plans made from now on:
+- Home builds and relocations draw their borrowing as they are built, so they
+  carry less interest before opening.
+- Owning the home building replaces the lease rent with upkeep and loan
+  payments.
+
+**Migration (v60 to v61).**
+- Empty loan registry; books for buildings the owner's club already owns.
+- A relocation application or home build filed under v60 already borrowed in
+  full; it is marked `paid.upfront`, so a refund still repays it and nothing
+  is drawn twice.
+- No randomness.
+- Fixture `test/fixtures/v60-save.json`: seed 6060, an owner with a worn
+  building who has announced a ballot home build (25% public, mixed funding,
+  $306M borrowed up front under v60).
+
+**Tests.**
+- Seven new tests: valuation, buy and sell (round trip loses money), investor
+  stakes and property income, a stadium loan from construction to mortgage,
+  a relocation paid as it is built, the v60 upgrade, and two seasons of a
+  carried-over save with property.
+- `npm test`: 419 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- The owner as a personal property holder (owning the building outside the
+  club) and a franchise sale that keeps the property wait for Phase K (sales
+  and disposition).
+- The building's books carry rent and costs only. Non-football events and
+  stadium operating revenue lines belong with Phases H (game-day economics)
+  and J (events).
+- Capital forecasts and return estimates for a plan, and property financial
+  distress (missed loan payments, foreclosure), are not modeled.
+- AI clubs do not trade property; that is Phase M.
+- Maintenance reserve is shown, not funded. Deterioration and the reserve's
+  use are Phase H.
+
+**Next:** Phase H, game-day economics, deterioration and maintenance.
+

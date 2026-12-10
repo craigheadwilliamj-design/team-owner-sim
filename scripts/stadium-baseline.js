@@ -48,7 +48,7 @@ function seasonRow(S, n) {
       avgCapacity: Math.round(mean(leases.map(l => l.capacity))),
       conditions: leases.reduce((a, l) => (a[l.condition] = (a[l.condition] ?? 0) + 1, a), {}),
       owned: leases.filter(l => l.owned).length, temporary: leases.filter(l => l.temporary).length,
-      markets: W.markets.length, sites: W.sites.length,
+      markets: W.markets.length, sites: Object.keys(W.sites).length,
       stadiums: Object.fromEntries(['active', 'dormant', 'historical'].map(k => [k, st.filter(x => x.tier === k).length])),
     },
   };

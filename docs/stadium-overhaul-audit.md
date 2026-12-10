@@ -636,3 +636,82 @@ uniform-lab tests pass.
   jurisdiction model is not in this phase.
 
 **Next:** Phase D, the component-based stadium model.
+
+
+## 10. Phase D report (component-based stadium model)
+
+Save format v58.
+
+**Implemented.**
+- Every stadium is built from parts (`stadium.components`): seating in eight
+  zones (two sidelines, two end zones, four corners) on four levels (lower
+  bowl, club level, middle deck, upper deck); a structure (foundation, the
+  seats it can carry, roof supports); a roof (open air, partial, canopy,
+  fixed translucent, dome, retractable); a playing field (grass, hybrid,
+  turf; heating; drainage); hospitality (suites, club lounges); football
+  rooms (locker rooms, officials, medical); amenities (concessions grade,
+  restroom fixtures, gates); technology (video boards and concourses); and
+  the land outside (plaza, parking).
+- Capacity is the sum of the seats (`capacityOf`); a stadium no longer
+  stores a capacity number, and the club's view cannot set one. Club seats
+  sit inside the seat count, so premium inventory is never added twice.
+- Layouts follow how buildings grow (spec 6.3): two grandstands, a
+  horseshoe, four stands, a single-tier bowl, then middle and upper decks.
+  The shape is described from the parts (`stadiumShape`).
+- The three designs are presets of parts (spec 6): Value builds a light
+  structure with 85 suites, Standard 100 suites on a standard structure,
+  Showpiece 135 suites, expanded concessions, a retractable roof and a
+  reinforced structure. The record homes carry their real roofs and fields
+  (Superdome, the retractable roofs in Houston, Indianapolis, Dallas,
+  Atlanta and Arizona, and so on).
+- Money follows the parts: premium revenue from suites and lounges,
+  concessions from the concessions grade, and the boards, concourses and
+  plaza (`componentEffects`). The game no longer reads the old project flags
+  or design multipliers for this.
+- Improvements are parts of the building: finishing boards and concourses,
+  the premium levels or the plaza installs the part, and it stays with the
+  building when the club leaves. A building that already has a part cannot
+  be sold it again. The upper deck adds seats to the sidelines and needs a
+  structure that can carry them, which replaces the old flat 82,000 ceiling
+  (record homes keep exactly that ceiling).
+- Land use (spec 7): the stadium's footprint from its levels (decks stack,
+  so 80,000 seats take far less than twice the land of 40,000), plus plaza
+  and parking. Parking is sized to the land the site leaves.
+- Design checks (spec 7.1, `stadiumChecks`): blocking errors (too big for
+  the site, more seats than the structure carries, a roof without supports,
+  no playing surface, missing locker rooms, an upper deck with no stand
+  under it) and warnings (short restrooms, little parking, no room for
+  another deck). The plaza is blocked on a site with no room for it.
+- The Stadium page has a "The building" section: shape, seats by level and
+  zone, club seats and suites, roof, field and fittings, land use against
+  the site, structure, and warnings.
+
+**Preserved.** Finances are unchanged to the cent: a save carried over from
+main's v57 build plays two seasons identically as a whole save (test), and
+the baseline seeds (11, 12345, 54321) give the same owner results season by
+season. Saves grow about 35 KB once.
+
+**Migration (v57 to v58).** Each stadium's parts are laid out from the seats,
+design and land it had; record homes get their roofs and fields; the
+owner's finished improvements become parts of the building the club plays
+in. No randomness. Fixture `test/fixtures/v57-save.json` (seed 5757: all
+four stadium improvements built, a building left behind).
+
+**Tests.** Five new tests (parts and capacity for every club, presets and
+checks, improvements staying with the building, the v57 upgrade, two
+seasons to the cent against main). Tests that set a capacity now rebuild the
+building's parts. `npm test`: 395 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- Roof, field, rooms, restrooms and gates are modeled and checked but move
+  no money yet: weather, field wear, event compatibility and throughput are
+  game-day and events work (phases H to J).
+- Seat attributes beyond level and zone (seat width, legroom, steepness,
+  accessibility, supporter sections) are not modeled.
+- There is no designer yet; parts come from presets and improvements. The
+  designer and the cost engine are Phase E.
+- Home builds are not checked against their site's land (their acreage
+  still comes from the `HOME_SITES` templates).
+- Technology has a grade but does not age yet (Phase H maintenance).
+
+**Next:** Phase E, the cost engine and the design interface.

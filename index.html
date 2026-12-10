@@ -3922,7 +3922,7 @@ function stadiumView(){
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
   return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+(B?'':P.improve)+
     '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
-    (B||A?'':newStadiumSection(S))+(B?'':projectParts(S).fundDialog());
+    (B||A?'':newStadiumSection(S))+(B?'':designerPanel(S))+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
 // land), the application, and the compare table. Each card leads with numbers and tags; the rules sit behind "?".
@@ -4033,6 +4033,62 @@ function stadiumParts(S){
 // choice, then the build itself. Once it is announced the section is the ballot or the construction.
 // The design picker: the three presets, then the owner's saved designs.
 const designOptions=(S,selected,label)=>[...Object.keys(STADIUM_DESIGNS),...S.stadium.designs.map(d=>d.id)].map(k=>option(k,label(k),selected===k)).join('');
+// The designer (spec 9): start from a preset or a saved design, change the parts and finishes, and see what it costs
+// and whether it works on a site before keeping it. Kept designs appear in every Build picker.
+const draftOf=d=>{const P=JSON.parse(JSON.stringify(specOf(d)));delete P.id;return P;};
+function designerPlaces(S){
+  const club=byId.get(S.club),out=Object.entries(HOME_SITES).map(([k,x])=>({key:'home:'+k,label:'At home: '+x.label.toLowerCase(),site:x,marketId:club.marketId,acres:null}));
+  const o=stadiumUi.reloc.site?offerById(S,stadiumUi.reloc.site):null;
+  if(o)out.push({key:'offer:'+o.id,label:marketById(S,o.marketId).name+': '+o.name,site:o,marketId:o.marketId,acres:o.acres??null});
+  return out;
+}
+function designerPanel(S){
+  const u=stadiumUi.designer;
+  if(!u.draft||!specOk(u.draft))u.draft=draftOf('standard');
+  const P=u.draft,places=designerPlaces(S),at=places.find(x=>x.key===u.at)??places[0];u.at=at.key;
+  const E=costEstimate(P,at.site,at.marketId),d=designOf(P),{errors,warnings}=stadiumChecks({components:E.parts},at.acres);
+  const sel=(id,opts,v)=>'<select id="'+id+'">'+opts.map(([k,l])=>option(k,l,String(v)===String(k))).join('')+'</select>';
+  const seatOpts=[['fill','Fill the site'],...Array.from({length:(MAX_DESIGN_SEATS-40000)/2500+1},(_,i)=>40000+i*2500).map(n=>[n,n.toLocaleString('en-US')+' seats'])];
+  if(P.seats&&!seatOpts.some(([k])=>k===P.seats))seatOpts.push([P.seats,P.seats.toLocaleString('en-US')+' seats']);
+  const qual=Object.entries(QUALITY).map(([k,x])=>[k,x.label]);
+  const saved=S.stadium.designs.length?'<ul class="plain">'+S.stadium.designs.map(x=>'<li><b>'+esc(x.name)+'</b> '+esc(designSummary(x))+
+    ' <button data-design-edit="'+esc(x.id)+'">Edit</button> <button data-design-delete="'+esc(x.id)+'">Delete</button></li>').join('')+'</ul>':
+    '<p class="dk-empty">No saved designs yet. Change a preset below and keep it under a name; it then appears wherever you choose a build.</p>';
+  const fields='<div class="rfields">'+
+    rfield('Start from',sel('designBase',[['',' '],...Object.keys(PRESET_SPECS).map(k=>['preset:'+k,PRESET_SPECS[k].name+' preset']),...S.stadium.designs.map(x=>['saved:'+x.id,x.name])],''))+
+    rfield('Name','<input id="designName" maxlength="40" value="'+esc(P.name)+'">')+
+    rfield('Seats',sel('designSeatsTarget',seatOpts,P.seats??'fill'))+
+    rfield('Roof',sel('designRoof',Object.entries(ROOFS).map(([k,x])=>[k,x.label]),P.roof))+
+    rfield('Field',sel('designSurface',Object.entries(SURFACES).map(([k,x])=>[k,x.label]),P.surface))+
+    rfield('Suites',sel('designSuites',[0,40,60,85,100,120,135,160,200,250].map(n=>[n,n+' suites']),P.suites))+
+    rfield('Concessions',sel('designConcessions',[['standard','Standard'],['expanded','Expanded']],P.concessions))+
+    rfield('Fan plaza',sel('designPlaza',[['no','No'],['yes','Yes, '+PLAZA_ACRES+' acres']],P.plaza?'yes':'no'))+
+    QUALITY_PARTS.map(k=>rfield(k[0].toUpperCase()+k.slice(1)+' quality',sel('designQ-'+k,qual,P.quality[k]))).join('')+
+    rfield('Price it at',sel('designAt',places.map(x=>[x.key,x.label]),at.key))+'</div>';
+  const line=(label,v)=>'<tr><th>'+esc(label)+'</th><td>'+esc(money(v))+'</td></tr>';
+  const checks=errors.length||warnings.length?'<ul class="plain">'+errors.map(x=>'<li><span class="tag neg">Will not work</span> '+esc(x)+'</li>').join('')+warnings.map(x=>'<li><span class="tag info">Note</span> '+esc(x)+'</li>').join('')+'</ul>':'<p class="dk-empty">The architects see no problems on this site.</p>';
+  const estimate=statRow([[E.seats.toLocaleString('en-US'),'Seats'],[money(E.total),'To build'],[(1+BUILD_SEASONS+d.seasons)+' seasons','To open'],[(d.mood>0?'+':'')+d.mood,'Fans on opening'],['×'+d.naming.toFixed(2),'Naming value']])+
+    '<details class="fullreport"><summary>Where the money goes</summary><div class="wide"><table class="compare"><tbody>'+E.lines.map(([l,v])=>line(l,v)).join('')+
+    '<tr><th>'+esc('Local building costs ×'+E.index+(E.ground!==1?', ground ×'+E.ground:''))+'</th><td>'+esc('included')+'</td></tr></tbody></table></div></details>';
+  return '<div class="grouphead" id="stadium-designs"><h2>Stadium designs</h2>'+whyBox('Every part has a price: the stands by level, the seats and their finish, concourses, suites and lounges, the roof, the field, the video boards, the plaza and parking. Quality multiplies the price of its part. The ground and the local building market scale the whole bill; land and the city’s site work are priced with the site. A roof adds a season to the build. Finishes and the roof are what fans and sponsors notice.')+'</div>'+
+    '<div class="fcards rcards">'+rcard('Saved designs',saved)+
+    rcard('Designer',fields+estimate+checks,'<button id="designSave"'+(errors.length?' disabled':'')+'>Keep this design</button>'+(u.notice?' <span class="fnotice">'+esc(u.notice)+'</span>':''))+'</div>';
+}
+// A change in the designer. Returns false for ids it does not know.
+function designerChange(id,v){
+  const u=stadiumUi.designer,P=u.draft;u.notice='';
+  if(id==='designBase'){const [kind,k]=v.split(':');const x=kind==='preset'?PRESET_SPECS[k]:save.stadium.designs.find(y=>y.id===k);if(x)u.draft=draftOf(x);if(kind==='preset'&&x)u.draft.name='';return true;}
+  if(id==='designName'){P.name=v.slice(0,40);return false;} // typing: nothing to redraw until it is kept
+  if(id==='designSeatsTarget'){P.seats=v==='fill'?null:Number(v);return true;}
+  if(id==='designRoof'&&v in ROOFS){P.roof=v;return true;}
+  if(id==='designSurface'&&v in SURFACES){P.surface=v;return true;}
+  if(id==='designSuites'){P.suites=Number(v);return true;}
+  if(id==='designConcessions'){P.concessions=v;return true;}
+  if(id==='designPlaza'){P.plaza=v==='yes';return true;}
+  if(id.startsWith('designQ-')&&v in QUALITY){P.quality[id.slice(8)]=v;return true;}
+  if(id==='designAt'){u.at=v;return true;}
+  return false;
+}
 function newStadiumSection(S){
   const head=sub=>'<div class="grouphead" id="new-stadium"><h2>New stadium</h2><span>'+esc(sub)+'</span></div>';
   const H=homeBuildOf(S),u=stadiumUi.home,F=S.finance,lease=venueOf(S,S.club),president=S.staff.president.name,market=byId.get(S.club).market,pct=x=>Math.round(x*100)+'%';
@@ -4279,7 +4335,7 @@ function relocationPanel(S){
     '<button class="go" id="fileRelocation">File the application</button>');
 }
 const stadiumUi={a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''}};
+  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -13340,6 +13396,9 @@ document.addEventListener('click',e=>{
   if(b.id==='askCity'){const res=askCity(save,stadiumUi.city);stadiumUi.city.notice={busy:'Talks with the city are already under way.',season:'The city will not hear it again this season.',nothing:'There is no renovation to pay for.',agreed:'The city has already agreed.',invalid:'Choose an ask and an approach.'}[res]??'';res==='ok'?commit():draw();}
   if(b.id==='acceptCity'){acceptCity(save);commit();}
   if(b.id==='homeBuild'){const u=stadiumUi.home,T=homeBuildTerms(save,u);u.notice=typeof T==='string'?homeBuildBlockText(T):'';if(typeof T!=='string'){ui.confirm={kind:'homeBuild'};draw();$('#confirmGo')?.focus?.();}else draw();}
+  if(b.id==='designSave'){const u=stadiumUi.designer,r=saveDesign(save,u.draft);u.notice=r==='invalid'?'Give the design a name first.':r==='full'?'You can keep '+MAX_DESIGNS+' designs. Delete one first.':'Kept. It is in every Build picker now.';if(r.startsWith('design-'))commit();else draw();}
+  if(b.dataset?.designEdit){const x=save.stadium.designs.find(y=>y.id===b.dataset.designEdit);if(x){stadiumUi.designer.draft=draftOf(x);stadiumUi.designer.notice='';}draw();}
+  if(b.dataset?.designDelete){const id=b.dataset.designDelete;deleteDesign(save,id);for(const u of [stadiumUi.home,stadiumUi.reloc])if(u.design===id)u.design='standard';stadiumUi.designer.notice='';commit();}
   if(b.id==='withdrawHomeBuild'){withdrawHomeBuild(save);stadiumUi.home.notice='';commit();}
   if(b.id==='declineCity'){declineCity(save);commit();}
   if(b.id==='fileRelocation'){
@@ -13597,6 +13656,7 @@ app.onchange=e=>{
   if(e.target.id==='focusSite'){stadiumUi.focus=e.target.value;stadiumUi.notice=stadiumUi.reloc.notice=stadiumUi.land.notice=stadiumUi.talks.notice='';}
   if(e.target.id==='relocMarket'){stadiumUi.reloc.marketName=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='relocDesign'){stadiumUi.reloc.design=e.target.value;stadiumUi.reloc.notice='';}
+  if(e.target.id?.startsWith('design')&&stadiumUi.designer.draft&&designerChange(e.target.id,e.target.value)){draw();return;}
   if(e.target.id==='talkAsk'){stadiumUi.talks.ask=Number(e.target.value);stadiumUi.talks.notice='';}
   if(e.target.id==='talkGive'){stadiumUi.talks.give=e.target.value;stadiumUi.talks.notice='';}
   if(e.target.id==='talkApproach'){stadiumUi.talks.approach=e.target.value;stadiumUi.talks.notice='';}

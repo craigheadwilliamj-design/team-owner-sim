@@ -16,6 +16,9 @@
   facts to the site (`siteById`), never to an offer.
 - A stadium is made of parts (`stadium.components`). Capacity is `capacityOf(st)`, the sum of its seats; change a
   building through its parts (`installPart`), and read what they do for the tenant with `componentEffects`.
+- A design is a spec (`PRESET_SPECS`, or one the owner kept in `S.stadium.designs`); resolve a picker value with
+  `designChoice(S,key)` and store the result, so later edits do not change a filed plan. Price new building with
+  `costEstimate`/`stadiumCost`, never a flat formula.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

@@ -3,6 +3,24 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert/strict');
+// A failing deepEqual on two whole saves makes node print a diff so large the run is killed. Big values instead fail
+// with the first paths where they differ.
+{
+  const deepEqual = assert.deepEqual;
+  const diffs = (a, b, at = '', out = []) => {
+    if (out.length >= 12) return out;
+    if (a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diffs(a[k], b[k], at + '.' + k, out);
+    } else if (!Object.is(a, b)) out.push(at + ': ' + JSON.stringify(a)?.slice(0, 120) + ' vs ' + JSON.stringify(b)?.slice(0, 120));
+    return out;
+  };
+  assert.deepEqual = (a, b, msg) => {
+    try { deepEqual(a, b, msg); } catch (e) {
+      if ((JSON.stringify(a)?.length ?? 0) < 2000) throw e;
+      throw new assert.AssertionError({ message: (msg ? msg + '\n' : '') + diffs(a, b).join('\n') });
+    }
+  };
+}
 const { loadGame, memoryStorage } = require('./harness');
 
 const GAME = path.join(__dirname, '..', 'season-desk.html');
@@ -66,7 +84,7 @@ const v56Save = fs.readFileSync(path.join(FIX, 'v56-save.json'), 'utf8');
 const v57Save = fs.readFileSync(path.join(FIX, 'v57-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
-const NAMES = ['venueOf', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['venueOf', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -127,6 +145,7 @@ const unsite = y => {
   }
   for (const st of Object.values(W.stadiums ?? {})) delete st.siteId;
   for (const x of W.sites) { delete x.name; delete x.transit; }
+  if (y.stadium) { delete y.stadium.designs; delete y.stadium.nextDesignId; } // v59's saved designs
   return y;
 };
 const sitesAsBefore = y => unsite(JSON.parse(JSON.stringify(y))).world.sites;
@@ -167,7 +186,7 @@ const unrecord = y => {
   if (y?.league) delete y.league.naming;
   for (const L of Object.values(y?.world?.leases ?? {})) { delete L.stadium; delete L.opened; delete L.capacity; }
   if (y?.finance?.naming?.deal) delete y.finance.naming.deal.originalName;
-  if (y?.stadium) delete y.stadium.honoredSeason; // v48
+  if (y?.stadium) { delete y.stadium.honoredSeason; delete y.stadium.designs; delete y.stadium.nextDesignId; } // v48, and v59's saved designs
   if (y?.league) delete y.league.collapsed; // v49
   delete y?.cupHosts; // v51
   unmarket(y); // v52 and v53
@@ -587,7 +606,7 @@ test('v3 save upgrades with finances, and stadium talks survive', () => {
   const old = JSON.parse(v3Save);
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
-  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0 });
+  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0, designs: [], nextDesignId: 1 });
   assert.deepEqual(S.world.markets.slice(0, old.world.markets.length), old.world.markets);
   assert.deepEqual(sitesAsBefore(S).slice(0, old.world.sites.length), sitesAsBefore(old));
   const homes = S => Object.fromEntries(venueEntries(S).map(([id, L]) => { const x = JSON.parse(JSON.stringify(L)); delete x.stadium; delete x.opened; delete x.capacity; delete x.siteId; return [id, x]; }));
@@ -4066,10 +4085,18 @@ test('v24 save upgrades to v25: no talks under way and no promise to stay; land 
 test('stadium designs: value saves money and seats, standard is the old build, a showpiece costs half again and takes a season longer', () => {
   const { api, S } = ready();
   const site = siteIn(S, 'toronto');
-  assert.equal(api.stadiumCost(site, 'standard'), Math.round((650 + (site.maxSeats - 60000) / 1000 * 12) / 5) * 5, 'standard is the build every number was set for');
+  // Phase E prices the parts: on plain ground in an average market, standard is still within a few percent of the
+  // old flat price, and Toronto's market and site class move it from there.
+  const old = Math.round((650 + (site.maxSeats - 60000) / 1000 * 12) / 5) * 5, neutral = api.costEstimate('standard', site, null, true);
+  assert(Math.abs(neutral.total - old) / old < .05, 'standard is the build every number was set for: ' + neutral.total + ' vs ' + old);
+  const E = api.costEstimate('standard', site);
+  assert.equal(api.stadiumCost(site, 'standard'), E.total);
+  assert(Math.abs(E.total - neutral.total * E.index * E.ground) <= 5, 'the market and the ground scale the whole bill');
   assert(api.stadiumCost(site, 'value') < api.stadiumCost(site, 'standard') && api.stadiumCost(site, 'showpiece') > api.stadiumCost(site, 'standard') * 1.4);
   assert(api.designSeats(site, 'value') < site.maxSeats && api.designSeats(site, 'showpiece') === site.maxSeats);
+  S.finance.ownerCash += 200; // Toronto builds dear: a Canadian market on its site class
   const terms = api.relocationTerms(S, site.id, { design: 'showpiece' });
+  assert.equal(typeof terms, 'object', 'terms: ' + terms);
   assert.equal(terms.design, 'showpiece');
   assert.equal(terms.costs.build, api.stadiumCost(site, 'showpiece'));
   api.stadiumUi().reloc.site = site.id; api.stadiumUi().reloc.design = 'showpiece';
@@ -6584,7 +6611,7 @@ test('v51 save upgrades to v53: Edmonton, Ottawa and Memphis join, Chicago and S
   assert.deepEqual(S.world.markets.slice(0, old.world.markets.length), old.world.markets);
   assert.deepEqual(sitesAsBefore(S).slice(0, old.world.sites.length), sitesAsBefore(old));
   assert.deepEqual(S.world.markets.slice(old.world.markets.length).map(m => m.id), ['edmonton', 'ottawa', 'memphis', 'chicago', 'san-francisco', ...V57_MARKETS]);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const k of ['schemaVersion', 'migrations', 'league', 'world']) delete y[k]; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const k of ['schemaVersion', 'migrations', 'league', 'world']) delete y[k]; return unparts(y); };
   assert.deepEqual(strip(S), strip(old), 'only the league and world records change');
   assert.deepEqual(S.league.naming, old.league.naming);
   api.playWeek(S);
@@ -6929,7 +6956,7 @@ test('sites: a stadium built at home goes next door on the old site, or onto fre
 });
 
 // v58 builds stadiums from parts. Whole-save comparisons read each building back as one capacity number.
-const unparts = y => { for (const st of Object.values(y?.world?.stadiums ?? {})) if (st.components) { st.capacity = venueApi.capacityOf(st); delete st.components; } return y; };
+const unparts = y => { for (const st of Object.values(y?.world?.stadiums ?? {})) if (st.components) { st.capacity = venueApi.capacityOf(st); delete st.components; } if (y?.stadium) { delete y.stadium.designs; delete y.stadium.nextDesignId; } return y; }; // and v59's saved designs
 
 test('stadium parts: every building is seats in zones and levels, a roof, a field and the rest, and its capacity is their sum', () => {
   const { api } = load();

@@ -26,6 +26,10 @@
   `propertyWeek` passes the building's surplus to its owners and returns the club's share (`propertyIncome`). Property
   loans live in `S.world.loans` (secured on the building, outside `debtRoom`). Value a building with `propertyValue`,
   never its cost; ownership changes go through `propertyDeal`.
+- Parts wear (`stadium.wear`, 0-100 each); the condition word follows from them (`conditionOf`/`conditionWord`), and
+  modernity (`modernityOf`) comes from install dates. Age buildings only at the rollover (`ageStadiums`); a dormant
+  one catches up once (`catchUpWear`). Repairs (`repairAll`) restore condition; replacement (`renewPart`) also resets
+  the date. Game day reads the building: `ticketInventory`, `premiumSales`, `parkingSpacesOf`, `eventCost`.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

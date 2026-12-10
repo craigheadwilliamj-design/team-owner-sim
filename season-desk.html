@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=61;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=62;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3366,14 +3366,20 @@ function fitRecordBuild(st,clubId,acres){
   C.roof=roof;C.outside.parking=Math.max(0,Math.min(Math.round(capacityOf(st)/1000*.9),Math.floor(acres-footprintAcres(C))));
   st.components.field.surface=surface;st.components.field.heating=roof==='none';
   if(ROOFS[roof].support)st.components.structure.roofSupport=true;
+  C.outside.lots=legacyLots(st);
 }
 function mintStadium(W,season,fields,owner){
   const id='stadium-'+W.nextStadiumId++;
   const st={id,name:fields.name,marketId:fields.marketId,siteId:fields.siteId??null,opened:fields.opened,
     components:fields.components??{...buildingParts({capacity:fields.capacity,design:fields.design,acres:W.sites?.[fields.siteId]?.acres??null}),installed:Object.fromEntries(INSTALLED_PARTS.map(k=>[k,fields.opened??null]))},
     ...(fields.design?{design:typeof fields.design==='string'?fields.design:fields.design.base}:{}),condition:fields.condition,...(fields.parking!==undefined?{parking:fields.parking}:{}),
-    ...(fields.landTerms?{landTerms:fields.landTerms}:{}),tier:'dormant',status:'available',lastActive:season,maintenance:'routine',
+    ...(fields.landTerms?{landTerms:fields.landTerms}:{}),tier:'dormant',status:'available',lastActive:season,maintenance:'balanced',
     disposition:null,owners:soleOwner(owner),history:fields.built?[{season,kind:'opened'}]:[]};
+  st.wear=newWear(fields.condition,season);
+  if(fields.opened>=2025+season)for(const k of WEAR_PARTS)st.wear.parts[k]=100; // brand new
+  const site=W.sites?.[st.siteId];
+  if(!fields.components)st.components.outside.lots=fields.built?(site?.kind==='downtown'?Math.round(capacityOf(st)*.15/100)*100:0):legacyLots(st); // garages and lots nearby
+  if(!fields.built&&fields.condition==='Worn'&&W.entities[owner]?.kind!=='club')st.maintenance='reactive'; // a building left to wear is one its owner skimps on
   W.stadiums[id]=st;
   return st;
 }
@@ -3394,8 +3400,10 @@ function refreshTier(S,st,season=cur(S).number){
   if(st.status==='demolished'||st.status==='retired'){st.tier='historical';return;}
   const tenanted=leasesAt(S.world,st.id).length>0,mine=!!S.club&&st.owners.some(o=>o.entity===clubOwner(S.club));
   if(st.tier==='active'&&!tenanted)st.lastActive=season;
+  const was=st.tier;
   st.status=tenanted?'operational':'available';
   st.tier=tenanted||mine?'active':'dormant';
+  if(was==='dormant'&&st.tier==='active')catchUpWear(S,st,season); // the empty years, once
 }
 function endLease(S,leaseId,season=cur(S).number){
   const W=S.world,L=W.leases[leaseId];
@@ -3503,7 +3511,7 @@ function propertyFromLeases(S,legacy,marketOf,season){
   for(const st of Object.values(W.stadiums))refreshTier(S,st,season);
 }
 
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0,ops:{staffing:'standard'}});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const marketById=(S,id)=>S.world.markets.find(m=>m.id===id);
@@ -3914,7 +3922,7 @@ function stadiumView(){
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+propertyPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
+  return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+operationsPanel(S)+propertyPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
     '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
     (B||A?'':newStadiumSection(S))+(B?'':designerPanel(S))+(B?'':projectParts(S).fundDialog());
 }
@@ -3925,6 +3933,35 @@ const statRow=items=>'<div class="costrow" style="grid-template-columns:repeat('
 const moodMeter=(v,label)=>'<div class="rmood"><span>'+esc(label)+'</span><span class="rmeter" role="img" aria-label="'+esc(v+' out of 100')+'"><span class="'+(v>=65?'pos':v<45?'neg':'')+'" style="width:'+Math.max(0,Math.min(100,v))+'%"></span></span><b>'+v+'</b></div>';
 const rfield=(label,control)=>'<label class="rfield"><span>'+esc(label)+'</span>'+control+'</label>';
 // The building the club plays in, part by part: seats by level, roof, field, premium, land, and what it can take.
+// Upkeep and game day on the Stadium page: the president's notes, each part's condition and how current it is, the
+// maintenance and staffing policies, the last home game, and the ten-year forecast.
+function operationsPanel(S){
+  const st=homeOf(S,S.club),L=homeLease(S,S.club);
+  if(!st||L.temporary)return '';
+  const W=wearOf(st),year=2025+cur(S).number,M=modernityParts(st,year),own=controlsHome(S),pol=policyOf(st),fmt=n=>Math.round(n).toLocaleString('en-US');
+  const advice=stadiumAdvice(S);
+  const brief=rcard('From the team president',advice.length?'<ul class="plain">'+advice.map(a=>'<li><span class="tag '+(a.level==='bad'?'neg':a.level==='warn'?'down':'info')+'">'+esc(a.level==='bad'?'Act':a.level==='warn'?'Watch':'Note')+'</span> '+esc(a.text)+'</li>').join('')+'</ul>':'<p class="dk-empty">Nothing about the building needs you right now.</p>');
+  const rows=WEAR_PARTS.filter(k=>k!=='roof'||st.components.roof!=='none').map(k=>'<tr><th>'+esc(PART_LABELS[k])+'</th><td class="'+(W.parts[k]<FAILURE_AT?'neg':W.parts[k]<45?'down':'')+'">'+esc(String(Math.round(W.parts[k])))+'</td><td>'+esc(String(M[k]))+'</td></tr>').join('');
+  const cond=rcard('Condition',statRow([[conditionWord(conditionOf(st)),'Condition '+Math.round(conditionOf(st))+'/100'],[String(modernityOf(st,year)),'Modernity /100']])+
+    '<div class="wide"><table class="compare"><thead><tr><th></th><th>Condition</th><th>Up to date</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    (W.failures.length?'<ul class="plain">'+W.failures.slice(-3).reverse().map(f=>'<li class="neg">'+esc((2025+f.season)+': '+PART_LABELS[f.part].toLowerCase()+' failed, $'+f.cost+'M to put right'+(f.paidBy==='club'?' (we paid)':' (the owner paid)'))+'</li>').join('')+'</ul>':''));
+  const upkeep=rcard('Maintenance',(own?'<label class="rfield"><span>Policy</span><select id="opsMaintenance">'+Object.entries(MAINTENANCE).map(([k,x])=>option(k,x.label,k===pol)).join('')+'</select></label>':
+      '<p>'+esc('The building’s owner maintains it: '+MAINTENANCE[pol].label.toLowerCase()+' upkeep.')+'</p>')+
+    '<p class="setup-note">'+esc(MAINTENANCE[pol].note)+'</p>'+(clubStake(S,st)?statRow([[m1(buildingUpkeep(st)),'Upkeep a year']]):'')+
+    '<p class="setup-note">'+esc('Repairs restore a part’s condition; only replacing it makes it up to date.')+'</p>');
+  const D=S.finance.gameDay?.last,staff=S.stadium.ops?.staffing??'standard';
+  const game=rcard('Game day','<label class="rfield"><span>Staffing</span><select id="opsStaffing">'+Object.entries(STAFFING).map(([k,x])=>option(k,x.label,k===staff)).join('')+'</select></label>'+
+    (D?.premium||D?.served!=null?'<ul class="plain">'+
+      (D.premium?'<li>'+esc('Suites: '+D.premium.suites+' of '+D.premium.suitesBuilt+' sold; club seats: '+fmt(D.premium.club)+' of '+fmt(D.premium.clubBuilt))+'</li>':'')+
+      (D.wanted?'<li>'+esc('Concessions: '+fmt(D.wanted-D.lost)+' sales served'+(D.lost?', '+fmt(D.lost)+' lost to the lines':''))+'</li>':'')+
+      (D.spaces!=null?'<li>'+esc('Parking: '+fmt(D.parked)+' of '+fmt(D.spaces)+' spaces used'+(D.transit?', about '+Math.round(D.transit*100)+'% of fans by transit':''))+'</li>':'')+
+      (D.eventCost!=null?'<li>'+esc('Opening the building for the game: '+m1(D.eventCost))+'</li>':'')+'</ul>':'<p class="dk-empty">The next home game will show how the building copes.</p>'));
+  const F=capitalForecast(S,st),kinds={repair:'Repair',failure:'Likely failure',dated:'Out of date',lease:'Lease ends',loan:'Loan payments'};
+  const fc=rcard('Ten-year forecast',F.length?'<div class="wide"><table class="compare"><tbody>'+F.slice(0,12).map(x=>'<tr><th>'+esc(String(x.year))+'</th><td>'+esc(kinds[x.kind]+(x.part?': '+PART_LABELS[x.part].toLowerCase():x.name?': '+x.name+' ('+x.years+' years)':''))+'</td><td>'+esc(x.cost?m1(x.cost)+(x.payer==='club'?'':' (owner)'):'')+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<p class="setup-note">Staff estimates under the current upkeep. Actual wear and failures vary.</p>':'<p class="dk-empty">Nothing major expected in the next ten years.</p>');
+  return '<div class="grouphead" id="operations"><h2>Upkeep and game day</h2>'+whyBox('Every part of the building wears with use and weather. Maintenance slows that and repairs parts as they wear; a part left too long can fail. Condition is how well a part works, modernity how up to date it is. On game day the seats, suites, concession stands and parking that were built set what can be sold.')+'</div>'+
+    '<div class="fcards rcards">'+brief+cond+upkeep+game+fc+'</div>';
+}
 function buildingPanel(S){
   const st=homeOf(S,S.club),L=homeLease(S,S.club);
   if(!st)return '';
@@ -4103,10 +4140,16 @@ function renovationPanel(S){
   const foot=actions.length&&!errors.length?rfield('Who pays',sel('renoFunding',[['club','Club cash ('+m1(F.clubCash)+')'],['debt','Borrow as the work goes ('+m1(room)+' room)'],['owner','Your money ('+m1(F.ownerCash)+')']],u.funding))+
     ' <button id="renoStart">Start the renovation</button>':'';
   return head+'<div class="fcards rcards">'+rcard('The plan',fields+(actions.length?statRow([[money(plan.total),'Cost'],[plan.weeks+' weeks','To finish'],[n(plan.during),'Seats open meanwhile'],[n(plan.after),'Seats after']]):'<p class="dk-empty">Choose what to change. Anything left at “No change” stays as it is.</p>')+
-    compare+(plan.lines.length?bill:'')+
+    compare+(plan.lines.length?bill:'')+(actions.length&&!errors.length?returnsBlock(S,plan):'')+
     (actions.length&&errors.length?'<ul class="plain">'+errors.map(x=>'<li><span class="tag neg">Cannot start</span> '+esc(x)+'</li>').join('')+'</ul>':'')+
     (plan.warnings.length&&actions.length?'<ul class="plain">'+plan.warnings.map(x=>'<li><span class="tag info">Note</span> '+esc(x)+'</li>').join('')+'</ul>':''),
     foot+(u.notice?' <span class="fnotice">'+esc(u.notice)+'</span>':''))+'</div>';
+}
+// What the staff expect the work to do for the club's books, with a range (spec 13.6).
+function returnsBlock(S,plan){
+  const R=renovationReturns(S,plan,plan.total),c=R.cases,sign=v=>(v>=0?'+':'−')+m1(Math.abs(v));
+  return statRow([[sign(c.expected),'A season, expected'],[R.payback?R.payback+' yrs':'Never','Pays back'],[sign(R.value),'Building value']])+
+    '<p class="setup-note">'+esc('Takings '+sign(R.gain)+' a season'+(R.upkeep?', upkeep '+sign(R.upkeep):'')+'. Between '+sign(c.pessimistic)+' and '+sign(c.optimistic)+' a season, depending on demand the staff cannot know.')+'</p>';
 }
 const renovationActionsOf=u=>Object.entries(u.actions).filter(([,v])=>v!==''&&v!=null&&v!==false).map(([type,v])=>({type,...(v===true||v==='yes'?{}:{to:type==='suites'?Number(v):v})}));
 // The New stadium section of the Stadium page, laid out like Relocation: the plan in big numbers, a card for each
@@ -6762,8 +6805,9 @@ function setGameDay(S,kind,id,value){
 // interest is how full the stadium would be at typical prices (above 1, more fans want in than there are seats).
 function gameDaySales(S,interest,attendanceBoost,capacity=operatingCapacity(S,S.club)){
   const G=S.finance.gameDay??defaultGameDay(S),lease=venueOf(S,S.club),sup=SUPPLIERS[G.supplier]??SUPPLIERS.standard;
+  const st=homeLease(S,S.club).temporary?null:homeOf(S,S.club),inv=st?ticketInventory(st,capacity):null,staff=STAFFING[S.stadium?.ops?.staffing]??STAFFING.standard;
   const seats=SEAT_TIERS.map(T=>{
-    const n=Math.round(capacity*T.share),price=G.seats[T.id],typ=typicalSeat(S.club,T);
+    const n=inv?inv[T.id]:Math.round(capacity*T.share),price=G.seats[T.id],typ=typicalSeat(S.club,T);
     const sold=Math.round(n*Math.min(1,interest*Math.pow(price/typ,-T.e)));
     return {id:T.id,seats:n,sold,price,typical:typ,revenue:sold*price/1e6};
   });
@@ -6773,8 +6817,14 @@ function gameDaySales(S,interest,attendanceBoost,capacity=operatingCapacity(S,S.
     const sold=Math.round(attendance*M.rate*sup.draw*attendanceBoost*Math.min(2.5,Math.pow(price/M.typical,-M.e)));
     return {id:M.id,price,cost,typical:M.typical,sold,profit:sold*(price-cost)/1e6};
   });
-  const P=G.parking,typ=typicalParking(S.club),spaces=parkingSpaces(lease),premSpaces=Math.round(spaces*P.premiumShare),genSpaces=spaces-premSpaces;
-  const cars=attendance/FANS_PER_CAR,metro=localMetro(byId.get(S.club));
+  // The stands can only serve so many (spec 22.7, 23.2): past that, fans give up on the line and the sale is lost.
+  const wanted=menu.reduce((a,x)=>a+x.sold,0),A=st?.components.amenities,worn=st?(st.wear?.parts.amenities??62):62;
+  const serveCap=st?Math.round(capacityOf(st)*ITEMS_PER_SEAT[A.concessions]*staff.serve*(worn<30?.8:worn<45?.9:1)):Infinity;
+  const served=Math.min(1,serveCap/Math.max(1,wanted));
+  if(served<1)for(const x of menu){x.sold=Math.round(x.sold*served);x.profit=x.sold*(x.price-x.cost)/1e6;}
+  const lost=Math.max(0,wanted-menu.reduce((a,x)=>a+x.sold,0));
+  const P=G.parking,typ=typicalParking(S.club),spaces=st?parkingSpacesOf(st):parkingSpaces(lease),premSpaces=Math.round(spaces*P.premiumShare),genSpaces=spaces-premSpaces;
+  const cars=attendance*(1-(st?transitShare(S,st):0))/FANS_PER_CAR,metro=localMetro(byId.get(S.club));
   const premSold=Math.round(Math.min(premSpaces,cars*(.12+.03*Math.sqrt(metro))*Math.pow(P.premium/typ.premium,-1.3)));
   const genSold=Math.round(Math.min(genSpaces,(cars-premSold)*Math.min(1.2,Math.pow(P.general/typ.general,-.9))));
   const parking={spaces,premSpaces,genSpaces,premSold,genSold,revenue:(premSold*P.premium+genSold*P.general)/1e6};
@@ -6783,8 +6833,8 @@ function gameDaySales(S,interest,attendanceBoost,capacity=operatingCapacity(S,S.
   const ticketRatio=wavg(seats.map(x=>({w:x.seats,r:x.price/x.typical}))),foodRatio=wavg(MENU.map(M=>({w:M.rate,r:G.menu[M.id]/M.typical})));
   const parkRatio=wavg([{w:1-P.premiumShare,r:P.general/typ.general},{w:P.premiumShare,r:P.premium/typ.premium}]);
   const ratio=.5*ticketRatio+.3*foodRatio+.2*parkRatio;
-  const mood=Math.max(-3,Math.min(2,Math.round((1-ratio)*8+sup.mood*.5)));
-  return {attendance,seats,menu,parking,ticketRatio,foodRatio,parkRatio,mood,
+  const mood=Math.max(-3,Math.min(2,Math.round((1-ratio)*8+sup.mood*.5+staff.mood*.5-(lost/Math.max(1,wanted)>.05?1:0))));
+  return {attendance,seats,menu,parking,ticketRatio,foodRatio,parkRatio,mood,wanted,lost,transit:st?transitShare(S,st):0,serveCap:Number.isFinite(serveCap)?serveCap:null,
     tickets:seats.reduce((a,x)=>a+x.revenue,0),concessions:menu.reduce((a,x)=>a+x.profit,0),parkingRevenue:parking.revenue};
 }
 // After a home game: keep the report for the Finances page, and let the city react to the prices.
@@ -6797,7 +6847,10 @@ function afterHomeGame(S,G){
   // Each line: how many sold, and the money it made ($M; food after what it cost).
   GD.last={season:s.number,week:s.tick,attendance:D.attendance,mood:D.mood,
     seats:Object.fromEntries(D.seats.map(x=>[x.id,[x.sold,round2(x.revenue)]])),menu:Object.fromEntries(D.menu.map(x=>[x.id,[x.sold,round2(x.profit)]])),
-    parking:{general:[D.parking.genSold,round2(D.parking.genSold*GD.parking.general/1e6)],premium:[D.parking.premSold,round2(D.parking.premSold*GD.parking.premium/1e6)]}};
+    parking:{general:[D.parking.genSold,round2(D.parking.genSold*GD.parking.general/1e6)],premium:[D.parking.premSold,round2(D.parking.premSold*GD.parking.premium/1e6)]},
+    ...(D.premium?{premium:{suites:D.premium.suites,suitesBuilt:D.premium.suitesBuilt,club:D.premium.club,clubBuilt:D.premium.clubBuilt}}:{}),
+    ...(D.wanted!=null?{wanted:D.wanted,lost:D.lost}:{}),spaces:D.parking.spaces,parked:D.parking.premSold+D.parking.genSold,transit:round2(D.transit??0),
+    ...(D.eventCost!=null?{eventCost:D.eventCost}:{})};
   S.stadium.homeMood=Math.max(0,Math.min(100,S.stadium.homeMood+D.mood));
   if(GD.flagged===s.number)return;
   const lease=venueOf(S,S.club),worst=[...D.menu].sort((a,b)=>b.price/b.typical-a.price/a.typical)[0];
@@ -6909,7 +6962,8 @@ function gate(S,clubId){
   const limbo=buildOf(S,clubId)?Math.min(.9,LIMBO_DEMAND+Math.max(0,win-.6)):1;
   const demand=(66000+2500*Math.sqrt(metro))*Math.max(.5,Math.min(1.12,1+(win-.5)*.4+(mood-60)/200))*limbo;
   const seats=homeLease(S,clubId).temporary?lease.capacity:operatingCapacity(S,clubId); // less what construction has closed
-  const premium=E.premium*Math.min(seats,72000)/1000*.09*({Modern:1.15,Worn:.85,Temporary:.5}[lease.condition]??1);
+  const P=homeLease(S,clubId).temporary?null:premiumSales(S,clubId,homeOf(S,clubId),{win,mood});
+  const premium=P?P.revenue:E.premium*Math.min(seats,72000)/1000*.09*.5; // a borrowed stadium's boxes, at half
   const share=(lease.parking??0)/8.5; // a new stadium's parking share, spread over the home games
   // The owner's club sells at the owner's prices (typical ones until the owner sets any); every other club at what its
   // market is used to.
@@ -6917,7 +6971,8 @@ function gate(S,clubId){
     const boost=E.concessions;
     const raw=Math.max(.55,.8+(win-.5)*.3+(mood-60)/300+E.fill+({Modern:.03,Worn:-.03}[lease.condition]??0));
     const D=gameDaySales(S,Math.min(raw,demand/seats),boost,seats);
-    return {attendance:D.attendance,tickets:D.tickets,premium,concessions:D.concessions,parking:D.parkingRevenue+share,detail:D};
+    D.premium=P;D.eventCost=eventCost(S,homeOf(S,clubId),D.attendance);
+    return {attendance:D.attendance,tickets:D.tickets,premium,concessions:D.concessions,parking:D.parkingRevenue+share,eventCost:D.eventCost,detail:D};
   }
   const attendance=Math.min(seats*fill,demand),price=90+12*Math.sqrt(metro);
   return {attendance,tickets:attendance*price/1e6,premium,
@@ -6938,7 +6993,7 @@ function weekLines(S,g){
     stadiumRent:-perWeek(rentFor(S,id)),gameDay:0,
     projects:-perWeek(PROJECTS.reduce((sum,d)=>sum+recurringOf(S,d),0)),cafeteria:F.cafeteria?perWeek(cafeteriaNet(F.cafeteria)):0,
     debtService:-perWeek(F.debt*F.rate+(F.debt>0?12:0))};
-  if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});}
+  if(g&&g.home===id){const G=gate(S,id);Object.assign(L,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-(G.eventCost??2.5),visitorShare:-.34*G.tickets});}
   else if(g)L.visitorShare=.34*gate(S,g.home).tickets;
   return Object.fromEntries(Object.entries(L).map(([k,v])=>[k,round2(v)]));
 }
@@ -7015,7 +7070,7 @@ const undrawnDebt=S=>{const A=S.stadium?.application;
   return round2(liveProjects(S,P=>P.sponsor===S.club&&P.funding.debt>0).reduce((a,P)=>a+P.funding.debt*(1-P.spent/(P.budget||1)),0)+(A?.status==='pending'&&!A.paid?.upfront?A.paid.debt??0:0));};
 const debtRoom=S=>round2(Math.max(0,DEBT_LIMIT-S.finance.debt-undrawnDebt(S)));
 // Seats closed in a building by work under way.
-const closedSeats=(S,stadiumId)=>liveProjects(S,P=>P.stadiumId===stadiumId&&P.stage==='construction').reduce((a,P)=>a+P.closures,0);
+const closedSeats=(S,stadiumId)=>liveProjects(S,P=>P.stadiumId===stadiumId&&P.stage==='construction').reduce((a,P)=>a+P.closures,0)+(S.world.stadiums[stadiumId]?.wear?.closed??0);
 // The seats a club can sell this week: the building's, less what construction has closed (spec 22.5).
 function operatingCapacity(S,clubId){
   const st=homeOf(S,clubId),cap=capacityOf(st);
@@ -7157,6 +7212,8 @@ function applyAction(st,a,year){
     case 'concessions':C.amenities.concessions='expanded';I.amenities=year;break;
     case 'plaza':installPart(st,'plaza');I.outside=year;break;
   }
+  if(a.type==='repair')repairAll(st);
+  else if(a.type!=='removeDeck'&&a.type!=='deck')renewPart(st,RENOVATION_ACTIONS[a.type].part);
 }
 // A renovation plan against a building: the building as it would stand, each action's price, the time, the seats
 // closed while it runs, and what stops it. Prices follow the parts as the plan has left them (a deck on reinforced
@@ -7250,6 +7307,236 @@ function renovationEventText(e){
   return '';
 }
 // ---------------------------------------------------------------------------
+// Game day and upkeep (spec 22, 23.2, 25.1, 25.2, 13.6, 13.7; Phase H)
+//
+// Every part of a building has a physical condition (0-100) that falls a little each season it is used, faster when
+// it is out in the weather or shared, and faster or slower with the owner's maintenance policy. Condition is how well
+// a part works; modernity is how up to date it is, and only replacing a part makes it new again (a repair restores
+// condition and leaves the part as old as it was). The building's condition word (Modern, Serviceable, Worn) follows
+// from its parts' condition.
+//   stadium.wear {asOf (the season it was last brought up to date), parts:{[part]:0-100}, closed (seats shut because
+//                 they are unsafe), failures:[{season, part, cost, paidBy}] (the last few)}
+//   stadium.maintenance  reactive|balanced|proactive (set by whoever controls the building)
+//   S.stadium.ops {staffing}  how the owner's club staffs its home games
+// Only active buildings age, once a season at the rollover. A dormant one is brought up to date once, when it is
+// next used (catchUpWear), never week by week.
+// ---------------------------------------------------------------------------
+const WEAR_PARTS=['structure','seating','roof','field','hospitality','amenities','technology','outside'];
+// Condition points a part loses in a season of ordinary use under balanced upkeep.
+const WEAR_RATE={structure:.6,seating:1.3,roof:1,field:2.5,hospitality:1.3,amenities:1.5,technology:2,outside:1.1};
+// How long a part stays current, in years: modernity runs down over its life.
+const PART_LIFE={structure:70,seating:30,roof:35,field:12,hospitality:25,amenities:25,technology:15,outside:30};
+const PART_WEIGHT={structure:.2,seating:.2,roof:.05,field:.1,hospitality:.1,amenities:.15,technology:.1,outside:.1};
+const MODERN_WEIGHT={structure:.05,seating:.15,roof:.05,field:.05,hospitality:.25,amenities:.15,technology:.25,outside:.05};
+const PART_LABELS={structure:'Structure',seating:'Seats',roof:'Roof',field:'Playing field',hospitality:'Suites and lounges',amenities:'Concessions, restrooms and gates',
+  technology:'Video boards and systems',outside:'Plaza and parking'};
+// Maintenance policies (spec 25.1). wear multiplies the seasonal loss; cost multiplies the building's yearly upkeep;
+// fix is the condition at which the owner repairs a part, and to what.
+const MAINTENANCE={
+  reactive:{label:'Reactive',wear:1.6,cost:.65,fix:null,note:'Spend as little as possible and fix things when they break. Cheaper each year; parts wear fast and fail.'},
+  balanced:{label:'Balanced',wear:1,cost:1,fix:[45,70],note:'Routine upkeep, and repairs once a part is clearly worn.'},
+  proactive:{label:'Proactive',wear:.55,cost:1.5,fix:[65,85],note:'Look after the building first: higher upkeep, parts last much longer.'}};
+// Staffing on game day (spec 25.2): how many fans the stands can serve, what the day costs, what fans make of it.
+const STAFFING={economy:{label:'Economy',serve:.85,cost:.85,mood:-1},standard:{label:'Standard',serve:1,cost:1,mood:0},
+  premium:{label:'Premium',serve:1.15,cost:1.2,mood:1},responsive:{label:'Demand-responsive',serve:1,cost:null,mood:0}};
+const CONDITION_START={Modern:88,Serviceable:62,Worn:38,Temporary:62};
+const FAILURE_AT=30,FAILURE_FIX=50,DORMANT_WEAR=1.3,FAILURE_LOG=6;
+// A planned repair costs this share of replacing the part, per point it restores; an emergency one costs twice that.
+const REPAIR_SHARE=.6,EMERGENCY=2;
+const repairCost=(st,part,points,emergency=false)=>round1(partCost(st,part)*points/100*REPAIR_SHARE*(emergency?EMERGENCY:1));
+// The lots an old building always had the use of, off its own land: what fans parked in before parking was counted.
+const legacyLots=st=>Math.max(0,Math.round(capacityOf(st)*.3/100)*100-Math.round((st.components.outside.parking??0)*SPACES_PER_ACRE));
+const SPACES_PER_ACRE=140,ITEMS_PER_SEAT={standard:3.6,expanded:4.3};
+const conditionWord=v=>v>=72?'Modern':v>=45?'Serviceable':'Worn';
+const newWear=(label,season)=>({asOf:season,parts:Object.fromEntries(WEAR_PARTS.map(k=>[k,CONDITION_START[label]??62])),closed:0,failures:[]});
+const wearOf=st=>st.wear??newWear(st.condition,0);
+function conditionOf(st){
+  const P=wearOf(st).parts;
+  return Math.round(WEAR_PARTS.reduce((a,k)=>a+(P[k]??62)*PART_WEIGHT[k],0)*10)/10;
+}
+const syncCondition=st=>{if(st.wear)st.condition=conditionWord(conditionOf(st));};
+// How up to date each part is, 0-100, from when it was installed. A part with no date counts as thirty years old.
+function modernityParts(st,year){
+  const I=installedOf(st),open=st.opened??year-30;
+  return Object.fromEntries(WEAR_PARTS.map(k=>{const age=Math.max(0,year-(I[k]??open));return [k,Math.round(Math.max(0,100*(1-age/PART_LIFE[k])))];}));
+}
+const modernityOf=(st,year)=>{const M=modernityParts(st,year);return Math.round(WEAR_PARTS.reduce((a,k)=>a+M[k]*MODERN_WEIGHT[k],0));};
+const policyOf=st=>MAINTENANCE[st?.maintenance]?st.maintenance:'balanced';
+const buildingUpkeep=st=>round2(ownedUpkeep({capacity:capacityOf(st)})*MAINTENANCE[policyOf(st)].cost);
+// What it costs to put a part right: a repair is a share of replacing it.
+function partCost(st,part){
+  const C=st.components,cap=capacityOf(st)/1000,q=k=>QUALITY[C.quality?.[k]??'standard'].cost,ix=constructionIndex(st.marketId);
+  const v={structure:30+cap*1.5,seating:cap*COST.fitout*q('seating')*1.6,roof:(COST.roof[C.roof]??0)*1.5,field:COST.surface[C.field.surface]*1.5,
+    hospitality:(C.hospitality.suites*COST.suite+C.hospitality.lounges*COST.lounge)*q('hospitality')*1.5,
+    amenities:cap*COST.amenities*(C.amenities.concessions==='expanded'?COST.expandedConcessions:1)*1.5,technology:C.technology.boards==='modern'?60:40,
+    outside:10+(C.outside.plaza?20:0)}[part]??0;
+  return round1(v*ix);
+}
+// One season of use for one part.
+const seasonWear=(st,part,use,policy)=>WEAR_RATE[part]*(part==='roof'&&st.components.roof==='none'?0:1)*
+  ((part==='structure'||part==='seating')&&st.components.roof==='none'?1.15:1)*(.5+.5*use)*MAINTENANCE[policy].wear;
+// Who pays for work on a building: the owner's club its share, the rest falls to the other owners.
+function payRepair(S,st,cost,label){
+  const share=S.club?clubStake(S,st):0;
+  if(!share||!S.finance)return 'owner';
+  const F=S.finance,s=cur(S),mine=round2(cost*share);
+  F.clubCash=round2(F.clubCash-mine);
+  F.capitalLog.push({season:s.number,week:s.tick,project:'stadiumRepair',amount:mine,funding:'club',part:label});
+  addTo(bookOf(st,s.number),'capex',mine);
+  return 'club';
+}
+// A season of wear on an active building, at the rollover: parts age, the policy repairs what it repairs, and a part
+// left to fall apart can fail (an emergency repair at half again the price, and unsafe seats shut until then).
+function ageStadium(S,st,season){
+  const W=st.wear??=newWear(st.condition,season-1),policy=policyOf(st),M=MAINTENANCE[policy],tenants=leasesAt(S.world,st.id).length;
+  const use=Math.min(2,tenants),r=steadyRng(S,'wear-'+st.id+'-'+season);
+  let repaired=0,repairs=[];
+  for(const k of WEAR_PARTS){
+    W.parts[k]=round1(Math.max(0,W.parts[k]-seasonWear(st,k,use,policy)));
+    if(M.fix&&W.parts[k]<M.fix[0]){const c=repairCost(st,k,M.fix[1]-W.parts[k]);repaired+=c;repairs.push(k);W.parts[k]=M.fix[1];}
+  }
+  if(repaired>0)payRepair(S,st,repaired,repairs.join(','));
+  for(const k of WEAR_PARTS){
+    if(W.parts[k]>=FAILURE_AT||r()>=(FAILURE_AT-W.parts[k])/40+.1)continue;
+    const cost=repairCost(st,k,FAILURE_FIX-W.parts[k],true),paidBy=payRepair(S,st,cost,k);
+    W.parts[k]=FAILURE_FIX;
+    W.failures.push({season,part:k,cost,paidBy});
+    if(S.club&&homeOf(S,S.club)?.id===st.id)record(S,'stadiumFailure',{stadium:st.name,part:k,cost,paidBy});
+  }
+  W.failures=W.failures.slice(-FAILURE_LOG);
+  // Seats in poor enough shape are closed until someone repairs them.
+  W.closed=W.parts.seating<20?round500(capacityOf(st)*(20-W.parts.seating)/40):0;
+  W.asOf=season;
+  syncCondition(st);
+}
+function ageStadiums(S){
+  const n=cur(S).number;
+  for(const st of Object.values(S.world.stadiums))if(st.tier==='active'&&st.status!=='demolished'&&(st.wear?.asOf??n-1)<n)ageStadium(S,st,n);
+}
+// A building nobody used: what the empty years did to it, applied once when it comes back into use (spec 30.8).
+function catchUpWear(S,st,season=cur(S).number){
+  const W=st.wear??=newWear(st.condition,season),gap=season-W.asOf;
+  if(gap<=0)return 0;
+  for(const k of WEAR_PARTS)W.parts[k]=round1(Math.max(0,W.parts[k]-WEAR_RATE[k]*(k==='roof'&&st.components.roof==='none'?0:1)*DORMANT_WEAR*gap));
+  W.asOf=season;
+  syncCondition(st);
+  return gap;
+}
+// General renovation repairs every part; replacing a part makes it new (spec 37.10: repair and replacement differ).
+function repairAll(st,to=90){const W=st.wear??=newWear(st.condition,0);for(const k of WEAR_PARTS)W.parts[k]=Math.max(W.parts[k],to);W.closed=0;syncCondition(st);}
+function renewPart(st,part){if(!WEAR_PARTS.includes(part))return;const W=st.wear??=newWear(st.condition,0);W.parts[part]=100;if(part==='seating')W.closed=0;syncCondition(st);}
+
+// Ticket inventory from the seats that stand (spec 22.1). Club seats are sold with hospitality, not as tickets.
+const TIER_OF=x=>x.level==='premium'?null:x.level==='lower'?(x.zone==='n'||x.zone==='s'?'lower':'lowerEnd'):x.level==='middle'?'mezz':(x.zone==='n'||x.zone==='s'?'upper':'upperEnd');
+function ticketInventory(st,open){
+  const inv=Object.fromEntries(SEAT_TIERS.map(T=>[T.id,0]));
+  for(const x of st.components.seating){const t=TIER_OF(x);if(t)inv[t]+=x.seats;}
+  const total=Object.values(inv).reduce((a,b)=>a+b,0),shut=Math.max(0,capacityOf(st)-clubSeatsOf(st)-Math.max(0,open-clubSeatsOf(st)));
+  if(!total)return inv;
+  const keep=Math.max(0,total-shut)/total;
+  return Object.fromEntries(Object.entries(inv).map(([k,v])=>[k,Math.round(v*keep)]));
+}
+// Parking the building has: its own lots and the spaces nearby it has an agreement on (spec 22.8).
+const parkingSpacesOf=st=>Math.round(((st.components.outside.parking??0)*SPACES_PER_ACRE+(st.components.outside.lots??0))/100)*100;
+// Share of fans who come by transit: a downtown site needs fewer spaces for the same crowd.
+function transitShare(S,st){
+  const site=st.siteId?S.world.sites?.[st.siteId]:null;
+  return site?Math.min(.4,siteRatings(S,site).transit/250):0;
+}
+// Premium seating (spec 22.6): suites and club seats sell to the market's companies and big spenders, not by the
+// building's size. Overbuilt suites sit empty.
+function premiumSales(S,clubId,st,{win=.5,mood=60}={}){
+  const C=st.components,metro=Math.sqrt(localMetro(byId.get(clubId))),year=2025+cur(S).number;
+  const finish=QUALITY[C.quality?.hospitality??'standard'].naming; // a better finish draws more buyers and charges more
+  const appeal=(.85+.3*modernityOf(st,year)/100)*(1+finish*.5)*Math.max(.7,Math.min(1.2,1+(win-.5)*.4+(mood-60)/300));
+  const suitesWanted=Math.round((55+28*metro)*appeal),clubWanted=Math.round((2600+1300*metro)*appeal);
+  const suites=Math.min(C.hospitality.suites,suitesWanted),club=Math.min(clubSeatsOf(st),clubWanted);
+  const lift=COMPONENT_EFFECTS.lounges(C.hospitality.lounges).premium*(C.technology.boards==='modern'?1.12:1)*({Modern:1.05,Worn:.92}[st.condition]??1);
+  const revenue=(suites*(46000+8000*metro)+club*(215+38*metro))/1e6*lift*(1+finish*.5);
+  return {suites,suitesBuilt:C.hospitality.suites,club,clubBuilt:clubSeatsOf(st),revenue};
+}
+// The cost of opening the building for a game (spec 22.9): staff, security, cleaning, power. A covered roof costs
+// more to light and condition.
+function eventCost(S,st,attendance){
+  const P=STAFFING[S.stadium?.ops?.staffing]??STAFFING.standard,cap=capacityOf(st);
+  const staff=P.cost??(.8+.25*Math.min(1,attendance/Math.max(1,cap)));
+  const utilities={none:0,partial:.05,canopy:.1,full:.25,dome:.25,retractable:.2}[st.components.roof]??0;
+  return round2((1.1+attendance/1000*.02)*staff+utilities);
+}
+// The owner's settings: maintenance belongs to whoever controls the building, staffing to the club on game day.
+const controlsHome=S=>{const st=homeOf(S,S.club),L=homeLease(S,S.club);return !!st&&!L.temporary&&st.owners.some(o=>o.entity===clubOwner(S.club)&&o.control);};
+function setMaintenance(S,policy){
+  if(!S.club)return 'unavailable';
+  if(!Object.hasOwn(MAINTENANCE,policy))return 'invalid';
+  if(!controlsHome(S))return 'notOwner';
+  homeOf(S,S.club).maintenance=policy;
+  return 'ok';
+}
+function setStaffing(S,level){
+  if(!S.club)return 'unavailable';
+  if(!Object.hasOwn(STAFFING,level))return 'invalid';
+  (S.stadium.ops??={staffing:'standard'}).staffing=level;
+  return 'ok';
+}
+// A rolling ten-year look at what the building will need (spec 13.7), as the staff expect it under the current
+// policy: repairs the policy makes, parts likely to fail, parts that will be out of date, the lease ending and loan
+// payments. Estimates, not promises.
+function capitalForecast(S,st,years=10){
+  const n=cur(S).number,policy=policyOf(st),M=MAINTENANCE[policy],use=Math.min(2,leasesAt(S.world,st.id).length),share=S.club?clubStake(S,st):0;
+  const parts={...wearOf(st).parts},out=[],payer=share?'club':'owner',I=installedOf(st),open=st.opened??2025+n-30;
+  for(let y=1;y<=years;y++){
+    const year=2025+n+y;
+    for(const k of WEAR_PARTS){
+      parts[k]=Math.max(0,parts[k]-seasonWear(st,k,use,policy));
+      if(M.fix&&parts[k]<M.fix[0]){out.push({year,kind:'repair',part:k,cost:repairCost(st,k,M.fix[1]-parts[k]),payer});parts[k]=M.fix[1];}
+      else if(!M.fix&&parts[k]<FAILURE_AT){out.push({year,kind:'failure',part:k,cost:repairCost(st,k,FAILURE_FIX-parts[k],true),payer});parts[k]=FAILURE_FIX;}
+      if(year-(I[k]??open)===PART_LIFE[k]&&partCost(st,k)>0)out.push({year,kind:'dated',part:k,cost:partCost(st,k),payer});
+    }
+  }
+  const L=homeLease(S,S.club);
+  if(L&&L.stadiumId===st.id&&!L.temporary&&L.yearsLeft<=years)out.push({year:2025+n+L.yearsLeft,kind:'lease',cost:0,payer:'club'});
+  for(const loan of loansOn(S,st.id)){
+    const left=Math.min(years,Math.ceil(loan.balance/Math.max(.01,loan.payment)));
+    if(left>0)out.push({year:2025+n+1,kind:'loan',name:loan.name,cost:round1(loan.payment*left),years:left,payer:'club'});
+  }
+  return out.sort((a,b)=>a.year-b.year||b.cost-a.cost);
+}
+// What a renovation should do for the money (spec 13.6): a season's takings before and after, the upkeep, the payback
+// and the building's value, with a pessimistic and an optimistic case. The staff do not know future demand; the
+// range is wide on purpose.
+function seasonTake(S,st){
+  const id=S.club,win=.5,mood=S.stadium.homeMood,metro=localMetro(byId.get(id)),G=S.finance.gameDay??defaultGameDay(S),E=componentEffects(st);
+  const inv=ticketInventory(st,capacityOf(st)),seats=Object.values(inv).reduce((a,b)=>a+b,0);
+  const demand=(66000+2500*Math.sqrt(metro))*Math.max(.5,Math.min(1.12,1+(mood-60)/200));
+  const fill=Math.max(.55,Math.min(1,.8+(mood-60)/300+E.fill+({Modern:.03,Worn:-.03}[st.condition]??0),demand/Math.max(1,seats)));
+  const tickets=SEAT_TIERS.reduce((a,T)=>a+inv[T.id]*fill*G.seats[T.id],0)/1e6;
+  const att=seats*fill,concessions=att*32/1e6*E.concessions,premium=premiumSales(S,id,st,{win,mood}).revenue;
+  const games=8.5;
+  return {tickets:round2(tickets*games*.66),premium:round2(premium*games),concessions:round2(concessions*games),upkeep:clubStake(S,st)?buildingUpkeep(st):0};
+}
+function renovationReturns(S,plan,cost){
+  const st=homeOf(S,S.club),before=seasonTake(S,st),after=seasonTake(S,plan.building);
+  const gain=round2((after.tickets+after.premium+after.concessions)-(before.tickets+before.premium+before.concessions)),upkeep=round2(after.upkeep-before.upkeep);
+  const net=x=>round1(gain*x-upkeep);
+  const cases={pessimistic:net(.6),expected:net(1),optimistic:net(1.25)};
+  return {gain,upkeep,cases,payback:cases.expected>0?round1(cost/cases.expected):null,value:round5(propertyValue(S,plan.building)-propertyValue(S,st))};
+}
+// The team president's notes on the building (spec 26.4): only what needs the owner, worst first.
+function stadiumAdvice(S){
+  const st=homeOf(S,S.club),L=homeLease(S,S.club),out=[];
+  if(!st||L.temporary)return out;
+  const W=wearOf(st),own=controlsHome(S),D=S.finance.gameDay?.last,year=2025+cur(S).number;
+  const worst=WEAR_PARTS.filter(k=>W.parts[k]<45).sort((a,b)=>W.parts[a]-W.parts[b]);
+  if(W.closed)out.push({level:'bad',text:W.closed.toLocaleString('en-US')+' seats are closed as unsafe until the seating is repaired.'});
+  for(const k of worst.slice(0,2))out.push({level:W.parts[k]<FAILURE_AT?'bad':'warn',text:PART_LABELS[k]+' '+(W.parts[k]<FAILURE_AT?'could fail any season':'are badly worn')+' ('+Math.round(W.parts[k])+'/100). '+
+    (own?'A general renovation or replacing them puts that right.':'The building is not ours: the owner repairs it on its own schedule.')});
+  if(own&&policyOf(st)==='reactive'&&conditionOf(st)<60)out.push({level:'warn',text:'Reactive upkeep is letting the building run down. Balanced upkeep costs more each year and avoids emergency repairs.'});
+  if(D?.lost&&D.wanted&&D.lost/D.wanted>.05)out.push({level:'warn',text:'Concession lines turned away '+Math.round(D.lost/D.wanted*100)+'% of sales at the last home game. More staff, or expanding concessions, would serve them.'});
+  if(D?.premium&&D.premium.suitesBuilt&&D.premium.suites/D.premium.suitesBuilt<.75)out.push({level:'info',text:'Only '+D.premium.suites+' of '+D.premium.suitesBuilt+' suites sold. The market will not take more; adding suites would not pay.'});
+  if(modernityOf(st,year)<30)out.push({level:'info',text:'The building is dated (modernity '+modernityOf(st,year)+'/100). Repairs keep it working; only replacing parts makes it current, which is what premium buyers pay for.'});
+  return out;
+}
+// ---------------------------------------------------------------------------
 // Property finances and ownership (spec 12 to 14, Phase G)
 //
 // A building the owner's club holds a stake in is a business of its own. It charges its tenant rent, pays for its
@@ -7292,7 +7579,7 @@ function accrueConstructionLoans(S){
 function rentFor(S,clubId){
   const lease=venueOf(S,clubId),L=homeLease(S,clubId),st=homeOf(S,clubId);
   if(L.temporary||!clubStake(S,st,clubId))return leaseRent(lease);
-  const own=round2(ownedUpkeep({capacity:capacityOf(st)})+loanPayment(S,st.id));
+  const own=round2(buildingUpkeep(st)+loanPayment(S,st.id));
   return lease.owned?own:Math.max(own,round1(4+(capacityOf(st)-61000)/1000*.3+({Modern:6,Serviceable:3}[st.condition]??1)));
 }
 function bookOf(st,n){
@@ -7307,7 +7594,7 @@ const addTo=(o,k,v)=>{o[k]=round2((o[k]??0)+v);};
 function propertyWeek(S,rentPaid){
   const st=homeOf(S,S.club),L=homeLease(S,S.club);
   if(!st||L.temporary||!clubStake(S,st))return 0;
-  const n=cur(S).number,B=bookOf(st,n),upkeep=perWeek(ownedUpkeep({capacity:capacityOf(st)}));
+  const n=cur(S).number,B=bookOf(st,n),upkeep=perWeek(buildingUpkeep(st));
   let interest=0,principal=0;
   for(const loan of loansOn(S,st.id)){
     const i=loan.balance*loan.rate/REGULAR_WEEKS,p=Math.min(loan.balance,Math.max(0,loan.payment/REGULAR_WEEKS-i));
@@ -8977,7 +9264,7 @@ function playPostseasonRound(S,r){
 }
 function postseasonFinance(S,g){
   const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).filter(k=>k!=='propertyIncome').map(k=>[k,0]));
-  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-2.5,visitorShare:-.34*G.tickets});afterHomeGame(S,G);}
+  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets,premium:G.premium,concessions:G.concessions,parking:G.parking,gameDay:-(G.eventCost??2.5),visitorShare:-.34*G.tickets});afterHomeGame(S,G);}
   else if(!g.neutral)lines.visitorShare=.34*gate(S,g.home).tickets;
   for(const k in lines)lines[k]=round2(lines[k]);
   const result=sumLines(lines);
@@ -9327,7 +9614,7 @@ function rollover(S,r){
   next.tick=0;
   next.ratings=Object.fromEntries(clubs.map(t=>{const u=personnel(S.rosters[t.id]);return [t.id,{offense:u.offense,defense:u.defense}];}));
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
-  accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);
+  accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);ageStadiums(S);
   const shift=x=>x-SEASON_TICKS;
   for(const site of S.world.offers)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
   for(const st of S.stadium.studies)if(st.status==='underway')st.due=shift(st.due);
@@ -11664,6 +11951,7 @@ const migrations={
   58:migrateV58,
   59:migrateV59,
   60:migrateV60,
+  61:migrateV61,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -11880,6 +12168,19 @@ function migrateV55(old){
 // none yet). Borrowing for a new stadium is now drawn as it is built; a plan announced or filed before, whose
 // borrowing was taken at once, is marked upfront so a refund still pays it back. One property deal a season.
 // No game randomness is used.
+function migrateV61(old){
+  const W=old.world,n=cur(old).number;
+  for(const st of Object.values(W.stadiums)){
+    st.wear=newWear(st.condition,n);
+    const kind=W.entities[st.owners[0]?.entity]?.kind;
+    st.maintenance=st.condition==='Worn'&&kind!=='club'?'reactive':'balanced';
+    st.components.outside.lots=legacyLots(st); // the spaces it always had: parking money carries over as it was
+  }
+  if(old.stadium)old.stadium.ops={staffing:'standard'};
+  old.schemaVersion=62;
+  (old.migrations??=[]).push({from:61,to:62,at:new Date().toISOString()});
+  return old;
+}
 function migrateV60(old){
   const W=old.world;
   Object.assign(W,{loans:{},nextLoanId:1});
@@ -12548,6 +12849,8 @@ function propertyProblems(S){
     const total=st.owners.reduce((a,o)=>a+(o?.share??NaN),0),seen=new Set(st.owners.map(o=>o?.entity));
     if(!(Math.abs(total-1)<1e-9)||seen.size!==st.owners.length||st.owners.some(o=>!W.entities[o.entity]||!(o.share>0)))say(st.name+' has invalid ownership.');
     if(Number(id.slice(8))>=W.nextStadiumId)say('The stadium counter is behind the stadiums.');
+    if(st.wear&&(!st.wear.parts||!WEAR_PARTS.every(k=>Number.isFinite(st.wear.parts[k])&&st.wear.parts[k]>=0&&st.wear.parts[k]<=100)||!isInt(st.wear.asOf,0)||!isInt(st.wear.closed??0,0)||!Array.isArray(st.wear.failures)))say(st.name+' has an invalid condition record.');
+    if(st.maintenance!==undefined&&!Object.hasOwn(MAINTENANCE,st.maintenance))say(st.name+' has an invalid maintenance policy.');
   }
   const tenants=new Set();
   for(const [id,L] of Object.entries(W.leases)){
@@ -14317,6 +14620,8 @@ app.onchange=e=>{
   if(e.target.id?.startsWith('design')&&stadiumUi.designer.draft&&designerChange(e.target.id,e.target.value)){draw();return;}
   if(e.target.id?.startsWith('reno-')){const k=e.target.id.slice(5);stadiumUi.reno.actions[k]=e.target.value==='yes'?true:e.target.value;stadiumUi.reno.notice='';draw();return;}
   if(e.target.id?.startsWith('propFunding-')){stadiumUi.property.funding=e.target.value;stadiumUi.property.notice='';return;}
+  if(e.target.id==='opsMaintenance'){const r=setMaintenance(save,e.target.value);if(r==='ok')commit();else draw();return;}
+  if(e.target.id==='opsStaffing'){const r=setStaffing(save,e.target.value);if(r==='ok')commit();else draw();return;}
   if(e.target.id==='renoFunding'){stadiumUi.reno.funding=e.target.value;stadiumUi.reno.notice='';draw();return;}
   if(e.target.id==='talkAsk'){stadiumUi.talks.ask=Number(e.target.value);stadiumUi.talks.notice='';}
   if(e.target.id==='talkGive'){stadiumUi.talks.give=e.target.value;stadiumUi.talks.notice='';}

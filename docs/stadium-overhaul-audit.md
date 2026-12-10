@@ -547,3 +547,92 @@ building, as before (Phase D or F).
 
 **Next:** Phase C, persistent sites and the curated site roster, including
 Hampton Roads, Milwaukee and Raleigh.
+
+
+## 9. Phase C report (markets and sites)
+
+Save format v57.
+
+**Implemented.**
+- `world.sites`: permanent land, keyed `marketId/slug`, from a curated roster
+  (`SITE_ROSTER`): 206 sites in 56 markets, every club market and every open
+  market. Each has a name, municipality, region, country, a class (urban core,
+  established sports district, brownfield, waterfront, suburban, greenfield),
+  acres, a seat limit, a true infrastructure cost, an optional hidden issue,
+  and a state: available, reserved (a build is waiting on it) or occupied.
+  Physical facts are drawn once per save from the site's class with the
+  save's own site stream, so the same save always has the same Downsview.
+- The spec 5.4 ratings (`siteRatings`, 21 of them, 0 to 100) are derived from
+  the class per save and never stored. Only three feed the game so far:
+  transit (the label the compare table shows), tailgating (parking terms)
+  and public funding (the size of an offer). The rest wait for the systems
+  that use them (spec 39.9: nothing is wired that does nothing).
+- `world.offers`: the temporary offers, two per market at a time, carrying the
+  terms (public money, the city's infrastructure estimate, parking, land
+  terms, sponsor, deadline, what the owner has verified). Offer ids are the
+  site id, numbered when the land has had offers before. The game reads an
+  offer through `offersOf`/`offerById`, a view that adds the site's facts and
+  refuses writes to them (the transitional representation spec 39.4 asks to
+  document). Clearing holdouts by buying all the land changes the site.
+- Visits, studies, knowledge facts, land holdings, talks and applications
+  still key on the offer id, so they carry over untouched; what they learn
+  about the land is about the site.
+- Land across a state or provincial line has its own officials: the town's
+  mayor and that state's governor, met the first time an offer is made there
+  (Southaven, Hammond, Newport, Kansas City KS, the Meadowlands, Landover,
+  National Harbor, Woodbridge, Naucalpan, Tlalnepantla).
+- Occupancy: a relocation build reserves its land at the vote, and the
+  stadium that opens there occupies it and records `siteId`. All 32 record
+  homes stand on curated roster sites (`HOME_STADIUM_SITES`), and a building
+  left behind keeps its site. A stadium built at home goes next door (the old
+  building's site), or onto the first free downtown or edge site in the city.
+- Hampton Roads, Milwaukee and Raleigh are relocation markets, each with a
+  borrowed college home. Memphis keeps its id and eligibility, with the four
+  amendment sites (Liberty Park, Pinch District, Firestone District,
+  Southaven MS).
+- New offers draw from the save's own site stream, never the league's, so
+  later changes to land and offers do not reshuffle seasons.
+- Integrity: `validateSave` checks every site and offer, that offers point at
+  land the save has, and that stadiums stand on known sites.
+
+**Migration (v56 to v57).** Every old offer keeps its id and terms and is
+placed on an unused roster site of the same kind in its market, which takes
+on the facts the offer had (acres, seats, true infrastructure cost, hidden
+issue), so nothing the owner learned changes. Offers still on the table
+claim land first, and a record home's land is used last. A market that had
+more offers than its roster has land puts the oldest taken ones on land
+already used. A build in progress reserves its site; a stadium opened on an
+offer gets the site; record homes, including left-behind ones, get theirs;
+the three new markets open with two offers each. No game randomness is used.
+Older saves still migrate through the generators they were made with
+(`legacyWorldMarket` and friends), frozen for that purpose.
+
+**Economics.** A carried-over save plays out its season to the cent on both
+builds (test). New saves differ from main because the world is drawn
+differently; over four seasons on seeds 11, 12345 and 54321 the owner's
+mean result is $87.2M against main's $89.0M, inside seed-to-seed spread, and
+season-1 receipts are within 3%. Saves grow by about 85 KB once (the site
+table), with no growth per season; season advance time is unchanged within
+noise.
+
+**Tests.** Seven new tests (new-league roster and occupancy, ratings and the
+read-only view, reservation and occupancy through a build, home builds, the
+v56 fixture upgrade, an over-full market, a carried-over season). Older
+upgrade tests compare offers with their land's facts, without the names and
+transit labels the roster replaced. `npm test`: 390 game tests and 20
+uniform-lab tests pass.
+
+**Known limitations.**
+- Migrated offers take the roster site's name rather than the old generated
+  one; past events keep the names they were written with.
+- A home build's seat limit, acreage and costs still come from the three
+  `HOME_SITES` templates; the roster site only records where it went. The
+  site is chosen when the stadium opens, not reserved at the vote.
+- Stadiums built at home before v57 have no site (nothing recorded where
+  they went).
+- Site values are first-pass class ranges; spec 38 calls for dedicated
+  verification and balancing (Phase M).
+- Officials are still per market plus the cross-border additions; a full
+  jurisdiction model is not in this phase.
+
+**Next:** Phase D, the component-based stadium model.

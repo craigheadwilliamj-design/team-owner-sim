@@ -1839,3 +1839,55 @@ identical.
   time, at most three under way). Seed 54321 ends 40 seasons with homes
   averaging 43 years old. Raising `AI_HOME_CHANCE` is the knob if William
   wants more rebuilding.
+
+### 19.1 Follow-up: AI stadium replacement age (William, Dec 10)
+
+William's answer to section 19's open question: AI owners should replace their stadiums with brand-new ones at about
+25 to 35 years, with outliers as early as 20 and as late as 40. Richer owners and bigger markets should build new
+sooner, for the appeal of a new building and not only because the old one wore out.
+
+**What changed (no save change).**
+- `aiReplaceAge(S, clubId)` gives each owner and building a replacement age.
+  - It starts at 29 years.
+  - About 3.5 years sooner for each step up in market size (the square root of the club's share of its metro).
+  - Up to 3 years sooner for an owner with deep pockets, or later for one who is stretched (from `aiRoom`).
+  - A little seeded luck of the building's own.
+  - It is held between 20 and 40.
+- A club announces about three seasons (`AI_HOME_LEAD`) before its building reaches that age, so the new stadium
+  opens near it.
+- Wear and a lease running out still bring a replacement forward, but only for a building at least 15 years old.
+- Buildings an AI club owns outright are now replaced too. Before, they were never replaced.
+- Pace: up to two announcements a year (was one), up to four under way at once (was three), and a 50% base chance
+  (was 35%), which rises the longer a building is overdue.
+- AI owners' property income rose (about $40M plus $24M per step of market size, from $30M plus $18M). With the
+  old figure, most owners could only afford economy venues on a 30-year cycle, and 28 of 32 buildings ended up
+  economy designs. Economy venues now also weigh less with owners in big markets.
+- Renovations skip a building due for replacement within about five seasons.
+
+**Measured** with `node scripts/stadium-longrun.js 90 <seed>`, counting only the replacement of stadiums the
+simulation itself built (the league starts with many old buildings, cleared in the first 15 to 20 seasons):
+
+| Seed | Replacements | Youngest | Median | Oldest | Most between |
+|---|---|---|---|---|---|
+| 12345 | 56 | 23 | 32 | 40 | 25 and 36 |
+| 54321 | 55 | 21 | 31 | 50 | 25 and 37 |
+
+- Typical replacement ages by market: New York, Washington and Carolina come out about 21 to 22 at the start,
+  and Jacksonville and Green Bay 33 to 34.
+- No AI owner went over its debt limit.
+- Worst building condition stays above 50, and mean home age settles near 18 years.
+- Three to four kinds of building stand at once in the long run. Premium and domed venues are rarer than in a real
+  league; that is a possible later tuning.
+
+**Finances.** More rival building changes away crowds more. Owner books on the baseline seeds over 10 seasons are
+identical in season 1. On seeds 11 and 54321 they move by under $1M a season. On seed 12345 the league's path
+diverged by season 10 (−$9.9M that season). That is the same kind of drift accepted in section 19.
+
+**Tests.** 1 new test: replacement ages lie between 20 and 40, come sooner for big markets and rich owners, and a
+sound building is replaced at its age. Updated tests:
+- the 25-season stability run allows up to 28 new homes;
+- the design test also looks at lower public shares;
+- the AI home-build test expects an AI design's base;
+- the shared two-club stadium test allows the incumbent to have moved into its own new building.
+
+`npm test`: 476 game tests pass.

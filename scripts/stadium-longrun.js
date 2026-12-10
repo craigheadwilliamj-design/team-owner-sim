@@ -62,6 +62,17 @@ for (const seed of seeds) {
   const news = S.league.news.map(x => x.text);
   run.news = { renovations: news.filter(x => / renovate /.test(x)).length, tenants: news.filter(x => /-year lease at /.test(x)).length,
     moveIns: news.filter(x => / open season \d+ at /.test(x)).length };
+  const ages = S.events.filter(e => e.type === 'aiHomeBuild' && e.age != null).map(e => e.age).sort((a, b) => a - b);
+  run.announceAge = ages.length ? { n: ages.length, min: ages[0], median: ages[ages.length >> 1], max: ages.at(-1), list: ages.join(',') } : null;
+  // Age of each building when its club left it for a new one at home: the replacement age.
+  const W = S.world, left = [];
+  for (const st of Object.values(W.stadiums)) for (const h of st.history) if (h.kind === 'out' && !h.temporary && h.club && st.opened) {
+    const next = Object.values(W.stadiums).find(x => x.id !== st.id && x.marketId === st.marketId && x.opened === 2025 + h.season && x.history.some(y => y.kind === 'in' && y.club === h.club && y.season === h.season));
+    if (next) left.push({ age: 2025 + h.season - st.opened, simBuilt: st.opened > 2026 });
+  }
+  const stats = xs => { xs = [...xs].sort((a, b) => a - b); return xs.length ? { n: xs.length, min: xs[0], median: xs[xs.length >> 1], max: xs.at(-1), list: xs.join(',') } : null; };
+  run.replaceAge = stats(left.map(x => x.age));
+  run.replaceAgeSimBuilt = stats(left.filter(x => x.simBuilt).map(x => x.age)); // buildings the simulation itself built: the steady state
   run.opened = Object.values(S.world.stadiums).filter(st => st.opened && st.opened > 2026 && !st.temporary).length;
   run.homesBuiltSince = api.clubs.filter(t => (api.homeOf(S, t.id).opened ?? 0) > 2026).length;
   out.runs.push(run);

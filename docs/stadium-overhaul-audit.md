@@ -1583,3 +1583,103 @@ a dormant building's single scheduled disposition.
   blocked unless the club controls it.
 
 **Next:** Phase L: management experience.
+
+## 18. Phase L report (management experience)
+
+Run under William's standing approval (see section 17).
+
+**What changed (save v66).**
+- Policies (spec 25). They are kept in `S.stadium.policy` until changed.
+  - Five presets (25.8) set maintenance, staffing and the event strategy in
+    one go:
+    - football-focused;
+    - traditional low-cost;
+    - balanced commercial;
+    - aggressive multipurpose;
+    - premium hospitality.
+    They also set which tenants management may sign and whether it sells
+    partner packages.
+  - Changing any single policy by hand makes the policy custom.
+  - Only the building's controlling owner sets the building's policies.
+    Game-day staffing stays the club's.
+  - **Decided (recommended option):** the defaults for new and migrated saves
+    change nothing. Management signs and sells nothing until the owner turns
+    it on, so the finances of existing careers carry over to the cent.
+- The executive (24.1 and 24.4). **Decided (recommended option):** no new
+  staff position. The president stays the club's executive. Instead, a
+  building can be run under contract by a venue management company
+  (`stadium.operator`).
+  - It charges $0.6M plus $15k per thousand seats a year, paid through the
+    building's books (`operator`).
+  - It runs the building better, through its real jobs and not as a revenue
+    bonus:
+    - about 10% less wear;
+    - about 10% more events booked;
+    - partner packages sold for about 5% more.
+- Delegation (24.3, 24.5, 25.5). At the rollover, `managementYear` sells any
+  free partner packages and offers a standard lease to the best-suited seeking
+  organization of an allowed sport.
+  - The mandate sets a minimum rent and a maximum term. Terms within it are
+    signed. Terms outside it become a proposal (`S.stadium.proposals`) for the
+    owner to sign or refuse.
+  - A proposal lapses after a season.
+- Exceptions (26.2 and 26.3). `stadiumIssues` lists what needs the owner,
+  with four levels: action, warning, opportunity and note.
+  - It draws on wear and failures, closed seats, concession lines, lease
+    expirations, claims, proposals, bids closing this season, seeking tenants
+    and half-empty developments.
+  - `refreshAlerts` runs at the rollover. It reports a new warning or action
+    once, reports again only if the issue gets worse, and drops resolved
+    issues (`S.stadium.alerts`).
+- Briefing (26.4). A Briefing section now opens the Stadium page. It shows:
+  - seats open, condition, other tenants and money to the owners this season;
+  - the open issues, by urgency;
+  - projects under way;
+  - links to each section (33.1);
+  - the management policy controls.
+  Proposals appear as approval cards (26.6) showing rent, term, money to the
+  building, the risk and management's recommendation.
+- Annual report (26.5). `propertyReport` is filed when the season is reviewed.
+  The last five are kept. It covers:
+  - the crowd through the gates and the number of events;
+  - money in by source and money out by cost;
+  - capital spending;
+  - what passed to the owners;
+  - value and debt;
+  - tenants, partners and condition;
+  - the next large capital items;
+  - recommendations.
+
+**Preserved.**
+- The baseline seeds give identical owner and league finances over ten
+  seasons.
+- A v65 save plays two seasons with the owner's ledger identical to the cent.
+- The new records are small. Alerts are one per open issue, and five reports
+  are kept.
+
+**Migration (v65 to v66).** Default policy, no alerts, proposals or reports.
+Fixture `test/fixtures/v65-save.json` (seed 6565).
+
+**Tests.** Seven new tests:
+- presets, custom policies, and policies surviving a reload;
+- the venue company's fee and effects;
+- delegated partner sales, tenant signing within the mandate, and proposals
+  outside it;
+- alerts reported once, again only when worse, and dropped when resolved;
+- the annual report;
+- the v65 upgrade;
+- carry-over.
+
+`npm test`: 465 game and 20 uniform-lab tests pass. Baseline seeds (11, 12345,
+54321) over 10 seasons: owner finances identical to Phase K.
+
+**Partially implemented or deferred.**
+- Commercial pricing policies (25.3) stay with the existing game-day pricing
+  controls on the club side. They are not duplicated as building policies.
+- Scheduling priorities (25.7) are fixed: NGA games first, then tenants, then
+  events within the calendar.
+- Financial authority thresholds for unbudgeted spending (25.6) are not
+  separate settings. Repairs follow the maintenance policy, and capital work
+  is always the owner's.
+
+**Next:** Phase M: AI completion, long-career tests and final balancing.

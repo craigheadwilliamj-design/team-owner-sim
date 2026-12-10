@@ -46,6 +46,12 @@
   agreements outside the mandate become `S.stadium.proposals`. `stadium.operator==='company'` is a venue company (fee,
   less wear, more events). Exceptions come from `stadiumIssues`, deduplicated by `refreshAlerts`; `propertyReport` files
   the annual report at the season review.
+- AI owners (Phase M): each AI club has a light property account (`S.world.aiFunds`, read with `aiFundOf`, spend with
+  `aiSpend`, check `aiRoom`); `aiFundsYear` runs it at the rollover. AI designs come from `aiDesign` (philosophies in
+  `AI_PHILOSOPHIES`, priced with `costEstimate`, checked with `stadiumChecks`); `aiCapitalYear` renovates a few AI
+  buildings a season; `aiTenantsYear` signs tenants at AI buildings after the owner's management. AI moves into a
+  standing building are `S.world.moveIns` (`scheduleMoveIn`, made by `processMoveIns` at the rollover).
+  `node scripts/stadium-longrun.js [seasons] [seeds]` checks long-term stability.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

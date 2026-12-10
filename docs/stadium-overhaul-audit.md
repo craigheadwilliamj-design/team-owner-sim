@@ -1683,3 +1683,159 @@ Fixture `test/fixtures/v65-save.json` (seed 6565).
   is always the owner's.
 
 **Next:** Phase M: AI completion, long-career tests and final balancing.
+
+## 19. Phase M report (AI ownership, long-run stability, final balancing)
+
+Run under William's standing approval (see section 17).
+
+**What changed (save v67).**
+- AI owners' money (spec 32.5 and 32.6). Each AI club has a light property
+  account in `S.world.aiFunds`: cash, debt, the year's income for property
+  and what it spent.
+  - Income comes from the market, from how modern the building is, and from
+    tenants' rent on a building the club owns, less that building's upkeep.
+  - At the rollover interest is charged at 5%, about 6% of the debt is
+    repaid, and cash above three years' income goes to the owner.
+  - Debt stays under the league ceiling ($450M) and eight years' income.
+  - The account pays for:
+    - repairs on a building the club owns;
+    - its renovations;
+    - its share of a new stadium;
+    - the costs of a move.
+  - **Decided (recommended option):** accounts open on first use. Old saves
+    migrate with an empty account list and need nothing stored.
+- AI designs (32.3). `aiDesign` prices three sizes of six philosophies with
+  `costEstimate` and checks them with `stadiumChecks`, the owner's own tools.
+  The six philosophies are:
+  - economy venue;
+  - traditional football stadium;
+  - expandable stadium;
+  - premium corporate venue;
+  - multipurpose stadium;
+  - shared professional venue.
+
+  It keeps only designs the owner can pay for, then picks the best return on
+  the owner's money. That choice is leaned by:
+  - climate (cold markets want a roof);
+  - a soccer club in the market;
+  - the owner's tradition and taste for sponsors;
+  - a little seeded taste of its own.
+
+  AI builds at home and AI relocations both use it. The old random pick of
+  three presets is gone.
+- Public money (32.2 and 32.5). An owner that cannot carry its share asks the
+  public for more (25% or 50%). If it still cannot pay, it waits.
+  - **Decided (recommended option):** an owner asks for no more than it
+    needs. A trial that let owners ask for more to afford a better building
+    lost most ballots: only 3 to 4 stadiums opened in 40 seasons.
+- Capital planning (32.4). `aiCapitalYear` runs at the new league year. Each
+  AI owner looks at its building's needs:
+  - repairs (condition under 55);
+  - modernizing (modernity under 40: boards, concessions, better seats);
+  - widening the field for a soccer club looking for a home;
+  - a deck when the bowl is small for the market, or taking one out when it
+    is far too big.
+
+  The neediest that can pay start work, at most three a season across the
+  league. A building then waits six seasons before its next renovation.
+  - On a building the city owns, the city pays 40% and the lease runs ten
+    years longer.
+  - A building about to be replaced is left alone, and so is any building
+    the owner's club plays in.
+  - An owner that owns its building sets its maintenance policy from its
+    means: proactive, balanced or reactive.
+- Tenants (32.7). At the rollover, after the owner's own management has had
+  its turn, an organization looking for a home may sign at an AI club's
+  building in its market on standard terms, if it wants to (`aiTenantsYear`).
+  Renewals and departures already ran for every lease (Phase I). AI buildings
+  already competed for major events (Phase J).
+- Moves into standing buildings (30.7). An AI club can ask the league to move
+  into an empty stadium of 50,000 seats or more in a market with room. It
+  qualifies when:
+  - its lease is nearly up;
+  - the new market is clearly bigger;
+  - it can pay the fee, its old lease and a general renovation if the
+    building has run down.
+
+  After a yes vote the city is spoken for (`S.world.moveIns`). At the
+  rollover the club takes a 20-year lease and the building comes back into
+  use, with nothing built.
+- Disposition (32.8). AI clubs' vacated buildings already go through Phase K.
+- Stadium page: "Around the league" lists every rival's building with its
+  age, condition, modernity, ownership and the work under way.
+
+**Long-run stability (32.9, 37.15).** Measured with
+`node scripts/stadium-longrun.js 40 <seeds>`, which plays 40 seasons with no
+owner input. Seeds 12345, 11 and 54321, at season 41:
+
+| | Before Phase M (seeds 12345, 11) | Phase M (12345, 11, 54321) |
+|---|---|---|
+| New homes opened in 40 seasons | 21, 21 | 17, 18, 12 |
+| AI renovations | 0 | 39, 42, 35 |
+| Tenants signed at AI buildings | 0 | 16, 0, 6 |
+| Moves into standing buildings | 0 | 1, 0, 1 |
+| Home modernity (mean, 0 to 100) | 20, 22 | 22, 26, 18 |
+| Home condition (mean / worst) | 71 / 59, 72 / 60 | 72 / 52, 73 / 57, 70 / 57 |
+| Mean / largest capacity | 68k / 76k | 65k / 83k, 66k / 76k, 67k / 83k |
+| AI owners over their debt limit | n/a | 0 in every 5-season check |
+| Active buildings with no tenant | 0 | 0 |
+| Largest naming value | $25M | $22M, $23M, $22M |
+| Time per season / save at 40 seasons | 1.7s / 4.6MB | 1.7 to 1.9s / 4.6MB |
+
+Over the first 20 seasons modernity runs 28 to 37 under Phase M, against 11
+to 22 before. Old buildings still date over 40 years, so replacement remains
+the long-run answer.
+- Design variety: AI owners now build economy venues, shared venues with
+  canopies, multipurpose domes and the occasional premium venue. Six to
+  seven kinds of roof and finish stand at once, against five before.
+- No pathology from 32.9 shows up in these runs:
+  - no impossible debt;
+  - no rebuild waves (at most three AI builds at once, as before);
+  - no runaway capacity;
+  - no growing pile of active empty buildings (dormant ones are left to
+    Phase K's dispositions);
+  - no runaway sponsor values;
+  - no buildings left to rot (the worst condition stays above 50 after
+    season 20).
+
+**Finances.** The owner's books are unchanged except the share of away gates
+(`visitorShare`). Rivals now renovate, which moves their crowds. On the
+baseline seeds over 10 seasons that is under $1M a season; season 1 is
+identical.
+- **Decided (recommended option):** accept this drift as the purpose of the
+  phase. The carry-over test compares every other ledger line to the cent.
+
+**Migration (v66 to v67).** Empty `aiFunds` and `moveIns`. Fixture
+`test/fixtures/v66-save.json` (seed 6666).
+
+**Tests.** 10 new tests:
+- AI property accounts and repairs;
+- AI designs: valid, affordable and varied;
+- AI home builds with the owner's design and money, and an owner who cannot
+  pay waits;
+- capital planning, a few at a time, with the city's share and the longer
+  lease;
+- AI tenancy, never at the owner's building;
+- a move into an empty stadium, through the rollover;
+- the rivals panel;
+- the v66 upgrade;
+- carry-over;
+- a 25-season stability run.
+
+`npm test`: 475 game and 20 uniform-lab tests pass. Older tests updated:
+- the AI relocation test now expects the AI's own design (its seats, and a
+  season more for a covered roof);
+- three carry-over tests (v62, v63, v65) now compare every ledger line except
+  away gates.
+
+**Partially implemented or deferred.**
+- AI owners do not buy or sell buildings through `propertyDeal`, and do not
+  start commercial developments. Their commercial income is aggregated into
+  the account (32.6).
+- Moves into standing buildings take leases only. Buying the building, and
+  moving into a building the player's club owns (which would make the player
+  a landlord to a rival), are left for later.
+- Replacement pacing is unchanged from before Phase M (one AI build at a
+  time, at most three under way). Seed 54321 ends 40 seasons with homes
+  averaging 43 years old. Raising `AI_HOME_CHANCE` is the knob if William
+  wants more rebuilding.

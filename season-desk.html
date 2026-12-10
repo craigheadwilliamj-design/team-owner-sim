@@ -1610,7 +1610,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=65;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=66;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -3517,7 +3517,7 @@ function propertyFromLeases(S,legacy,marketOf,season){
   for(const st of Object.values(W.stadiums))refreshTier(S,st,season);
 }
 
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0,ops:{staffing:'standard'},tenancy:{offers:{},folded:[]},business:{tried:{}},claims:[]});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0,ops:{staffing:'standard'},tenancy:{offers:{},folded:[]},business:{tried:{}},claims:[],policy:newPolicy(),alerts:{},proposals:[],reports:[]});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const marketById=(S,id)=>S.world.markets.find(m=>m.id===id);
@@ -3928,7 +3928,7 @@ function stadiumView(){
   const leaving=B?'<p class="setup-note">'+esc(B.moved?'This is a borrowed home while '+B.stadium+' is built; it opens for season '+B.opens+'.':'We are leaving: '+B.stadium+' in '+B.destination.name+' opens for season '+B.opens+'. Nothing more goes into this building.')+' <button data-tab="relocation">Relocation</button></p>':
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
-  return heading('BUSINESS','Stadium')+P.summary+leaving+buildingPanel(S)+operationsPanel(S)+propertyPanel(S)+tenantsPanel(S)+businessPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
+  return heading('BUSINESS','Stadium')+P.summary+leaving+briefingPanel(S)+buildingPanel(S)+operationsPanel(S)+propertyPanel(S)+tenantsPanel(S)+businessPanel(S)+projectsPanel(S)+(B?'':P.improve)+(B?'':renovationPanel(S))+
     '<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S)+
     (B||A?'':newStadiumSection(S))+(B?'':designerPanel(S))+historyPanel(S)+(B?'':projectParts(S).fundDialog());
 }
@@ -3967,6 +3967,45 @@ function operationsPanel(S){
     '<p class="setup-note">Staff estimates under the current upkeep. Actual wear and failures vary.</p>':'<p class="dk-empty">Nothing major expected in the next ten years.</p>');
   return '<div class="grouphead" id="operations"><h2>Upkeep and game day</h2>'+whyBox('Every part of the building wears with use and weather. Maintenance slows that and repairs parts as they wear; a part left too long can fail. Condition is how well a part works, modernity how up to date it is. On game day the seats, suites, concession stands and parking that were built set what can be sold.')+'</div>'+
     '<div class="fcards rcards">'+brief+cond+upkeep+game+fc+'</div>';
+}
+// The briefing at the top of the Stadium page (spec 26.4): where things stand, what needs the owner, and the
+// policy management works to. Section links keep a long page short to move around (spec 33.1).
+function briefingPanel(S){
+  const st=homeOf(S,S.club),L=homeLease(S,S.club);
+  if(!st)return '';
+  const own=controlsHome(S),pol=policyOfClub(S),u=stadiumUi.manage,n=cur(S).number,fmt=n=>Math.round(n).toLocaleString('en-US');
+  const issues=stadiumIssues(S).sort((a,b)=>ALERT_LEVELS.indexOf(b.level)-ALERT_LEVELS.indexOf(a.level));
+  const tag={action:'Decide',warning:'Watch',opportunity:'Opportunity',info:'Note'};
+  const B=st.books?.seasons?.[n],live=liveProjects(S,P=>P.stadiumId===st.id||P.sponsor===S.club);
+  const status=rcard('Briefing',statRow([[fmt(operatingCapacity(S,S.club)),'seats open'],[String(conditionOf(st)),'condition'],[String(orgLeasesAt(S.world,st.id).length),'other tenants'],
+      [B?m1(Object.values(B.distributions??{}).reduce((a,v)=>a+v,0)):'—','to owners this season']])+
+    (issues.length?'<ul class="plain">'+issues.slice(0,6).map(x=>'<li><span class="tag'+(x.level==='action'||x.level==='warning'?' down':'')+'">'+esc(tag[x.level])+'</span> '+esc(x.text)+'</li>').join('')+'</ul>':'<p class="dk-empty">Nothing needs you. Management has it.</p>')+
+    (live.length?'<p class="setup-note">'+esc('Under way: '+live.map(P=>P.name).join(', ')+'.')+'</p>':'')+
+    '<p class="setup-note jumps">'+[['operations','Upkeep'],['property','Property'],['tenants','Tenants'],['business','Events and business'],['history','History']].map(([id,l])=>'<button class="linkish" data-jump="'+id+'">'+esc(l)+'</button>').join(' · ')+'</p>');
+  const props=(S.stadium.proposals??[]).map(p=>{const o=S.world.orgs[p.orgId];if(!o)return '';const t=leaseTerms(o,p.preset,p.years),k=tenancyTake(S,st,o,t);
+    return '<div class="offer"><p><b>'+esc('Lease for '+o.name)+'</b></p>'+statRow([[m1(t.rent),'rent a year'],[String(t.years),'years'],[m1(k.net),'to the building a year']])+
+      '<p class="setup-note">'+esc('Outside the mandate ('+(t.rent<pol.mandate.minRent?'rent below '+m1(pol.mandate.minRent):'longer than '+pol.mandate.maxYears+' years')+'). Risk: '+(o.strength<35?'a weak club that could fold.':'ordinary.')+' Management recommends '+(k.net>0?'signing.':'declining.'))+'</p>'+
+      '<button data-proposal="'+esc(p.id+':yes')+'">Sign it</button> <button data-proposal="'+esc(p.id+':no')+'">Turn it down</button></div>';}).join('');
+  const policy=rcard('Management policy',(own?'<label class="rfield"><span>Preset</span><select id="policyPreset">'+option('','Custom',!pol.preset)+Object.entries(POLICY_PRESETS).map(([k,p])=>option(k,p.label,k===pol.preset)).join('')+'</select></label>'+
+      (pol.preset?'<p class="setup-note">'+esc(POLICY_PRESETS[pol.preset].note)+'</p>':'')+
+      '<label class="rfield"><span>Run by</span><select id="policyOperator">'+option('inHouse','Our own staff',st.operator!=='company')+option('company','A venue management company ('+m1(OPERATOR.fee(st))+' a year)',st.operator==='company')+'</select></label>'+
+      '<p class="setup-note">A company charges a fee and runs the building better: about a tenth less wear, a tenth more events booked, partnerships sold a little higher.</p>'+
+      '<label class="inline"><input type="checkbox" id="policyAutoPartners"'+(pol.autoPartners?' checked':'')+'> Sell partner packages as they come free</label><br>'+
+      '<label class="inline"><input type="checkbox" id="policyAutoTenants"'+(pol.autoTenants?' checked':'')+'> Sign tenants within the mandate:</label> '+
+      Object.entries(ORG_SPORTS).map(([k,D])=>'<label class="inline"><input type="checkbox" data-policy-sport="'+esc(k)+'"'+(pol.tenants.includes(k)?' checked':'')+'> '+esc(D.label.toLowerCase())+'</label>').join(' ')+
+      '<label class="rfield"><span>Lowest rent</span><select id="policyMinRent">'+[0,.5,1,2,3,5].map(v=>option(String(v),m1(v)+' a year',v===pol.mandate.minRent)).join('')+'</select></label>'+
+      '<label class="rfield"><span>Longest term</span><select id="policyMaxYears">'+[3,5,10,15,20].map(v=>option(String(v),v+' years',v===pol.mandate.maxYears)).join('')+'</select></label>'+
+      '<p class="setup-note">Anything outside these terms comes to you as a proposal.</p>'
+    :'<p class="setup-note">The building’s owner sets its policies. Game-day staffing is ours.</p>')+(u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''));
+  const R=(S.stadium.reports??[]).at(-1);
+  const report=R?rcard('Property report, '+(2025+R.season),statRow([[fmt(R.crowd),'through the gates'],[String(R.events),'events'],[m1(R.income),'to the owners'],[String(R.condition),'condition']])+
+    '<ul class="plain"><li>'+esc('In: rent '+m1(R.revenue.rent)+', tenants '+m1(R.revenue.tenants)+', events '+m1(R.revenue.events)+', partners '+m1(R.revenue.partners)+'.')+'</li>'+
+    '<li>'+esc('Out: upkeep '+m1(R.costs.upkeep)+', interest '+m1(R.costs.interest)+(R.costs.operator?', the operator '+m1(R.costs.operator):'')+'; capital spending '+m1(R.capex)+'.')+'</li>'+
+    (R.value!=null?'<li>'+esc('Worth about '+m1(R.value)+' with '+m1(R.debt)+' of debt; our share '+Math.round(R.stake*100)+'%.')+'</li>':'')+
+    (R.forecast.length?'<li>'+esc('Coming: '+R.forecast.map(x=>x.year+' '+x.kind+' '+m1(x.cost)).join(', ')+'.')+'</li>':'')+'</ul>'+
+    (R.advice.length?'<p class="setup-note">'+esc('Recommended: '+R.advice.join(' '))+'</p>':'')):'';
+  return '<div class="grouphead" id="briefing"><h2>Briefing</h2>'+whyBox('Management runs the building to the policy you set and brings you only what needs you: a decision, a problem getting worse, an opportunity with a deadline. Routine upkeep, staffing and small agreements happen without asking. A report on the year is filed when each season is reviewed.')+'</div>'+
+    (props?'<div class="flife narrow">'+props+'</div>':'')+'<div class="fcards rcards">'+status+policy+report+'</div>';
 }
 // Lifecycle and history on the Stadium page (Phase K): buildings we own but left, a city's claim, any stadium's
 // record, and the owner's property career.
@@ -4581,7 +4620,7 @@ function relocationPanel(S){
     (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),
     '<button class="go" id="fileRelocation">File the application</button>');
 }
-const stadiumUi={history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
+const stadiumUi={manage:{notice:''},history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
   reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},home:{location:'nextdoor',design:'standard',share:.25,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''}};
 
 // ---------------------------------------------------------------------------
@@ -7514,7 +7553,7 @@ function partCost(st,part){
 }
 // One season of use for one part.
 const seasonWear=(st,part,use,policy)=>WEAR_RATE[part]*(part==='roof'&&st.components.roof==='none'?0:1)*
-  ((part==='structure'||part==='seating')&&st.components.roof==='none'?1.15:1)*(.5+.5*use)*MAINTENANCE[policy].wear;
+  ((part==='structure'||part==='seating')&&st.components.roof==='none'?1.15:1)*(.5+.5*use)*MAINTENANCE[policy].wear*(st.operator==='company'?OPERATOR.wear:1);
 // Who pays for work on a building: the owner's club its share, the rest falls to the other owners.
 function payRepair(S,st,cost,label){
   const share=S.club?clubStake(S,st):0;
@@ -7965,7 +8004,7 @@ function bookEvents(S,st,n=cur(S).number){
   let dates=Math.round((covered?EVENT_DATES.covered:EVENT_DATES.open)*Math.min(1,P.events+.1)),field=Math.max(0,CALENDAR_DAYS-busyDays(S,st,false));
   for(const [type,D] of Object.entries(ROUTINE_EVENTS)){
     const a=r(),b=r(),c=r(),days=D.days??1;
-    let want=(D.slots[0]+(D.slots[1]-D.slots[0])*a)*P.events*market*(D.roof&&covered?1.5:1)*district;
+    let want=(D.slots[0]+(D.slots[1]-D.slots[0])*a)*P.events*market*(D.roof&&covered?1.5:1)*district*(st.operator==='company'?OPERATOR.events:1);
     if(D.rival==='arena')want/=1+.15*arenas;
     if(D.rival==='convention')want/=1+.3*halls;
     let count=Math.min(Math.floor(want+b),Math.floor(dates/days));
@@ -8199,7 +8238,7 @@ const PARTNER_CONFLICT=.85;
 function partnerValue(S,st,key){
   const P=PARTNER_PACKAGES[key],metro=Math.sqrt(homeMetro(st.marketId));
   const conflict=P.exclusive&&orgLeasesAt(S.world,st.id).some(l=>S.world.orgs?.[l.tenant]?.sport==='soccer')?PARTNER_CONFLICT:1; // the soccer tenant keeps its own beverage deal on match days
-  return round2((P.base+P.metro*metro)*exposureOf(S,st).factor*({Modern:1.1,Worn:.85}[st.condition]??1)*conflict);
+  return round2((P.base+P.metro*metro)*exposureOf(S,st).factor*({Modern:1.1,Worn:.85}[st.condition]??1)*conflict*(st.operator==='company'?OPERATOR.partners:1));
 }
 function partnerBlock(S,key){
   if(!S.club)return 'Take ownership of a club first.';
@@ -8600,6 +8639,156 @@ function lifecycleEventText(e){
   return '';
 }
 // ---------------------------------------------------------------------------
+// Management experience (spec 24 to 26, Phase L)
+//
+// The owner sets a policy once and management runs the building within it, reporting exceptions rather than every
+// task. The president stays the club's executive; the building can instead be run under contract by a venue
+// management company, which costs a fee and runs it better (less wear, more events booked, partnerships sold a
+// little higher), not by magic.
+//   S.stadium.policy  {preset|null, tenants:[sports management may sign], autoTenants, autoPartners,
+//                      mandate:{minRent ($M a year), maxYears}}   — kept until changed (spec 25)
+//   stadium.operator  'company' when a venue management company runs the building (absent: in house)
+//   S.stadium.alerts  {[key]: {level:'info'|'opportunity'|'warning'|'action', text, since, told}} — one per open issue
+//   S.stadium.proposals [{id, kind:'tenant', orgId, preset, years, season}] — agreements outside the mandate
+//   S.stadium.reports [{season, ...}] — the annual property report, the last REPORT_KEEP seasons
+// Defaults change nothing: no automatic signing until the owner asks for it.
+// ---------------------------------------------------------------------------
+const POLICY_PRESETS={
+  football:{label:'Football-focused stadium',maintenance:'balanced',staffing:'standard',events:'footballFirst',tenants:[],autoTenants:false,autoPartners:true,
+    note:'The building is for the club: no outside events, partners sold, no other tenants.'},
+  lowCost:{label:'Traditional low-cost venue',maintenance:'reactive',staffing:'economy',events:'conservative',tenants:['minor','rugby'],autoTenants:true,autoPartners:true,
+    note:'Spend little, fix what breaks, take the tenants and events that come.'},
+  balanced:{label:'Balanced commercial stadium',maintenance:'balanced',staffing:'standard',events:'balanced',tenants:['soccer','college','minor','rugby'],autoTenants:true,autoPartners:true,
+    note:'Routine upkeep, a full events calendar and any tenant that suits the building.'},
+  multipurpose:{label:'Aggressive multipurpose venue',maintenance:'proactive',staffing:'responsive',events:'aggressive',tenants:['soccer','college','minor','rugby'],autoTenants:true,autoPartners:true,
+    note:'Use every date. More money, more wear, more upkeep to match.'},
+  premium:{label:'Premium hospitality destination',maintenance:'proactive',staffing:'premium',events:'conservative',tenants:['college'],autoTenants:false,autoPartners:true,
+    note:'Look after the building and the people in the good seats; few outside events.'}};
+const OPERATOR={fee:st=>round2(.6+capacityOf(st)/1000*.015),wear:.9,events:1.1,partners:1.05};
+const REPORT_KEEP=5,ALERT_LEVELS=['info','opportunity','warning','action'];
+const newPolicy=()=>({preset:null,tenants:[],autoTenants:false,autoPartners:false,mandate:{minRent:1,maxYears:5}});
+const policyOfClub=S=>S.stadium?.policy??newPolicy();
+// A preset sets every policy at once; each can still be changed alone afterwards (spec 25.8).
+function applyPreset(S,key){
+  const P=POLICY_PRESETS[key];
+  if(!S.club)return 'unavailable';
+  if(!P)return 'invalid';
+  if(!controlsHome(S))return 'notOwner';
+  const pol=S.stadium.policy??=newPolicy();
+  setMaintenance(S,P.maintenance);setStaffing(S,P.staffing);setVenueStrategy(S,P.events);
+  Object.assign(pol,{preset:key,tenants:[...P.tenants],autoTenants:P.autoTenants,autoPartners:P.autoPartners});
+  return 'ok';
+}
+function setPolicy(S,changes){
+  if(!S.club)return 'unavailable';
+  if(!controlsHome(S))return 'notOwner';
+  const pol=S.stadium.policy??=newPolicy();
+  if(changes.tenants)pol.tenants=changes.tenants.filter(k=>Object.hasOwn(ORG_SPORTS,k));
+  for(const k of ['autoTenants','autoPartners'])if(k in changes)pol[k]=!!changes[k];
+  if(changes.minRent!==undefined){const v=Number(changes.minRent);if(!(v>=0&&v<=20))return 'invalid';pol.mandate.minRent=round1(v);}
+  if(changes.maxYears!==undefined){const v=Number(changes.maxYears);if(![3,5,10,15,20].includes(v))return 'invalid';pol.mandate.maxYears=v;}
+  pol.preset=null; // a change by hand is a custom policy
+  return 'ok';
+}
+// Who runs the building (spec 24.1): the club's own staff, or a venue management company under contract.
+function setOperator(S,kind){
+  if(!S.club)return 'unavailable';
+  if(!['inHouse','company'].includes(kind))return 'invalid';
+  if(!controlsHome(S))return 'notOwner';
+  const st=homeOf(S,S.club);
+  if(kind==='company')st.operator='company';else delete st.operator;
+  return 'ok';
+}
+const operatorFee=st=>st?.operator==='company'?OPERATOR.fee(st):0;
+// The year's delegated work (spec 24.3, 25.5): management sells the partner packages and signs the tenants the policy
+// allows, within the mandate. An agreement outside it goes to the owner as a proposal.
+function managementYear(S){
+  if(!S.club||!controlsHome(S))return;
+  const pol=policyOfClub(S),st=homeOf(S,S.club),n=cur(S).number;
+  if(pol.autoPartners)for(const k of Object.keys(PARTNER_PACKAGES))if(!partnerBlock(S,k))sellPartner(S,k);
+  if(pol.autoTenants&&pol.tenants.length){
+    const P=(S.stadium.proposals??=[]);
+    const best=tenantProspects(S).find(x=>!x.block&&pol.tenants.includes(x.org.sport)&&S.stadium.tenancy?.offers?.[x.org.id]?.season!==n&&!P.some(p=>p.orgId===x.org.id));
+    if(best){
+      const terms=leaseTerms(best.org,'standard',ORG_SPORTS[best.org.sport].years[0]);
+      if(terms.rent<pol.mandate.minRent||terms.years>pol.mandate.maxYears){
+        P.push({id:'proposal-'+best.org.id+'-'+n,kind:'tenant',orgId:best.org.id,preset:'standard',years:terms.years,season:n});
+        record(S,'proposalMade',{org:best.org.name,rent:terms.rent,years:terms.years});
+      }else offerLease(S,best.org.id,'standard',terms.years);
+    }
+  }
+  for(const p of S.stadium.proposals??[])if(p.season<n-1)p.expired=true; // a proposal waits a season, then lapses
+  S.stadium.proposals=(S.stadium.proposals??[]).filter(p=>!p.expired);
+  void st;
+}
+function answerProposal(S,id,yes){
+  const P=S.stadium.proposals??[],p=P.find(x=>x.id===id);
+  if(!p)return 'invalid';
+  S.stadium.proposals=P.filter(x=>x!==p);
+  if(!yes){record(S,'proposalRejected',{org:S.world.orgs[p.orgId]?.name??''});return 'ok';}
+  const r=offerLease(S,p.orgId,p.preset,p.years);
+  return r.result==='signed'?'ok':r.why??r.result;
+}
+// Exceptions (spec 26.2-26.3): what needs the owner's attention, one entry per open issue.
+function stadiumIssues(S){
+  const st=S.club?homeOf(S,S.club):null,L=S.club?homeLease(S,S.club):null,out=[];
+  if(!st||L.temporary)return out;
+  const own=controlsHome(S),n=cur(S).number,W=S.world;
+  for(const a of stadiumAdvice(S))out.push({key:'advice:'+a.text.slice(0,24),level:a.level==='bad'?'action':a.level==='warn'?'warning':'info',text:a.text});
+  if(!L.temporary&&!venueOf(S,S.club).owned&&L.yearsLeft<=1)out.push({key:'lease-home',level:'warning',text:'Our lease on '+st.name+' ends after '+(L.yearsLeft?'next season':'this season')+'.'});
+  for(const l of orgLeasesAt(W,st.id))if(l.yearsLeft<=1)out.push({key:'lease-'+l.id,level:'warning',text:(W.orgs[l.tenant]?.name??'A tenant')+'’s lease ends '+(l.yearsLeft?'after next season':'this season')+'.'});
+  for(const c of S.stadium.claims??[])if(c.status==='open')out.push({key:'claim-'+c.id,level:'action',text:'The city wants '+m1(c.ask)+' toward taking down '+c.name+'.'});
+  for(const p of S.stadium.proposals??[])out.push({key:'proposal-'+p.id,level:'action',text:'Management proposes a lease for '+(W.orgs[p.orgId]?.name??'a tenant')+' outside its mandate.'});
+  for(const e of Object.values(W.majors??{}))if(e.status==='open'&&!e.bid&&e.season-MAJOR_EVENTS[e.kind].lead+1===n+1&&!majorBidBlock(S,e))out.push({key:'bid-'+e.id,level:'opportunity',text:'Bids for the '+e.name+' ('+(2025+e.season)+') close at the end of the season.'});
+  if(own){
+    const seeking=tenantProspects(S).filter(x=>!x.block&&x.org.status==='seeking');
+    if(seeking.length)out.push({key:'tenants',level:'opportunity',text:seeking.length+' organization'+(seeking.length>1?'s are':' is')+' looking for a home our building suits.'});
+    for(const d of devsAt(S,st.id,true)){const y=devYear(S,d);if(y.occupancy<.5)out.push({key:'dev-'+d.id,level:'warning',text:'Our '+DEV_KINDS[d.kind].label.toLowerCase()+' is only '+Math.round(y.occupancy*100)+'% full.'});}
+  }
+  return out;
+}
+// Once a season: new issues and ones that got worse are reported once; resolved ones are dropped.
+function refreshAlerts(S){
+  if(!S.club||!S.stadium)return;
+  const A=S.stadium.alerts??={},n=cur(S).number,seen=new Set();
+  for(const x of stadiumIssues(S)){
+    seen.add(x.key);
+    const was=A[x.key],worse=was&&ALERT_LEVELS.indexOf(x.level)>ALERT_LEVELS.indexOf(was.level);
+    if(!was||worse){
+      A[x.key]={level:x.level,text:x.text,since:was?.since??n,told:n};
+      if(x.level==='warning'||x.level==='action')record(S,'stadiumAlert',{level:x.level,text:x.text});
+    }else A[x.key].text=x.text;
+  }
+  for(const k of Object.keys(A))if(!seen.has(k))delete A[k];
+}
+// The annual property report (spec 26.5), filed when the season is reviewed.
+function propertyReport(S){
+  const st=S.club?homeOf(S,S.club):null,L=S.club?homeLease(S,S.club):null;
+  if(!st||L.temporary)return null;
+  const n=cur(S).number,B=st.books?.seasons?.[n]??{},stake=clubStake(S,st),E=eventsSummary(S,st);
+  const value=stake?propertyValue(S,st):null,debt=propertyDebt(S,st.id);
+  const R={season:n,stadium:st.name,crowd:Math.round(annualCrowd(S,st)),events:E.rows.reduce((a,x)=>a+x.count,0),
+    revenue:{rent:round1(B.rent??0),tenants:round1(B.tenants??0),events:round1(B.events??0),partners:round1(B.partners??0)},
+    costs:{upkeep:round1(B.upkeep??0),interest:round1(B.interest??0),operator:round1(B.operator??0)},capex:round1(B.capex??0),
+    income:round1(Object.values(B.distributions??{}).reduce((a,v)=>a+v,0)),debt,value,stake,
+    tenants:orgLeasesAt(S.world,st.id).length,partners:round1(Object.values(st.partners??{}).reduce((a,x)=>a+x.annual,0)),
+    condition:conditionOf(st),forecast:capitalForecast(S,st,5).filter(x=>x.cost>0).slice(0,3).map(x=>({year:x.year,kind:x.kind,cost:round1(x.cost)})),
+    advice:stadiumAdvice(S).slice(0,3).map(a=>a.text)};
+  const P=S.stadium.reports??=[];
+  P.push(R);while(P.length>REPORT_KEEP)P.shift();
+  record(S,'propertyReport',{season:n,stadium:st.name,income:R.income});
+  return R;
+}
+function managementEventText(e){
+  switch(e.type){
+    case 'proposalMade':return 'Management proposes a lease for '+e.org+': '+m1(e.rent)+' a year for '+e.years+' years. It is outside the mandate, so it needs your answer.';
+    case 'proposalRejected':return 'We turned down the lease for '+e.org+'.';
+    case 'stadiumAlert':return (e.level==='action'?'Needs your decision: ':'Worth watching: ')+e.text;
+    case 'propertyReport':return 'The '+(2025+e.season)+' property report for '+e.stadium+' is on the Stadium page'+(e.income?': '+m1(e.income)+' passed to the owners.':'.');
+  }
+  return '';
+}
+// ---------------------------------------------------------------------------
 // Property finances and ownership (spec 12 to 14, Phase G)
 //
 // A building the owner's club holds a stake in is a business of its own. It charges its tenant rent, pays for its
@@ -8664,7 +8853,7 @@ function propertyWeek(S,rentPaid){
     loan.balance=round2(loan.balance-p);interest+=i;principal+=p;
     if(loan.balance<=0){loan.status='repaid';loan.payment=0;}
   }
-  const tenants=tenantWeek(S,st),partners=partnersWeek(st);
+  const tenants=tenantWeek(S,st),partners=partnersWeek(st),operator=round2(perWeek(operatorFee(st)));
   let events=eventsWeek(S,st);
   for(const ev of majorsThisWeek(S,st,cur(S).completed)){
     const t=majorTake(S,st,ev);ev.result={net:t.net,attendance:t.attendance};markHosted(S,ev);
@@ -8672,7 +8861,8 @@ function propertyWeek(S,rentPaid){
   }
   addTo(B,'rent',rentPaid);addTo(B,'upkeep',upkeep);addTo(B,'interest',interest);addTo(B,'principal',principal);if(tenants)addTo(B,'tenants',tenants);
   if(events)addTo(B,'events',events);if(partners)addTo(B,'partners',partners);
-  return distribute(S,st,B,round2(rentPaid+tenants+events+partners-upkeep-interest-principal));
+  if(operator)addTo(B,'operator',operator);
+  return distribute(S,st,B,round2(rentPaid+tenants+events+partners-operator-upkeep-interest-principal));
 }
 // The building's surplus to its owners by share; returns the club's.
 function distribute(S,st,B,surplus){
@@ -10642,6 +10832,7 @@ function seasonReview(S){
     return [x.id,[teamName(x.id),x.w,x.l,x.t,x.pf,x.pa,i+1,ps&&ps.seed>=0?ps.seed+1:null,gameFinishCode(ps),venueOf(S,x.id)?.stadium??'',divisionName(byId.get(x.id))]];})));
   S.history.push(entry);
   if(S.club)record(S,'seasonReview',entry);
+  if(S.club)propertyReport(S);
 }
 function newLeagueYear(S,r){
   turnCapYear(S);
@@ -10689,7 +10880,7 @@ function rollover(S,r){
   next.tick=0;
   next.ratings=Object.fromEntries(clubs.map(t=>{const u=personnel(S.rosters[t.id]);return [t.id,{offense:u.offense,defense:u.defense}];}));
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
-  accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);ageStadiums(S);businessYear(S);dispositionsYear(S);
+  accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);ageStadiums(S);businessYear(S);dispositionsYear(S);managementYear(S);refreshAlerts(S);
   const shift=x=>x-SEASON_TICKS;
   for(const site of S.world.offers)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
   for(const st of S.stadium.studies)if(st.status==='underway')st.due=shift(st.due);
@@ -12929,6 +13120,7 @@ function describeEvent(e,S=save){
     case 'renovationStarted':case 'renovationDone':case 'projectDelayed':return esc(renovationEventText(e));
     case 'propertyDeal':return esc(propertyEventText(e));
     case 'tenantSigned':case 'tenantReleased':case 'tenantFolded':case 'tenantExpiring':case 'tenantRenewed':case 'tenantLeft':return esc(tenancyEventText(e));
+    case 'proposalMade':case 'proposalRejected':case 'stadiumAlert':case 'propertyReport':return esc(managementEventText(e));
     case 'cityClaim':case 'claimSettled':case 'formerAction':return esc(lifecycleEventText(e));
     case 'majorWon':case 'majorLost':case 'majorHosted':case 'partnerSigned':case 'partnerNone':case 'partnerEnded':case 'developmentStarted':case 'developmentOpened':return esc(businessEventText(e));
     case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':case 'moveProposed':case 'moveRejected':return esc(relocationEventText(e));
@@ -13033,6 +13225,7 @@ const migrations={
   62:migrateV62,
   63:migrateV63,
   64:migrateV64,
+  65:migrateV65,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -13249,6 +13442,12 @@ function migrateV55(old){
 // none yet). Borrowing for a new stadium is now drawn as it is built; a plan announced or filed before, whose
 // borrowing was taken at once, is marked upfront so a refund still pays it back. One property deal a season.
 // No game randomness is used.
+function migrateV65(old){
+  if(old.stadium)Object.assign(old.stadium,{policy:newPolicy(),alerts:{},proposals:[],reports:[]});
+  old.schemaVersion=66;
+  (old.migrations??=[]).push({from:65,to:66,at:new Date().toISOString()});
+  return old;
+}
 function migrateV64(old){
   const W=old.world,n=cur(old).number,named=new Map();
   if(old.club&&old.finance?.naming?.status==='signed')named.set(old.club,old.finance.naming.deal);
@@ -15476,6 +15675,8 @@ document.addEventListener('click',e=>{
     u.notice={ok:propertyEventText(save.events.at(-1)??{})||'Done.',clubShort:'The club account is short.',ownerShort:'You do not have that much.',debtLimit:'That would take the club over the league debt limit.',blocked:'That deal is closed for now.',unavailable:'That deal is no longer open.'}[r]??r;r==='ok'?commit():draw();}
   if(b.dataset?.tenantOffer){const id=b.dataset.tenantOffer,u=stadiumUi.tenants,r=offerLease(save,id,$('#tenantPreset-'+id)?.value??u.preset);
     u.notice=r.result==='signed'?tenancyEventText(save.events.at(-1)??{})||'Signed.':(r.why??'That did not work.')+(r.ask?' They would talk on '+LEASE_PRESETS[r.ask].label.toLowerCase()+' terms.':'');r.result==='signed'||r.result==='declined'?commit():draw();}
+  if(b.dataset?.jump){document.getElementById(b.dataset.jump)?.scrollIntoView();return;}
+  if(b.dataset?.proposal){const [id,a]=b.dataset.proposal.split(':'),r=answerProposal(save,id,a==='yes');stadiumUi.manage.notice=r==='ok'?(a==='yes'?'Signed.':'Turned down.'):r;r==='ok'?commit():draw();return;}
   if(b.dataset?.former){const [id,a]=b.dataset.former.split(':'),r=formerAction(save,id,a);stadiumUi.history.notice=r==='ok'?lifecycleEventText(save.events.at(-1)??{}):r;r==='ok'?commit():draw();return;}
   if(b.dataset?.claim){const [id,a]=b.dataset.claim.split(':'),r=answerClaim(save,id,a);stadiumUi.history.notice=r==='ok'?lifecycleEventText(save.events.at(-1)??{}):r;r==='ok'?commit():draw();return;}
   if(b.dataset?.majorBid){const id=b.dataset.majorBid,u=stadiumUi.business,r=bidMajor(save,id,{guarantee:$('#majorGuarantee-'+id)?.value,hospitality:$('#majorHosp-'+id)?.checked});u.majorNotice=r==='ok'?'The bid is in. Hosting rights are awarded when bidding closes.':r;r==='ok'?commit():draw();return;}
@@ -15748,6 +15949,11 @@ app.onchange=e=>{
   if(e.target.id?.startsWith('design')&&stadiumUi.designer.draft&&designerChange(e.target.id,e.target.value)){draw();return;}
   if(e.target.id?.startsWith('reno-')){const k=e.target.id.slice(5);stadiumUi.reno.actions[k]=e.target.value==='yes'?true:e.target.value;stadiumUi.reno.notice='';draw();return;}
   if(e.target.id?.startsWith('propFunding-')){stadiumUi.property.funding=e.target.value;stadiumUi.property.notice='';return;}
+  if(e.target.id==='policyPreset'){if(e.target.value){const r=applyPreset(save,e.target.value);stadiumUi.manage.notice=r==='ok'?'Policies set.':r;r==='ok'?commit():draw();}return;}
+  if(e.target.id==='policyOperator'){const r=setOperator(save,e.target.value);stadiumUi.manage.notice=r==='ok'?'':r;r==='ok'?commit():draw();return;}
+  if(['policyAutoPartners','policyAutoTenants'].includes(e.target.id)){const r=setPolicy(save,{[e.target.id==='policyAutoPartners'?'autoPartners':'autoTenants']:e.target.checked});r==='ok'?commit():draw();return;}
+  if(e.target.dataset?.policySport){const pol=policyOfClub(save),k=e.target.dataset.policySport,t=new Set(pol.tenants);e.target.checked?t.add(k):t.delete(k);const r=setPolicy(save,{tenants:[...t]});r==='ok'?commit():draw();return;}
+  if(e.target.id==='policyMinRent'||e.target.id==='policyMaxYears'){const r=setPolicy(save,{[e.target.id==='policyMinRent'?'minRent':'maxYears']:e.target.value});r==='ok'?commit():draw();return;}
   if(e.target.id==='historyStadium'){stadiumUi.history.stadium=e.target.value;draw();return;}
   if(e.target.id==='venueStrategy'){const r=setVenueStrategy(save,e.target.value);stadiumUi.business.eventsNotice=r==='booked'?'Management has booked this season.':r==='nextSeason'?'Management will book next season to this strategy.':r;r==='booked'||r==='nextSeason'?commit():draw();return;}
   if(['devKind','devModel','devFunding'].includes(e.target.id)){stadiumUi.business[{devKind:'kind',devModel:'model',devFunding:'funding'}[e.target.id]]=e.target.value;stadiumUi.business.devNotice='';draw();return;}

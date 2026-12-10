@@ -42,6 +42,10 @@
   decides due ones at the rollover (`cityDisposition`; `demolishStadium` moves a building to the historical tier and
   frees its site). A historical building gets no simulation. Keep `permanentName` apart from the display name
   (renames go into `history`); owner career counters are `S.legacy` (updated in `record`).
+- Management (Phase L): `S.stadium.policy` (presets `applyPreset`, `setPolicy`) drives `managementYear` at the rollover;
+  agreements outside the mandate become `S.stadium.proposals`. `stadium.operator==='company'` is a venue company (fee,
+  less wear, more events). Exceptions come from `stadiumIssues`, deduplicated by `refreshAlerts`; `propertyReport` files
+  the annual report at the season review.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

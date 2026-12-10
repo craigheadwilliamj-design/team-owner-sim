@@ -1034,3 +1034,146 @@ Save format v61.
 
 **Next:** Phase H, game-day economics, deterioration and maintenance.
 
+## 14. Phase H report (game-day economics, deterioration, maintenance)
+
+Save format v62.
+
+**Decision.** Buildings never aged before this phase, so wear has to move money
+to mean anything. Phase H changes seeded finances by design: season 1 stays
+within about 1.5% of main's receipts, and the drift after that is measured
+below. (Offered to William as a choice; this was the recommended option.)
+
+**Implemented.**
+- Component wear (spec 37.10, `stadium.wear`). Each part (structure, seats,
+  roof, field, suites and lounges, concessions/restrooms/gates, boards and
+  systems, plaza and parking) has a condition from 0 to 100.
+  - Parts lose condition each season they are used: faster for open-air seats
+    and structure, faster in a building two clubs share, faster or slower with
+    the maintenance policy.
+  - The condition word (Modern, Serviceable, Worn) now follows from the parts
+    (72 and 45 are the cut-offs) instead of being fixed when the building
+    opened.
+  - Only active buildings age, once a season at the rollover. A dormant
+    building is brought up to date once, when it is next used
+    (`catchUpWear`), never week by week.
+- Maintenance policies (spec 25.1). Reactive, balanced or proactive, set by
+  whoever controls the building:
+  - Reactive: upkeep x0.65, parts wear 1.6x as fast, nothing is repaired until
+    it fails.
+  - Balanced: upkeep as before; a part below 45 is repaired to 70.
+  - Proactive: upkeep x1.5, parts wear at 0.55x; a part below 65 is repaired
+    to 85.
+  - Buildings that were Worn under a city or college start reactive (that is
+    why they are worn); everything else starts balanced.
+  - Repairs cost a share of replacing the part, per point restored. The owner
+    pays: the club pays its share of a building it holds a stake in (capital
+    log and the building's books), and the city pays for its own.
+- Deferred maintenance. A part below 30 can fail at the rollover: an emergency
+  repair at twice the planned price, a notice to the owner, and the part back
+  at 50. Seats below 20 shut some sections as unsafe until repaired; they leave
+  operating capacity like construction closures.
+- Repair versus replacement. A general renovation repairs every part to 90 and
+  leaves install dates alone. Replacing a part (seats, roof, field, suites,
+  boards, concessions, plaza) sets it to 100 and to this year.
+- Modernity (`modernityOf`). Each part's age against its useful life (boards
+  15 years, suites 25, seats 30, structure 70 and so on), weighted towards
+  what fans and buyers notice. It is separate from condition: repairs keep a
+  building working, only replacement makes it current. It moves premium
+  demand.
+- Ticket inventory from seats (spec 22.1). Lower sideline, lower end zone and
+  corners, middle deck, upper sideline and upper ends come from the seating
+  components. Club seats are sold as hospitality, not tickets. Seats closed by
+  work or by unsafe seating come off proportionally.
+- Premium from physical inventory (spec 22.6, `premiumSales`). Suites and club
+  seats sell to the market's demand. That depends on the metro, modernity,
+  hospitality finish, winning and mood, so overbuilt suites sit empty. A better
+  finish draws more buyers and charges more. Lounges, modern boards and
+  condition still lift it.
+- Concession throughput (spec 22.7, 23.2). The stands serve a set number of
+  sales per seat (more with expanded concessions), times staffing, less when
+  the concessions are worn. Past that, sales are lost and a crowd that waits
+  sours a little.
+- Parking from constructed spaces (spec 22.8). Spaces are the building's own
+  acres (140 a car-acre) plus lots and garages nearby under agreement. A
+  downtown site's transit rating takes cars off the road, so a transit stadium
+  needs fewer spaces and loses no fans for lacking them. Old buildings keep
+  exactly the spaces they had. New downtown builds get nearby garages worth
+  15% of their seats.
+- Event expenses (spec 22.9, `eventCost`). Opening the building for a game
+  costs a base plus a cost per fan, times staffing, plus utilities under a
+  roof. This replaces the flat $2.5M.
+- Staffing policy (spec 25.2): economy, standard, premium or demand-responsive.
+  It changes service capacity, game-day cost and fans' mood.
+- Capital forecast (spec 13.7, `capitalForecast`). A rolling ten-year list
+  under the current policy: planned repairs, likely failures, parts reaching
+  the end of their useful life, the lease ending and loan payments, with who
+  pays. These are labelled as staff estimates.
+- Investment evaluation (spec 13.6, `renovationReturns`). The renovation
+  planner shows the expected change to a season's takings and upkeep, a
+  pessimistic to optimistic range, payback years, and the change in building
+  value.
+- The president's briefing (spec 26.4, `stadiumAdvice`). Unsafe seats, badly
+  worn parts, reactive upkeep running a building down, concession lines
+  turning fans away, empty suites, and a dated building, worst first.
+- The Stadium page has an "Upkeep and game day" section: the briefing, each
+  part's condition and how up to date it is, the maintenance policy (or who
+  maintains it), staffing, the last home game (suites and club seats sold,
+  sales served and lost, parking used, the cost of opening), and the forecast.
+
+**Measured (baseline seeds 11, 12345, 54321, ten seasons, against main v61).**
+- Season 1 owner result: +4.1, -1.4 and -4.0 ($M). Receipts: +0.2%, -1.2%
+  and -1.4%.
+- Seasons 2, 3 and 10 stay within $8M of main a season. Receipts stay within
+  about 2%.
+- Ticket money rises (more lower-bowl seats than the old fixed shares).
+  Premium is about level. Parking falls by about a quarter where transit
+  carries fans. Game-day costs fall (they follow the crowd).
+- The league's condition counts and every stadium event match main over ten
+  seasons. Wear is gradual: a building takes years to change word.
+- Speed is the same. Saves grow about 9 KB.
+
+**Migration (v61 to v62).**
+- Every building gets parts' condition from its word (Modern 88, Serviceable
+  62, Worn 38), brought up to date as of this season.
+- Maintenance as above. The old placeholder `routine` is replaced.
+- Off-site lots so that each building keeps exactly the parking it had.
+- The owner's staffing starts at standard. No randomness.
+- Fixture `test/fixtures/v61-save.json`: seed 6161, Cincinnati owning its
+  building with a mortgage (bought in season 2).
+
+**Tests.**
+- Eight new tests:
+  - Wear, condition against modernity, repair against replacement, and shared
+    use.
+  - Maintenance policy: who sets it, what it costs and how fast it wears.
+  - Deferred maintenance: failures, emergency repairs and unsafe seats.
+  - Dormant buildings: skipped at the rollover, caught up exactly once.
+  - Game day from inventory, suite vacancy, concession lines, parking and event
+    costs.
+  - Forecast, returns, advice and the page.
+  - The v61 upgrade.
+  - Two seasons from a v61 save.
+- Carry-over tests for v57 to v61 saves now check that every line of the
+  owner's books outside game day matches to the cent, and that game-day
+  takings stay close.
+- The showpiece payback band widens to 8 to 32 years, since its extra suites
+  sell only as far as the market wants them.
+- `npm test`: 427 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- Season tickets, renewal rates and waiting lists (22.3), and automated
+  pricing philosophies (22.2), wait for Phase L (delegation).
+- Event types other than football and their economics wait for Phase J.
+- Weather and climate beyond roof cover, certified capacity from safety
+  standards, and inspections are Phase I/L territory (spec 27).
+- Home-field advantage, player experience and prestige as separate metrics
+  (23.3 to 23.6) are not modeled. Atmosphere still comes from fill and mood.
+- Other clubs' buildings wear and are kept balanced. AI capital planning is
+  Phase M.
+- Legacy buildings record their parts as installed the year they opened, so
+  old ones read as very dated. A renovation history for them is not known.
+- AI clubs' premium in the league average reads higher than before (about
+  $0.7M a game). It is not on anyone's books.
+
+**Next:** Phase I, tenancy and multipurpose venues.
+

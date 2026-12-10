@@ -85,9 +85,10 @@ const v57Save = fs.readFileSync(path.join(FIX, 'v57-save.json'), 'utf8');
 const v58Save = fs.readFileSync(path.join(FIX, 'v58-save.json'), 'utf8');
 const v59Save = fs.readFileSync(path.join(FIX, 'v59-save.json'), 'utf8');
 const v60Save = fs.readFileSync(path.join(FIX, 'v60-save.json'), 'utf8');
+const v61Save = fs.readFileSync(path.join(FIX, 'v61-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
-const NAMES = ['venueOf', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['venueOf', 'conditionOf', 'conditionWord', 'modernityOf', 'modernityParts', 'ageStadium', 'ageStadiums', 'catchUpWear', 'wearOf', 'newWear', 'MAINTENANCE', 'STAFFING', 'WEAR_PARTS', 'setMaintenance', 'setStaffing', 'buildingUpkeep', 'partCost', 'ticketInventory', 'parkingSpacesOf', 'transitShare', 'premiumSales', 'eventCost', 'capitalForecast', 'renovationReturns', 'stadiumAdvice', 'operationsPanel', 'controlsHome', 'gameDaySales', 'legacyLots', 'repairAll', 'renewPart', 'applyAction', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -144,6 +145,9 @@ const unproject = y => {
   if (W) { delete W.projects; delete W.nextProjectId; for (const st of Object.values(W.stadiums ?? {})) delete st.components?.installed; }
   // v61: buildings' books, property loans, one property deal a season, and borrowing marked as taken up front.
   if (W) { delete W.loans; delete W.nextLoanId; for (const st of Object.values(W.stadiums ?? {})) delete st.books; }
+  // v62: each building's wear and maintenance policy, the parking it has off its own land, and game-day staffing.
+  if (W) for (const st of Object.values(W.stadiums ?? {})) { delete st.wear; if (st.maintenance) st.maintenance = 'routine'; if (st.components?.outside) delete st.components.outside.lots; }
+  if (y.stadium) delete y.stadium.ops;
   if (y.stadium) { delete y.stadium.propertySeason; if (y.stadium.application?.paid) delete y.stadium.application.paid.upfront; if (y.stadium.homeBuild?.paid) delete y.stadium.homeBuild.paid.upfront; }
   return y;
 };
@@ -624,7 +628,7 @@ test('v3 save upgrades with finances, and stadium talks survive', () => {
   const old = JSON.parse(v3Save);
   const S = api.upgrade(old).save;
   assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
-  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0, designs: [], nextDesignId: 1, propertySeason: 0 });
+  assert.deepEqual(S.stadium, { ...old.stadium, application: null, coolingUntil: 0, city: { status: 'none' }, land: [], landBuy: null, talks: null, stayUntil: 0, homeBuild: null, ballotSeason: 0, honoredSeason: 0, designs: [], nextDesignId: 1, propertySeason: 0, ops: { staffing: 'standard' } });
   assert.deepEqual(S.world.markets.slice(0, old.world.markets.length), old.world.markets);
   assert.deepEqual(sitesAsBefore(S).slice(0, old.world.sites.length), sitesAsBefore(old));
   const homes = S => Object.fromEntries(venueEntries(S).map(([id, L]) => { const x = JSON.parse(JSON.stringify(L)); delete x.stadium; delete x.opened; delete x.capacity; delete x.siteId; return [id, x]; }));
@@ -4151,7 +4155,8 @@ test('stadium designs: the extra a showpiece costs pays back over years, not sea
   const season = d => { rebuild(api, S, 'club-06', api.designSeats(site, d), d); const g = api.gate(S, 'club-06'); return 8.5 * (g.tickets * 0.66 + g.premium + g.concessions) + api.namingValue(S); };
   const extra = api.stadiumCost(site, 'showpiece') - api.stadiumCost(site, 'standard');
   const payback = extra / (season('showpiece') - season('standard'));
-  assert(payback > 8 && payback < 25, 'a showpiece pays back in ' + payback.toFixed(1) + ' years');
+  // Since Phase H suites sell only as far as the market wants them (spec 22.6), so a showpiece's extra boxes do not all pay.
+  assert(payback > 8 && payback < 32, 'a showpiece pays back in ' + payback.toFixed(1) + ' years');
   const saved = api.stadiumCost(site, 'standard') - api.stadiumCost(site, 'value');
   const lost = season('standard') - season('value');
   assert(lost > 0 && saved / lost > 8 && saved / lost < 30, 'value gives up $' + lost.toFixed(1) + 'M a year for $' + saved + 'M');
@@ -7059,14 +7064,26 @@ test('v57 save upgrades to v58: each building is made of parts holding the seats
   assert.deepEqual(strip(S), strip(old), 'nothing else changes');
 });
 
-test('stadium parts: a save carried over from the build before plays two seasons the same, to the cent', () => {
+// Since Phase H (v62) game-day money follows the building: the seats, suites, stands and lots it has, and their wear.
+// A save carried over from an older build keeps every other line of the owner's books to the cent, and its game-day
+// takings stay close to what the old build made.
+const GAME_DAY_LINES = ['tickets', 'premium', 'concessions', 'parking', 'gameDay', 'visitorShare'];
+const closeBooks = (B, A) => {
+  assert.equal(B.finance.ledger.length, A.finance.ledger.length);
+  const off = new Set();
+  B.finance.ledger.forEach((e, i) => { const a = A.finance.ledger[i]; for (const k of Object.keys({ ...a.lines, ...e.lines })) if (!GAME_DAY_LINES.includes(k) && Math.abs((e.lines[k] ?? 0) - (a.lines[k] ?? 0)) > .001) off.add(k); });
+  assert.deepEqual([...off], [], 'lines other than game day moved');
+  const sum = (S, k) => S.finance.ledger.reduce((t, e) => t + (e.lines[k] ?? 0), 0);
+  for (const k of ['tickets', 'premium', 'concessions']) { const a = sum(A, k), b = sum(B, k); assert(Math.abs(b - a) <= Math.abs(a) * .2 + 1, k + ' ' + a.toFixed(1) + ' -> ' + b.toFixed(1)); }
+};
+
+test('stadium parts: a save carried over from the build before plays two seasons, its books the same outside game day', () => {
   const { api } = load();
   const before = loadGame(path.join(FIX, 'v57-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
   const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
   const A = play(before, before.upgrade(JSON.parse(v57Save)).save), B = play(api, api.upgrade(JSON.parse(v57Save)).save);
-  assert.deepEqual(B.finance, A.finance);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; return unparts(y); };
-  assert.deepEqual(strip(B), strip(A), 'the whole save, once buildings are read as capacity numbers');
+  closeBooks(B, A);
+  assert.deepEqual(api.validateSave(B), []);
 });
 
 test('v56 save upgrades to v57: offers keep their ids and terms on permanent land, a build reserves its site, a built stadium occupies one, and three markets open', () => {
@@ -7279,12 +7296,12 @@ test('v58 save upgrades to v59: each building takes the finish of the design it 
   assert.deepEqual(strip(S), strip(old), 'nothing else changes');
 });
 
-test('designs carry over: a v58 save plays two seasons with the owner’s books the same', () => {
+test('designs carry over: a v58 save plays two seasons with the owner’s books the same outside game day', () => {
   const { api } = load();
   const before = loadGame(path.join(FIX, 'v58-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
   const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
   const A = play(before, before.upgrade(JSON.parse(v58Save)).save), B = play(api, api.upgrade(JSON.parse(v58Save)).save);
-  assert.deepEqual(B.finance, A.finance);
+  closeBooks(B, A);
 });
 
 // Phase F: construction and renovation as development projects.
@@ -7321,7 +7338,7 @@ test('renovation plans: actions change the building part by part, in order, pric
 
 test('a renovation runs as a project: money set aside, seats closed, paid as it goes, it can slip, and it changes only what it touches', () => {
   const { api, S } = owned(11);
-  const F = S.finance, st = homeSt(api, S), cap = api.capacityOf(st), opened = st.opened, condition = st.condition;
+  const F = S.finance, st = homeSt(api, S), cap = api.capacityOf(st), opened = st.opened;
   F.clubCash = 400; F.ownerCash = 2000;
   const actions = [{ type: 'seating', to: 'premium' }, { type: 'suites', to: 120 }, { type: 'surface', to: 'hybrid' }];
   const T = api.renovationTerms(S, actions, 'club');
@@ -7350,7 +7367,11 @@ test('a renovation runs as a project: money set aside, seats closed, paid as it 
   assert.equal(st.components.field.surface, 'hybrid');
   assert.deepEqual([I.seating, I.hospitality, I.field].every(y => y >= year - 1), true);
   assert.equal(I.roof, opened, 'the roof was kept');
-  assert.deepEqual([st.opened, st.condition, api.capacityOf(st)], [opened, condition, cap], 'a renovation does not make the building new');
+  assert.deepEqual([st.opened, api.capacityOf(st)], [opened, cap], 'a renovation does not make the building new');
+  // Replaced parts are in new condition and the kept ones wore on (Phase H); the building's condition follows its parts.
+  const Wp = st.wear.parts;
+  assert(Wp.seating > 95 && Wp.hospitality > 95 && Wp.field > 95 && Wp.roof < 95 && Wp.structure < 95, JSON.stringify(Wp));
+  assert.equal(st.condition, api.conditionWord(api.conditionOf(st)));
   assert.equal(api.operatingCapacity(S, S.club), cap, 'the seats reopen');
   assert(S.events.some(e => e.type === 'renovationDone'));
   assert(st.history.some(h => h.kind === 'renovated' && h.project === P.id));
@@ -7465,13 +7486,13 @@ test('v59 save upgrades to v60: work under way becomes projects, paid as it was,
   assert.deepEqual(a, b, 'nothing else changes');
 });
 
-test('projects carry over: a v59 save with improvements under way plays two seasons with the owner’s books the same', () => {
+test('projects carry over: a v59 save with improvements under way plays two seasons with the owner’s books the same outside game day', () => {
   const { api } = load();
   const before = loadGame(path.join(FIX, 'v59-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
   const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
   const A = play(before, before.upgrade(JSON.parse(v59Save)).save), B = play(api, api.upgrade(JSON.parse(v59Save)).save);
-  assert.deepEqual(B.finance.ledger, A.finance.ledger);
-  const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y; };
+  closeBooks(B, A);
+  const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y.projects; };
   assert.deepEqual(f(B), f(A));
   assert(Object.values(B.world.projects).filter(P => P.package).every(P => P.stage === 'complete'));
 });
@@ -7614,14 +7635,166 @@ test('v60 save upgrades to v61: a plan that borrowed up front is marked so its r
   assert.equal(S.finance.debt, Math.round(Math.max(0, debt - old.stadium.homeBuild.paid.debt) * 100) / 100, 'the borrowing taken up front is paid back');
 });
 
-test('property carries over: a v60 save with a ballot pending plays two seasons with the owner’s books the same', () => {
+test('property carries over: a v60 save with a ballot pending plays two seasons with the owner’s books the same outside game day', () => {
   const { api } = load();
   const before = loadGame(path.join(FIX, 'v60-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
   const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
   const A = play(before, before.upgrade(JSON.parse(v60Save)).save), B = play(api, api.upgrade(JSON.parse(v60Save)).save);
-  assert.deepEqual(B.finance.ledger, A.finance.ledger);
-  const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y; };
+  closeBooks(B, A);
+  const f = x => { const y = JSON.parse(JSON.stringify(x.finance)); for (const p of y.projects) { delete p.projectId; delete p.weeksLeft; } return y.projects; };
   assert.deepEqual(f(B), f(A));
+});
+
+// Phase H: game day and upkeep.
+test('wear: parts age with use, condition and modernity are different things, and repairing is not replacing', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06'), n = api.cur(S).number, year = 2025 + n;
+  assert.equal(st.condition, api.conditionWord(api.conditionOf(st)), 'the condition word follows the parts');
+  const before = { ...st.wear.parts }, mod = api.modernityOf(st, year);
+  api.ageStadium(S, st, n + 1);
+  assert(api.WEAR_PARTS.filter(k => k !== 'roof').every(k => st.wear.parts[k] < before[k] || st.wear.parts[k] === 70), 'every part wore (or the policy repaired it)');
+  assert.equal(st.wear.asOf, n + 1);
+  // A repair restores condition and leaves the parts as old as they were.
+  api.repairAll(st);
+  assert(api.conditionOf(st) >= 90 && st.condition === 'Modern');
+  assert.equal(api.modernityOf(st, year), mod, 'repairs do not make anything newer');
+  // Replacing a part makes it new in both senses.
+  api.applyAction(st, { type: 'boards' }, year);
+  assert.equal(st.wear.parts.technology, 100);
+  assert(api.modernityOf(st, year) > mod);
+  // Use: a building two clubs share wears faster than one with a single tenant.
+  const a = api.newWear('Serviceable', n);
+  const shared = Object.values(S.world.stadiums).find(x => Object.values(S.world.leases).filter(l => l.stadiumId === x.id).length > 1);
+  if (shared) { shared.wear = JSON.parse(JSON.stringify(a)); st.wear = JSON.parse(JSON.stringify(a)); shared.maintenance = st.maintenance = 'reactive'; api.ageStadium(S, shared, n + 1); api.ageStadium(S, st, n + 1); assert(shared.wear.parts.seating < st.wear.parts.seating, 'shared wears faster'); }
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('maintenance policy: only the building’s controlling owner sets it, it sets the upkeep bill, and it sets how fast the building wears', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06'), n = api.cur(S).number;
+  assert.equal(api.setMaintenance(S, 'proactive'), 'notOwner', 'the city maintains its own building');
+  S.finance.clubCash = 2000; api.propertyDeal(S, 'buy', 'club');
+  const run = policy => { const x = JSON.parse(JSON.stringify(st)); x.maintenance = policy; x.wear = api.newWear('Modern', n); const cash = S.finance.clubCash; api.ageStadium(S, x, n + 1); const after = api.conditionOf(x); S.finance.clubCash = cash; return after; };
+  const proactive = run('proactive'), balanced = run('balanced'), reactive = run('reactive');
+  assert(proactive > balanced && balanced > reactive, [proactive, balanced, reactive].join(' > '));
+  const upkeep = {};
+  for (const p of ['reactive', 'balanced', 'proactive']) { assert.equal(api.setMaintenance(S, p), 'ok'); upkeep[p] = api.buildingUpkeep(st); }
+  assert(upkeep.reactive < upkeep.balanced && upkeep.balanced < upkeep.proactive);
+  assert.equal(api.rentFor(S, 'club-06'), Math.round((upkeep.proactive + 0) * 100) / 100, 'the club pays its own building’s upkeep');
+  assert.equal(api.setMaintenance(S, 'lavish'), 'invalid');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('deferred maintenance: a worn-out part fails, the owner pays an emergency repair, and unsafe seats close until then', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06'), n = api.cur(S).number, cap = api.capacityOf(st);
+  S.finance.clubCash = 2000; api.propertyDeal(S, 'buy', 'club'); api.setMaintenance(S, 'reactive');
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 5;
+  const cash = S.finance.clubCash;
+  let s = n;
+  while (!st.wear.failures.length && s < n + 10) api.ageStadium(S, st, ++s);
+  assert(st.wear.failures.length > 0, 'something fails');
+  assert(S.finance.clubCash < cash, 'the owner’s club pays for it');
+  assert(S.finance.capitalLog.some(c => c.project === 'stadiumRepair'));
+  assert(S.events.some(e => e.type === 'stadiumFailure'));
+  // Seats left in a dangerous state are shut.
+  st.wear.parts.seating = 2; st.wear.failures = []; api.ageStadium(S, st, s + 1);
+  if (st.wear.parts.seating < 20) { assert(st.wear.closed > 0); assert.equal(api.operatingCapacity(S, 'club-06'), cap - st.wear.closed); }
+  api.repairAll(st);
+  assert.equal(api.operatingCapacity(S, 'club-06'), cap, 'repaired, the seats reopen');
+  assert(api.stadiumAdvice(S).every(a => typeof a.text === 'string'));
+});
+
+test('dormant buildings: no wear while nobody uses them at the rollover, and the empty years land once when one is used again', () => {
+  const { api, S } = owned(11);
+  const st = Object.values(S.world.stadiums).find(x => x.tier === 'active' && x.id !== api.homeOf(S, 'club-06').id);
+  st.tier = 'dormant';
+  const parts = { ...st.wear.parts }, n = api.cur(S).number;
+  api.cur(S).number = n + 3; api.ageStadiums(S);
+  assert.deepEqual(st.wear.parts, parts, 'skipped at the rollover');
+  assert.equal(api.catchUpWear(S, st, n + 3), 3);
+  const once = { ...st.wear.parts };
+  assert(once.seating < parts.seating);
+  assert.equal(api.catchUpWear(S, st, n + 3), 0, 'and only once');
+  assert.deepEqual(st.wear.parts, once);
+  api.cur(S).number = n;
+});
+
+test('game day follows the building: tickets from the seats that stand, suites as far as the market wants them, stands that can only serve so many, and parking that was built', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06'), cap = api.capacityOf(st), club = api.clubSeatsOf(st);
+  const inv = api.ticketInventory(st, cap);
+  assert.equal(Object.values(inv).reduce((a, b) => a + b, 0), cap - club, 'club seats are sold with hospitality, not as tickets');
+  const lower = st.components.seating.filter(x => x.level === 'lower' && (x.zone === 'n' || x.zone === 's')).reduce((a, x) => a + x.seats, 0);
+  assert.equal(inv.lower, lower);
+  // Overbuilt suites sit empty.
+  const p100 = api.premiumSales(S, 'club-06', st);
+  st.components.hospitality.suites = 400;
+  const p400 = api.premiumSales(S, 'club-06', st);
+  assert(p400.suites < 400 && p400.suites >= p100.suites, 'the market does not take 400 suites');
+  assert(p400.revenue < p100.revenue * 4);
+  st.components.hospitality.suites = 100;
+  // Concession lines: with too few staff and a sell-out, sales are lost.
+  api.setStaffing(S, 'economy');
+  const D = api.gameDaySales(S, 2, 1.4, cap);
+  assert(D.lost > 0 && D.serveCap > 0, 'lines turn fans away');
+  api.setStaffing(S, 'premium');
+  const P = api.gameDaySales(S, 2, 1.4, cap);
+  assert(P.lost < D.lost);
+  // Parking: the spaces built and agreed, fewer cars where transit is good.
+  assert.equal(D.parking.spaces, api.parkingSpacesOf(st));
+  assert(api.transitShare(S, st) >= 0 && api.transitShare(S, st) <= .4);
+  // What opening the building costs follows the crowd and the staffing.
+  assert(api.eventCost(S, st, 60000) > api.eventCost(S, st, 30000));
+  api.setStaffing(S, 'economy'); const cheap = api.eventCost(S, st, 60000);
+  api.setStaffing(S, 'premium'); assert(api.eventCost(S, st, 60000) > cheap);
+  assert.equal(api.setStaffing(S, 'robots'), 'invalid');
+});
+
+test('the owner is told: a ten-year forecast, what a renovation should return, and the president’s notes on the Stadium page', () => {
+  const { api, S } = owned(11);
+  const st = api.homeOf(S, 'club-06');
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 50;
+  const F = api.capitalForecast(S, st);
+  assert(F.length > 0 && F.every(x => x.year > 2025 + api.cur(S).number && Number.isFinite(x.cost)));
+  assert(F.some(x => x.kind === 'repair' || x.kind === 'failure'));
+  const plan = api.renovationPlan(S, st.id, [{ type: 'suites', to: 130 }, { type: 'boards' }]);
+  const R = api.renovationReturns(S, plan, plan.total);
+  assert(R.cases.pessimistic < R.cases.expected && R.cases.expected < R.cases.optimistic, 'a range, not a promise');
+  assert(R.payback === null || R.payback > 0);
+  st.wear.parts.seating = 25;
+  assert(api.stadiumAdvice(S).some(a => /Seats/.test(a.text)));
+  const html = api.operationsPanel(S);
+  assert(html.includes('id="operations"') && html.includes('Ten-year forecast') && html.includes('opsStaffing') && html.includes('From the team president'));
+});
+
+test('v61 save upgrades to v62: buildings get their wear from their condition, the parking they always had, and default policies; nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v61Save);
+  const S = api.upgrade(JSON.parse(v61Save)).save;
+  api.applyIdentity(S);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 61 && m.to === 62));
+  assert.deepEqual(api.validateSave(S), []);
+  for (const st of Object.values(S.world.stadiums)) {
+    const was = old.world.stadiums[st.id];
+    assert.equal(st.condition, was.condition, st.name + ' keeps its condition word');
+    assert.equal(api.parkingSpacesOf(st) >= Math.round(api.capacityOf(st) * .3 / 100) * 100, true, st.name + ' keeps its parking');
+    assert(['balanced', 'reactive'].includes(st.maintenance));
+  }
+  assert.deepEqual(S.stadium.ops, { staffing: 'standard' });
+  const strip = x => { const y = unproject(JSON.parse(JSON.stringify(x))); delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old));
+});
+
+test('upkeep carries over: a v61 save with the building owned plays two seasons, its books the same outside game day and the building’s upkeep', () => {
+  const { api } = load();
+  const before = loadGame(path.join(FIX, 'v61-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
+  const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
+  const A = play(before, before.upgrade(JSON.parse(v61Save)).save), B = play(api, api.upgrade(JSON.parse(v61Save)).save);
+  closeBooks(B, A);
+  assert(Object.values(B.world.stadiums).every(st => st.tier !== 'active' || st.wear.asOf === api.cur(B).number), 'every active building aged at each rollover');
+  assert.deepEqual(api.validateSave(B), []);
 });
 
 (async () => {

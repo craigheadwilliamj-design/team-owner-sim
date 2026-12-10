@@ -1177,3 +1177,114 @@ below. (Offered to William as a choice; this was the recommended option.)
 
 **Next:** Phase I, tenancy and multipurpose venues.
 
+## 15. Phase I report (tenancy and multipurpose venues)
+
+Save format v63.
+
+**Implemented.**
+- Outside organizations (spec 15.5, 29.3, `world.orgs`). These are light
+  commercial profiles: soccer clubs, college programs, minor-league football
+  and rugby sides in about 40 markets.
+  - Each has a name, sport, level, market, crowd, financial strength,
+    prestige, games a year, where it plays and its status. There are no
+    rosters, staff, standings or results.
+  - College programs reuse the draft's college list rather than a second
+    database. Soccer and minor-league names are fictional.
+  - They are drawn from the save's own stream, so every load of a save has the
+    same organizations and the league's luck is untouched.
+  - All start in their own grounds ('own'). Some are looking for a home, and
+    the rest run out of their ground in a given season.
+- Permanent multi-tenancy (15.1, 16.1). A building holds any number of leases:
+  NGA clubs' and organizations'. An organization's lease carries its own terms
+  (preset, rent, the building's shares of tickets, concessions and parking,
+  games, priority), separate from the stadium's identity.
+- Recruitment and negotiation (15.3, 15.4, 16.2, 16.3).
+  - Only the building's controlling owner signs tenants.
+  - Three contract presets: fixed rent, standard (rent, 10% of tickets, half
+    of concessions, all parking) and partnership (low rent, bigger cuts).
+  - Lease length follows the sport: soccer 5 to 15 years, college 5 to 20,
+    minor league 2 to 6, rugby 2 to 5.
+  - What a tenant weighs: whether it needs a home, the market, capacity
+    against its crowd (a cavernous bowl suits a small crowd less), condition,
+    transit, and cost against what it can pay.
+  - It has a reserve it never states. An offer it rejects says why and, if
+    partnership terms would work, says so. One offer a season to each
+    organization.
+- Field and room requirements (17.1, 17.3, 15.6).
+  - Soccer and rugby need a wide field.
+  - Organizations with their own locker needs require a home room each,
+    beyond the NGA club's.
+  - Two new renovations: widening the field (it takes about a third of the
+    lower corner seats) and a second home locker room. They open the building
+    to tenants and guarantee nothing. The planner and the panel say so.
+- Scheduling priority (16.5). The NGA club's dates come first. A building has
+  40 event dates a season, and a tenant whose games do not fit is refused.
+- Event configurations (17.6). Management picks the seats an event uses: lower
+  bowl only, upper decks closed, or the full stadium, by the expected crowd.
+  This sets the operating cost.
+- Revenue allocation (16.2, 22.10). A tenant's season brings its rent plus the
+  building's cut of its game-day money (crowd times price and spend times
+  shares). Less comes off for what the building bears: lights, field and
+  soccer/football changeovers (the tenant staffs its own games). It reaches the
+  building's books weekly as `tenants`, and the club's share comes back as
+  property income.
+- Temporary shared venues. A club borrowing a building the owner's club holds
+  a stake in pays it rent while it is there, and stops when it leaves.
+- Tenant financial stability (29.4). Once a season organizations' strength
+  and crowds move.
+  - The weak can fold, which ends the lease with its rent unpaid.
+  - Leases are announced the season before they end, then renew or end.
+  - A big, strong soccer club leaves for a ground of its own.
+- Termination (16.7). The owner can end a lease early for half the rent still
+  owed. A departing tenant never removes the building. Its lease goes to the
+  stadium's history.
+- Wear (18.6). Tenants' games add to the building's use, weighted by sport.
+- Revenue concentration (29.5). The Tenants section shows each payer's share
+  of the building's money and flags one that leans on a single payer.
+- The Stadium page has a Tenants section: who is in the building and on what
+  terms, the season each brings after costs, an early-release button, the
+  field, rooms and dates, and the market's prospective tenants with why each
+  would not come, or an offer button with a preset.
+
+**Preserved.**
+- The baseline seeds give identical owner and league finances and the same
+  stadium events over ten seasons (no organization is a tenant until the
+  owner signs one).
+- A v62 save plays two seasons with the owner's ledger identical to the cent.
+- Saves grow about 17 KB.
+
+**Migration (v62 to v63).** The market's organizations are added from the
+save id, all in their own grounds, with an empty offer log. No randomness from
+the game's stream. Fixture `test/fixtures/v62-save.json`: seed 6262, owner's
+building bought with a mortgage.
+
+**Tests.**
+- Eight new tests:
+  - Light profiles, drawn from the save, using one college database.
+  - Recruiting: only the owner signs; field and room needs; a settled club
+    declines; one offer a season.
+  - Several tenants, the calendar, event setups and wear.
+  - Tenant money through the books and the revenue mix.
+  - Notices, renewal or departure, folding, early release, and the building
+    staying.
+  - A borrowing club's rent.
+  - The v62 upgrade.
+  - Two seasons from a v62 save.
+- `npm test`: 435 game and 20 uniform-lab tests pass.
+
+**Partially implemented or deferred.**
+- Organizations do not approach the owner by themselves yet (15.7). The
+  prospects list stands in. Delegated recruitment mandates are Phase L.
+- Custom lease terms beyond the presets (attendance rent, escalators,
+  guarantees, capital contributions, branding rights) are not offered.
+- Concerts, one-off events and bidding are Phase J. Event configurations exist
+  only for tenants' games.
+- AI clubs do not recruit tenants, and organizations do not move into city
+  buildings by themselves (Phase M).
+- NGA co-tenancy between two clubs in one building, beyond temporary sharing,
+  is not offered to the owner as a deal.
+- A second NGA club playing in an owner-held building pays the city-style
+  rent; negotiating its lease is not modeled.
+
+**Next:** Phase J, events and commercial development.
+

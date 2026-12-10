@@ -30,6 +30,9 @@
   modernity (`modernityOf`) comes from install dates. Age buildings only at the rollover (`ageStadiums`); a dormant
   one catches up once (`catchUpWear`). Repairs (`repairAll`) restore condition; replacement (`renewPart`) also resets
   the date. Game day reads the building: `ticketInventory`, `premiumSales`, `parkingSpacesOf`, `eventCost`.
+- Outside organizations are light profiles in `S.world.orgs` (no rosters or results). A stadium can hold several
+  leases; an organization's lease has `org:true` and `terms`. Sign with `offerLease`/`signTenant`, end with
+  `endOrgLease`; tenants' money reaches the building through `tenantWeek`. Count use with `tenantUse`.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

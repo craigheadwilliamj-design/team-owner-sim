@@ -96,7 +96,7 @@ const NAMES = ['venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
-  'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'MILESTONES', 'SEASON_TICKS', 'personnel',
+  'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
   'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
@@ -6078,6 +6078,45 @@ test('football pages: depth chart by pane, trade targets as cards, staff instruc
   html = api.scoreboard();
   assert(html.includes('class="sbug') && html.includes('data-week="1"') && html.includes('class="sbug mine"'));
   assert(!/<script|onerror/i.test(html + api.depthView() + api.staffView()));
+});
+
+test('playoff bracket: today’s field in the season, then every round filled in as it is played', () => {
+  const { api, S } = owned(77);
+  for (let i = 0; i < 6; i++) api.advance(S);
+  let B = api.bracketOf(S);
+  assert(B.projected && !B.settled && B.played === 0);
+  for (const C of B.conferences) {
+    assert.equal(C.rounds[0].filter(Boolean).length, 3, 'three Wild Card games are known from today\'s seeds');
+    assert.deepEqual(C.rounds.slice(1).map(r => r.filter(Boolean).length), [0, 0]);
+  }
+  let html = api.bracketView(S);
+  assert(html.includes('if the season ended today') && html.includes('First-round bye'));
+  assert.equal((html.match(/class="br-game open/g) || []).length, 7, 'divisional, conference and final slots are open');
+  api.jumpTo(S, 18);
+  B = api.bracketOf(S);
+  assert(B.projected && B.settled && api.bracketView(S).includes('The seeds are set.'));
+  while (api.now(S) < 22 || !api.cur(S).postseason?.champion) {
+    const before = api.cur(S).postseason?.rounds.length ?? 0;
+    api.advance(S);
+    B = api.bracketOf(S);
+    assert(!B.projected && B.played === before + 1);
+    html = api.bracketView(S);
+    const played = B.conferences.flatMap(C => C.rounds.slice(0, Math.min(B.played, 3)).flat());
+    assert(played.every(g => g && g.score), 'played rounds show scores');
+    if (B.played < 3) for (const C of B.conferences) assert(C.rounds[B.played].every(g => g && !g.score), 'the next round is drawn');
+    if (B.played >= 4) break;
+  }
+  assert(B.champion && html.includes('champions') && html.includes('The postseason is over.'));
+  const fin = B.final;
+  assert.equal(B.champion, fin.score[0] > fin.score[1] ? fin.home : fin.away);
+  assert(!/<script|onerror/i.test(html));
+  api.jumpTo(S, 46);
+  api.jumpTo(S, 60); // into the next season
+  if (api.cur(S).number > 1) {
+    api.bracketUi.season = 1;
+    assert(api.bracketView(S).includes('data-bseason="1" aria-pressed="true"'), 'last season\'s bracket stays in reach');
+    api.bracketUi.season = null;
+  }
 });
 
 test('owner desk: the next game face to face, a division ladder, and staff reports grouped by week and tagged', () => {

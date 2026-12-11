@@ -105,7 +105,7 @@ NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds',
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
-  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
+  'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'liveSeason', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
 const loadWithArt = opts => loadGame(GAME, { exportNames: NAMES, ...opts });
@@ -1400,6 +1400,35 @@ test('seasons played in the save join the record on every club’s history page'
   delete e.table;
   assert.equal(api.playedSeasons(S, 'club-17').length, 0);
   assert.equal(api.playedSeasons(S, 'club-06').length, 1);
+});
+
+test('the history table moves every week, opens a new decade with its first game and keeps the Cup final', () => {
+  const { api, S } = owned(7);
+  const text = () => api.historyBody(S, 'club-06').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const season = () => { const n = api.cur(S).number; for (let g = 0; g < 80 && api.cur(S).number === n; g++) api.advance(S); };
+  for (let i = 0; i < 4; i++) season();
+  assert.equal(api.cur(S).number, 5, 'the 2030 season, not yet started');
+  assert.equal(api.liveSeason(S, 'club-06'), null, 'nothing before the first game');
+  assert(text().indexOf('2020s') < text().indexOf('2010s') && !text().includes('2030s'));
+  api.advance(S);
+  const one = api.liveSeason(S, 'club-06');
+  assert.equal(one.year, 2030); assert.equal(one.w + one.l + one.t, 1);
+  assert(text().includes('Season by season 2030s · ' + one.w + '–' + one.l + '–' + one.t), 'a new decade, open and on top');
+  assert(text().includes('2030 so far') && text().includes('In progress · 1 of'));
+  assert.equal((api.historyBody(S, 'club-06').match(/<details class="fullreport" open/g) || []).length, 1);
+  while (api.cur(S).completed < api.cur(S).weeks.length) api.advance(S);
+  while (api.cur(S).tick < 22) api.advance(S);
+  const done = api.liveSeason(S, 'club-06');
+  assert(!done.live && done.finish !== 'live', 'the season is over: its real finish');
+  api.advance(S);
+  assert.equal(api.liveSeason(S, 'club-06'), null, 'filed at the review');
+  assert.equal(api.playedSeasons(S, 'club-06').filter(x => x.year === 2030).length, 1, 'once, not twice');
+  // A Cup final played in the save reads like the record's: the opponent and the score.
+  for (let i = 0; i < 8; i++) season();
+  const finals = api.clubs.flatMap(t => api.playedSeasons(S, t.id).filter(x => x.finish === 'K').map(x => [t.id, x]));
+  assert(finals.length >= 8 && finals.every(([, x]) => x.final && x.final.us > x.final.them));
+  const [id, x] = finals[0];
+  assert(api.historyBody(S, id).includes(api.esc('Beat ' + x.final.opp + ' ' + x.final.us + '–' + x.final.them)));
 });
 
 test('a sponsor that collapses takes its name off every building and jersey, and is gone from the pool', () => {

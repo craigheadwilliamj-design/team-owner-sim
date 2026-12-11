@@ -2845,7 +2845,26 @@ function playedSeasons(S,id){
     if(h.club===id&&h.record)return {year:2025+h.season,name:teamName(id),division:'',place:null,w:h.record[0],l:h.record[1],t:h.record[2],pf:null,pa:null,seed:null,
       finish:h.champion===id?'K':/Missed/.test(h.finish)?'-':/Wild/.test(h.finish)?'W':/Divisional/.test(h.finish)?'D':/Conference/.test(h.finish)?'C':/Lost the/.test(h.finish)?'L':'P',played:true};
     return null;
-  }).filter(Boolean);
+  }).filter(Boolean).map(x=>{
+    // The Cup final itself, from the season the save keeps: the opponent (under its name that season) and the score.
+    if(x.finish!=='K'&&x.finish!=='L')return x;
+    const n=x.year-2025,g=S.seasons?.find(z=>z.number===n)?.postseason?.rounds?.[3]?.games?.find(z=>z.home===id||z.away===id);
+    if(!g?.score)return x;
+    const home=g.home===id,opp=home?g.away:g.home,name=(S.history??[]).find(h=>h.season===n)?.table?.[opp]?.[0]??teamName(opp);
+    return {...x,final:{opp:name,us:g.score[home?0:1],them:g.score[home?1:0],ot:!!g.ot}};
+  });
+}
+// The season under way, for the history table: the record so far and where the club stands. Null before the first
+// game, and once the season review has filed the season into the history.
+function liveSeason(S,id){
+  const s=cur(S);
+  if(!s||!s.completed||(S.history??[]).some(h=>h.season===s.number))return null;
+  const group=standings(S).find(g=>g.some(r=>r.id===id));if(!group)return null;
+  const place=group.findIndex(r=>r.id===id),r=group[place],P=s.postseason,ps=P?playoffStatus(S,id):null;
+  const over=!!ps&&!ps.alive;
+  const finish=!P?(s.completed<s.weeks.length?'In progress · '+s.completed+' of '+s.weeks.length+' weeks':'Regular season over'):ps.alive?'Alive in the playoffs':null;
+  return {year:2025+s.number,name:teamName(id),division:divisionName(byId.get(id)),place:place+1,w:r.w,l:r.l,t:r.t,pf:r.pf,pa:r.pa,
+    seed:ps&&ps.seed>=0?ps.seed+1:null,finish:over||!finish?gameFinishCode(ps):'live',liveText:finish,played:true,live:!over};
 }
 // The game's own finish, in the record's codes: its final is the league title, the Leagues' Cup.
 const gameFinishCode=st=>!st||st.seed<0?'-':st.champion?'K':/Wild Card/.test(st.finish)?'W':/Divisional/.test(st.finish)?'D':/Conference/.test(st.finish)?'C':/Lost the/.test(st.finish)?'L':'P';
@@ -15457,7 +15476,7 @@ function historyBody(S,id){
   h+='<h3>Titles</h3>'+(cups.length||R.nga.length?
     tagRow([...cups.map(y=>cupOf(y)+' · '+y),...R.nga.map(y=>'~'+ngaTitle(y)+' · '+y)]):'<p><small>None yet.</small></p>');
   const games=[...R.cups.map(([y,won,opp,a,b,ot])=>({y,won,text:(won?'Beat ':'Lost to ')+opp+' '+(won?a+'–'+b:a+'–'+b)+(ot?' (OT)':'')})),
-    ...played.filter(x=>x.finish==='K'||x.finish==='L').map(x=>({y:x.year,won:x.finish==='K',text:x.finish==='K'?'Won':'Lost'}))];
+    ...played.filter(x=>x.finish==='K'||x.finish==='L').map(x=>({y:x.year,won:x.finish==='K',text:x.final?(x.finish==='K'?'Beat ':'Lost to ')+x.final.opp+' '+x.final.us+'–'+x.final.them+(x.final.ot?' (OT)':''):x.finish==='K'?'Won':'Lost'}))];
   if(games.length)h+='<h3>'+esc('In the Leagues’ Cup · '+finals+' appearance'+(finals===1?'':'s'))+'</h3><ul class="history">'+
     games.map(g=>'<li><strong>'+esc(cupOf(g.y)+' · '+g.y+' season')+'</strong> <span class="tag '+(g.won?'up':'down')+'">'+(g.won?'Won':'Lost')+'</span> '+esc(g.text)+'</li>').join('')+'</ul>';
   // Names and homes.
@@ -15469,14 +15488,15 @@ function historyBody(S,id){
   for(const x of played)if(x.stadium)stay(x.stadium,x.year);
   const now=homeOf(S,id)?.name;if(now)stay(now,lastYear+1);
   if(homes.length)h+='<h3>Homes</h3><ul class="history">'+homes.map(x=>'<li><strong>'+esc(span(x.from,x.to,lastYear))+'</strong> '+esc(x.name)+'</li>').join('')+'</ul>';
-  // Season by season, newest first, a decade to a fold; the latest decade open.
-  const decades=[];
-  for(const x of [...all].reverse()){const d=Math.floor(x.year/10)*10;if(decades.at(-1)?.d!==d)decades.push({d,rows:[]});decades.at(-1).rows.push(x);}
-  const label=x=>['K','n','nK','nL'].includes(x.finish)?'<span class="tag up">'+esc(finishText(x.finish,x.year))+'</span>':esc(finishText(x.finish,x.year));
+  // Season by season, newest first, a decade to a fold; the latest decade open. The season under way heads it, so
+  // the table moves every week and a new decade's table starts with its first game.
+  const live=liveSeason(S,id),decades=[];
+  for(const x of [...all,...(live?[live]:[])].reverse()){const d=Math.floor(x.year/10)*10;if(decades.at(-1)?.d!==d)decades.push({d,rows:[]});decades.at(-1).rows.push(x);}
+  const label=x=>x.finish==='live'?'<span class="tag info">'+esc(x.liveText)+'</span>':['K','n','nK','nL'].includes(x.finish)?'<span class="tag up">'+esc(finishText(x.finish,x.year))+'</span>':esc(finishText(x.finish,x.year));
   h+='<h3>Season by season</h3>'+decades.map((d,i)=>{
     const w=d.rows.reduce((a,x)=>a+x.w,0),l=d.rows.reduce((a,x)=>a+x.l,0),t=d.rows.reduce((a,x)=>a+x.t,0);
     return '<details class="fullreport"'+(i?'':' open')+'><summary>'+esc(d.d+'s · '+w+'–'+l+'–'+t)+'</summary><div class="wide"><table class="compare history-table"><thead><tr><th>Season</th><th>Team</th><th>Division</th><th>Record</th><th>Points</th><th>Finish</th></tr></thead><tbody>'+
-      d.rows.map(x=>'<tr'+(x.played?' class="played"':'')+'><td>'+x.year+'</td><td>'+esc(x.name)+'</td><td>'+esc([x.conf,x.division].filter(Boolean).join(' ')+(x.place?' · '+ordinal(x.place):''))+'</td><td>'+
+      d.rows.map(x=>'<tr'+(x.played?' class="played"':'')+'><td>'+x.year+(x.live?' <small>so far</small>':'')+'</td><td>'+esc(x.name)+'</td><td>'+esc([x.conf,x.division].filter(Boolean).join(' ')+(x.place?' · '+ordinal(x.place):''))+'</td><td>'+
         esc(x.w+'–'+x.l+'–'+x.t)+'</td><td>'+esc(x.pf==null?'—':x.pf+'–'+x.pa)+'</td><td>'+label(x)+(x.seed?' <small>'+esc('seed '+x.seed)+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div></details>';}).join('');
   return h;
 }

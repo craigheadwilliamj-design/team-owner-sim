@@ -101,6 +101,7 @@ const NAMES = ['venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
+NAMES.push('siteWeek', 'answerSiteIssue', 'recoverTime', 'recoverable', 'setSitePayer', 'constructionPanel', 'projectProgress', 'phaseIndex', 'phasesOf', 'WORK_ISSUES', 'slipBehindBuilds', 'openSiteIssues', 'overtimeRate', 'issueTerms', 'openingLocked', 'BUILD_FLOAT', 'ISSUE_WEEKS', 'SEASON_TICKS', 'workWeek', 'openHomeStadium');
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
@@ -452,7 +453,7 @@ test('ordinary depth trades still go through', () => {
 
 // ---- Stadium talks ---------------------------------------------------------
 // The Stadium page shows one section at a time; tests read every section together.
-const stadiumAll = api => ['overview', 'building', 'property', 'business', 'renovate', 'newstadium', 'history'].map(v => api.stadiumView(v)).join('');
+const stadiumAll = api => ['overview', 'construction', 'building', 'property', 'business', 'renovate', 'newstadium', 'history'].map(v => api.stadiumView(v)).join('');
 const owned = (seed = 11, club = 'club-06') => { const { api } = load(); const S = api.newSave(seed); S.club = club; return { api, S }; };
 // The same seeded save, made the page's live save so views (stadiumView, financesView) render it.
 const ownedLive = (seed = 11, club = 'club-06') => {
@@ -740,7 +741,8 @@ test('stadium improvements: suites and plaza raise game-day money, the upper dec
   assert(better.attendance >= base.attendance);
   rebuild(api, S, 'club-06', 70000); S.finance.clubCash = 500;
   assert.equal(api.fundProject(S, 'seats', 'club'), 'ok');
-  for (let i = 0; i < 22; i++) api.advance(S);
+  // Problems on site can cost it weeks (the staff take the slow answer when nobody decides).
+  for (let i = 0; i < 40 && S.finance.projects.find(p => p.id === 'seats').status !== 'active'; i++) api.advance(S);
   assert.equal(S.finance.projects.find(p => p.id === 'seats').status, 'active');
   assert.equal(L.capacity, 76000);
   assert(S.events.some(e => e.type === 'projectDone' && e.project === 'seats'));
@@ -893,7 +895,7 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   assert.equal(api.announceHomeBuild(S, homePlan(api, S)), 'busy');
   assert(api.waitingItems(S).some(x => x.id === 'homebuild'));
   assert(stadiumAll(api).includes('Under construction'));
-  assert.equal(api.waitingItems(S).find(x => x.id === 'homebuild').route, 'stadium');
+  assert.equal(api.waitingItems(S).find(x => x.id === 'homebuild').route, 'construction');
   assert.deepEqual(api.validateSave(S), []);
   // Skip to the rollover before it opens.
   const old = L.stadium;
@@ -8963,6 +8965,120 @@ test('the Stadium header reads condition apart from modernity, and the designer�
   assert(/<option value="preset:value" selected>/.test(api.designerPanel(api.save)));
 });
 
+
+// ---- Construction on site (Dec 11) -----------------------------------------
+// A problem put on a project by hand, as siteWeek would.
+const putIssue = (api, S, P, kind) => { const t = api.workWeek(S), I = { id: P.site.next++, kind, at: t, due: t + api.ISSUE_WEEKS, status: 'open' }; P.site.issues.push(I); return I; };
+test('construction: a renovation goes through its phases, problems wait for the owner, answers cost money or weeks', () => {
+  const { api, S } = owned(11);
+  const F = S.finance; F.clubCash = 600; F.ownerCash = 2000;
+  assert.equal(api.startRenovation(S, [{ type: 'seating', to: 'premium' }, { type: 'suites', to: 120 }], 'club', 'Seat refit'), 'ok');
+  const P = api.liveProjects(S)[0];
+  assert.deepEqual([P.site.calm, P.site.payer, P.site.behind, P.site.extra], [false, 'club', 0, 0]);
+  assert.equal(api.phasesOf(P)[api.phaseIndex(S, P)].key, 'mobilize');
+  // A problem: the expensive answer is paid from the chosen account and keeps the schedule.
+  const I = putIssue(api, S, P, 'asbestos');
+  assert.equal(api.openSiteIssues(S).length, 1);
+  const item = api.pendingItems(S).find(x => x.id === 'site-' + P.id + '-' + I.id);
+  assert(item && item.route === 'construction' && item.actions.some(a => a[1] === 'sitechoice'));
+  assert.equal(api.setSitePayer(S, P.id, 'owner'), 'ok');
+  const cash = F.ownerCash, weeksBefore = P.schedule.weeks, t = api.issueTerms(S, P, I, api.WORK_ISSUES.asbestos.options[1]);
+  assert(t.cost > 0 && t.weeks === 0);
+  assert.equal(api.answerSiteIssue(S, P.id, I.id, 'crew'), 'ok');
+  assert.equal(F.ownerCash, Math.round((cash - t.cost) * 100) / 100);
+  assert.equal(P.site.extra, t.cost);
+  assert.equal(P.schedule.weeks, weeksBefore);
+  assert.equal(api.answerSiteIssue(S, P.id, I.id, 'slow'), 'invalid', 'settled once');
+  // Left alone, the staff take the first answer when the deadline passes: no money, weeks lost.
+  const J = putIssue(api, S, P, 'weather'), extra = P.site.extra;
+  weeks(api, S, api.ISSUE_WEEKS);
+  assert.deepEqual([J.status, J.by, J.choice], ['settled', 'staff', 'dry']);
+  assert.equal(P.site.extra, extra);
+  assert(P.site.behind >= 4 && P.schedule.weeks >= weeksBefore + 4);
+  assert(S.events.some(e => e.type === 'siteDecided' && e.by === 'staff'));
+  // Overtime buys weeks back.
+  const n = api.recoverable(S, P), w = P.schedule.weeks;
+  assert(n >= 1);
+  assert.equal(api.recoverTime(S, P.id, 2), 'ok');
+  assert.equal(P.schedule.weeks, w - 2);
+  // Short of money, the costly answer is refused.
+  const K = putIssue(api, S, P, 'sub');
+  F.ownerCash = 0;
+  assert.equal(api.answerSiteIssue(S, P.id, K.id, 'replace'), 'short');
+  assert.equal(api.answerSiteIssue(S, P.id, K.id, 'inhouse'), 'ok');
+  weeks(api, S, 80);
+  assert.equal(P.stage, 'complete');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('construction: problems come up on their own, from the save’s own stream, and the league plays out the same', () => {
+  const run = () => { const { api, S } = owned(21); S.finance.clubCash = 800; api.startRenovation(S, [{ type: 'roof', to: 'canopy' }, { type: 'reinforce' }], 'club'); weeks(api, S, 30); return { api, S }; };
+  const A = run(), B = run();
+  const P = A.api.liveProjects(A.S).concat(Object.values(A.S.world.projects))[0];
+  assert.deepEqual(P.site.issues, Object.values(B.S.world.projects)[0].site.issues);
+  assert.equal(A.S.rng.state, B.S.rng.state);
+  // Across many starts some projects meet trouble and some do not.
+  let met = 0;
+  for (const seed of [3, 5, 8, 13, 21, 34]) { const { api, S } = owned(seed); S.finance.clubCash = 800; api.startRenovation(S, [{ type: 'roof', to: 'canopy' }, { type: 'reinforce' }], 'club'); weeks(api, S, 45); if (Object.values(S.world.projects).some(x => x.site.issues.length)) met++; }
+  assert(met >= 2 && met <= 6, met + ' of 6 met trouble');
+});
+
+test('construction: a new stadium too far behind at the league year opens a season late; cut corners open worn', () => {
+  const { api, S } = owned(14);
+  S.finance.ownerCash = 5000;
+  weeks(api, S, 3);
+  assert.equal(api.announceHomeBuild(S, homePlan(api, S, { funding: 'owner' })), 'ok');
+  const H = S.stadium.homeBuild, P = api.projectById(S, H.projectId);
+  assert.equal(api.phasesOf(P)[api.phaseIndex(S, P)].key, 'site');
+  const opens = H.opens, seats = H.seats;
+  // Corners cut on the way: fewer seats, a worn structure.
+  const I = putIssue(api, S, P, 'interiors');
+  assert.equal(api.answerSiteIssue(S, P.id, I.id, 'trim'), 'ok');
+  assert.equal(H.seats, seats - 2000);
+  const J = putIssue(api, S, P, 'steel');
+  assert.equal(api.answerSiteIssue(S, P.id, J.id, 'cheap'), 'ok');
+  assert.deepEqual(P.site.opening, { structure: 12 });
+  // Run to the league year before the opening, far behind.
+  for (let g = 0; g < 400 && !(api.cur(S).number + 1 === H.opens && api.cur(S).tick === api.MILESTONES.leagueYear - 1); g++) api.advance(S);
+  P.site.behind = api.BUILD_FLOAT;
+  const due = H.opens, p = api.projectProgress(S, P);
+  assert(p > .5 && p < 1);
+  api.advance(S);
+  assert.equal(H.opens, due + 1, 'it slips a season');
+  assert(opens <= due);
+  assert.equal(P.site.behind, 0);
+  assert(S.events.some(e => e.type === 'homeBuildDelayed'));
+  // A year later, once the date is fixed, lost weeks are overtime money instead.
+  for (let g = 0; g < 400 && !(api.cur(S).number + 1 === H.opens && api.cur(S).tick > api.MILESTONES.leagueYear); g++) api.advance(S);
+  assert(api.openingLocked(S, P));
+  const K = putIssue(api, S, P, 'inspection'), t = api.issueTerms(S, P, K, api.WORK_ISSUES.inspection.options[0]);
+  assert.equal(t.weeks, 0); assert(t.cost > 0);
+  for (let g = 0; g < 400 && S.stadium.homeBuild; g++) api.advance(S);
+  const st = api.homeOf(S, 'club-06');
+  assert.equal(st.name, H.stadium);
+  assert.equal(api.capacityOf(st) <= seats - 2000 + 500, true);
+  assert(st.wear.parts.structure < st.wear.parts.seating, 'the cheap steel shows');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('construction: the page shows phases, the money, problems with their answers, overtime and the diary', () => {
+  const { api, S } = ownedLive(11);
+  S.finance.clubCash = 600;
+  assert(api.constructionPanel(S).includes('Nothing is being built'));
+  api.startRenovation(S, [{ type: 'seating', to: 'premium' }], 'club', 'Seats <&> more');
+  const P = api.liveProjects(S)[0];
+  weeks(api, S, 2);
+  putIssue(api, S, P, 'strike');
+  P.site.behind = 3;
+  const html = api.constructionPanel(S);
+  assert(html.includes('Seats &lt;&amp;&gt; more'));
+  for (const x of ['Crews on site', 'Needs your decision', 'The trades walk off the job', 'Wait it out', 'Settle with the unions', 'Staff pick', 'Buy the weeks back', 'Beyond budget', 'Site diary', 'sitePayer-'])
+    assert(html.includes(x), x);
+  assert(api.stadiumView('construction').includes('aria-label="1 waiting"'), 'the tab counts what waits');
+  assert(api.stadiumView('overview').includes('1 decision on site'));
+  assert.deepEqual([api.routeOf('construction'), api.navHtml('stadium', api.pendingItems(S)).sub.includes('badge')], [null, true]);
+});
+
 const v67Save = fs.readFileSync(path.join(FIX, 'v67-save.json'), 'utf8');
 test('v67 save upgrades to v68: the owner’s city puts its sites on the table; a plan on the old generic spot still opens there', () => {
   const { api } = load();
@@ -8987,6 +9103,36 @@ test('home sites carry over: a v67 save plays two seasons with the owner’s boo
   const before = loadGame(path.join(FIX, 'v67-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
   const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
   const A = play(before, before.upgrade(JSON.parse(v67Save)).save), B = play(api, api.upgrade(JSON.parse(v67Save)).save);
+  assert.equal(B.finance.ledger.length, A.finance.ledger.length);
+  B.finance.ledger.forEach((e, i) => { for (const k of Object.keys({ ...e.lines, ...A.finance.ledger[i].lines })) assert(Math.abs((e.lines[k] ?? 0) - (A.finance.ledger[i].lines[k] ?? 0)) < .001, k + ' in week ' + i); });
+  assert.deepEqual(api.validateSave(B), []);
+});
+
+
+const v68Save = fs.readFileSync(path.join(FIX, 'v68-save.json'), 'utf8');
+test('v68 save upgrades to v69: projects under way get calm site files and carry on as planned', () => {
+  const { api } = load();
+  const old = JSON.parse(v68Save);
+  const S = api.upgrade(JSON.parse(v68Save)).save;
+  api.applyIdentity(S);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 68 && m.to === 69));
+  const P = api.projectById(S, S.stadium.homeBuild.projectId);
+  assert.deepEqual([P.site.calm, P.site.issues, P.site.behind], [true, [], 0]);
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; for (const P of Object.values(y.world.projects)) delete P.site; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  assert(api.constructionPanel(S).includes('Under way before site reports'));
+  for (let g = 0; g < 400 && S.stadium.homeBuild; g++) api.advance(S);
+  assert.equal(P.site.issues.length, 0, 'no problems on a calm site');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('site files carry over: a v68 save plays two seasons with the owner’s books the same', () => {
+  const { api } = load();
+  const before = loadGame(path.join(FIX, 'v68-season-desk.html'), { exportNames: ['advance', 'cur', 'upgrade', 'applyIdentity'] }).api;
+  const play = (a, S) => { a.applyIdentity(S); const n = a.cur(S).number; for (let g = 0; g < 200 && a.cur(S).number < n + 2; g++) a.advance(S); return S; };
+  const A = play(before, before.upgrade(JSON.parse(v68Save)).save), B = play(api, api.upgrade(JSON.parse(v68Save)).save);
   assert.equal(B.finance.ledger.length, A.finance.ledger.length);
   B.finance.ledger.forEach((e, i) => { for (const k of Object.keys({ ...e.lines, ...A.finance.ledger[i].lines })) assert(Math.abs((e.lines[k] ?? 0) - (A.finance.ledger[i].lines[k] ?? 0)) < .001, k + ' in week ' + i); });
   assert.deepEqual(api.validateSave(B), []);

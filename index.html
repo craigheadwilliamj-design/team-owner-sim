@@ -766,6 +766,12 @@ button.go{width:100%;border:0;border-radius:6px;background:var(--accent);color:v
 button.go.city{background:var(--flag);color:var(--flag-fg)}
 button.go.alt{background:var(--surface);color:var(--fg);border:1px solid var(--control-border);font-size:.95rem}
 .buildbar{height:8px;background:var(--rule-soft);border-radius:4px;overflow:hidden}.buildbar span{display:block;height:100%;background:var(--flag)}
+.sitecard{margin-bottom:14px}.sitecard:hover{transform:none}.sitecard h4{margin:6px 0 0;font:800 1rem var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--loss)}
+.phases{list-style:none;margin:0;padding:0;display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.phases li{border-top:4px solid var(--rule-soft);padding:4px 2px 0;font-size:.85rem;display:flex;flex-direction:column}
+.phases li.done{border-color:var(--gain);color:var(--muted)}.phases li.now{border-color:var(--flag);font-weight:700}.phases li small{color:var(--muted);font-weight:400}
+.siteissue{border:1px solid var(--loss);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--loss) 5%,var(--surface))}
+.siteopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.siteopt button{width:auto;min-width:220px;text-align:left}.siteopt small{flex:1;min-width:180px;color:var(--muted)}
 .fnotice{background:var(--flag);color:var(--flag-fg);padding:8px 12px;border-radius:6px;font-weight:600}
 .fcard .offer{border-top:1px solid var(--rule-soft);padding-top:8px}
 #fundPane{position:fixed;inset:0;z-index:10;background:rgba(10,16,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -1648,7 +1654,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=68;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=69;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -4009,9 +4015,9 @@ function factText(S,f){
 // The Stadium page: the building the club plays in now. The Relocation page: everything about leaving it.
 // The Stadium page in sections, one at a time (spec 33.1): the summary and the president's briefing head every
 // section; the rest sits behind the tabs so the page is never one long scroll.
-const STADIUM_VIEWS=[['overview','Overview'],['building','Building & upkeep'],['property','Property & tenants'],['business','Events & naming'],['renovate','Renovate'],['newstadium','New stadium'],['history','History']];
+const STADIUM_VIEWS=[['overview','Overview'],['construction','Construction'],['building','Building & upkeep'],['property','Property & tenants'],['business','Events & naming'],['renovate','Renovate'],['newstadium','New stadium'],['history','History']];
 // Where each in-page link lands: the anchors the briefing and alerts point at.
-const STADIUM_ANCHORS={operations:'building',property:'property',tenants:'property',business:'business',history:'history',renovate:'renovate','new-stadium':'newstadium','stadium-designs':'newstadium','stadium-projects':'overview'};
+const STADIUM_ANCHORS={operations:'building',property:'property',tenants:'property',business:'business',history:'history',renovate:'renovate','new-stadium':'newstadium','stadium-designs':'newstadium','stadium-projects':'overview',construction:'construction'};
 function stadiumView(view=stadiumUi.view){
   const S=save;
   if(!S.club)return heading('STADIUM','Choose a club first')+'<p>Take ownership on the Owner desk to open your stadium file.</p>';
@@ -4020,10 +4026,12 @@ function stadiumView(view=stadiumUi.view){
     A?'<p class="setup-note">'+esc('We have applied to move to '+A.destination.name+'.')+' <button data-tab="relocation">Relocation</button></p>':'';
   // Improvements are on hold in a building we are leaving; a new stadium at home is off the table while we move.
   const views=STADIUM_VIEWS.filter(([k])=>!(B&&k==='renovate')),v=views.some(([k])=>k===view)?view:'overview';
-  const tabs='<div role="tablist" class="pc-tabs st-tabs" aria-label="Stadium sections">'+views.map(([k,l])=>'<button role="tab" data-stview="'+k+'" aria-selected="'+(k===v)+'">'+esc(l)+'</button>').join('')+'</div>';
+  const waiting=openSiteIssues(S).length;
+  const tabs='<div role="tablist" class="pc-tabs st-tabs" aria-label="Stadium sections">'+views.map(([k,l])=>'<button role="tab" data-stview="'+k+'" aria-selected="'+(k===v)+'">'+esc(l)+(k==='construction'&&waiting?'<span class="badge" aria-label="'+waiting+' waiting">'+waiting+'</span>':'')+'</button>').join('')+'</div>';
   const naming='<div class="grouphead"><h2>Naming rights</h2><span>A sponsor’s name on the building, for money every year.</span></div><div class="flife narrow">'+namingPanel(S)+'</div>'+leagueNamingHtml(S);
   const body={
     overview:()=>briefingPanel(S)+projectsPanel(S),
+    construction:()=>constructionPanel(S),
     building:()=>buildingPanel(S)+operationsPanel(S),
     property:()=>propertyPanel(S)+tenantsPanel(S),
     business:()=>businessPanel(S)+naming,
@@ -4344,17 +4352,70 @@ function projectsPanel(S){
   const n=x=>Math.round(x).toLocaleString('en-US'),s=cur(S);
   const row=P=>{
     const T=P.schedule,reno=P.kind==='renovation',left=reno?T.weeks-T.done:null;
-    const when=P.stage==='approval'?'Waiting on the vote':reno?(left?'Done in '+left+' week'+(left===1?'':'s'):'Finishing'):'Opens for season '+T.opens;
-    const frac=reno?T.done/T.weeks:T.opens?Math.max(0,Math.min(1,(s.number-(T.approved??s.number))/Math.max(1,T.opens-(T.approved??s.number)))):0;
+    const when=P.stage==='approval'?'Waiting on the vote':reno?(left?'Done in '+left+' week'+(left===1?'':'s'):'Finishing'):'Opens for '+(2025+T.opens);
+    const frac=projectProgress(S,P);
     const tags=[reno?'Renovation':'New stadium',P.stage==='approval'?'~Approval':'Under construction',...(T.delays?['!Slipped '+(reno?T.delays+' time'+(T.delays===1?'':'s'):T.delays+' season'+(T.delays===1?'':'s'))]:[]),...(P.closures&&P.stage==='construction'?['!'+n(P.closures)+' seats closed']:[])];
     return '<article class="fcard'+(P.stage==='construction'?' busy':'')+'"><header><h3>'+esc(P.name)+'</h3></header><div class="fbody">'+tagRow(tags)+
       statRow([[m1(P.spent),'Spent'],[m1(P.budget),'Budget'],[when,'Forecast']])+
       (P.actions.length?'<p class="dk-empty">'+esc(P.actions.map(actionLabel).join(' · '))+'</p>':'')+'</div>'+
       '<footer>'+buildBar(1-frac,1,Math.round(frac*100)+'% done')+'</footer></article>';
   };
-  return '<div class="grouphead" id="stadium-projects"><h2>Projects</h2>'+whyBox('Construction is paid as it is done. Money from you or the club is set aside when a project is approved; borrowing is drawn week by week as the work goes, and counts against the league limit from the day it is approved. A project can slip; the contingency in its budget covers the extra weeks. Work on the stands closes seats until it is finished.')+'</div>'+
+  const waiting=openSiteIssues(S).length;
+  return '<div class="grouphead" id="stadium-projects"><h2>Projects</h2><button data-stview="construction">'+(waiting?esc(waiting+' decision'+(waiting===1?'':'s')+' on site'):'Construction page')+'</button>'+whyBox('Construction is paid as it is done. Money from you or the club is set aside when a project is approved; borrowing is drawn week by week as the work goes, and counts against the league limit from the day it is approved. A project can slip; the contingency in its budget covers the extra weeks. Work on the stands closes seats until it is finished.')+'</div>'+
     (live.length?'<div class="fcards">'+live.map(row).join('')+'</div>':'<p class="dk-empty">Nothing under way.</p>')+
     (done.length?'<details class="fullreport"><summary>Recently finished</summary><ul class="plain">'+done.map(P=>'<li>'+esc(P.name+': '+(P.stage==='complete'?'finished':'called off')+' in season '+P.ended+', '+m1(P.spent)+' spent.')+'</li>').join('')+'</ul></details>':'');
+}
+// The Construction section (William, Dec 11): every project of the club's, where it stands, the phases, the money,
+// the problems waiting on the owner, overtime, and the site diary.
+function constructionPanel(S){
+  const mine=Object.values(S.world.projects??{}).filter(P=>P.sponsor===S.club);
+  const live=mine.filter(P=>P.stage==='approval'||P.stage==='construction').sort((a,b)=>(a.kind==='new'?0:1)-(b.kind==='new'?0:1)||a.id.localeCompare(b.id));
+  const done=mine.filter(P=>P.stage==='complete'||P.stage==='cancelled').sort((a,b)=>b.ended-a.ended||b.id.localeCompare(a.id));
+  const u=stadiumUi.site;
+  const head='<div class="grouphead" id="construction"><h2>Construction</h2>'+whyBox('Every project goes through its phases on the way to the handover. Things go wrong or change on site: when they do, the problem waits here for your answer for '+ISSUE_WEEKS+' weeks, and then the staff take the first answer, which never costs money but often costs time. Money beyond the budget comes from the account you choose for each project. A renovation that loses weeks finishes later. A new stadium that is '+BUILD_FLOAT+' or more weeks behind at the league year before it opens opens a season late; after that league year the date is fixed, and lost weeks are made up with overtime. You can buy lost weeks back with overtime at any time.')+'</div>';
+  const notice=u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
+  const empty=live.length?'':'<p class="dk-empty">Nothing is being built. <button data-stview="renovate">Renovate</button> <button data-stview="newstadium">New stadium</button></p>';
+  return head+notice+empty+live.map(P=>siteCard(S,P)).join('')+
+    (done.length?'<details class="fullreport"><summary>Finished and called off</summary><ul class="plain">'+done.map(P=>'<li>'+esc(P.name+': '+(P.stage==='complete'?'finished':'called off')+' in '+(2025+P.ended)+', '+m1(P.spent+(P.site?.extra??0))+' spent'+(P.site?.extra?', '+m1(P.site.extra)+' of it beyond the budget':'')+'.')+'</li>').join('')+'</ul></details>':'');
+}
+function siteCard(S,P){
+  const X=P.site,T=P.schedule,reno=P.kind==='renovation',s=cur(S),n=x=>Math.round(x).toLocaleString('en-US'),rec=reno?null:recOfProject(S,P);
+  const when=(season,week)=>(2025+season)+', '+weekLabel(week);
+  if(P.stage==='approval')return '<article class="fcard sitecard"><header><h3>'+esc(P.name)+'</h3></header><div class="fbody">'+tagRow(['New stadium','~Waiting on the vote'])+
+    '<p>'+esc('Nothing happens on site until the voters decide. The money is set aside: '+m1(P.budget)+' all told.')+'</p></div></article>';
+  const f=projectProgress(S,P),L=phasesOf(P),ph=phaseIndex(S,P),from=ph?L[ph-1].to:0,inPhase=Math.max(0,Math.min(1,(f-from)/(L[ph].to-from)));
+  const left=reno?T.weeks-T.done:null,locked=openingLocked(S,P);
+  const forecast=reno?(left>0?'Done in '+weeksText(left):'Finishing'):'Opens for '+(2025+T.opens);
+  const behind=Math.floor(X?.behind??0);
+  const sched=reno?(behind?weeksText(behind)+' later than first planned.':'On schedule.'):
+    locked?'The opening date is fixed. Lost weeks are made up with overtime.':
+    behind?weeksText(behind)+' behind. '+(T.opens===s.number+1&&s.tick<MILESTONES.leagueYear?'At '+BUILD_FLOAT+' or more by the league year ('+weekLabel(MILESTONES.leagueYear)+'), it opens a season late.':'If the crews are '+BUILD_FLOAT+' or more weeks behind at the league year before the opening, it opens a season late.'):'On schedule.';
+  const tags=[reno?'Renovation':'New stadium',L[ph].label,...(behind&&!locked?['!'+weeksText(behind)+' behind']:[]),...(T.delays?['!Slipped '+(reno?T.delays+' time'+(T.delays===1?'':'s'):T.delays+' season'+(T.delays===1?'':'s'))]:[]),
+    ...(P.closures?['!'+n(P.closures)+' seats closed']:[]),...(X?.calm?['~Under way before site reports']:[])];
+  const phases='<ol class="phases">'+L.map((x,i)=>'<li class="'+(i<ph?'done':i===ph?'now':'next')+'"><span>'+esc(x.label)+'</span>'+(i===ph?'<small>'+Math.round(inPhase*100)+'%</small>':i<ph?'<small>Done</small>':'')+'</li>').join('')+'</ol>';
+  const stats=statRow([[m1(P.budget),'Budget'],[m1(P.spent+(X?.extra??0)),'Spent so far'],[m1(X?.extra??0),'Beyond budget',X?.extra?'neg':''],[forecast,'Forecast']]);
+  const plan=reno?(P.actions.length?'<p class="dk-empty">'+esc(P.actions.map(actionLabel).join(' · '))+'</p>':''):rec?'<p class="dk-empty">'+esc(n(rec.seats)+' seats'+(Object.keys(X?.opening??{}).length?' · opens with '+Object.keys(X.opening).map(k=>PART_LABELS[k].toLowerCase()).join(' and ')+' already worn':''))+'</p>':'';
+  if(!X)return '<article class="fcard sitecard busy"><header><h3>'+esc(P.name)+'</h3></header><div class="fbody">'+tagRow(tags)+buildBar(1-f,1,Math.round(f*100)+'% done')+stats+'</div></article>';
+  const open=X.issues.filter(I=>I.status==='open');
+  const issues=open.map(I=>{
+    const d=WORK_ISSUES[I.kind],dueTick=I.due-s.number*SEASON_TICKS;
+    const opts=d.options.map((o,i)=>{
+      const t=issueTerms(S,P,I,o),gamble=o.gamble&&!locked,ok=sitePayerOk(S,P,t.cost);
+      const terms=[t.cost?m1(t.cost):'No extra cost',gamble?o.gamble[0]+' to '+o.gamble[1]+' weeks':t.weeks?weeksText(t.weeks)+' lost':o.weeks&&locked?'overtime':'',o.seats?n(-o.seats)+' fewer seats':'',o.mood?(o.mood>0?'fans warm to it':'fans sour on it'):''].filter(Boolean).join(' · ');
+      return '<div class="siteopt"><button'+(i?'':' class="go alt"')+' data-sitechoice="'+esc(P.id+':'+I.id+':'+o.key)+'"'+(ok?'':' disabled')+'>'+esc(o.label)+'</button><small>'+esc([terms,o.note?.replace(/\.$/,''),ok?'':sitePayerShort(P).replace(/\.$/,''),i?'':'Staff pick if you do not answer'].filter(Boolean).join('. ')+'.')+'</small></div>';
+    }).join('');
+    return '<div class="siteissue"><b>'+esc(d.title)+'</b><p>'+esc(d.text)+'</p><small>'+esc('Decide by '+(dueTick<=SEASON_TICKS?weekLabel(Math.max(0,dueTick)):'the new season'))+'</small>'+opts+'</div>';
+  }).join('');
+  const rc=recoverable(S,P),u=stadiumUi.site,pick=Math.min(rc,Math.max(1,Number(u.weeks?.[P.id])||rc));
+  const payer='<label class="rfield"><span>Pay anything beyond the budget from</span><select id="sitePayer-'+esc(P.id)+'">'+Object.entries(SITE_PAYERS).map(([k,l])=>option(k,l,k===X.payer)).join('')+'</select></label>';
+  const overtime=rc?'<div class="siteopt"><label class="rfield"><span>Overtime</span><select id="siteWeeks-'+esc(P.id)+'">'+Array.from({length:rc},(_,i)=>option(String(i+1),weeksText(i+1)+' back · '+m1(round1((i+1)*overtimeRate(P))),i+1===pick)).join('')+'</select></label>'+
+    '<button data-siterecover="'+esc(P.id)+'"'+(sitePayerOk(S,P,round1(pick*overtimeRate(P)))?'':' disabled')+'>Buy the weeks back</button></div>':'';
+  const diary=X.log.length?'<details class="fullreport"><summary>Site diary</summary><ul class="plain">'+[...X.log].reverse().map(e=>'<li><small>'+esc(when(e.season,e.week))+'</small> '+esc(e.text)+'</li>').join('')+'</ul></details>':'';
+  const settled=X.issues.filter(I=>I.status==='settled');
+  const past=settled.length?'<p class="setup-note">'+esc(settled.length+' problem'+(settled.length===1?'':'s')+' so far: '+settled.map(I=>WORK_ISSUES[I.kind].title.toLowerCase()).join(', ')+'.')+'</p>':'';
+  return '<article class="fcard sitecard busy"><header><h3>'+esc(P.name)+'</h3>'+(open.length?'<span class="badge">'+open.length+'</span>':'')+'</header><div class="fbody">'+tagRow(tags)+
+    buildBar(1-f,1,Math.round(f*100)+'% done · '+sched)+phases+stats+plan+
+    (open.length?'<h4>Needs your decision</h4>'+issues:'')+past+payer+overtime+diary+'</div></article>';
 }
 const actionLabel=a=>{const d=RENOVATION_ACTIONS[a.type];if(!d)return a.type;
   return a.to===undefined?d.label:d.label+': '+(a.type==='suites'?a.to+' suites':a.type==='seating'?QUALITY[a.to]?.label.toLowerCase()+' seats':a.type==='roof'?ROOFS[a.to]?.label.toLowerCase():SURFACES[a.to]?.label.toLowerCase());};
@@ -4744,7 +4805,7 @@ function relocationPanel(S){
     '<button class="go" id="fileRelocation">File the application</button>');
 }
 const stadiumUi={view:'overview',manage:{notice:''},rivals:{open:false},history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},homeFocus:'',ha:null,hb:null,home:{site:'',design:'standard',ballot:true,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''}};
+  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},homeFocus:'',ha:null,hb:null,home:{site:'',design:'standard',ballot:true,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''},site:{notice:'',weeks:{}}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -7411,7 +7472,7 @@ function newProject(S,f){
   const P=W.projects[id]={id,kind:f.kind,sponsor:f.sponsor??null,stadiumId:f.stadiumId??null,marketId:f.marketId,name:f.name,stage:f.stage,
     actions:f.actions??[],...(f.package?{package:f.package}:{}),budget:round2(f.budget??0),spent:round2(f.spent??0),funding:f.funding??{},closures:f.closures??0,
     schedule:{start:{season:s.number,week:s.tick},weeks:f.weeks??null,done:f.done??0,approved:f.approved??null,opens:f.opens??null,delays:f.delays??0},
-    delay:null,...(f.legacy?{legacy:true}:{}),ended:null};
+    delay:null,...(f.legacy?{legacy:true}:{}),ended:null,site:newSite(!!f.legacy)};
   // Whether and when it slips is settled the day it starts, from its own stream: the league's luck is untouched.
   if(P.kind==='renovation'&&!f.legacy&&P.schedule.weeks>2){
     const r=steadyRng(S,'project-delay-'+id);
@@ -7460,6 +7521,7 @@ function processDevelopment(S){
     const T=P.schedule;T.done++;
     if(P.delay&&!P.delay.done&&T.done>=P.delay.at){
       P.delay.done=true;T.weeks+=P.delay.weeks;T.delays++;
+      if(P.site){P.site.behind+=P.delay.weeks;siteLog(S,P,'The work has slipped '+weeksText(P.delay.weeks)+'.');}
       if(P.sponsor===S.club)record(S,'projectDelayed',{project:P.id,name:P.name,weeks:P.delay.weeks,left:T.weeks-T.done});
     }
     drawProject(S,P,T.done/T.weeks);
@@ -7490,6 +7552,8 @@ function syncNewProjects(S){
 function openProject(S,rec,stadiumId){
   const P=projectById(S,rec?.projectId);if(!P)return;
   P.stadiumId=stadiumId;drawProject(S,P,1);endProject(S,P,'complete');
+  const st=S.world.stadiums[stadiumId];
+  if(st&&P.site&&Object.keys(P.site.opening).length){const W=st.wear??=newWear(st.condition,cur(S).number+1);for(const [k,v] of Object.entries(P.site.opening))if(k in W.parts)W.parts[k]=Math.max(5,W.parts[k]-v);}
   const loan=S.world.loans?.[P.loanId];
   if(loan&&loan.status==='construction'){loan.approved=loan.drawn;startRepaying(loan,stadiumId);}
 }
@@ -7502,6 +7566,221 @@ function newBuildProject(S,rec,{club,marketId,budget,funding,stage}){
   const P=newProject(S,{kind:'new',sponsor:club,marketId,name:rec.stadium,stage,budget,funding,approved:rec.approved??null,opens:rec.opens??null});
   rec.projectId=P.id;
   return P;
+}
+
+// ---------------------------------------------------------------------------
+// On site (William, Dec 11): the owner's construction, followed week by week
+//
+// Every project keeps a site file (P.site). The work goes through phases (a new stadium's from site work to handover,
+// a renovation's from crews on site to handover), read from how far along it is (projectProgress). On the owner's
+// projects something now and then goes wrong or changes on site (WORK_ISSUES): the owner picks one of its answers
+// within ISSUE_WEEKS, or the staff take the first one, which never costs money. An answer can cost money (paid as the
+// owner chose: the club account, the owner, or borrowing), lose weeks, take seats out of the plan, open part of the
+// new building already worn, or sway the fans. Weeks lost on a renovation push its finish back. On a new stadium they
+// pile up as weeks behind; if the crews are BUILD_FLOAT weeks or more behind at the league year before it opens, the
+// opening slips a season, and after that league year the date is locked and lost weeks are made up with overtime.
+// Weeks can be bought back with overtime (recoverTime). Projects under way before v69 (calm) and AI clubs' projects
+// have no problems to decide: they run as before. Draws use steadyRng, so the league's luck is untouched.
+//   P.site {calm, payer:'club'|'owner'|'debt', behind (weeks), extra ($M paid beyond the budget), phase (index
+//           reached), opening:{[part]:condition lost when it opens}, next (issue counter),
+//           issues:[{id, kind, at, due (absolute weeks), status:'open'|'settled', choice, by:'owner'|'staff', cost, weeks}],
+//           log:[{season, week, text}]}
+// ---------------------------------------------------------------------------
+const ISSUE_WEEKS=3,BUILD_FLOAT=8,SITE_LOG=40,SITE_PAYERS={club:'The club account',owner:'Your own money',debt:'Borrowing'};
+const newSite=(calm=false)=>({calm,payer:'club',behind:0,extra:0,phase:0,opening:{},next:1,issues:[],log:[]});
+const workWeek=S=>cur(S).number*SEASON_TICKS+cur(S).tick; // weeks counted across seasons, for site deadlines
+const NEW_PHASES=[{key:'site',label:'Site work and excavation',to:.1},{key:'foundations',label:'Foundations',to:.22},{key:'structure',label:'Structure and steel',to:.46},
+  {key:'roof',label:'Roof and upper stands',to:.6},{key:'interiors',label:'Seats, suites and concourses',to:.8},{key:'systems',label:'Field, boards and systems',to:.93},{key:'handover',label:'Inspections and handover',to:1}];
+const RENO_PHASES=[{key:'mobilize',label:'Crews on site',to:.1},{key:'demo',label:'Strip-out',to:.3},{key:'works',label:'Main works',to:.8},{key:'finish',label:'Finishing',to:.94},{key:'handover',label:'Inspections and handover',to:1}];
+const phasesOf=P=>P.kind==='renovation'?RENO_PHASES:NEW_PHASES;
+// The build record (S.builds, the home build, an AI club's) a new stadium's project belongs to.
+const recOfProject=(S,P)=>[...(S.builds??[]),S.stadium?.homeBuild,...(S.homeBuilds??[])].find(x=>x?.projectId===P.id)??null;
+// How far along the work is, 0-1. A new stadium runs from the week it was approved to the opening, less the weeks
+// the crews are behind; a renovation counts its weeks.
+function projectProgress(S,P){
+  if(P.stage==='complete')return 1;
+  if(P.stage!=='construction')return 0;
+  const T=P.schedule;
+  if(P.kind==='renovation')return Math.max(0,Math.min(1,T.done/Math.max(1,T.weeks)));
+  if(T.opens==null||T.approved==null)return 0;
+  const from=T.approved*SEASON_TICKS+(T.start.season===T.approved?T.start.week:0),to=T.opens*SEASON_TICKS;
+  return Math.max(0,Math.min(.99,(workWeek(S)-from-(P.site?.behind??0))/Math.max(1,to-from)));
+}
+const phaseIndex=(S,P)=>{const f=projectProgress(S,P),L=phasesOf(P);const i=L.findIndex(x=>f<x.to);return i<0?L.length-1:i;};
+// After the league year before a new stadium opens, its date is fixed: lost weeks are made up with overtime.
+const openingLocked=(S,P)=>P.kind==='new'&&P.schedule.opens!=null&&cur(S).number+1>=P.schedule.opens&&cur(S).tick>=MILESTONES.leagueYear;
+const overtimeRate=P=>round1(Math.max(.2,P.budget*.003));
+// Weeks the owner can buy back: those lost to problems and slips, while the work still has weeks to run.
+function recoverable(S,P){
+  if(P.stage!=='construction'||!P.site||openingLocked(S,P))return 0;
+  const b=Math.floor(P.site.behind);
+  return P.kind==='renovation'?Math.max(0,Math.min(b,P.schedule.weeks-P.schedule.done-1)):b;
+}
+// What can go wrong or change on site. phases: where it can come up (default: anywhere but the handover). Each answer:
+// cost (share of the budget), fixed ($M), weeks, gamble ([fewest, most] weeks, settled when chosen), seats (taken out
+// of the plan), wear (condition a part of the new building loses), mood (the home fans). The first answer is what the
+// staff do if the owner does not decide, and never costs money.
+const WORK_ISSUES={
+  steel:{title:'Steel prices jump',kinds:['new'],phases:['foundations','structure'],text:'The mill has raised its price on the rest of the steel order.',
+    options:[{key:'wait',label:'Wait for prices to settle',weeks:6},{key:'pay',label:'Pay the new price',cost:.025},
+      {key:'cheap',label:'Switch to a cheaper supplier',wear:{structure:12},note:'The structure opens a little worn.'}]},
+  ground:{title:'Soft ground under the north end',kinds:['new','renovation'],phases:['site','foundations','mobilize','demo'],text:'The borings missed a pocket of soft clay where the north stands go.',
+    options:[{key:'redesign',label:'Redesign the foundations',weeks:7},{key:'piles',label:'Drive deeper piles',cost:.03,weeks:1}]},
+  strike:{title:'The trades walk off the job',kinds:['new','renovation'],text:'The ironworkers and electricians want more for the overtime this job asks of them.',
+    options:[{key:'wait',label:'Wait it out',gamble:[2,9],note:'Two to nine weeks; nobody can say.'},{key:'settle',label:'Settle with the unions',cost:.012,weeks:1}]},
+  weather:{title:'A wet month floods the site',kinds:['new','renovation'],text:'Three storms in four weeks have left the works under water.',
+    options:[{key:'dry',label:'Let it dry out',weeks:4},{key:'pumps',label:'Pumps, tarps and weekend shifts',cost:.008,weeks:1}]},
+  neighbors:{title:'Neighbors sue over noise and traffic',kinds:['new'],phases:['site','foundations','structure'],text:'A neighborhood group wants night work stopped and the trucks rerouted, and has asked a judge to say so.',
+    options:[{key:'fight',label:'Fight it in court',gamble:[0,8],mood:-1,note:'We may win outright, or lose up to eight weeks. The neighborhood will not forget.'},
+      {key:'trust',label:'Fund a neighborhood trust',fixed:6,mood:2,note:'The city notices.'}]},
+  relics:{title:'Crews uncover a historic foundation',kinds:['new'],phases:['site','foundations'],text:'Excavators hit the stone footings of a nineteenth-century market hall, and the state historic office wants a look.',
+    options:[{key:'dig',label:'Let the archaeologists work',weeks:6,mood:1},{key:'around',label:'Redesign the corner around it',cost:.015,weeks:1}]},
+  interiors:{title:'The interiors bid comes in high',kinds:['new'],phases:['roof','interiors'],text:'The seating and finishes contractors priced the job well over the estimate.',
+    options:[{key:'trim',label:'Trim the seat count',seats:-2000,note:'2,000 fewer seats when it opens.'},{key:'pay',label:'Pay the higher bid',cost:.03},
+      {key:'plain',label:'Plainer finishes',wear:{hospitality:10,amenities:10},mood:-1,note:'The suites and concourses open looking tired.'}]},
+  board:{title:'A bigger video board is on offer',kinds:['new'],phases:['interiors','systems'],text:'A board maker has a larger board in stock at a discount, if we commit before the frame for it is cut.',
+    options:[{key:'pass',label:'Stick with the plan'},{key:'take',label:'Take the bigger board',fixed:12,mood:2,note:'The fans will love it.'}]},
+  asbestos:{title:'Asbestos behind the old walls',kinds:['renovation'],phases:['mobilize','demo','works'],text:'The strip-out found insulation the old drawings never mentioned. It has to come out before the work goes on.',
+    options:[{key:'slow',label:'Take it out with the crews we have',weeks:4},{key:'crew',label:'Bring in a specialist crew',cost:.06}]},
+  sub:{title:'A subcontractor goes under',kinds:['new','renovation'],text:'The firm doing the concrete has filed for bankruptcy with its part of the job half done.',
+    options:[{key:'inhouse',label:'Take the work in house',weeks:6},{key:'replace',label:'Hire a replacement at a premium',cost:.02,weeks:1}]},
+  inspection:{title:'Inspectors flag the fire systems',kinds:['new','renovation'],phases:['systems','handover','finish'],text:'The fire marshal will not sign off until the sprinklers in the upper concourse are redone.',
+    options:[{key:'normal',label:'Redo them on the normal schedule',weeks:4},{key:'crash',label:'Put a crash crew on it',cost:.01}]},
+};
+const ISSUE_ORDER=Object.keys(WORK_ISSUES);
+const issueFits=(P,def,phase)=>def.kinds.includes(P.kind)&&(def.phases?def.phases.includes(phase):phase!=='handover');
+// What an answer costs and takes, for this project now. A gamble is settled from its own stream, so asking twice gives
+// the same answer.
+function issueTerms(S,P,I,o){
+  let weeks=o.weeks??0;
+  if(o.gamble){const r=steadyRng(S,'site-gamble-'+P.id+'-'+I.id);weeks=o.gamble[0]+randInt(r,o.gamble[1]-o.gamble[0]+1);}
+  let cost=o.fixed??(o.cost?Math.max(.5,P.budget*o.cost):0);
+  if(weeks&&openingLocked(S,P)){cost+=weeks*overtimeRate(P);weeks=0;}
+  return {cost:round1(cost),weeks};
+}
+const sitePayerOk=(S,P,cost)=>{const F=S.finance,p=P.site.payer;return cost<=0||(p==='owner'?F.ownerCash>=cost:p==='debt'?debtRoom(S)>=cost:F.clubCash>=cost);};
+const sitePayerShort=P=>({club:'The club account is short.',owner:'You do not have that much.',debt:'That would take the club over the league debt limit.'})[P.site.payer];
+// Money beyond the budget leaves the account the owner chose for it at once.
+function payOverrun(S,P,cost){
+  if(cost<=0)return;
+  const F=S.finance,s=cur(S),p=P.site.payer;
+  if(p==='owner'){F.ownerCash=round2(F.ownerCash-cost);F.contributions.capital=round2(F.contributions.capital+cost);}
+  else if(p==='debt')F.debt=round2(F.debt+cost);
+  else F.clubCash=round2(F.clubCash-cost);
+  F.capitalLog.push({season:s.number,week:s.tick,project:'overrun',amount:cost,funding:p});
+  P.site.extra=round2(P.site.extra+cost);
+  const st=P.kind==='renovation'?S.world.stadiums[P.stadiumId]:null;
+  if(st&&clubStake(S,st))addTo(bookOf(st,s.number),'capex',cost);
+}
+function siteLog(S,P,text){
+  const s=cur(S),L=P.site.log;
+  L.push({season:s.number,week:s.tick,text});
+  while(L.length>SITE_LOG)L.shift();
+}
+function loseWeeks(S,P,weeks){
+  if(weeks<=0)return;
+  P.site.behind+=weeks;
+  if(P.kind==='renovation'){P.schedule.weeks+=weeks;P.schedule.delays++;}
+}
+// Wear a part of the building takes from a cut corner: a renovation's building now, a new stadium's when it opens.
+function siteWear(S,P,wear){
+  const st=P.kind==='renovation'?S.world.stadiums[P.stadiumId]:null;
+  for(const [k,v] of Object.entries(wear)){
+    if(st){const W=st.wear??=newWear(st.condition,cur(S).number);W.parts[k]=Math.max(5,(W.parts[k]??60)-v);}
+    else P.site.opening[k]=(P.site.opening[k]??0)+v;
+  }
+}
+// The owner's answer to a problem on site (by 'staff' when the deadline passes).
+function settleIssue(S,P,I,key,by='owner'){
+  const def=WORK_ISSUES[I?.kind],o=def?.options.find(x=>x.key===key);
+  if(!o||I.status!=='open'||!P.site)return 'invalid';
+  const t=issueTerms(S,P,I,o);
+  if(!sitePayerOk(S,P,t.cost))return 'short';
+  payOverrun(S,P,t.cost);
+  loseWeeks(S,P,t.weeks);
+  if(o.wear)siteWear(S,P,o.wear);
+  if(o.seats){const rec=recOfProject(S,P);if(rec)rec.seats=Math.max(20000,rec.seats+o.seats);}
+  if(o.mood&&(P.kind==='renovation'||P.marketId===byId.get(S.club)?.marketId))S.stadium.homeMood=Math.max(0,Math.min(100,S.stadium.homeMood+o.mood));
+  Object.assign(I,{status:'settled',choice:key,by,cost:t.cost,weeks:t.weeks});
+  const what=[t.cost?m1(t.cost):'',t.weeks?weeksText(t.weeks)+' lost':''].filter(Boolean).join(', ');
+  siteLog(S,P,(by==='staff'?'No word from you, so the staff decided: ':'You decided: ')+o.label.toLowerCase()+(what?' ('+what+')':'')+'.');
+  record(S,'siteDecided',{project:P.id,name:P.name,title:def.title,choice:o.label,by,cost:t.cost,weeks:t.weeks});
+  return 'ok';
+}
+function answerSiteIssue(S,projectId,issueId,key){
+  const P=projectById(S,projectId),I=P?.site?.issues.find(x=>x.id===Number(issueId));
+  if(!P||P.sponsor!==S.club||!I)return 'invalid';
+  return settleIssue(S,P,I,key,'owner');
+}
+function setSitePayer(S,projectId,payer){
+  const P=projectById(S,projectId);
+  if(!P?.site||P.sponsor!==S.club||!(payer in SITE_PAYERS))return 'invalid';
+  P.site.payer=payer;return 'ok';
+}
+// Overtime: weeks bought back at overtimeRate each.
+function recoverTime(S,projectId,weeks){
+  const P=projectById(S,projectId);
+  if(!P?.site||P.sponsor!==S.club)return 'invalid';
+  const n=Math.min(recoverable(S,P),Math.floor(Number(weeks)||0));
+  if(n<1)return 'nothing';
+  const cost=round1(n*overtimeRate(P));
+  if(!sitePayerOk(S,P,cost))return 'short';
+  payOverrun(S,P,cost);
+  P.site.behind=Math.max(0,P.site.behind-n);
+  if(P.kind==='renovation')P.schedule.weeks-=n;
+  siteLog(S,P,'Overtime bought back '+weeksText(n)+' ('+m1(cost)+').');
+  record(S,'siteRecovered',{project:P.id,name:P.name,weeks:n,cost});
+  return 'ok';
+}
+// Weekly, after the work advances: phases reached, deadlines passed, and now and then a new problem.
+function siteWeek(S){
+  if(!S.club)return;
+  const t=workWeek(S);
+  for(const P of liveProjects(S,P=>P.sponsor===S.club&&!!P.site)){
+    const X=P.site;
+    for(const I of X.issues)if(I.status==='open'&&t>=I.due)settleIssue(S,P,I,WORK_ISSUES[I.kind].options[0].key,'staff');
+    if(P.stage!=='construction')continue;
+    const L=phasesOf(P),ph=phaseIndex(S,P);
+    if(ph>X.phase){siteLog(S,P,L[ph-1].label+' done. '+L[ph].label+' under way.');X.phase=ph;}
+    if(X.calm||X.issues.some(i=>i.status==='open'))continue;
+    const T=P.schedule,reno=P.kind==='renovation';
+    const left=reno?T.weeks-T.done:T.opens*SEASON_TICKS-t;
+    const most=reno?(T.weeks>=12?2:1):6,chance=reno?.05:.035;
+    if(left<=ISSUE_WEEKS+1||X.issues.length>=most)continue;
+    const r=steadyRng(S,'site-'+P.id+'-'+t);
+    if(r()>=chance)continue;
+    const used=new Set(X.issues.map(i=>i.kind)),fits=ISSUE_ORDER.filter(k=>!used.has(k)&&issueFits(P,WORK_ISSUES[k],L[ph].key));
+    if(!fits.length)continue;
+    const kind=fits[randInt(r,fits.length)],I={id:X.next++,kind,at:t,due:t+ISSUE_WEEKS,status:'open'};
+    X.issues.push(I);
+    siteLog(S,P,WORK_ISSUES[kind].title+'.');
+    record(S,'siteIssue',{project:P.id,name:P.name,title:WORK_ISSUES[kind].title,text:WORK_ISSUES[kind].text,staff:WORK_ISSUES[kind].options[0].label});
+  }
+}
+// At the league year: a new stadium of the owner's that opens next season and is too far behind opens a season late.
+function slipBehindBuilds(S){
+  if(!S.club)return;
+  for(const rec of [...(S.builds??[]).filter(b=>b.club===S.club),S.stadium?.homeBuild].filter(Boolean)){
+    const P=projectById(S,rec.projectId);
+    if((rec.status&&rec.status!=='building')||!P?.site||rec.opens!==cur(S).number+1||P.site.behind<BUILD_FLOAT)continue;
+    rec.opens++;rec.delayed=true;P.site.behind=0;syncNewProject(S,rec);
+    if(rec.moved&&homeLease(S,rec.club).temporary)homeLease(S,rec.club).yearsLeft++;
+    siteLog(S,P,'Too far behind to open on time: the opening moves to '+(2025+rec.opens)+'.');
+    if(rec===S.stadium.homeBuild)record(S,'homeBuildDelayed',{stadium:rec.stadium,opens:rec.opens});
+    else record(S,'buildDelayed',{stadium:rec.stadium,marketName:rec.destination.name,opens:rec.opens});
+    news(S,'Construction slips at '+rec.stadium+'; it now opens for season '+rec.opens);
+  }
+}
+// Problems on the owner's sites waiting for an answer: [{P, I}].
+const openSiteIssues=S=>S.club?liveProjects(S,P=>P.sponsor===S.club&&!!P.site).flatMap(P=>P.site.issues.filter(I=>I.status==='open').map(I=>({P,I}))):[];
+function siteEventText(e){
+  switch(e.type){
+    case 'siteIssue':return e.name+': '+e.title.toLowerCase()+'. '+e.text+' It is on the Construction page; if you do not decide in '+ISSUE_WEEKS+' weeks, the staff will '+e.staff.toLowerCase()+'.';
+    case 'siteDecided':{const what=[e.cost?m1(e.cost)+' extra':'',e.weeks?weeksText(e.weeks)+' lost':''].filter(Boolean).join(', ');
+      return e.name+', '+e.title.toLowerCase()+': '+(e.by==='staff'?'the staff decided to ':'you chose to ')+e.choice.toLowerCase()+(what?' ('+what+')':'')+'.';}
+    case 'siteRecovered':return 'Overtime on '+e.name+' bought back '+weeksText(e.weeks)+' for '+m1(e.cost)+'.';
+  }
+  return '';
 }
 
 // Renovation actions (spec 33.8, 37.6): what can be done to a standing building. Each changes its parts when the work
@@ -11214,6 +11493,7 @@ function afterTick(S,r,{games=null,units=null,regularIndex=null}={}){
   checkRival(S);
   processProjects(S);
   processDevelopment(S);
+  siteWeek(S);
   distributeToOwner(S);
   processNaming(S);
   processPatch(S);
@@ -11305,6 +11585,7 @@ function newLeagueYear(S,r){
   openHomeSites(S); // land freed in the owner's city (or a new city after a move) comes on the table
   delayBuilds(S,r);
   delayHomeBuild(S,r);
+  slipBehindBuilds(S);
   delayAiHomeBuilds(S);
   aiRelocations(S,r);
   aiHomeBuilds(S);
@@ -11462,6 +11743,12 @@ function pendingItems(S){
   const D=S.draft;
   if(D.status==='live'&&D.order[D.pick]?.owner===S.club)add({id:'draft',title:'You are on the clock',detail:'Pick '+D.order[D.pick].overall+', round '+D.order[D.pick].round+'.',
     route:'draft',deadline:null,fate:'',actions:[['Draft room','tab','draft']]});
+  for(const {P,I} of openSiteIssues(S)){
+    const d=WORK_ISSUES[I.kind],due=I.due-s.number*SEASON_TICKS;
+    add({id:'site-'+P.id+'-'+I.id,title:P.name+': '+d.title.toLowerCase(),detail:d.text,route:'construction',deadline:due<=SEASON_TICKS?due:null,
+      fate:'The staff decide: '+d.options[0].label.toLowerCase()+'.',when:due<=SEASON_TICKS?'Decide by '+weekLabel(Math.max(0,due)):'Decide by the new season',
+      actions:[...d.options.map(o=>[o.label,'sitechoice',P.id+':'+I.id+':'+o.key]),['Construction','tab','construction']]});
+  }
   return items;
 }
 // One line on a rights contest: what the station expects and who else is likely to bid.
@@ -11540,8 +11827,9 @@ function relocationWorks(S){
   const H=homeBuildOf(S);
   if(H?.status==='vote')out.push({id:'ballot',title:'Ballot on '+H.stadium,detail:byId.get(S.club).market+' voters decide whether to put $'+H.costs.publicMoney+'M into it. '+S.staff.president.name+' calls it '+ballotRead(ballotLean(S,H.share,H.campaign,H.siteId)).toLowerCase()+'.',
     route:'stadium',deadline:H.voteWeek,when:soon(H.voteWeek,'Voters decide'),actions:[['Stadium page','tab','stadium']]});
-  if(H?.status==='building')out.push({id:'homebuild',title:H.stadium+' under construction',detail:'It opens for season '+H.opens+(H.delayed?', a season late':'')+'. We play in '+venueOf(S,S.club).stadium+' until then.',
-    route:'stadium',deadline:null,when:'Opens season '+H.opens,actions:[['Stadium page','tab','stadium']]});
+  if(H?.status==='building'){const P=projectById(S,H.projectId),b=Math.floor(P?.site?.behind??0);
+    out.push({id:'homebuild',title:H.stadium+' under construction',detail:'It opens for '+(2025+H.opens)+(H.delayed?', a season late':'')+'. '+(P?Math.round(projectProgress(S,P)*100)+'% done, '+phasesOf(P)[phaseIndex(S,P)].label.toLowerCase()+(b?', '+weeksText(b)+' behind':'')+'. ':'')+'We play in '+venueOf(S,S.club).stadium+' until then.',
+    route:'construction',deadline:null,when:'Opens '+(2025+H.opens),actions:[['Construction','tab','construction']]});}
   const B=buildOf(S);
   if(B){
     const nick=B.nickname??byId.get(S.club).nickname,next=cur(S).number+1;
@@ -13572,6 +13860,7 @@ function describeEvent(e,S=save){
     case 'rosterMoves':case 'practicePoached':case 'coachUnhappy':return esc(depthEventText(S,e));
     case 'tradeAway':case 'autoHired':case 'tradeExpired':return esc(tradeEventText(S,e));
     case 'renovationStarted':case 'renovationDone':case 'projectDelayed':return esc(renovationEventText(e));
+    case 'siteIssue':case 'siteDecided':case 'siteRecovered':return esc(siteEventText(e));
     case 'propertyDeal':return esc(propertyEventText(e));
     case 'tenantSigned':case 'tenantReleased':case 'tenantFolded':case 'tenantExpiring':case 'tenantRenewed':case 'tenantLeft':return esc(tenancyEventText(e));
     case 'proposalMade':case 'proposalRejected':case 'stadiumAlert':case 'propertyReport':return esc(managementEventText(e));
@@ -13682,6 +13971,7 @@ const migrations={
   65:migrateV65,
   66:migrateV66,
   67:migrateV67,
+  68:migrateV68,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -13901,6 +14191,14 @@ function migrateV55(old){
 // v67 -> v68: building at home works like building in a new city. The owner's city puts its free roster sites on
 // the table as offers (home: the club), drawn from the save's own site stream, so the league plays out the same.
 // A plan already announced keeps its generic spot (location) and opens there.
+// v68 -> v69: construction keeps a site file (phases, problems on site and the owner's answers, weeks behind, money
+// beyond the budget). Projects already under way carry on as planned: their files are calm, with no problems to come.
+function migrateV68(old){
+  for(const P of Object.values(old.world?.projects??{}))P.site??=newSite(true);
+  old.schemaVersion=69;
+  (old.migrations??=[]).push({from:68,to:69,at:new Date().toISOString()});
+  return old;
+}
 function migrateV67(old){
   if(old.world&&old.club)openHomeSites(old);
   old.schemaVersion=68;
@@ -14670,6 +14968,9 @@ function propertyProblems(S){
       if(!P||P.id!==id||!['new','renovation'].includes(P.kind)||!['approval','construction','complete','cancelled'].includes(P.stage)||!Array.isArray(P.actions)||
         !Number.isFinite(P.budget)||!Number.isFinite(P.spent)||P.spent>P.budget+.01||P.spent<0||!T||!isInt(T.done,0)||!isInt(T.delays,0)||!Number.isFinite(P.closures)||
         (P.kind==='renovation'&&(!W.stadiums[P.stadiumId]||!isInt(T.weeks,1)||P.actions.some(a=>!RENOVATION_ACTIONS[a?.type]))))say('A development project is invalid ('+id+').');
+      const X=P?.site;
+      if(!X||!(X.payer in SITE_PAYERS)||!Number.isFinite(X.behind)||X.behind<0||!Number.isFinite(X.extra)||!isInt(X.phase,0)||!isInt(X.next,1)||!X.opening||typeof X.opening!=='object'||
+        !Array.isArray(X.log)||!Array.isArray(X.issues)||X.issues.some(I=>!WORK_ISSUES[I?.kind]||!['open','settled'].includes(I.status)||!isInt(I.id,1)||I.id>=X.next))say('A project’s site file is invalid ('+id+').');
       if(Number(id.slice(8))>=W.nextProjectId)say('The project counter is behind the projects.');
     }
     for(const rec of [...(S.builds??[]),S.stadium?.homeBuild,...(S.homeBuilds??[]).filter(x=>x.status!=='failed')].filter(Boolean)){
@@ -15936,7 +16237,7 @@ const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 
 const VIEWS={desk:()=>ownershipDesk(),history:()=>ownHistoryView(save),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
   finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),playoffs:()=>bracketView(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
-const pageOf=route=>route==='newstadium'?'stadium':route; // routes that open a section of a page
+const pageOf=route=>route==='newstadium'||route==='construction'?'stadium':route; // routes that open a section of a page
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
 const LEGACY_TABS={newstadium:'stadium','Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
@@ -15964,7 +16265,7 @@ function navHtml(route,items=[]){
 }
 // Go to a page. Clicks add a history entry; the hashchange that follows finds the page already open.
 function navigate(route){
-  if(route==='newstadium'){stadiumUi.view='newstadium';route='stadium';} // a section of the Stadium page
+  if(route==='newstadium'||route==='construction'){stadiumUi.view=route;route='stadium';} // a section of the Stadium page
   route=routeOf(route);if(!route)return;
   tab=route;financeUi.fund=null;
   const sec=sectionOf(route);if(sec)lastPage[sec.id]=route;
@@ -16215,6 +16516,10 @@ document.addEventListener('click',e=>{
   if(b.dataset?.tenantOffer){const id=b.dataset.tenantOffer,u=stadiumUi.tenants,r=offerLease(save,id,$('#tenantPreset-'+id)?.value??u.preset);
     u.notice=r.result==='signed'?tenancyEventText(save.events.at(-1)??{})||'Signed.':(r.why??'That did not work.')+(r.ask?' They would talk on '+LEASE_PRESETS[r.ask].label.toLowerCase()+' terms.':'');r.result==='signed'||r.result==='declined'?commit():draw();}
   if(b.dataset?.stview){stadiumUi.view=b.dataset.stview;draw();return;}
+  if(b.dataset?.sitechoice){const [pid,iid,key]=b.dataset.sitechoice.split(':'),P=projectById(save,pid),r=answerSiteIssue(save,pid,iid,key);
+    stadiumUi.site.notice=r==='ok'?siteEventText(save.events.at(-1)??{}):r==='short'?sitePayerShort(P):'That problem is already settled.';r==='ok'?commit():draw();return;}
+  if(b.dataset?.siterecover){const pid=b.dataset.siterecover,P=projectById(save,pid),r=recoverTime(save,pid,$('#siteWeeks-'+pid)?.value??stadiumUi.site.weeks[pid]);
+    stadiumUi.site.notice=r==='ok'?siteEventText(save.events.at(-1)??{}):r==='short'?sitePayerShort(P):'There are no weeks to buy back.';stadiumUi.site.weeks={};r==='ok'?commit():draw();return;}
   if(b.dataset?.jump){const v=STADIUM_ANCHORS[b.dataset.jump];if(tab==='stadium'&&v&&v!==stadiumUi.view){stadiumUi.view=v;draw();}document.getElementById(b.dataset.jump)?.scrollIntoView();return;}
   if(b.dataset?.rivals!==undefined){stadiumUi.rivals.open=!stadiumUi.rivals.open;draw();return;}
   if(b.dataset?.proposal){const [id,a]=b.dataset.proposal.split(':'),r=answerProposal(save,id,a==='yes');stadiumUi.manage.notice=r==='ok'?(a==='yes'?'Signed.':'Turned down.'):r;r==='ok'?commit():draw();return;}
@@ -16503,6 +16808,8 @@ app.onchange=e=>{
   if(e.target.id==='venueStrategy'){const r=setVenueStrategy(save,e.target.value);stadiumUi.business.eventsNotice=r==='booked'?'Management has booked this season.':r==='nextSeason'?'Management will book next season to this strategy.':r;r==='booked'||r==='nextSeason'?commit():draw();return;}
   if(['devKind','devModel','devFunding'].includes(e.target.id)){stadiumUi.business[{devKind:'kind',devModel:'model',devFunding:'funding'}[e.target.id]]=e.target.value;stadiumUi.business.devNotice='';draw();return;}
   if(e.target.id?.startsWith('tenantPreset-')){stadiumUi.tenants.preset=e.target.value;return;}
+  if(e.target.id?.startsWith('sitePayer-')){const r=setSitePayer(save,e.target.id.slice(10),e.target.value);if(r==='ok')commit();else draw();return;}
+  if(e.target.id?.startsWith('siteWeeks-')){stadiumUi.site.weeks[e.target.id.slice(10)]=e.target.value;draw();return;}
   if(e.target.id==='opsMaintenance'){const r=setMaintenance(save,e.target.value);if(r==='ok')commit();else draw();return;}
   if(e.target.id==='opsStaffing'){const r=setStaffing(save,e.target.value);if(r==='ok')commit();else draw();return;}
   if(e.target.id==='renoFunding'){stadiumUi.reno.funding=e.target.value;stadiumUi.reno.notice='';draw();return;}

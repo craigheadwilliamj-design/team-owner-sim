@@ -402,6 +402,36 @@ ol.pbp li small{display:block}
 .seedrow span,.sb-bye span{display:inline-flex;align-items:center;gap:4px;font-weight:700}
 .seedrow .crest,.sb-bye .crest{width:20px;height:20px}.seedrow .crest.disc,.sb-bye .crest.disc{border-width:2px;font-size:.4rem}
 .sb-bye{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:14px}
+/* Playoff bracket */
+.bracket{display:flex;gap:14px;align-items:stretch;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.br-half{flex:3 1 0;min-width:470px;display:flex;flex-direction:column}
+.br-conf{margin:0 0 8px;font:800 .78rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.br-half.right .br-conf{text-align:right}
+.br-cols{display:flex;gap:10px;flex:1}
+.br-half.right .br-cols{flex-direction:row-reverse}
+.br-col{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-width:150px}
+.br-round{margin:0;font:700 .66rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center}
+.br-stack{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.br-final{flex:1 1 0;min-width:170px;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+.br-game{background:var(--board);color:#fff;border-radius:8px;overflow:hidden;border:2px solid var(--board-edge);text-align:left}
+.br-game.mine{border-color:var(--amber)}
+.br-game.next:not(.mine){border-style:dashed}
+.br-game.open{background:transparent;color:var(--muted);border:2px dashed var(--rule)}
+.br-game.final{border-width:3px}
+.br-h{display:flex;justify-content:space-between;gap:6px;padding:3px 10px;background:var(--board-cell);font:700 .6rem var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--board-label)}
+.br-row{display:grid;grid-template-columns:14px 22px 1fr 28px;gap:6px;align-items:center;padding:5px 8px}
+.br-row+.br-row{border-top:1px solid var(--board-edge)}
+.br-game.open .br-row+.br-row{border-top-color:var(--rule)}
+.br-row .crest{width:22px;height:22px}.br-row .crest.disc{border-width:2px;font-size:.45rem}
+.br-row .sb-club{font-size:1.05rem}.br-row .sb-club small{font-size:.66rem}
+.br-row b{font:900 1.3rem/1 var(--display);text-align:right;color:var(--amber)}
+.br-row.lose{opacity:.5}.br-row.lose b{color:#fff}
+.br-row.me .sb-club{color:var(--amber)}
+.br-seed{font:800 .8rem var(--display);color:var(--board-label);text-align:center}
+.br-tbd{grid-column:2/4;font-size:.78rem;font-style:italic}
+.br-champ{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 0}
+.br-champ .crest{width:48px;height:48px}.br-champ b{font:900 1.2rem var(--display)}.br-champ span{font-size:.8rem;color:var(--muted)}
+@media (max-width:900px){.bracket{flex-direction:column}.br-half{min-width:0}.br-cols{overflow-x:auto}.br-half.right .br-cols{flex-direction:row}.br-half.right .br-conf{text-align:left}.br-final{order:3;max-width:320px}}
 /* Standings and leaders */
 .stand tr.me td{background:color-mix(in srgb,var(--turf) 10%,var(--surface));font-weight:700}
 .stand .st-rank{width:22px;color:var(--muted);font:900 1rem var(--display)}
@@ -15147,13 +15177,14 @@ function headCoachCard(S){
   return C.hc.interim?deskTile('coach','Head coach','Interim','The job is open'):deskTile('coach','Head coach',C.hc.record.w+'–'+C.hc.record.l,C.hc.name);
 }
 // What comes next once the regular season is over: [icon, label, big, detail, extra html].
+const BRACKET_LINK='<button data-tab="playoffs">Playoff bracket</button>';
 function calendarNext(S){
   const s=cur(S),t=s.tick,id=S.club;
   if(t<22){
     if(!s.postseason){const seeds=seedsFor(S),seed=seedIndex(seeds,id);
-      return ['playoff','Playoffs',seed<0?'Out':'Seed #'+(seed+1),seed<0?'Missed the playoffs':seed===0?'First-round bye':'Wild Card round next'];}
+      return ['playoff','Playoffs',seed<0?'Out':'Seed #'+(seed+1),seed<0?'Missed the playoffs':seed===0?'First-round bye':'Wild Card round next',BRACKET_LINK];}
     const st=playoffStatus(S,id);
-    return ['playoff','Playoffs',st.alive?'Seed #'+(st.seed+1):'Season over',st.alive?capital(ROUND_NAMES[s.postseason.rounds.length])+' next':st.finish];
+    return ['playoff','Playoffs',st.alive?'Seed #'+(st.seed+1):'Season over',st.alive?capital(ROUND_NAMES[s.postseason.rounds.length])+' next':st.finish,BRACKET_LINK];
   }
   const next=jumpTargets(S)[0];
   return ['calendar','Next on the calendar',next?next[1]:'Season '+(s.number+1),'',S.draft.status==='live'?'<button data-tab="draft">Draft room</button>':''];
@@ -15336,9 +15367,66 @@ function scoreboard(){
       [g.away,g.home].map(row).join('')+'</article>';
   };
   return heading(round?'POSTSEASON':'REGULAR SEASON',round?round.name:'Week '+viewed)+strip+
-    '<p class="sb-sum">'+esc(games.length+' games · '+(round||viewed<=s.completed?'Final scores':'Scheduled'))+'</p>'+(round&&round===P.rounds[3]?championCardHtml(save):'')+seeds+
+    '<p class="sb-sum">'+esc(games.length+' games · '+(round||viewed<=s.completed?'Final scores':'Scheduled'))+'</p>'+(round&&round===P.rounds[3]?championCardHtml(save):'')+seeds+(round?'<p>'+BRACKET_LINK+'</p>':'')+
     '<div class="sbugs">'+[...games].sort((a,b)=>Number(b.home===save.club||b.away===save.club)-Number(a.home===save.club||a.away===save.club)).map(bug).join('')+'</div>'+
     (bye.length?'<p class="sb-bye"><b>On bye</b> '+bye.map(t=>'<span>'+crestHtml(t.id)+esc(t.abbr)+'</span>').join('')+'</p>':'');
+}
+// ---- Playoff bracket ---------------------------------------------------------
+// The bracket for a season: per conference the Wild Card, Divisional and Conference rounds, then the final.
+// Played rounds come from the postseason; the next round from postseasonGames; later rounds are open slots.
+// Before the postseason starts the seeds are today's (seedsFor), so the bracket shows the race as it stands.
+const bracketUi={season:null};
+function bracketOf(S,s=cur(S)){
+  const P=s.postseason??(s===cur(S)?{seeds:seedsFor(S),rounds:[],champion:null}:null);
+  if(!P)return null;
+  const played=P.rounds.length,next=played<4?postseasonGames(P):[];
+  const confOf=id=>byId.get(id).conference;
+  const slots=[3,2,1];
+  const roundGames=(i,c)=>{
+    const games=i<played?P.rounds[i].games:i===played?next:[];
+    const here=games.filter(g=>confOf(g.home)===c).map(g=>({...g}));
+    while(here.length<slots[i])here.push(null);
+    return here;
+  };
+  const conferences=CONF_IDS.map(c=>({id:c,bye:P.seeds[c][0],rounds:[0,1,2].map(i=>roundGames(i,c))}));
+  const final=played>3?P.rounds[3].games[0]:played===3?next[0]:null;
+  const projected=!s.postseason,settled=s.completed>=s.weeks.length;
+  return {seeds:P.seeds,conferences,final,played,champion:P.champion??null,projected,settled,season:s.number};
+}
+function bracketSeasons(S){return S.seasons.filter(s=>s.postseason||s===cur(S));}
+function bracketView(S=save){
+  const list=bracketSeasons(S),s=list.find(x=>x.number===bracketUi.season)??cur(S);
+  const B=bracketOf(S,s);
+  const picker=list.length>1?'<div class="wkstrip" role="group" aria-label="Choose a season">'+list.map(x=>'<button data-bseason="'+x.number+'" aria-pressed="'+(x===s)+'">'+esc('S'+x.number)+'</button>').join('')+'</div>':'';
+  const title=heading('POSTSEASON · SEASON '+s.number,'Playoff bracket');
+  if(!B)return title+picker+'<p class="dk-empty">No bracket was kept for this season.</p>';
+  const seedOf=id=>seedIndex(B.seeds,id)+1;
+  const team=(id,g,i,fin,win)=>'<div class="br-row'+(fin&&win===id?' win':fin&&win!==id?' lose':'')+(id===S.club?' me':'')+'"><span class="br-seed">'+seedOf(id)+'</span>'+crestHtml(id)+
+    '<button class="sb-club" data-id="'+esc(id)+'">'+esc(byId.get(id).abbr)+'<small>'+esc(byId.get(id).nickname)+'</small></button><b>'+(fin?g.score[i]:'')+'</b></div>';
+  const open=text=>'<div class="br-row tbd"><span class="br-seed"></span><span class="br-tbd">'+esc(text)+'</span><b></b></div>';
+  const match=(g,hint,cls='')=>{
+    if(!g)return '<article class="br-game open'+cls+'">'+open(hint[0])+open(hint[1])+'</article>';
+    const fin=!!g.score,win=fin?(g.score[0]>g.score[1]?g.home:g.away):null,mine=g.home===S.club||g.away===S.club;
+    const status=fin?(g.ot?'Final · OT':'Final'):B.projected?(B.settled?'Set':'Projected'):'Next up';
+    return '<article class="br-game'+(mine?' mine':'')+(fin?'':' next')+cls+'"><div class="br-h"><span>'+esc(status)+'</span><span>'+esc(g.neutral?'Neutral site':'at '+byId.get(g.home).abbr)+'</span></div>'+
+      team(g.away,g,1,fin,win)+team(g.home,g,0,fin,win)+'</article>';
+  };
+  const byeCard=id=>'<article class="br-game bye'+(id===S.club?' mine':'')+'"><div class="br-h"><span>First-round bye</span></div>'+
+    '<div class="br-row'+(id===S.club?' me':'')+'"><span class="br-seed">1</span>'+crestHtml(id)+'<button class="sb-club" data-id="'+esc(id)+'">'+esc(byId.get(id).abbr)+'<small>'+esc(byId.get(id).nickname)+'</small></button><b></b></div></article>';
+  const hints=[[['Wild Card winner','Wild Card winner']],[['Top seed left','Lowest seed left'],['Wild Card winner','Wild Card winner']],[['Divisional winner','Divisional winner']]];
+  const names=['Wild Card','Divisional','Conference'];
+  const half=(C,side)=>'<div class="br-half '+side+'"><p class="br-conf">'+esc(confName(C.id))+'</p><div class="br-cols">'+C.rounds.map((games,i)=>
+    '<div class="br-col"><p class="br-round">'+esc(names[i])+'</p><div class="br-stack">'+(i===0?byeCard(C.bye):'')+games.map((g,k)=>match(g,hints[i][k]??hints[i][0])).join('')+'</div></div>').join('')+'</div></div>';
+  const champ=B.champion?'<p class="br-champ">'+crestHtml(B.champion)+'<b>'+esc(teamName(B.champion))+'</b><span>'+esc(finalName(s.number)+' champions')+'</span></p>':'';
+  const center='<div class="br-final"><p class="br-conf">'+esc(finalName(s.number))+'</p>'+match(B.final,[CONF_IDS[0]+' champion',CONF_IDS[1]+' champion'],' final')+champ+'</div>';
+  const st=S.club&&s===cur(S)?(B.projected?{seed:seedIndex(B.seeds,S.club),alive:true}:playoffStatus(S,S.club)):null;
+  const yours=!st?'':st.seed<0?(B.projected&&!B.settled?'Your club is outside the seven-team field in its conference right now.':'Your club missed the playoffs.'):
+    'Your club is the #'+(st.seed+1)+' seed in the '+confName(byId.get(S.club).conference)+(st.alive?(B.projected&&!B.settled?' if the season ended today.':'.'):'. '+st.finish+'.');
+  const lead=B.projected?(B.settled?'The seeds are set. The Wild Card round is next.':'The playoffs have not started. This is the field if the season ended today.'):
+    B.champion?'The postseason is over.':'Next up: the '+ROUND_NAMES[B.played]+'.';
+  return title+picker+'<p class="sb-sum">'+esc(lead+(yours?' '+yours:''))+'</p>'+
+    '<div class="bracket">'+half(B.conferences[0],'left')+center+half(B.conferences[1],'right')+'</div>'+
+    whyBox('Seven clubs from each conference make it: the four division winners, seeded 1 to 4 by record, then the three best other clubs. The top seed sits out the Wild Card round. After it, the top seed left hosts the lowest seed left, and the better seed always plays at home. The '+CHAMPIONSHIP+' is played at a neutral site.');
 }
 function standingsView(){return standingsTable()+leadersView(save);}
 function standingsTable(){
@@ -15813,13 +15901,13 @@ const SECTIONS=[
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
   {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
-  {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['standings','Standings'],['ratings','Ratings'],['clubs','Clubs']],more:['club']}
+  {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['playoffs','Playoffs'],['standings','Standings'],['ratings','Ratings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),history:()=>ownHistoryView(save),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
   finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
-  scoreboard:()=>scoreboard(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
+  scoreboard:()=>scoreboard(),playoffs:()=>bracketView(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
 const pageOf=route=>route==='newstadium'?'stadium':route; // routes that open a section of a page
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
@@ -16135,6 +16223,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}
   if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');syncKits(save.club,Object.assign(brandDraft(save),{primary:p1,secondary:p2}));brandUi.notice='';draw();}
   if(b.dataset.kit&&b.dataset.kitv!==undefined){kitInput(b.dataset.kitfor,b.dataset.kit,b.dataset.kitv);return;}
+  if(b.dataset.bseason){bracketUi.season=Number(b.dataset.bseason);draw();return;}
   if(b.dataset.week&&!b.dataset.kit){viewed=Number(b.dataset.week);draw();return;}
   if(b.dataset.dpane){depthUi.pane=b.dataset.dpane;draw();return;}
   if(b.dataset.dir&&b.dataset.dirv!==undefined){setDirective(save,b.dataset.dir,b.dataset.dirv);commit();return;}

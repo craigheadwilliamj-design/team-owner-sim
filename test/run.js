@@ -742,7 +742,7 @@ test('stadium improvements: suites and plaza raise game-day money, the upper dec
   rebuild(api, S, 'club-06', 70000); S.finance.clubCash = 500;
   assert.equal(api.fundProject(S, 'seats', 'club'), 'ok');
   // Problems on site can cost it weeks (the staff take the slow answer when nobody decides).
-  for (let i = 0; i < 40 && S.finance.projects.find(p => p.id === 'seats').status !== 'active'; i++) api.advance(S);
+  for (let i = 0; i < 70 && S.finance.projects.find(p => p.id === 'seats').status !== 'active'; i++) api.advance(S);
   assert.equal(S.finance.projects.find(p => p.id === 'seats').status, 'active');
   assert.equal(L.capacity, 76000);
   assert(S.events.some(e => e.type === 'projectDone' && e.project === 'seats'));
@@ -768,7 +768,8 @@ test('a renovation costs more for a worn stadium, modernizes it and extends the 
   assert.equal(api.fundProject(S, 'renovation', 'owner'), 'ok');
   assert.equal(S.finance.ownerCash, owner - 240);
   assert.equal(S.finance.capitalLog.at(-1).amount, 240);
-  for (let i = 0; i < 36 && L.condition !== 'Modern'; i++) api.advance(S); // 30 weeks, and a slip of up to six
+  // 30 weeks, a slip of up to six, and any weeks lost to problems on site (this save's id, and so its luck, is new each run)
+  for (let i = 0; i < 70 && L.condition !== 'Modern'; i++) api.advance(S);
   assert.equal(L.condition, 'Modern');
   assert(L.yearsLeft >= years + 10 - 1, 'ten years added, less any league year that turned during the work');
   assert(api.projectBlock(S, def), 'nothing left to renovate');

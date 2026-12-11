@@ -15253,7 +15253,7 @@ function championCardHtml(S,s=cur(S)){
   const hi=Math.max(...g.score),lo=Math.min(...g.score),row=s===cur(S)?standings(S).flat().find(r=>r.id===id):null;
   return '<section class="champion" style="'+esc(teamVars(t.primary,t.secondary))+'">'+
     (logo?'<img class="ch-logo" src="'+esc(logo)+'" alt="">':crestHtml(id,'ch-crest'))+
-    '<div><p class="ch-kicker">'+esc('Season '+s.number+' · '+league.name)+'</p><p class="ch-title">'+esc(finalName(s.number)+' champions')+'</p>'+
+    '<div><p class="ch-kicker">'+esc((2025+s.number)+' · '+league.name)+'</p><p class="ch-title">'+esc(finalName(s.number)+' champions')+'</p>'+
     '<h2>'+(wordmarkHtml(id)||esc(t.nickname))+'</h2><p class="ch-line">'+esc(t.market+' beat the '+teamName(other)+' '+hi+'–'+lo+(g.ot?' in overtime':'')+(row?', after a '+[row.w,row.l].join('–')+(row.t?'–'+row.t:'')+' regular season':'')+'.'+(S.club===id?' Your franchise, your trophy.':''))+'</p></div></section>';
 }
 // Choose your club: a card per club, logo and name, by division. Picking one does not redraw, so nothing typed above is lost.

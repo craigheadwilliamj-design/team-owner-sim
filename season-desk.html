@@ -16058,7 +16058,7 @@ function drawHeader(){
   const logo=t?logoSrc(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';
   const board=$('#scoreboard');board.hidden=!t;
   board.innerHTML=t?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
-  $('#clockLabel').textContent='Season '+s.number+' · '+(s.tick?capital(weekLabel(s.tick)):'Preseason');
+  $('#clockLabel').textContent=(2025+s.number)+': Year '+s.number+' · '+(s.tick?capital(weekLabel(s.tick)):'Preseason');
   const due=t?dueBy(S,now(S)+1).length:0,next=$('#advance');
   next.disabled=!t;
   next.innerHTML=!t?'Choose a club':esc(advanceLabel(S))+(due?'<span class="due">'+due+' due</span>':'');

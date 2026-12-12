@@ -2902,7 +2902,7 @@ test('v70 save upgrades to v71 midseason: the season keeps its 17 games, two ope
   assert.deepEqual(api.validateSave(S), []);
 });
 
-test('preseason: two exhibitions in August, home once and away once, that count for nothing', () => {
+test('preseason: two exhibitions in August, home once and away once, that sell cheaper tickets and count for nothing else', () => {
   const { api, S } = ownedLive(712);
   api.jumpTo(S, api.CUP_WEEK);
   const rows = JSON.stringify(api.standings(S));
@@ -2921,7 +2921,14 @@ test('preseason: two exhibitions in August, home once and away once, that count 
   assert(P.weeks.flat().every(g => g.score), 'both weeks played');
   assert(S.league.news.some(e => /^Preseason: /.test(e.text)));
   assert.equal(JSON.stringify(api.standings(S)), rows, 'the standings do not move');
-  assert(!S.finance.ledger.some(x => x.season === 1 && api.PRESEASON_TICKS.includes(x.week) && x.lines.tickets), 'no game-day books');
+  const pre = S.finance.ledger.filter(x => x.preseason);
+  assert.equal(pre.length, 2, 'each game in the books');
+  const home = pre.find(x => x.lines.tickets > 0), away = pre.find(x => !x.lines.tickets);
+  assert(home && away, 'one gate at home, a share of one away');
+  assert(away.lines.visitorShare > 0 && home.lines.visitorShare < 0);
+  const regular = S.finance.ledger.filter(x => x.season === 1 && !x.preseason && !x.playoff && x.lines.tickets > 0);
+  assert(home.lines.tickets < Math.min(...regular.map(x => x.lines.tickets)), 'less than any game that counts');
+  assert(Math.abs(home.result - Object.values(home.lines).reduce((a, v) => a + v, 0)) < .02);
   api.jumpTo(S, api.SEASON_TICKS + 1);
   assert.equal(api.cur(S).preseason, P, 'the new season keeps its preseason');
   assert(!S.seasons[0].nextPreseason);

@@ -1858,7 +1858,8 @@ function makeSeason(r,number){
   return {number,weeks,completed:0,tick:0,ratings};
 }
 // The two preseason games, August Weeks 2 and 3 of the offseason before the season they open: a ring of the 32 clubs
-// cut into two rounds, so every club plays one at home and one away. Exhibitions: they count for nothing.
+// cut into two rounds, so every club plays one at home and one away. Exhibitions: no standings, stats or injuries,
+// but they sell tickets, for less than a game that counts (preseasonFinance).
 function makePreseason(r,season){
   const order=shuffled(r,clubs.map(t=>t.id)),weeks=[[],[]];
   order.forEach((home,i)=>weeks[i%2].push({home,away:order[(i+1)%order.length],score:null}));
@@ -1871,7 +1872,7 @@ function playPreseasonWeek(S,r){
   for(const g of P.weeks[P.completed]){
     const result=playGame(units[g.home],units[g.away],r);
     g.score=result.score;if(result.ot)g.ot=true;
-    if(S.club&&(g.home===S.club||g.away===S.club)){const opp=g.home===S.club?g.away:g.home,[a,b]=g.home===S.club?g.score:[g.score[1],g.score[0]];
+    if(S.club&&(g.home===S.club||g.away===S.club)){preseasonFinance(S,g);const opp=g.home===S.club?g.away:g.home,[a,b]=g.home===S.club?g.score:[g.score[1],g.score[0]];
       news(S,'Preseason: the '+teamName(S.club)+' '+(a>b?'beat':a<b?'lose to':'tie')+' the '+teamName(opp)+' '+Math.max(a,b)+'–'+Math.min(a,b));}
   }
   P.completed++;
@@ -11287,6 +11288,19 @@ function postseasonFinance(S,g){
   const result=sumLines(lines);
   F.clubCash=round2(F.clubCash+result);
   F.ledger.push({season:cur(S).number,week:now(S),lines,result,ownerIncome:0,ownerOperating:0,borrowed:0,playoff:true});
+}
+// A preseason game in the owner's books: a gate like a regular-season one but thinner (cheaper seats, a smaller
+// crowd, less spent inside), the visitors' share of tickets as usual. It moves no game-day records.
+const PRESEASON_GATE={tickets:.45,premium:.4,concessions:.55,parking:.55,cost:.8};
+function preseasonFinance(S,g){
+  const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).filter(k=>!CONDITIONAL_LINES.includes(k)).map(k=>[k,0])),P=PRESEASON_GATE;
+  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets*P.tickets,premium:G.premium*P.premium,concessions:G.concessions*P.concessions,parking:G.parking*P.parking,
+    gameDay:-(G.eventCost??2.5)*P.cost,visitorShare:-.34*G.tickets*P.tickets});}
+  else lines.visitorShare=.34*gate(S,g.home).tickets*P.tickets;
+  for(const k in lines)lines[k]=round2(lines[k]);
+  const result=sumLines(lines);
+  F.clubCash=round2(F.clubCash+result);
+  F.ledger.push({season:cur(S).number,week:now(S),lines,result,ownerIncome:0,ownerOperating:0,borrowed:0,preseason:true});
 }
 function playoffStatus(S,id){
   const P=cur(S).postseason;

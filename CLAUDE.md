@@ -61,3 +61,8 @@
   developer Template Studio (Konva) and a player preview, sharing `uniform-lab/src/model.js` and `render.js`. It
   does not touch `season-desk.html` or saves. `npm test` also runs `test/uniform-lab.js`; `npm run lab:check` runs
   its browser checks (Playwright). After changing the game's uniforms, rerun `npm run lab:export`.
+- `docs/uniform-designer/` is the source of truth for uniform designer art direction: read its DESIGN-SPEC.md,
+  ART-STANDARDS.md and IMPLEMENTATION-STATUS.md before touching uniforms. Approved artwork (the front silhouette in
+  `templates/`, the sleeve stripe study in `patterns/`) is preserved verbatim; the feature library and helmet backlog
+  are proposals, not approved designs. Whenever a uniform designer change is implemented, update
+  IMPLEMENTATION-STATUS.md and CHANGELOG.md (and the spec or standards if a decision changed).

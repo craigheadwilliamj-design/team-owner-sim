@@ -97,7 +97,7 @@ const NAMES = ['venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -2767,6 +2767,61 @@ test('the February review checks promises against what happened', () => {
   assert(coach.results.some(x => /start at QB/.test(x.text)));
   assert(coach.results.some(x => x.blame === 'gm'), 'an unfilled request is blamed on the GM');
   assert.match(api.describeEvent(e, S), /blames the GM/);
+});
+
+test('a coach hired after the season is not judged on the games before him', () => {
+  const { api, S } = ownedLive(408);
+  api.jumpTo(S, 24);
+  api.fireStaff(S, 'hc');
+  const c = S.staff.market.hc[0]; api.interview(S, 'hc', c.id); api.hire(S, 'hc', c.id);
+  const W = { type: 'wins', target: 10 }, Q = { type: 'qbStarter', playerId: api.clubUnits(S, 'club-06').chart.QB[0].id, name: 'Our QB' };
+  c.commitments.push(W, Q);
+  for (const k of c.commitments) {
+    const ev = api.evaluateCommitment(S, k, c);
+    if (['wins', 'qbStarter', 'youth', 'needPosition', 'defense'].includes(k.type)) assert.equal(ev.status, 'pending', k.type + ': ' + ev.text);
+  }
+  const html = api.staffView();
+  assert(html.includes('Not started') && html.includes('no games in charge yet'));
+  assert(!/Promised 10 wins; got/.test(html));
+  const n = api.cur(S).number;
+  for (let g = 0; g < 200 && !(api.cur(S).number > n && api.cur(S).completed >= 3); g++) api.advance(S);
+  const row = api.standings(S).flat().find(x => x.id === 'club-06');
+  assert.equal(api.evaluateCommitment(S, W, c).text, 'Promised 10 wins; got ' + row.w + '.');
+  assert.match(api.evaluateCommitment(S, Q, c).text, / of 3\.$/);
+});
+
+test('a coach hired midseason answers for his own games, against his share of the win target', () => {
+  const { api, S } = owned(412);
+  while (api.cur(S).completed < 9) api.advance(S);
+  const before = api.standings(S).flat().find(x => x.id === 'club-06'), led = before.w + before.l + before.t;
+  api.fireStaff(S, 'hc');
+  const c = S.staff.market.hc[0]; api.interview(S, 'hc', c.id); api.hire(S, 'hc', c.id);
+  const W = { type: 'wins', target: 12 }, Q = { type: 'qbStarter', playerId: api.clubUnits(S, 'club-06').chart.QB[0].id, name: 'Our QB' };
+  c.commitments.push(W, Q);
+  while (api.cur(S).completed < 18) api.advance(S);
+  const row = api.standings(S).flat().find(x => x.id === 'club-06'), games = row.w + row.l + row.t;
+  const share = Math.round(12 * (games - led) / games);
+  const wins = api.evaluateCommitment(S, W, c);
+  assert.equal(wins.text, 'Promised 12 wins (' + share + ' over his ' + (games - led) + ' games); got ' + (row.w - before.w) + '.');
+  const qb = api.evaluateCommitment(S, Q, c);
+  assert.match(qb.text, new RegExp(' of ' + (S.staff.track.games - c.since.games) + '\\.$'));
+  assert(S.staff.track.games - c.since.games < S.staff.track.games);
+});
+
+const v69Save = fs.readFileSync(path.join(FIX, 'v69-save.json'), 'utf8');
+test('v69 save upgrades to v70: a coach hired after the season stops inheriting its results', () => {
+  const { api } = load();
+  const old = JSON.parse(v69Save), S = api.upgrade(JSON.parse(v69Save)).save;
+  api.applyIdentity(S);
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 69 && m.to === 70));
+  const hc = api.hcOf(S, 'club-06');
+  assert.equal(hc.since.games, S.staff.track.games);
+  assert(hc.commitments.length);
+  for (const k of hc.commitments) if (k.type === 'wins') assert.equal(api.evaluateCommitment(S, k, hc).status, 'pending');
+  assert.deepEqual(api.validateSave(S), []);
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.schemaVersion; delete y.migrations; delete y.staff.clubs['club-06'].hc.since; return y; };
+  assert.deepEqual(strip(S), strip(old));
 });
 
 test('approvals: big GM signings wait for the owner, and approving sends the offer', () => {

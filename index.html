@@ -1654,8 +1654,10 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=70;     // Bump when the save shape changes, and add a migration below.
-const REGULAR_WEEKS=18;
+const SCHEMA_VERSION=71;     // Bump when the save shape changes, and add a migration below.
+const REGULAR_WEEKS=20;      // 18 games and two byes a club
+const REGULAR_GAMES=18,HOME_GAMES=REGULAR_GAMES/2,PRESEASON_GAMES=2;
+const PLAYOFF_START=REGULAR_WEEKS+1,CUP_WEEK=REGULAR_WEEKS+4,OFFSEASON_START=CUP_WEEK+1; // ticks on the season clock
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
 const league=JSON.parse(document.querySelector('#seed').textContent);
@@ -1803,22 +1805,27 @@ const randomId=r=>Array.from({length:10},()=>'abcdefghijklmnopqrstuvwxyz01234567
 // ---------------------------------------------------------------------------
 // Schedule, rosters and simulation
 // ---------------------------------------------------------------------------
+// 18 games a club over 20 weeks: six against the division (home and away), four against another division in the
+// conference and four against one in the other conference, one each against the other two in the conference, and two
+// more across conferences. Division games fill two four-week blocks in which each division sits out one week: those
+// are the two byes. Every club plays nine at home and nine away.
 function makeSeason(r,number){
   const teams=groups.flatMap(g=>shuffled(r,g));
   const game=(home,away)=>({home:teams[home].id,away:teams[away].id,score:null});
   const rounds=[];
-  const divisionRounds=[];
+  const divisionRounds=[[],[]];
   const pairs=mask=>teams.map((_,i)=>[i,i^mask]).filter(([i,j])=>i<j);
   for(const mask of [1,2,3]){
     const first=pairs(mask).map(([i,j])=>randInt(r,2)?[i,j]:[j,i]);
-    divisionRounds.push(first.map(([i,j])=>game(i,j)));
-    rounds.push(first.map(([i,j])=>game(j,i)));
+    divisionRounds[0].push(first.map(([i,j])=>game(i,j)));
+    divisionRounds[1].push(first.map(([i,j])=>game(j,i)));
   }
   // Two perfect matchings form cycles. Orient each cycle to give every club
   // exactly one home game across its two rounds.
   const conferenceBlock=shuffled(r,[4,8,12]);
   const interBlock=shuffled(r,[16,20,24,28]);
   const masks=shuffled(r,[0,1,2,3].flatMap(k=>[conferenceBlock[0]+k,interBlock[0]+k]).concat(conferenceBlock.slice(1).map(k=>k+randInt(r,4))));
+  masks.push(interBlock[1]+randInt(r,4),interBlock[2]+randInt(r,4));
   for(let p=0;p<masks.length;p+=2){
     const visited=new Set(),matches=[[],[]];
     for(let start=0;start<32;start++){
@@ -1833,18 +1840,42 @@ function makeSeason(r,number){
     }
     rounds.push(...matches);
   }
-  rounds.push(pairs(interBlock[1]+randInt(r,4)).map(([i,j])=>randInt(r,2)?game(i,j):game(j,i)));
   const weeks=shuffled(r,rounds);
-  const mid=[[],[],[],[]];
-  shuffled(r,groups).forEach((group,index)=>{
-    const ids=new Set(group.map(t=>t.id));
-    const bye=index%4;
-    const active=[0,1,2,3].filter(w=>w!==bye);
-    shuffled(r,divisionRounds).forEach((round,i)=>mid[active[i]].push(...round.filter(g=>ids.has(g.home))));
-  });
-  weeks.splice(6+randInt(r,3),0,...mid);
+  const block=half=>{
+    const mid=[[],[],[],[]];
+    shuffled(r,groups).forEach((group,index)=>{
+      const ids=new Set(group.map(t=>t.id));
+      const bye=index%4;
+      const active=[0,1,2,3].filter(w=>w!==bye);
+      shuffled(r,divisionRounds[half]).forEach((round,i)=>mid[active[i]].push(...round.filter(g=>ids.has(g.home))));
+    });
+    return mid;
+  };
+  const [early,late]=shuffled(r,[0,1]).map(block);
+  weeks.splice(3+randInt(r,3),0,...early);   // byes in Weeks 4 to 9
+  weeks.splice(11+randInt(r,3),0,...late);   // and again in Weeks 12 to 17
   const ratings=Object.fromEntries(clubs.map(t=>[t.id,{offense:64+randInt(r,30),defense:64+randInt(r,30)}]));
   return {number,weeks,completed:0,tick:0,ratings};
+}
+// The two preseason games, August Weeks 2 and 3 of the offseason before the season they open: a ring of the 32 clubs
+// cut into two rounds, so every club plays one at home and one away. Exhibitions: no standings, stats or injuries,
+// but they sell tickets, for less than a game that counts (preseasonFinance).
+function makePreseason(r,season){
+  const order=shuffled(r,clubs.map(t=>t.id)),weeks=[[],[]];
+  order.forEach((home,i)=>weeks[i%2].push({home,away:order[(i+1)%order.length],score:null}));
+  return {season,weeks,completed:0};
+}
+function playPreseasonWeek(S,r){
+  const P=cur(S).nextPreseason;
+  if(!P||P.completed>=P.weeks.length)return;
+  const units=Object.fromEntries(clubs.map(t=>[t.id,clubUnits(S,t.id)]));
+  for(const g of P.weeks[P.completed]){
+    const result=playGame(units[g.home],units[g.away],r);
+    g.score=result.score;if(result.ot)g.ot=true;
+    if(S.club&&(g.home===S.club||g.away===S.club)){preseasonFinance(S,g);const opp=g.home===S.club?g.away:g.home,[a,b]=g.home===S.club?g.score:[g.score[1],g.score[0]];
+      news(S,'Preseason: the '+teamName(S.club)+' '+(a>b?'beat':a<b?'lose to':'tie')+' the '+teamName(opp)+' '+Math.max(a,b)+'–'+Math.min(a,b));}
+  }
+  P.completed++;
 }
 // Position, roster places, starters per formation.
 const positions=[
@@ -6985,7 +7016,7 @@ const autoVoteReason=(S,P)=>playerAiVote(S,P)==='no'?'it hurts us':'it does not 
 // finance.ownerCash     the owner's personal cash, topped up every 4 weeks by
 //                       a distribution from the business that made them rich
 // finance.clubCash/debt the club's own accounts. The fiscal year runs with the
-//                       18-week season; annual figures are spread across it.
+//                       20-week season; annual figures are spread across it.
 // finance.ledger        one operating report per played week, before owner money
 // finance.capitalLog    every project funding decision and who paid
 // finance.projects      staff proposals competing for the same money
@@ -7200,7 +7231,7 @@ function defaultGameDay(S,clubId=S.club){
     supplier:'standard',parking:{premiumShare:.15,general:P.general,premium:P.premium},last:null,flagged:0};
 }
 // Seat prices lock once the regular season starts and open again after the playoffs.
-const ticketsOpen=(S=save)=>{const s=cur(S);return s.completed===0||s.tick>=22;};
+const ticketsOpen=(S=save)=>{const s=cur(S);return s.completed===0||s.tick>=CUP_WEEK;};
 const priceOk=(v,typ)=>Number.isFinite(v)&&v>=Math.floor(typ*PRICE_RANGE[0])&&v<=Math.ceil(typ*PRICE_RANGE[1]);
 // Sets one game-day price. kind is seat, menu, general or premium (parking); share sets the premium lot's share.
 function setGameDay(S,kind,id,value){
@@ -7378,7 +7409,7 @@ function gate(S,clubId){
   const seats=homeLease(S,clubId).temporary?lease.capacity:operatingCapacity(S,clubId); // less what construction has closed
   const P=homeLease(S,clubId).temporary?null:premiumSales(S,clubId,homeOf(S,clubId),{win,mood});
   const premium=P?P.revenue:E.premium*Math.min(seats,72000)/1000*.09*.5; // a borrowed stadium's boxes, at half
-  const share=(lease.parking??0)/8.5; // a new stadium's parking share, spread over the home games
+  const share=(lease.parking??0)/HOME_GAMES; // a new stadium's parking share, spread over the home games
   // The owner's club sells at the owner's prices (typical ones until the owner sets any); every other club at what its
   // market is used to.
   if(owned&&S.finance){
@@ -8159,7 +8190,7 @@ function seasonTake(S,st){
   const fill=Math.max(.55,Math.min(1,.8+(mood-60)/300+E.fill+({Modern:.03,Worn:-.03}[st.condition]??0),demand/Math.max(1,seats)));
   const tickets=SEAT_TIERS.reduce((a,T)=>a+inv[T.id]*fill*G.seats[T.id],0)/1e6;
   const att=seats*fill,concessions=att*32/1e6*E.concessions,premium=premiumSales(S,id,st,{win,mood}).revenue;
-  const games=8.5;
+  const games=HOME_GAMES;
   return {tickets:round2(tickets*games*.66),premium:round2(premium*games),concessions:round2(concessions*games),upkeep:clubStake(S,st)?buildingUpkeep(st):0};
 }
 function renovationReturns(S,plan,cost){
@@ -8395,7 +8426,7 @@ function orgsYear(S){
   }
 }
 // What tenants do to the building's wear (spec 18.6): games on the field, by sport.
-const tenantUse=(S,st)=>clubLeasesAt(S.world,st.id).length+orgLeasesAt(S.world,st.id).reduce((a,l)=>a+(l.terms?.games??0)/8.5*(ORG_SPORTS[S.world.orgs?.[l.tenant]?.sport]?.wear??1),0)+eventUse(S,st);
+const tenantUse=(S,st)=>clubLeasesAt(S.world,st.id).length+orgLeasesAt(S.world,st.id).reduce((a,l)=>a+(l.terms?.games??0)/HOME_GAMES*(ORG_SPORTS[S.world.orgs?.[l.tenant]?.sport]?.wear??1),0)+eventUse(S,st);
 function tenancyEventText(e){
   switch(e.type){
     case 'tenantSigned':return e.org+' will play at '+e.stadium+': '+e.years+' years, $'+e.rent+'M a year in rent ('+LEASE_PRESETS[e.preset].label.toLowerCase()+' terms).';
@@ -8500,7 +8531,7 @@ function setVenueStrategy(S,key){
 }
 const eventsWeek=(S,st)=>round2(perWeek(eventsThisSeason(S,st).reduce((a,x)=>a+x.net,0)));
 // Events on the grass (spec 18.6): a concert stage is not a football game, but it is not nothing.
-const eventUse=(S,st)=>eventsThisSeason(S,st).reduce((a,x)=>a+x.count*(ROUTINE_EVENTS[x.type]?.field??0)/8.5,0)*VENUE_STRATEGIES[strategyOf(st)].wear;
+const eventUse=(S,st)=>eventsThisSeason(S,st).reduce((a,x)=>a+x.count*(ROUTINE_EVENTS[x.type]?.field??0)/HOME_GAMES,0)*VENUE_STRATEGIES[strategyOf(st)].wear;
 // The season's events in one summary (spec 18.7).
 function eventsSummary(S,st){
   const rows=eventsThisSeason(S,st),sum=k=>round2(rows.reduce((a,x)=>a+x[k],0));
@@ -8757,7 +8788,7 @@ function districtOf(S,st){
 // Crowds through the gates in a season: football, tenants and events.
 function annualCrowd(S,st){
   const W=S.world,cap=capacityOf(st);
-  return clubLeasesAt(W,st.id).length*9*cap*.9+orgLeasesAt(W,st.id).reduce((a,l)=>{const o=W.orgs?.[l.tenant];return a+(o?l.terms.games*Math.min(cap,o.demand):0);},0)+
+  return clubLeasesAt(W,st.id).length*HOME_GAMES*cap*.9+orgLeasesAt(W,st.id).reduce((a,l)=>{const o=W.orgs?.[l.tenant];return a+(o?l.terms.games*Math.min(cap,o.demand):0);},0)+
     eventsThisSeason(S,st).reduce((a,x)=>a+x.count*x.attendance,0);
 }
 // How full a development runs (spec 21.5): the site and the market first, then the crowds, the competition from its
@@ -10392,7 +10423,7 @@ function financesView(){
   const money='<section class="fpane" id="fp-money" role="tabpanel"'+shown('money')+'><div class="fpanel">'+
     '<div class="fresult"><h2>Season so far</h2><b class="'+(result<0?'neg':'pos')+'">'+(season.length?signedM(result):'—')+'</b><span>'+
     esc(season.length?season.length+' week'+(season.length===1?'':'s')+' recorded'+(season[0].week>1?', starting after week '+season[0].week:''):'The first report arrives after your next game.')+'</span>'+
-    whyBox('The club’s fiscal year runs with the 18-week season. Payroll follows the roster, so trades change it. Money you put into the club is counted below the operating result.')+'</div>'+
+    whyBox('The club’s fiscal year runs with the 20-week season. Payroll follows the roster, so trades change it. Money you put into the club is counted below the operating result.')+'</div>'+
     (season.length?'<div class="barhead"><span>Money in</span><span>'+m1(sumOf(ins))+'</span></div>'+bar(ins,'var(--gain)')+
       '<div class="barhead"><span>Money out</span><span>'+m1(sumOf(outs))+'</span></div>'+bar(outs,'var(--loss)')+
       '<div class="flinecols">'+lineList(ins,'var(--gain)','+')+lineList(outs,'var(--loss)','−')+'</div>'+
@@ -11159,30 +11190,32 @@ function leagueTrades(S){
 // The calendar
 //
 // Every season runs on one clock, cur(S).tick:
-//   1–18   regular-season weeks (completed tracks the schedule)
-//   19–22  Wild Card, Divisional, Conference Championships (AGC and NGC), the Leagues’ Cup
-//   23–50  February Week 1 through August Week 4
+//   1–20   regular-season weeks (completed tracks the schedule): 18 games and two byes a club
+//   21–24  Wild Card, Divisional, Conference Championships (AGC and NGC), the Leagues’ Cup
+//   25–52  February Week 1 through August Week 4; the two preseason games are August Weeks 2 and 3
+// Before v71 the season ran 18 weeks (17 games, one bye) and the clock 50 ticks.
 // Advancing from August Week 4 opens the next season at tick 0. Deadlines are
 // stored as ticks and carried into the new season.
 // ---------------------------------------------------------------------------
-const SEASON_TICKS=50;
+const SEASON_TICKS=OFFSEASON_START+27;
 const CHAMPIONSHIP='Leagues’ Cup'; // the league final, numbered by season (finalName); before v51 the NGA Championship, before v33 the Championship Game
 const ROUND_NAMES=['Wild Card round','Divisional round','Conference Championships',CHAMPIONSHIP];
 const OFF_MONTHS=['February','March','April','May','June','July','August'];
-const MILESTONES={review:23,leagueYear:28,draft:34,otas:36,minicamp:40,camp:46,cuts:50};
+const MILESTONES=Object.fromEntries(Object.entries({review:0,leagueYear:5,draft:11,otas:13,minicamp:17,camp:23,cuts:27}).map(([k,v])=>[k,OFFSEASON_START+v]));
+const PRESEASON_TICKS=[OFFSEASON_START+25,OFFSEASON_START+26]; // August Weeks 2 and 3
 const now=(S=save)=>cur(S).tick;
 function weekLabel(t){
   if(t<=0)return 'the preseason';
   if(t<=REGULAR_WEEKS)return 'Week '+t;
-  if(t<=22)return 'the '+ROUND_NAMES[t-19];
-  if(t<=SEASON_TICKS){const i=t-23;return OFF_MONTHS[Math.floor(i/4)]+' Week '+(i%4+1);}
+  if(t<=CUP_WEEK)return 'the '+ROUND_NAMES[t-PLAYOFF_START];
+  if(t<=SEASON_TICKS){const i=t-OFFSEASON_START;return OFF_MONTHS[Math.floor(i/4)]+' Week '+(i%4+1);}
   return 'next season';
 }
 function shortLabel(t){
   if(t<=0)return 'Preseason';
   if(t<=REGULAR_WEEKS)return 'W'+t;
-  if(t<=22)return ['Wild Card','Divisional','Conf. Champ.','Championship'][t-19];
-  const i=t-23;return OFF_MONTHS[Math.floor(i/4)].slice(0,3)+' W'+(i%4+1);
+  if(t<=CUP_WEEK)return ['Wild Card','Divisional','Conf. Champ.','Championship'][t-PLAYOFF_START];
+  const i=t-OFFSEASON_START;return OFF_MONTHS[Math.floor(i/4)].slice(0,3)+' W'+(i%4+1);
 }
 const capital=s=>s[0].toUpperCase()+s.slice(1);
 function eventWhen(S,e){
@@ -11255,6 +11288,19 @@ function postseasonFinance(S,g){
   const result=sumLines(lines);
   F.clubCash=round2(F.clubCash+result);
   F.ledger.push({season:cur(S).number,week:now(S),lines,result,ownerIncome:0,ownerOperating:0,borrowed:0,playoff:true});
+}
+// A preseason game in the owner's books: a gate like a regular-season one but thinner (cheaper seats, a smaller
+// crowd, less spent inside), the visitors' share of tickets as usual. It moves no game-day records.
+const PRESEASON_GATE={tickets:.45,premium:.4,concessions:.55,parking:.55,cost:.8};
+function preseasonFinance(S,g){
+  const F=S.finance,lines=Object.fromEntries(Object.keys(LINE_LABELS).filter(k=>!CONDITIONAL_LINES.includes(k)).map(k=>[k,0])),P=PRESEASON_GATE;
+  if(g.home===S.club){const G=gate(S,S.club);Object.assign(lines,{tickets:G.tickets*P.tickets,premium:G.premium*P.premium,concessions:G.concessions*P.concessions,parking:G.parking*P.parking,
+    gameDay:-(G.eventCost??2.5)*P.cost,visitorShare:-.34*G.tickets*P.tickets});}
+  else lines.visitorShare=.34*gate(S,g.home).tickets*P.tickets;
+  for(const k in lines)lines[k]=round2(lines[k]);
+  const result=sumLines(lines);
+  F.clubCash=round2(F.clubCash+result);
+  F.ledger.push({season:cur(S).number,week:now(S),lines,result,ownerIncome:0,ownerOperating:0,borrowed:0,preseason:true});
 }
 function playoffStatus(S,id){
   const P=cur(S).postseason;
@@ -11536,8 +11582,9 @@ function offseasonWeek(S,r){
   if(t===MILESTONES.draft)startDraft(S);
   if(t===MILESTONES.otas){campWork(S,r);record(S,'calendarNote',{text:'OTAs are underway. The rookies are on the field with the veterans for the first time.'});}
   if(t===MILESTONES.minicamp){campWork(S,r);record(S,'calendarNote',{text:'Mandatory minicamp wrapped up. The coaches liked what they saw from the young players.'});}
-  if(t===MILESTONES.camp){campWork(S,r);campWork(S,r);record(S,'calendarNote',{text:'Training camp is open. Position battles start now.'});}
+  if(t===MILESTONES.camp){s.nextPreseason=makePreseason(r,s.number+1);campWork(S,r);campWork(S,r);record(S,'calendarNote',{text:'Training camp is open. Position battles start now.'});}
   if(t===RESIGN_TICK)resignExpiring(S,r);
+  if(PRESEASON_TICKS.includes(t))playPreseasonWeek(S,r);
   if(t===MILESTONES.cuts){
     fillRosters(S,r);
     const cut=finalCuts(S,r);
@@ -11604,6 +11651,7 @@ function rollover(S,r){
   handOver(S);
   const s=cur(S),next=makeSeason(r,s.number+1);
   next.tick=0;
+  if(s.nextPreseason){next.preseason=s.nextPreseason;delete s.nextPreseason;}
   next.ratings=Object.fromEntries(clubs.map(t=>{const u=personnel(S.rosters[t.id]);return [t.id,{offense:u.offense,defense:u.defense}];}));
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
   accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);ageStadiums(S);businessYear(S);dispositionsYear(S);managementYear(S);aiTenantsYear(S);aiFundsYear(S);refreshAlerts(S);
@@ -11636,7 +11684,7 @@ function rollover(S,r){
 function advance(S){
   const s=cur(S),r=rngFor(S.rng);
   if(s.completed<s.weeks.length)return playWeek(S);
-  if(s.tick<22)return playPostseasonRound(S,r);
+  if(s.tick<CUP_WEEK)return playPostseasonRound(S,r);
   if(s.tick<SEASON_TICKS)return offseasonWeek(S,r);
   return rollover(S,r);
 }
@@ -11650,15 +11698,15 @@ function jumpTo(S,target){
 }
 function jumpTargets(S){
   const t=now(S),n=cur(S).number;
-  return [[TRADE_DEADLINE,capital(weekLabel(TRADE_DEADLINE))+' · trade deadline'],[REGULAR_WEEKS+1,'Playoffs: Wild Card round'],[22,finalLabel(S,cur(S).number)],[MILESTONES.review,'February Week 1 · season review'],
+  return [[TRADE_DEADLINE,capital(weekLabel(TRADE_DEADLINE))+' · trade deadline'],[REGULAR_WEEKS+1,'Playoffs: Wild Card round'],[CUP_WEEK,finalLabel(S,cur(S).number)],[MILESTONES.review,'February Week 1 · season review'],
     [MILESTONES.leagueYear,'March Week 2 · new league year'],[MILESTONES.draft,'April Week 4 · draft'],[MILESTONES.otas,'May Week 2 · OTAs'],
-    [MILESTONES.camp,'July Week 4 · training camp'],[MILESTONES.cuts,'August Week 4 · final cuts'],[SEASON_TICKS+1,'Season '+(n+1)+' opener']]
+    [MILESTONES.camp,'July Week 4 · training camp'],[PRESEASON_TICKS[0],'August Week 2 · first preseason game'],[MILESTONES.cuts,'August Week 4 · final cuts'],[SEASON_TICKS+1,'Season '+(n+1)+' opener']]
     .filter(([tick])=>tick>t);
 }
 function advanceLabel(S){
   const s=cur(S),t=s.tick;
   if(s.completed<s.weeks.length)return 'Advance to Week '+(s.completed+1)+' →';
-  if(t<22)return 'Play the '+ROUND_NAMES[t-18]+' →';
+  if(t<CUP_WEEK)return 'Play the '+ROUND_NAMES[t-REGULAR_WEEKS]+' →';
   if(t<SEASON_TICKS)return 'Advance to '+weekLabel(t+1)+' →';
   return 'Open season '+(s.number+1)+' →';
 }
@@ -11732,7 +11780,7 @@ function pendingItems(S){
   if(V?.status==='scheduled'&&!V.kind&&!V.playerVote)add({id:'vote',title:'League vote on first refusal',
     detail:'Cast your vote to take this off your desk. '+(V.callsLeft>0?V.callsLeft+' call'+(V.callsLeft===1?'':'s')+' left before the meeting, if you want to lobby.':'No calls left before the meeting.'),
     route:'owners',deadline:V.week,fate:'Your staff votes no, and the owners vote.',actions:[['Vote no','movevote','no'],['Vote yes','movevote','yes'],[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners']]});
-  const gameNext=s.completed<s.weeks.length||(t>=REGULAR_WEEKS&&t<22&&!!s.postseason&&playoffStatus(S,S.club).alive);
+  const gameNext=s.completed<s.weeks.length||(t>=REGULAR_WEEKS&&t<CUP_WEEK&&!!s.postseason&&playoffStatus(S,S.club).alive);
   if(S.staff?.directives?.rosterMoves==='owner')rosterAlerts(S).forEach((a,k)=>add({id:'roster-'+k,title:a,detail:'You handle roster moves yourself.',
     route:'depth',deadline:gameNext?t+1:null,fate:'Kickoff with the roster as it stands.',actions:[['Fix it','tab','depth']]}));
   const C=S.staff?.clubs?.[S.club];
@@ -12096,8 +12144,8 @@ function draftView(){
 //   so the cap, the salary scale and the minimum salary do not grow.
 // fa = {pool:[players with ask], offers:{playerId: owner's offer}}
 // ---------------------------------------------------------------------------
-const CAP_START=255,MIN_SALARY_START=.9,RESIGN_TICK=27;
-const CAP_FLOOR=.89,CARRY_MAX=25,JUNE_TICK=39,TAG_OPEN=23;
+const CAP_START=255,MIN_SALARY_START=.9,RESIGN_TICK=OFFSEASON_START+4;
+const CAP_FLOOR=.89,CARRY_MAX=25,JUNE_TICK=OFFSEASON_START+16,TAG_OPEN=OFFSEASON_START;
 const capHit=p=>round2((p.contract?.salary??0)+(p.contract?.prorated??0));
 // Share of this contract year's salary still to be paid: all of it from the league
 // year until the season starts, a falling share during the season, none after.
@@ -12821,7 +12869,7 @@ function coachInterview(S,c){
   }
   const strength=ovr(S,id),league=clubs.map(t=>ovr(S,t.id)),avg=key=>league.reduce((a,u)=>a+u[key],0)/league.length;
   const edge=(strength.offense-avg('offense'))+(strength.defense-avg('defense'));
-  const target=Math.max(5,Math.min(13,Math.round(8.5+edge*.35+(coachScore(c)-260)/40+(c.style.lineup==='veteran'?.5:0))));
+  const target=Math.max(5,Math.min(14,Math.round(REGULAR_GAMES/2+edge*.35+(coachScore(c)-260)/40+(c.style.lineup==='veteran'?.5:0))));
   out.push(target>=9?'With me, this roster wins '+target+' games.':target>=7?'This roster can win '+target+' games, and more once it is mine.':'Be patient with me. This roster wins '+target+' games this year; give me two years.');
   commit.push({type:'wins',target});
   return {statements:out,commitments:commit};
@@ -13600,7 +13648,7 @@ function tradeEventText(S,e){
 // draft.nextClass    juniors who went back to school
 // scouting           the owner's scouting levels, points, watch list
 // ---------------------------------------------------------------------------
-const COLLEGE_WEEKS=14,BOWL_WEEKS=18,DECLARE_TICK=21,SENIOR_BOWL_TICK=24,COMBINE_TICK=26;
+const COLLEGE_WEEKS=14,BOWL_WEEKS=18,DECLARE_TICK=PLAYOFF_START+2,SENIOR_BOWL_TICK=OFFSEASON_START+1,COMBINE_TICK=OFFSEASON_START+3;
 function enrichProspect(r,p){
   const hidden=p.potential-p.rating;
   return Object.assign(p,{year:r()<.35?'JR':'SR',athletic:Math.max(40,Math.min(99,Math.round(60+hidden*.8+randInt(r,25)-8))),
@@ -13995,6 +14043,7 @@ const migrations={
   67:migrateV67,
   68:migrateV68,
   69:migrateV69,
+  70:migrateV70,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -14218,6 +14267,30 @@ function migrateV55(old){
 // beyond the budget). Projects already under way carry on as planned: their files are calm, with no problems to come.
 // v70: the owner's head coach and GM keep where the season stood when they were hired, so their promises count only
 // their own games. Someone hired this season gets that baseline back from the hiring record.
+// v70 -> v71: an 18-game season with two byes over 20 weeks (was 17 games, one bye, 18 weeks), and two preseason
+// games in August. The clock after the regular season moves two ticks later, so every tick at or past the old
+// Wild Card round (19) moves with it: the season's own clock, deadlines, and the weeks stamped on records. A season
+// already drawn keeps its 17 games and gets two open weeks at the end; the next one is drawn the new way.
+const V70_TICK_KEYS=new Set(['tick','week','expiresWeek','dueWeek','voteWeek','deadlineWeek','startedWeek','filedWeek','due','ordered']);
+function shiftV70Ticks(x){
+  if(Array.isArray(x)){x.forEach(shiftV70Ticks);return;}
+  if(!x||typeof x!=='object')return;
+  for(const [k,v] of Object.entries(x)){
+    // A disposition's due is a season number, not a tick (as are owners' and alerts' since; injured reserve's is below).
+    const tick=V70_TICK_KEYS.has(k)&&!(k==='due'&&'reason' in x);
+    if(typeof v==='number'&&tick&&Number.isInteger(v)&&v>=19)x[k]=v+2;
+    else if(v&&typeof v==='object')shiftV70Ticks(v);
+  }
+}
+function migrateV70(old){
+  shiftV70Ticks(old);
+  for(const p of [...Object.values(old.rosters??{}).flat(),...(old.practice?Object.values(old.practice).flat():[])])if(p?.ir&&Number.isInteger(p.ir.since)&&p.ir.since>=19)p.ir.since+=2;
+  const s=old.seasons?.[old.seasonIndex];
+  if(s&&s.tick<=18)while(s.weeks.length<20)s.weeks.push([]);
+  old.schemaVersion=71;
+  (old.migrations??=[]).push({from:70,to:71,at:new Date().toISOString()});
+  return old;
+}
 function migrateV69(old){
   const s=old.seasons?.[old.seasonIndex],C=old.club&&old.staff?.clubs?.[old.club],T=old.staff?.track;
   if(s&&C&&T)for(const role of ['hc','gm']){
@@ -15550,7 +15623,7 @@ function headCoachCard(S){
 const BRACKET_LINK='<button data-tab="playoffs">Playoff bracket</button>';
 function calendarNext(S){
   const s=cur(S),t=s.tick,id=S.club;
-  if(t<22){
+  if(t<CUP_WEEK){
     if(!s.postseason){const seeds=seedsFor(S),seed=seedIndex(seeds,id);
       return ['playoff','Playoffs',seed<0?'Out':'Seed #'+(seed+1),seed<0?'Missed the playoffs':seed===0?'First-round bye':'Wild Card round next',BRACKET_LINK];}
     const st=playoffStatus(S,id);
@@ -15812,7 +15885,13 @@ function scheduleView(){
 }
 function scheduleBody(selected){
   const s=cur(),next=s.weeks.findIndex(games=>games.some(g=>[g.home,g.away].includes(selected)&&!g.score));
-  return '<div class="sched">'+s.weeks.map((games,i)=>{
+  const P=s.nextPreseason??s.preseason,pre=P?.weeks.map((games,i)=>{
+      const g=games.find(g=>[g.home,g.away].includes(selected));if(!g)return '';
+      const home=g.home===selected,opp=home?g.away:g.home,res=g.score?resultText(g,selected):'';
+      return '<div class="sg pre'+(res?' '+res[0].toLowerCase():'')+'"><span class="sg-wk">P'+(i+1)+'</span>'+crestHtml(opp)+
+        '<div class="sg-opp"><small>Preseason · '+(home?'vs.':'at')+'</small>'+club(opp)+'</div><b>'+(res?esc(res):'—')+'</b></div>';
+    }).join('')??'';
+  return (pre?'<h3>Preseason '+(2025+P.season)+'</h3><div class="sched">'+pre+'</div><h3>Regular season '+(2025+s.number)+'</h3>':'')+'<div class="sched">'+s.weeks.map((games,i)=>{
       const g=games.find(g=>[g.home,g.away].includes(selected));
       if(!g)return '<div class="sg bye"><span class="sg-wk">W'+(i+1)+'</span><span class="sg-opp">Bye</span><b>—</b></div>';
       const home=g.home===selected,opp=home?g.away:g.home,res=g.score?resultText(g,selected):'';
@@ -15970,7 +16049,7 @@ function canWatch(S){
   const s=cur(S),id=S.club;
   if(!id)return false;
   if(s.completed<s.weeks.length)return s.weeks[s.completed].some(g=>g.home===id||g.away===id);
-  if(s.tick>=22)return false;
+  if(s.tick>=CUP_WEEK)return false;
   const P=s.postseason,seeds=P?.seeds??seedsFor(S),seed=seedIndex(seeds,id);
   if(seed<0||(P&&!playoffStatus(S,id)?.alive))return false;
   return !(seed===0&&!(P?.rounds.length));
@@ -16371,7 +16450,7 @@ function startNewGame(){applyImport(newSave());closeMenu();}
 function scoreboardCells(S){
   const id=S.club,s=cur(S),t=s.tick;
   const r=standings(S).flat().find(x=>x.id===id);
-  const week=t<=0?'PRE':t<=REGULAR_WEEKS?String(s.completed).padStart(2,'0'):t<=22?'PO':'OFF';
+  const week=t<=0?'PRE':t<=REGULAR_WEEKS?String(s.completed).padStart(2,'0'):t<=CUP_WEEK?'PO':'OFF';
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){

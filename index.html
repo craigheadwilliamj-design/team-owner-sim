@@ -1654,7 +1654,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=69;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=70;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=18;
 const EMERGENCY_RATING=45;   // Rating used for an uncovered starting spot.
 
@@ -12854,17 +12854,39 @@ function gmInterview(S,g){
 }
 
 // ---- Reviews: commitments against what happened -----------------------------------
+// Where the season stood when someone was hired: promises count only the games after it.
+function hireBaseline(S){
+  const T=S.staff.track,row=standings(S).flat().find(x=>x.id===S.club)??{w:0,l:0,t:0};
+  return {season:cur(S).number,track:T?.season??null,games:T?.games??0,starts:{...(T?.starts??{})},w:row.w,l:row.l,t:row.t};
+}
+// The games a person has been in charge for, and each player's starts in them. Without a baseline (hired before
+// save v70 and already coaching) the season counts as theirs; a baseline without starts caps them at the games.
+function tenureTrack(S,person){
+  const T=S.staff.track,b=person.since,tb=b&&b.track===T.season?b:null,games=T.games-(tb?.games??0);
+  const starts=id=>{const n=T.starts[id]??0;return tb?(tb.starts?n-(tb.starts[id]??0):Math.min(n,games)):n;};
+  return {games,starts};
+}
+const ON_FIELD=new Set(['wins','qbStarter','youth','needPosition','defense']);
 function evaluateCommitment(S,c,person){
-  const T=S.staff.track,games=Math.max(1,T.games),row=standings(S).flat().find(x=>x.id===S.club);
+  const T=S.staff.track,row=standings(S).flat().find(x=>x.id===S.club),s=cur(S);
   const since=person.hired?.season??1,snapshot=new Set(person.rosterAtHire??[]);
+  const {games:led,starts}=tenureTrack(S,person),games=Math.max(1,led);
+  if(ON_FIELD.has(c.type)&&led<=0){
+    const what={wins:'Promised '+c.target+' wins',qbStarter:'Said '+c.name+' would start at QB',youth:'Said he would play '+(c.names??[]).join(' and '),needPosition:'Asked for a starting '+c.pos,defense:'Promised a better defense'}[c.type];
+    return {status:'pending',text:what+'; no games in charge yet.'};
+  }
   switch(c.type){
-    case 'wins':{const w=row.w;return {status:w>=c.target?'kept':w>=c.target-2?'close':'broken',text:'Promised '+c.target+' wins; got '+w+'.'};}
-    case 'qbStarter':{const n=T.starts[c.playerId]??0,benched=S.depth?.order?.QB&&S.depth.order.QB[0]!==c.playerId;
-      if(n<games*.7&&benched)return {status:'broken',blame:'owner',text:'Said '+c.name+' would start at QB; he started '+n+' of '+T.games+' after you overruled him.'};
-      return {status:n>=games*.7?'kept':n>0?'close':'broken',text:'Said '+c.name+' would start at QB; he started '+n+' of '+T.games+'.'};}
-    case 'youth':{const n=c.playerIds.map(id=>T.starts[id]??0);const ok=n.filter(x=>x>=games/2).length;
+    case 'wins':{const b=person.since&&person.since.season===s.number?person.since:null,w=row.w-(b?.w??0);
+      // Hired partway through a season: hold him to his share of the schedule.
+      const season=s.weeks.flat().filter(g=>g.home===S.club||g.away===S.club).length||1,before=b?b.w+b.l+b.t:0;
+      const target=before?Math.round(c.target*Math.max(0,season-before)/season):c.target;
+      return {status:w>=target?'kept':w>=target-2?'close':'broken',text:'Promised '+c.target+' wins'+(target!==c.target?' ('+target+' over his '+(season-before)+' games)':'')+'; got '+w+'.'};}
+    case 'qbStarter':{const n=starts(c.playerId),benched=S.depth?.order?.QB&&S.depth.order.QB[0]!==c.playerId;
+      if(n<games*.7&&benched)return {status:'broken',blame:'owner',text:'Said '+c.name+' would start at QB; he started '+n+' of '+led+' after you overruled him.'};
+      return {status:n>=games*.7?'kept':n>0?'close':'broken',text:'Said '+c.name+' would start at QB; he started '+n+' of '+led+'.'};}
+    case 'youth':{const n=c.playerIds.map(starts);const ok=n.filter(x=>x>=games/2).length;
       return {status:ok===n.length?'kept':ok?'close':'broken',text:'Said he would play '+c.names.join(' and ')+'; starts: '+n.join(', ')+'.'};}
-    case 'needPosition':{const added=S.rosters[S.club].filter(p=>p.pos===c.pos&&!snapshot.has(p.id)&&(T.starts[p.id]??0)>=Math.min(6,games/2));
+    case 'needPosition':{const added=S.rosters[S.club].filter(p=>p.pos===c.pos&&!snapshot.has(p.id)&&starts(p.id)>=Math.min(6,games/2));
       return {status:added.length?'kept':'broken',blame:added.length?null:'gm',text:'Asked for a starting '+c.pos+'; '+(added.length?added.map(p=>p.name).join(', ')+' arrived and started.':'nobody new started there.')};}
     case 'defense':{const rank=pointsAllowedRank(S);return {status:rank<=12?'kept':rank<=18?'close':'broken',text:'Promised a better defense; points allowed ranked '+ordinal(rank)+'.'};}
     case 'acquirePosition':case 'draftPosition':case 'draftEarly':{
@@ -12947,7 +12969,7 @@ function hire(S,role,candidateId){
   if(!c)return 'unavailable';
   if(!c.interview)interview(S,role,candidateId);
   S.staff.market[role]=S.staff.market[role].filter(x=>x!==c);
-  c.hired={season:cur(S).number};c.commitments=c.interview.commitments;c.rosterAtHire=S.rosters[S.club].map(p=>p.id);
+  c.hired={season:cur(S).number};c.since=hireBaseline(S);c.commitments=c.interview.commitments;c.rosterAtHire=S.rosters[S.club].map(p=>p.id);
   if(role==='hc'){const qb=c.commitments.find(x=>x.type==='qbStarter');if(qb)c.qbStarter=qb.playerId;}
   C[role]=c;
   record(S,'staffHired',{role,name:c.name,contract:c.contract,statements:c.interview.statements});
@@ -13008,7 +13030,7 @@ function staffEventText(S,e){
     case 'staffHired':return 'You hired '+e.name+' as '+job(e.role)+': '+e.contract.years+' years at '+money1(e.contract.salary)+' a year. His pitch: “'+e.statements.join(' ')+'”';
     case 'candidateLost':return e.name+', whom you interviewed, took the '+job(e.role)+' job with '+teamName(e.club)+'.';
     case 'staffReview':return 'Staff review. '+e.report.map(x=>(x.role==='hc'?'Coach ':'GM ')+x.name+(x.interim?' (interim)':'')+': '+x.record.w+'–'+x.record.l+(x.record.t?'–'+x.record.t:'')+'. '+
-      (x.results.length?x.results.map(c=>c.text+' '+({kept:'Kept.',close:'Close.',broken:'Broken.'}[c.status])+(c.blame==='gm'?' He blames the GM.':c.blame==='owner'?' He says that was your call.':'')).join(' '):'Made no promises.')+(x.overrides?' You changed his lineup '+x.overrides+' time'+(x.overrides===1?'':'s')+'.':'')).join(' ');
+      (x.results.length?x.results.map(c=>c.text+' '+({kept:'Kept.',close:'Close.',broken:'Broken.',pending:'Not judged yet.'}[c.status])+(c.blame==='gm'?' He blames the GM.':c.blame==='owner'?' He says that was your call.':'')).join(' '):'Made no promises.')+(x.overrides?' You changed his lineup '+x.overrides+' time'+(x.overrides===1?'':'s')+'.':'')).join(' ');
     case 'proposalExpired':return 'The chance to sign '+e.name+' passed before you answered.';
     case 'coachObjects':return e.text;
   }
@@ -13025,7 +13047,7 @@ function staffView(){
   const C=S.staff.clubs[id],D=S.staff.directives;
   const styleChips=(x,role)=>(role==='hc'?[STYLE_LABEL[x.style.offense],STYLE_LABEL[x.style.defense],STYLE_LABEL[x.style.lineup]]:['Philosophy: '+(STYLE_LABEL[x.philosophy]??x.philosophy)]).map(t=>'<span class="tag soft">'+esc(t)+'</span>').join('');
   const card=(p,role)=>{
-    const live=p.commitments.map(c=>{const ev=evaluateCommitment(S,c,p);return '<li><span class="tag '+({kept:'up',close:'soft',broken:'down'}[ev.status])+'">'+({kept:'On track',close:'Close',broken:'Off track'}[ev.status])+'</span>'+esc(ev.text)+'</li>';}).join('');
+    const live=p.commitments.map(c=>{const ev=evaluateCommitment(S,c,p);return '<li><span class="tag '+({kept:'up',close:'soft',broken:'down',pending:'info'}[ev.status])+'">'+({kept:'On track',close:'Close',broken:'Off track',pending:'Not started'}[ev.status])+'</span>'+esc(ev.text)+'</li>';}).join('');
     return '<article class="scard"><div class="scard-h"><small>'+(role==='hc'?'Head coach':'General manager')+'</small><b>'+esc(p.name)+(p.interim?' (interim)':'')+'</b></div><div class="scard-b">'+
       '<div class="tagrow">'+'<span class="tag info">'+esc('Age '+p.age)+'</span>'+styleChips(p,role)+'</div>'+meters(p.ratings)+
       '<div class="sfacts"><div><small>Record</small><b>'+esc(p.record.w+'–'+p.record.l+(p.record.t?'–'+p.record.t:''))+'</b><span>this season</span></div>'+
@@ -13972,6 +13994,7 @@ const migrations={
   66:migrateV66,
   67:migrateV67,
   68:migrateV68,
+  69:migrateV69,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -14193,6 +14216,25 @@ function migrateV55(old){
 // A plan already announced keeps its generic spot (location) and opens there.
 // v68 -> v69: construction keeps a site file (phases, problems on site and the owner's answers, weeks behind, money
 // beyond the budget). Projects already under way carry on as planned: their files are calm, with no problems to come.
+// v70: the owner's head coach and GM keep where the season stood when they were hired, so their promises count only
+// their own games. Someone hired this season gets that baseline back from the hiring record.
+function migrateV69(old){
+  const s=old.seasons?.[old.seasonIndex],C=old.club&&old.staff?.clubs?.[old.club],T=old.staff?.track;
+  if(s&&C&&T)for(const role of ['hc','gm']){
+    const p=C[role];
+    if(!p||p.interim||p.since||p.hired?.season!==s.number)continue;
+    const ev=[...(old.events??[])].reverse().find(e=>e.type==='staffHired'&&e.role===role&&e.name===p.name&&e.season===s.number);
+    if(!ev)continue;
+    const mine=g=>g.home===old.club||g.away===old.club,before=s.weeks.slice(0,Math.min(ev.week,s.completed)).flat().filter(g=>mine(g)&&g.score);
+    const rec={w:0,l:0,t:0};
+    for(const g of before){const [a,b]=g.home===old.club?g.score:[g.score[1],g.score[0]];rec[a>b?'w':a<b?'l':'t']++;}
+    const since=T.season===s.number&&ev.week>=s.completed;
+    p.since={season:s.number,track:T.season,games:since?T.games:before.length,starts:since?{...T.starts}:null,...rec};
+  }
+  old.schemaVersion=70;
+  (old.migrations??=[]).push({from:69,to:70,at:new Date().toISOString()});
+  return old;
+}
 function migrateV68(old){
   for(const P of Object.values(old.world?.projects??{}))P.site??=newSite(true);
   old.schemaVersion=69;

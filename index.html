@@ -5119,7 +5119,7 @@ function relocationBlock(S){
 function relocationBlockText(S,code){
   return {closed:'Take ownership of a club first.',pending:'You already have an application in.',
     meeting:'The owners have a meeting on the calendar. Wait until it has been held.',
-    lockout:'No club may apply to move during the 2026 season. Applications open with the new league year, '+weekLabel(MILESTONES.leagueYear)+'.',
+    lockout:'Applications open '+weekLabel(MILESTONES.leagueYear)+', 2027.',
     cooling:'The owners turned down your last application. They will not hear another before season '+S.stadium.coolingUntil+'.',
     stayed:'You promised the city you would stay. The league will not hear an application from you before season '+S.stadium.stayUntil+'.',
     homeBuild:'You are building a new stadium at home. The league will not hear an application to leave while it goes up.',
@@ -5267,9 +5267,8 @@ function outsHtml(S){
   const leaseTag=O.owned?'~No lease: the club owns the stadium':O.lease?'Lease '+pct+'% run: free to leave':'!Lease '+pct+'% run: free in '+O.freeIn+' year'+(O.freeIn===1?'':'s');
   const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': in the bottom '+O.bottom:(O.owned?'~':'!')+'Stadium '+O.rank+' of '+O.of+': above the bottom '+O.bottom;
   const head=O.owned?'Free to leave: the club owns its stadium':O.free?'Free to leave':'Held to the lease: a buyout costs '+money(exitCost(S,S.club));
-  const why=O.owned?'':'The lease runs '+O.term+' years and has '+O.yearsLeft+' left. ';
   return '<div class="rout"><p><b>'+esc(head)+'</b></p>'+tagRow([leaseTag,qualTag])+
-    '<small>'+esc(why+'A club that owns its stadium answers to nobody. A tenant may leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls into the league’s bottom quarter by quality (the last '+O.bottom+' of '+O.of+'). The ranking moves as buildings age and are rebuilt.')+'</small></div>';
+    '</div>';
 }
 // Owner actions. Each returns a short status code; the page turns it into words.
 function fileRelocation(S,siteId,opts={}){

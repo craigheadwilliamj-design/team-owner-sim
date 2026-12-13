@@ -1673,7 +1673,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=72;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=73;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=20;      // 18 games and two byes a club
 const REGULAR_GAMES=18,HOME_GAMES=REGULAR_GAMES/2,PRESEASON_GAMES=2;
 const PLAYOFF_START=REGULAR_WEEKS+1,CUP_WEEK=REGULAR_WEEKS+4,OFFSEASON_START=CUP_WEEK+1; // ticks on the season clock
@@ -3567,7 +3567,7 @@ function moveIn(S,clubId,stadiumId,terms,season=cur(S).number){
   const W=S.world,old=W.homes[clubId];
   if(old!==undefined)endLease(S,old,season);
   const id='lease-'+W.nextLeaseId++;
-  W.leases[id]={id,stadiumId,tenant:clubId,start:terms.start??2025+season,yearsLeft:terms.yearsLeft,
+  W.leases[id]={id,stadiumId,tenant:clubId,start:terms.start??2025+season,yearsLeft:terms.yearsLeft,term:terms.term??terms.yearsLeft,
     ...(terms.temporary?{temporary:true}:{}),...(terms.stayUntil!==undefined?{stayUntil:terms.stayUntil}:{})};
   W.homes[clubId]=id;
   const st=W.stadiums[stadiumId];
@@ -3632,7 +3632,7 @@ function propertyFromLeases(S,legacy,marketOf,season){
   Object.assign(W,{stadiums:{},leases:{},homes:{},entities:{},nextStadiumId:1,nextLeaseId:1});
   const sign=(clubId,st,L)=>{
     const id='lease-'+W.nextLeaseId++;
-    W.leases[id]={id,stadiumId:st.id,tenant:clubId,start:L.temporary?L.opened:null,yearsLeft:L.yearsLeft,
+    W.leases[id]={id,stadiumId:st.id,tenant:clubId,start:L.temporary?L.opened:null,yearsLeft:L.yearsLeft,term:L.temporary?L.yearsLeft:L.term??Math.max(START_LEASE_TERM,L.yearsLeft),
       ...(L.temporary?{temporary:true}:{}),...(L.stayUntil!==undefined?{stayUntil:L.stayUntil}:{})};
     W.homes[clubId]=id;
   };
@@ -4322,7 +4322,7 @@ function stadiumParts(S){
   const summary='<section class="st-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="st-main"><p class="dk-kick">'+esc('Home of the '+teamName(id))+'</p><p class="st-name">'+esc(lease.stadium)+'</p>'+
     '<div class="tagrow"><span class="tag info">'+esc('Opened '+lease.opened)+'</span><span class="tag '+(/worn|poor|old/i.test(lease.condition)?'down':'up')+'">'+esc(conditionLabel(lease.condition))+'</span>'+
     (home&&modernityOf(home,2025+s.number)<30?'<span class="tag down">'+esc('Dated · modernity '+modernityOf(home,2025+s.number))+'</span>':'')+'</div></div>'+
-    '<div class="st-figs"><div><small>Capacity</small><b>'+lease.capacity.toLocaleString('en-US')+'</b><span>seats</span></div>'+(lease.owned?'<div><small>Lease</small><b>None</b><span>the club owns it</span></div>':'<div><small>Lease</small><b>'+lease.yearsLeft+'</b><span>years remaining</span></div>')+
+    '<div class="st-figs"><div><small>Capacity</small><b>'+lease.capacity.toLocaleString('en-US')+'</b><span>seats</span></div>'+(lease.owned?'<div><small>Lease</small><b>None</b><span>the club owns it</span></div>':'<div><small>Lease</small><b>'+lease.yearsLeft+'</b><span>'+esc('years left of '+leaseTerm(homeLease(S,id)))+'</span></div>')+
     (B0?'<div><small>'+esc(T.market+' fans')+'</small><b>'+st.homeMood+'</b><span>'+(B0.moved?'mood, waiting on the new stadium':'mood, with the club leaving')+'</span></div>':
       '<div><small>'+esc(T.market+' fans')+'</small><b>'+st.homeMood+'</b><span>mood'+(st.homeAware?', and they know we have looked elsewhere':'')+'</span></div>')+'</div></section>';
 
@@ -4817,10 +4817,10 @@ function relocationPanel(S){
       '<small>You can change this until the club moves.</small>';
     return card(body);
   }
-  let pre='';
+  let pre=outsHtml(S);
   if(S.relocations.length)pre+='<p>'+esc('Moves so far: '+S.relocations.map(m=>'season '+m.season+': '+m.from.market+' '+m.from.nickname+' to '+m.to.market+' '+m.to.nickname).join('; ')+'.')+'</p>';
   if(A?.status==='denied')pre+='<p>'+esc('The owners turned down your move to '+A.destination.name+' in season '+A.filedSeason+'.')+'</p>';
-  const rules=whyBox('Moving a club is rare. It needs three quarters of the owners, a new stadium, and the league’s fee, and the fans at home will not forgive an application. You may apply once your club has played '+RELOCATION_TENURE+' seasons in its city, and not within '+RELOCATION_COOLING+' seasons of being turned down. If they approve, the new stadium takes '+BUILD_SEASONS+' more seasons to build; you choose whether to wait at home or play in a borrowed stadium in the new city meanwhile.');
+  const rules=whyBox('Moving a club is rare. It needs three quarters of the owners, a new stadium, and the league’s fee, and the fans at home will not forgive an application. Nobody may apply during the 2026 season, or within '+RELOCATION_COOLING+' seasons of being turned down. A club is free to leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls into the league’s bottom quarter; otherwise it buys out the lease. If they approve, the new stadium takes '+BUILD_SEASONS+' more seasons to build; you choose whether to wait at home or play in a borrowed stadium in the new city meanwhile.');
   const block=relocationBlock(S);
   if(block)return card(pre+'<span class="tag info">Locked</span><p class="rlock">'+esc(relocationBlockText(S,block))+'</p>'+rules,'',' off');
   const openSites=offersOf(S).filter(x=>x.status==='open');
@@ -4847,7 +4847,7 @@ function relocationPanel(S){
     (c.fund?line('Community fund',money(c.fund),'Agreed in talks'):'')+
     line('Your share of the building',money(c.stadium))+
     line('League relocation fee',money(c.fee),'Paid to the other owners')+
-    line('Leaving your lease',money(c.exit),venueOf(S,S.club).yearsLeft+' years left')+
+    line('Leaving your lease',money(c.exit),outLine(S))+
     (rebrand?line('New nickname',money(rebrand)):'')+
     line('Filing costs',money(RELOCATION_FILING),'Not refunded if the vote fails')+
     line('Total',money(total+RELOCATION_FILING),'Your cash '+money(F.ownerCash)+' · room to borrow '+money(room))+
@@ -4875,7 +4875,10 @@ const stadiumUi={view:'overview',manage:{notice:''},rivals:{open:false},history:
 //
 // The numbers below are first guesses, not from the design bible. All money is $M.
 // ---------------------------------------------------------------------------
-const RELOCATION_TENURE=3;    // seasons a club must have played in its city before it may apply
+const RELOCATION_OPENS=2;     // no club may file during the 2026 season: filing opens with the league year of season 2 (2027)
+const LEASE_OUT=.75;          // share of a lease's term that must have run before the club is free to leave it
+const QUALITY_BOTTOM=.25;     // a club whose stadium ranks in this bottom share of the league is free to leave
+const START_LEASE_TERM=30;    // the term of every lease at the start of a league, and of an older save's leases
 const RELOCATION_COOLING=2;   // seasons to wait after the owners turn an application down
 const RELOCATION_FILING=10;   // legal and lobbying costs of filing; never refunded
 const RELOCATION_WAIT=3;      // weeks from filing to the owners' vote
@@ -5009,6 +5012,39 @@ function applyIdentity(S){
 const pendingApplication=S=>{const A=S.stadium.application;return A&&(A.status==='pending'||A.status==='approved')?A:null;};
 const clubSince=(S,id)=>S.relocations.filter(m=>m.club===id).at(-1)?.season??1; // first season in its current city
 const citySince=S=>clubSince(S,S.club);
+// ---------------------------------------------------------------------------
+// Ways out (William, Dec 13). A club is free to leave when 75% of its lease term has run, or when its stadium is in
+// the bottom quarter of the league's stadiums by quality. Otherwise it can still go by buying out the lease (the exit
+// cost: 75% of the rent still owed); a club that owns its stadium has no lease to buy, so only the quality test frees it.
+// lease.term  the length of the lease as signed (or as last extended), in years
+// ---------------------------------------------------------------------------
+const leaseTerm=L=>Math.max(L?.term??START_LEASE_TERM,L?.yearsLeft??0);
+const leaseUsed=L=>L?1-L.yearsLeft/(leaseTerm(L)||1):0;
+// A stadium's quality, 0-100: its condition and modernity, and its premium seating and fittings.
+function stadiumQuality(st,year){
+  const C=st.components,fit=Math.min(100,Math.round(60*(C?.hospitality?.suites??STANDARD_SUITES)/STANDARD_SUITES+(C?.technology?.boards==='modern'?20:0)+(C?.amenities?.concessions==='expanded'?20:0)));
+  return Math.round(conditionOf(st)*.45+modernityOf(st,year)*.4+fit*.15);
+}
+// The league's club homes, best first: one entry a building (a shared one counts once); temporary homes are left out.
+function qualityRanking(S,year=2025+cur(S).number){
+  const W=S.world,seen=new Map();
+  for(const t of clubs){const L=homeLease(S,t.id),st=W.stadiums[L?.stadiumId];if(st&&!L.temporary&&!seen.has(st.id))seen.set(st.id,{st,score:stadiumQuality(st,year)});}
+  return [...seen.values()].sort((a,b)=>b.score-a.score||a.st.id.localeCompare(b.st.id));
+}
+// Where a club stands: whether it is free to leave, and why.
+function relocationOut(S,clubId=S.club){
+  const L=homeLease(S,clubId),st=homeOf(S,clubId),owned=!!venueOf(S,clubId)?.owned,list=qualityRanking(S);
+  const bottom=Math.ceil(list.length*QUALITY_BOTTOM),at=list.findIndex(x=>x.st.id===st?.id),rank=at+1;
+  const used=owned?0:leaseUsed(L),lease=!owned&&!L?.temporary&&used>=LEASE_OUT-1e-9,quality=!L?.temporary&&at>=0&&at>=list.length-bottom;
+  const free=lease||quality;
+  return {free,lease,quality,owned,used,term:owned?null:leaseTerm(L),yearsLeft:owned?null:L?.yearsLeft??0,rank,of:list.length,bottom,score:at>=0?list[at].score:null,
+    freeIn:owned||lease?0:Math.max(0,Math.ceil(L.yearsLeft-leaseTerm(L)*(1-LEASE_OUT)-1e-9)),buyout:!free&&!owned};
+}
+// What leaving the lease costs: nothing for a club with a way out or its own building, else 75% of the rent still owed.
+function exitCost(S,clubId){
+  const lease=venueOf(S,clubId);
+  return lease.owned||relocationOut(S,clubId).free?0:round5(leaseRent(lease)*lease.yearsLeft*.75);
+}
 // Why the owner cannot file right now, or null.
 function relocationBlock(S){
   const s=cur(S);
@@ -5016,17 +5052,18 @@ function relocationBlock(S){
   if(pendingApplication(S))return 'pending';
   if(homeBuildOf(S))return 'homeBuild';
   if(S.league.meeting?.status==='scheduled')return 'meeting';
-  if(s.number-citySince(S)+(s.tick>=MILESTONES.review?1:0)<RELOCATION_TENURE)return 'tenure';
+  if(s.number<RELOCATION_OPENS-1||s.number===RELOCATION_OPENS-1&&s.tick<MILESTONES.leagueYear)return 'lockout';
+  {const O=relocationOut(S);if(!O.free&&O.owned)return 'noOut';}
   if(s.number<S.stadium.coolingUntil)return 'cooling';
   if(s.number<(S.stadium.stayUntil??0))return 'stayed';
   if(s.tick+RELOCATION_WAIT>=SEASON_TICKS)return 'late';
   return null;
 }
 function relocationBlockText(S,code){
-  const since=citySince(S);
   return {closed:'Take ownership of a club first.',pending:'You already have an application in.',
     meeting:'The owners have a meeting on the calendar. Wait until it has been held.',
-    tenure:'The league will not hear an application from a club that has played fewer than '+RELOCATION_TENURE+' seasons in its city. You can apply in the offseason of season '+(since+RELOCATION_TENURE-1)+'.',
+    lockout:'No club may apply to move during the 2026 season. Applications open with the new league year, '+weekLabel(MILESTONES.leagueYear)+'.',
+    noOut:'Your club owns '+venueOf(S,S.club).stadium+' (number '+relocationOut(S).rank+' of '+relocationOut(S).of+' in the league), so there is no lease to leave and no case to move. Once it falls into the league’s bottom '+relocationOut(S).bottom+', you are free to go.',
     cooling:'The owners turned down your last application. They will not hear another before season '+S.stadium.coolingUntil+'.',
     stayed:'You promised the city you would stay. The league will not hear an application from you before season '+S.stadium.stayUntil+'.',
     homeBuild:'You are building a new stadium at home. The league will not hear an application to leave while it goes up.',
@@ -5109,7 +5146,7 @@ function relocationCosts(S,site,estimate=false,clubId=S.club,design='standard'){
   const owned=clubId===S.club?landShare(S,site.id):0;
   const land=site.landTerms==='purchase'?round5(site.acres*LAND_PRICE*(1-owned)):0,build=stadiumCost(site,design);
   const fee=round5(80+14*Math.sqrt(m.metro)+(m.metro>here?6*Math.sqrt(m.metro-here):0));
-  const exit=lease.owned?0:round5(leaseRent(lease)*lease.yearsLeft*.75); // a club that owns its building has no lease to leave
+  const exit=exitCost(S,clubId); // nothing with a way out or a building of the club's own; else the buyout
   const fund=clubId===S.club?site.terms?.fund??0:0; // a community fund we agreed to in talks
   const stadium=Math.max(0,build+land+infra-site.publicOffer)+fund;
   return {build,land,infra,publicMoney:site.publicOffer,fund,fee,exit,stadium,total:round2(fee+exit+stadium)};
@@ -5161,6 +5198,22 @@ function relocationTerms(S,siteId,opts={}){
   const paid=relocationPay(S,total,funding);
   if(!paid)return 'short';
   return {site,nickname,marketName,funding,design,costs,rebrand,total,paid,voteWeek:cur(S).tick+RELOCATION_WAIT};
+}
+// The cost line's note: why leaving the lease is free, or what the buyout is for.
+function outLine(S){
+  const O=relocationOut(S);
+  return O.owned?'The club owns the stadium':O.lease?'Free: '+Math.round(O.used*100)+'% of the lease has run':O.quality?'Free: the stadium ranks '+O.rank+' of '+O.of:'Buyout of '+O.yearsLeft+' years left';
+}
+// The Relocation page's read on whether the club is free to leave.
+function outsHtml(S){
+  if(!S.club||!homeLease(S,S.club)||homeLease(S,S.club).temporary)return '';
+  const O=relocationOut(S),pct=Math.round(O.used*100);
+  const leaseTag=O.owned?'~No lease: the club owns the stadium':O.lease?'Lease '+pct+'% run: free to leave':'!Lease '+pct+'% run: free in '+O.freeIn+' year'+(O.freeIn===1?'':'s');
+  const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': in the bottom '+O.bottom:'!Stadium '+O.rank+' of '+O.of+': above the bottom '+O.bottom;
+  const head=O.free?'Free to leave':O.owned?'Held: the club owns its stadium':'Held to the lease: a buyout costs '+money(exitCost(S,S.club));
+  const why=O.owned?'':'The lease runs '+O.term+' years and has '+O.yearsLeft+' left. ';
+  return '<div class="rout"><p><b>'+esc(head)+'</b></p>'+tagRow([leaseTag,qualTag])+
+    '<small>'+esc(why+'A club may leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls into the league’s bottom quarter by quality (the last '+O.bottom+' of '+O.of+'). The ranking moves as buildings age and are rebuilt.')+'</small></div>';
 }
 // Owner actions. Each returns a short status code; the page turns it into words.
 function fileRelocation(S,siteId,opts={}){
@@ -5405,7 +5458,7 @@ function delayBuilds(S,r){
   for(const b of S.builds){
     if(b.delayed||cur(S).number+1>=b.opens||r()>=BUILD_DELAY)continue;
     b.delayed=true;b.opens++;syncNewProject(S,b);
-    if(b.moved&&homeLease(S,b.club).temporary)homeLease(S,b.club).yearsLeft++;
+    if(b.moved&&homeLease(S,b.club).temporary){const T=homeLease(S,b.club);T.yearsLeft++;T.term=leaseTerm(T)+1;}
     if(b.club===S.club)record(S,'buildDelayed',{stadium:b.stadium,marketName:b.destination.name,opens:b.opens});
     news(S,'Construction slips at '+b.stadium+'; it now opens for season '+b.opens);
   }
@@ -6936,7 +6989,7 @@ function aiMoveCandidates(S){
   const s=cur(S),out=[];
   for(const t of clubs){
     const lease=venueOf(S,t.id);
-    if(t.id===S.club||buildOf(S,t.id)||aiHomeBuildOf(S,t.id)||aiMoveInOf(S,t.id)||lease.owned||(lease.stayUntil??0)>s.number||s.number-clubSince(S,t.id)<AI_MOVE_TENURE)continue;
+    if(t.id===S.club||buildOf(S,t.id)||aiHomeBuildOf(S,t.id)||aiMoveInOf(S,t.id)||lease.owned||(lease.stayUntil??0)>s.number||s.number-clubSince(S,t.id)<AI_MOVE_TENURE||!relocationOut(S,t.id).free)continue; // the same ways out as the owner
     const here=localMetro(t),from=marketCoords(t.marketId);
     for(const site of offersOf(S)){
       if(site.status!=='open'||landHeld(S,site.id))continue;
@@ -7074,7 +7127,7 @@ const PROJECTS=[
     effect:'Brings the building up to modern standard: better attendance, premium and naming value. The city adds '+RENOVATION_LEASE_YEARS+' years to the lease.',
     note:'A modern stadium pays more rent. The cost depends on the building’s condition, and the city can be asked to pay part of it. Some seats are closed while the work runs.',actions:[{type:'repair'}],closes:S=>round500(capacityOf(homeOf(S,S.club))/15),
     block:(S,lease)=>lease.condition==='Modern'?'The stadium is already modern.':S.stadium.city?.status==='talks'?'Wait for the city’s answer before you fund it.':S.stadium.city?.status==='offer'?'Answer the city’s offer on the Stadium page first.':null,
-    opens:(S,lease)=>{const C=S.stadium.city;lease.condition='Modern';lease.yearsLeft+=RENOVATION_LEASE_YEARS+(C?.status==='committed'?C.offer.extraYears:0);if(C)S.stadium.city={status:'none',mayor:C.mayor};}},
+    opens:(S,lease)=>{const C=S.stadium.city;lease.condition='Modern';{const add=RENOVATION_LEASE_YEARS+(C?.status==='committed'?C.offer.extraYears:0),L=homeLease(S,S.club);if(L)L.term=leaseTerm(L)+add;lease.yearsLeft+=add;}if(C)S.stadium.city={status:'none',mayor:C.mayor};}},
   // Tiered facilities are built one tier at a time; the tier in service keeps working while the next one is built.
   // A tier's recurring cost is the whole running cost at that tier, not the increase.
   {id:'facility',group:'team',name:'Training facility',ages:WEAR.building,tiers:[
@@ -7816,7 +7869,7 @@ function slipBehindBuilds(S){
     const P=projectById(S,rec.projectId);
     if((rec.status&&rec.status!=='building')||!P?.site||rec.opens!==cur(S).number+1||P.site.behind<BUILD_FLOAT)continue;
     rec.opens++;rec.delayed=true;P.site.behind=0;syncNewProject(S,rec);
-    if(rec.moved&&homeLease(S,rec.club).temporary)homeLease(S,rec.club).yearsLeft++;
+    if(rec.moved&&homeLease(S,rec.club).temporary){const T=homeLease(S,rec.club);T.yearsLeft++;T.term=leaseTerm(T)+1;}
     siteLog(S,P,'Too far behind to open on time: the opening moves to '+(2025+rec.opens)+'.');
     if(rec===S.stadium.homeBuild)record(S,'homeBuildDelayed',{stadium:rec.stadium,opens:rec.opens});
     else record(S,'buildDelayed',{stadium:rec.stadium,marketName:rec.destination.name,opens:rec.opens});
@@ -8376,7 +8429,7 @@ function offerLease(S,orgId,preset='standard',years){
 function signTenant(S,st,org,terms){
   const W=S.world,id='lease-'+W.nextLeaseId++;
   if(org.leaseId&&W.leases[org.leaseId])endOrgLease(S,org.leaseId,'moved');
-  W.leases[id]={id,stadiumId:st.id,tenant:org.id,org:true,start:2025+cur(S).number,yearsLeft:terms.years,terms:{preset:terms.preset,rent:terms.rent,shares:terms.shares,games:terms.games,priority:terms.priority}};
+  W.leases[id]={id,stadiumId:st.id,tenant:org.id,org:true,start:2025+cur(S).number,yearsLeft:terms.years,term:terms.years,terms:{preset:terms.preset,rent:terms.rent,shares:terms.shares,games:terms.games,priority:terms.priority}};
   Object.assign(org,{venue:st.id,leaseId:id,status:'settled'});
   st.history.push({season:cur(S).number,kind:'in',org:org.id});
   refreshTier(S,st);
@@ -8441,7 +8494,7 @@ function orgsYear(S){
     if(L&&L.yearsLeft===1&&mine)record(S,'tenantExpiring',{org:org.name,stadium:W.stadiums[L.stadiumId].name});
     if(L&&L.yearsLeft<=0){
       const st=W.stadiums[L.stadiumId],stay=tenantInterest(S,st,org,L.terms)>=orgReserve(S,org)&&!(org.sport==='soccer'&&org.demand>24000&&org.strength>75);
-      if(stay){L.yearsLeft=leaseTerms(org,L.terms.preset).years;if(mine)record(S,'tenantRenewed',{org:org.name,years:L.yearsLeft});}
+      if(stay){L.yearsLeft=L.term=leaseTerms(org,L.terms.preset).years;if(mine)record(S,'tenantRenewed',{org:org.name,years:L.yearsLeft});}
       else{if(mine)record(S,'tenantLeft',{org:org.name,why:org.sport==='soccer'&&org.demand>24000?'own':'terms'});endOrgLease(S,L.id,'expired');}
     }
   }
@@ -9470,7 +9523,7 @@ function aiCapitalYear(S){
       actions:plan.lines.map(x=>({type:x.type,...(x.to!==undefined?{to:x.to}:{})})),budget:plan.total,funding:{ai:mine,...(share?{public:round2(plan.total-mine)}:{})},
       closures:plan.closes,weeks:plan.weeks,approved:n});
     const L=homeLease(S,p.club);
-    if(!p.own)L.yearsLeft+=RENOVATION_LEASE_YEARS; // the city's money buys years on the lease
+    if(!p.own){L.term=leaseTerm(L)+RENOVATION_LEASE_YEARS;L.yearsLeft+=RENOVATION_LEASE_YEARS;} // the city's money buys years on the lease
     news(S,'The '+teamName(p.club)+' renovate '+p.st.name+': '+plan.lines.map(x=>x.label.toLowerCase()).join(', ')+' ('+m1(plan.total)+(share?', the city paying '+Math.round(share*100)+'%':'')+')');
     started++;
   }
@@ -9498,7 +9551,7 @@ const aiMoveInOf=(S,clubId)=>(S.world.moveIns??[]).find(x=>x.club===clubId)??nul
 function existingMoveCosts(S,st,clubId){
   const m=marketById(S,st.marketId),lease=venueOf(S,clubId),here=homeMetro(byId.get(clubId).marketId);
   const fee=round5(80+14*Math.sqrt(m.metro)+(m.metro>here?6*Math.sqrt(m.metro-here):0));
-  const exit=lease.owned?0:round5(leaseRent(lease)*lease.yearsLeft*.75);
+  const exit=exitCost(S,clubId);
   const stadium=conditionOf(st)<60||st.status!=='available'?round1(renovationGross(st)*constructionIndex(st.marketId)):0;
   return {build:0,land:0,infra:0,publicMoney:0,fund:0,fee,exit,stadium,total:round2(fee+exit+stadium)};
 }
@@ -9713,14 +9766,14 @@ function propertyDeal(S,kind,funding='club',share){
   const st=homeOf(S,S.club),L=homeLease(S,S.club),W=S.world,F=S.finance,s=cur(S),me=ensureEntity(W,clubOwner(S.club),'club');
   if(kind==='buy'){
     const err=payFor(S,d.price,funding,st);if(err)return err;
-    st.owners=soleOwner(me);L.yearsLeft=99;bookOf(st,s.number);
+    st.owners=soleOwner(me);L.yearsLeft=L.term=99;bookOf(st,s.number);
     F.capitalLog.push({season:s.number,week:s.tick,project:'stadiumPurchase',amount:d.price,funding});
   }else if(kind==='sell'){
     const repay=propertyDebt(S,st.id);
     for(const loan of loansOn(S,st.id)){loan.balance=0;loan.status='repaid';loan.payment=0;}
     F.clubCash=round2(F.clubCash+d.price-repay);
     addTo(bookOf(st,s.number),'proceeds',d.price);
-    st.owners=soleOwner(ensureEntity(W,publicOwner(st.marketId),'public',st.marketId));L.yearsLeft=30;
+    st.owners=soleOwner(ensureEntity(W,publicOwner(st.marketId),'public',st.marketId));L.yearsLeft=L.term=30;
   }else if(kind==='stake'){
     const inv=ensureEntity(W,'investor:'+st.id,'investor',st.marketId);
     st.owners=[{entity:me,share:round2(1-d.share),control:true,distributions:true},{entity:inv,share:d.share,control:false,distributions:true}];
@@ -14570,6 +14623,7 @@ const migrations={
   69:migrateV69,
   70:migrateV70,
   71:migrateV71,
+  72:migrateV72,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -14811,6 +14865,15 @@ function shiftV70Ticks(x){
 // v71 -> v72: head coaches get a public career and hidden traits (coachProfile, the same a new coach of the same id and
 // ratings would get; salaries are left alone). Staff already on a club are known to the owner (revealed); a candidate
 // interviewed before keeps his answer about the roster as the one question he was asked.
+// v72 -> v73: leases record their term, so a club is free to leave once 75% of it has run (William, Dec 13). The
+// term of an older lease is unknown: a club's counts as START_LEASE_TERM years (or what is left, if longer), and an
+// organization's or a temporary home's as what is left.
+function migrateV72(old){
+  for(const L of Object.values(old.world?.leases??{}))if(L.term===undefined)L.term=L.org||L.temporary?L.yearsLeft:Math.max(START_LEASE_TERM,L.yearsLeft);
+  old.schemaVersion=73;
+  (old.migrations??=[]).push({from:72,to:73,at:new Date().toISOString()});
+  return old;
+}
 function migrateV71(old){
   const C=old.staff?.clubs??{};
   for(const [id,club] of Object.entries(C))for(const p of [club?.hc,club?.gm]){

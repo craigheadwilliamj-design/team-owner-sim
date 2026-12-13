@@ -90,7 +90,7 @@ const v62Save = fs.readFileSync(path.join(FIX, 'v62-save.json'), 'utf8');
 const v63Save = fs.readFileSync(path.join(FIX, 'v63-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
-const NAMES = ['coachProfile', 'traitMods', 'COACH_TRAITS', 'COACH_QUESTIONS', 'INTERVIEW_QUESTIONS', 'coachKnown', 'flawsOf', 'FLAW_LIMIT', 'returnToPool', 'coachRep', 'venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById', 'aiMoveCandidates', 'relocationTerms', 'openHomeSites', 'homeOffersOf', 'homeOfferOf', 'leasesAt', 'aiReplaceAge', 'localMetro', 'aiHomeNeed', 'AI_HOME_LEAD', 'aiFundOf', 'aiFundsYear', 'aiSpend', 'aiRoom', 'aiLimit', 'aiIncome', 'aiDesign', 'aiHomeDesign', 'AI_PHILOSOPHIES', 'aiCapitalPlans', 'aiCapitalYear', 'AI_RENO_MAX', 'AI_CITY_SHARE', 'RENOVATION_LEASE_YEARS', 'aiTenantsYear', 'existingMoveCandidates', 'existingMoveProposal', 'scheduleMoveIn', 'processMoveIns', 'aiMoveInOf', 'rivalBuildingsPanel', 'aiHomeBuilds', 'aiHomeBuildOf', 'payRepair', 'homeSite', 'mintStadium', 'ownerFor', 'DEBT_LIMIT', 'homeMetro', 'marketCoords', 'aiSeatTarget', 'HOME_SHARES', 'AI_HOME_AGE', 'applyPreset', 'setPolicy', 'newPolicy', 'setOperator', 'managementYear', 'answerProposal', 'refreshAlerts', 'briefingPanel', 'propertyReport', 'REPORT_KEEP', 'repairAll', 'ageStadium', 'partnerValue', 'dispositionsYear', 'keepScore', 'catchUpWear', 'replacedOn', 'cityDisposition', 'demolitionCost', 'demolishStadium', 'tempHome', 'repurpose', 'answerClaim', 'CLAIM_SHARE', 'formerBuildings', 'otherPropertyWeek', 'formerAction', 'formerTerms', 'stadiumProfile', 'heritageOf', 'historyPanel', 'newLegacy', 'ownerLegacy', 'record', 'WEAR_PARTS', 'setVenueStrategy', 'strategyOf', 'eventsSummary', 'bookEvents', 'ROUTINE_EVENTS', 'REGULAR_WEEKS', 'bookOf', 'MAJOR_EVENTS', 'majorBidBlock', 'majorFailures', 'awardMajor', 'majorCandidates', 'bidMajor', 'withdrawMajorBid', 'majorTake', 'majorsYear', 'cupAward', 'hostMajor', 'oneOffEntry', 'LINE_LABELS', 'RECEIPT_LINES', 'CONDITIONAL_LINES', 'exposureOf', 'sellPartner', 'partnerBlock', 'partnerValue', 'partnersWeek', 'businessYear', 'startDevelopment', 'devPlan', 'developmentsWeek', 'devAcres', 'districtOf', 'devYear', 'makeVenues', 'businessPanel', 'COLLEGES', 'makeOrgs', 'ORG_SPORTS', 'LEASE_PRESETS', 'tenantProspects', 'tenantBlock', 'tenantInterest', 'offerLease', 'signTenant', 'endOrgLease', 'terminateLease', 'tenantWeek', 'tenancyTake', 'leaseTerms', 'eventConfig', 'revenueMix', 'orgsYear', 'orgLeasesAt', 'clubLeasesAt', 'busyDays', 'CALENDAR_DAYS', 'tenantUse', 'tenantsPanel', 'fieldWide', 'homeLockers', 'orgReserve', 'moveIn', 'conditionOf', 'conditionWord', 'modernityOf', 'modernityParts', 'ageStadium', 'ageStadiums', 'catchUpWear', 'wearOf', 'newWear', 'MAINTENANCE', 'STAFFING', 'WEAR_PARTS', 'setMaintenance', 'setStaffing', 'buildingUpkeep', 'partCost', 'ticketInventory', 'parkingSpacesOf', 'transitShare', 'premiumSales', 'eventCost', 'capitalForecast', 'renovationReturns', 'stadiumAdvice', 'operationsPanel', 'controlsHome', 'gameDaySales', 'legacyLots', 'repairAll', 'renewPart', 'applyAction', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['SCHEMES', 'schemeFit', 'effRating', 'presEff', 'sponsorFactor', 'leakFactor', 'presidentOf', 'presidentPick', 'STAFF_QUESTIONS', 'INTERVIEW_LIMIT', 'GM_TRAITS', 'PRESIDENT_TRAITS', 'landLeakChance', 'pointsPerWeek', 'coachProfile', 'traitMods', 'COACH_TRAITS', 'COACH_QUESTIONS', 'INTERVIEW_QUESTIONS', 'coachKnown', 'flawsOf', 'FLAW_LIMIT', 'returnToPool', 'coachRep', 'venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById', 'aiMoveCandidates', 'relocationTerms', 'openHomeSites', 'homeOffersOf', 'homeOfferOf', 'leasesAt', 'aiReplaceAge', 'localMetro', 'aiHomeNeed', 'AI_HOME_LEAD', 'aiFundOf', 'aiFundsYear', 'aiSpend', 'aiRoom', 'aiLimit', 'aiIncome', 'aiDesign', 'aiHomeDesign', 'AI_PHILOSOPHIES', 'aiCapitalPlans', 'aiCapitalYear', 'AI_RENO_MAX', 'AI_CITY_SHARE', 'RENOVATION_LEASE_YEARS', 'aiTenantsYear', 'existingMoveCandidates', 'existingMoveProposal', 'scheduleMoveIn', 'processMoveIns', 'aiMoveInOf', 'rivalBuildingsPanel', 'aiHomeBuilds', 'aiHomeBuildOf', 'payRepair', 'homeSite', 'mintStadium', 'ownerFor', 'DEBT_LIMIT', 'homeMetro', 'marketCoords', 'aiSeatTarget', 'HOME_SHARES', 'AI_HOME_AGE', 'applyPreset', 'setPolicy', 'newPolicy', 'setOperator', 'managementYear', 'answerProposal', 'refreshAlerts', 'briefingPanel', 'propertyReport', 'REPORT_KEEP', 'repairAll', 'ageStadium', 'partnerValue', 'dispositionsYear', 'keepScore', 'catchUpWear', 'replacedOn', 'cityDisposition', 'demolitionCost', 'demolishStadium', 'tempHome', 'repurpose', 'answerClaim', 'CLAIM_SHARE', 'formerBuildings', 'otherPropertyWeek', 'formerAction', 'formerTerms', 'stadiumProfile', 'heritageOf', 'historyPanel', 'newLegacy', 'ownerLegacy', 'record', 'WEAR_PARTS', 'setVenueStrategy', 'strategyOf', 'eventsSummary', 'bookEvents', 'ROUTINE_EVENTS', 'REGULAR_WEEKS', 'bookOf', 'MAJOR_EVENTS', 'majorBidBlock', 'majorFailures', 'awardMajor', 'majorCandidates', 'bidMajor', 'withdrawMajorBid', 'majorTake', 'majorsYear', 'cupAward', 'hostMajor', 'oneOffEntry', 'LINE_LABELS', 'RECEIPT_LINES', 'CONDITIONAL_LINES', 'exposureOf', 'sellPartner', 'partnerBlock', 'partnerValue', 'partnersWeek', 'businessYear', 'startDevelopment', 'devPlan', 'developmentsWeek', 'devAcres', 'districtOf', 'devYear', 'makeVenues', 'businessPanel', 'COLLEGES', 'makeOrgs', 'ORG_SPORTS', 'LEASE_PRESETS', 'tenantProspects', 'tenantBlock', 'tenantInterest', 'offerLease', 'signTenant', 'endOrgLease', 'terminateLease', 'tenantWeek', 'tenancyTake', 'leaseTerms', 'eventConfig', 'revenueMix', 'orgsYear', 'orgLeasesAt', 'clubLeasesAt', 'busyDays', 'CALENDAR_DAYS', 'tenantUse', 'tenantsPanel', 'fieldWide', 'homeLockers', 'orgReserve', 'moveIn', 'conditionOf', 'conditionWord', 'modernityOf', 'modernityParts', 'ageStadium', 'ageStadiums', 'catchUpWear', 'wearOf', 'newWear', 'MAINTENANCE', 'STAFFING', 'WEAR_PARTS', 'setMaintenance', 'setStaffing', 'buildingUpkeep', 'partCost', 'ticketInventory', 'parkingSpacesOf', 'transitShare', 'premiumSales', 'eventCost', 'capitalForecast', 'renovationReturns', 'stadiumAdvice', 'operationsPanel', 'controlsHome', 'gameDaySales', 'legacyLots', 'repairAll', 'renewPart', 'applyAction', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -248,9 +248,11 @@ const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
 const unV72 = y => {
   if (!(y?.migrations ?? []).some(m => m.from === 71)) return y;
-  for (const C of Object.values(y.staff?.clubs ?? {})) if (C?.hc) for (const k of ['career', 'traits', 'revealed']) delete C.hc[k];
-  for (const c of y.staff?.market?.hc ?? []) {
-    delete c.career; delete c.traits;
+  for (const C of Object.values(y.staff?.clubs ?? {})) for (const p of [C?.hc, C?.gm]) if (p) for (const k of ['career', 'traits', 'revealed', 'scheme']) delete p[k];
+  if (y.staff?.president) y.staff.president = { name: y.staff.president.name };
+  if (y.staff?.market) delete y.staff.market.president;
+  for (const c of [...(y.staff?.market?.hc ?? []), ...(y.staff?.market?.gm ?? [])]) {
+    delete c.career; delete c.traits; delete c.scheme;
     if (c.interview?.asked) c.interview = { statements: c.interview.statements, commitments: c.interview.commitments };
   }
   return y;
@@ -2944,12 +2946,14 @@ test('a coach interview is four preset questions that uncover ratings as ranges,
   const [lo, hi] = c.interview.ranges.offense;
   assert(lo <= c.ratings.offense && c.ratings.offense <= hi && hi - lo <= 16, 'the answer narrows offense to a range around the truth');
   assert(c.interview.styles.offense && !c.interview.styles.defense, 'and shows his offense, not his defense');
+  assert(api.SCHEMES[c.scheme.offense] && c.interview.answers[0].text.includes(api.SCHEMES[c.scheme.offense].say), 'he describes his actual playbook');
   assert.equal(api.interview(S, 'hc', c.id, 'offense'), 'asked');
-  for (const q of ['defense', 'room', 'refs']) assert.equal(api.interview(S, 'hc', c.id, q), 'ok');
+  for (const q of ['defense', 'draft', 'room', 'refs']) assert.equal(api.interview(S, 'hc', c.id, q), 'ok');
   assert.equal(c.interview.asked.length, api.INTERVIEW_QUESTIONS);
-  assert.equal(api.interview(S, 'hc', c.id, 'gameday'), 'done', 'out of time after four');
+  assert.equal(api.interview(S, 'hc', c.id, 'gameday'), 'done', 'out of time after five');
   assert(c.interview.traits.every(t => c.traits.includes(t)), 'only real traits are uncovered');
-  assert.equal(c.interview.answers.length, 4);
+  assert.equal(c.interview.answers.length, 5);
+  assert(/early/.test(c.interview.answers[2].text), 'the draft answer names what he wants early');
   if (c.career.seasons >= 3) assert(c.interview.traits.length >= 1, 'references always turn up something on a proven coach');
 });
 
@@ -2963,7 +2967,7 @@ test('the interview room lists the questions, and the candidate card shows only 
   assert(!html.includes('data-ask='), 'no room open yet');
   api.interview(S, 'hc', c.id, 'develop');
   html = api.staffView();
-  assert(html.includes('Continue interview (3 left)'));
+  assert(html.includes('Continue interview (4 left)'));
   assert(!/<script|onerror/i.test(html));
 });
 
@@ -3007,6 +3011,70 @@ test('fired AI coaches with a career return to the pool, and careers grow each s
   if (n < 10 && hc.age < 68) assert(S.staff.market.hc.includes(hc));
 });
 
+test('GM interviews: four of eight questions; his traits change scouting, trades and how many prospects his staff sees', () => {
+  const { api, S } = owned(410);
+  api.fireStaff(S, 'gm');
+  const g = S.staff.market.gm.find(x => !x.traits.includes('smooth'));
+  assert.equal(api.coachKnown(g, { candidate: true }).ratings.scouting, undefined);
+  assert.equal(api.interview(S, 'gm', g.id, 'board'), 'ok');
+  const [lo, hi] = g.interview.ranges.scouting;
+  assert(lo <= g.ratings.scouting && g.ratings.scouting <= hi);
+  for (const q of ['plan', 'roster', 'trades']) assert.equal(api.interview(S, 'gm', g.id, q), 'ok');
+  assert(g.interview.styles.philosophy && g.interview.commitments.length > 0);
+  assert.equal(api.interview(S, 'gm', g.id, 'cap'), 'done', 'four questions for a GM');
+  const plain = { ...g, traits: [] };
+  assert.equal(api.effRating({ ...plain, traits: ['bargainer'] }, 'negotiation'), g.ratings.negotiation + 8);
+  assert.equal(api.effRating({ ...plain, traits: ['whisperer'] }, 'scouting'), g.ratings.scouting + 8);
+  assert(api.effRating({ ...plain, traits: ['overpays', 'lazy', 'bridges'] }, 'scouting') < g.ratings.scouting, 'three flaws cost everything');
+  assert.equal(api.hire(S, 'gm', g.id), 'ok');
+  g.traits = []; const base = api.pointsPerWeek(S);
+  g.traits = ['tireless']; assert.equal(api.pointsPerWeek(S), base + 1, 'a tireless staff scouts one more a week');
+  g.traits = ['lazy']; assert.equal(api.pointsPerWeek(S), base - 1);
+});
+
+test('team president: a real hire with hidden ratings; sponsors, City Hall, leaks and his own picks follow from him', () => {
+  const { api, S } = owned(411);
+  const P = api.presidentOf(S);
+  assert(P.role === 'president' && P.ratings && P.traits.length >= 2 && P.revealed, 'the president you start with is known');
+  assert.equal(api.fireStaff(S, 'president'), 'ok');
+  assert(api.presidentOf(S).interim && S.staff.market.president.length === 6);
+  const c = S.staff.market.president.find(x => !x.traits.includes('smooth'));
+  for (const q of ['sponsors', 'city', 'quiet']) assert.equal(api.interview(S, 'president', c.id, q), 'ok');
+  assert.equal(api.interview(S, 'president', c.id, 'hiring'), 'done', 'three questions for a president');
+  assert(c.interview.ranges.business && c.interview.ranges.politics && c.interview.ranges.discretion);
+  assert.equal(api.hire(S, 'president', c.id), 'ok');
+  assert.equal(api.presidentOf(S), c);
+  assert.deepEqual(S.staff.market.president, [], 'the search closes');
+  c.traits = []; c.ratings = { business: 70, politics: 70, discretion: 70, judgment: 70 };
+  assert.equal(api.sponsorFactor(S), 1);
+  c.ratings.business = 85; assert(api.sponsorFactor(S) > 1.05);
+  c.traits = ['leaky']; assert(api.leakFactor(S) > 1.1);
+  c.traits = ['tightlipped']; assert(api.leakFactor(S) < .9);
+  // Judgment: a sharp president hires on ability, a poor one on reputation.
+  const pool = S.staff.market.hc.slice(0, 6), best = [...pool].sort((a, b) => (b.ratings.offense + b.ratings.defense + b.ratings.development * .6 + b.ratings.gameday * .6) - (a.ratings.offense + a.ratings.defense + a.ratings.development * .6 + a.ratings.gameday * .6))[0];
+  c.traits = []; c.ratings.judgment = 100;
+  assert.equal(api.presidentPick(S, 'hc', pool), best);
+  const html = (() => { const g = load(); const T = g.api.save; T.club = 'club-06'; g.api.fireStaff(T, 'president'); return g.api.staffView(); })();
+  assert(html.includes('Team president search') && html.includes('(acting)'));
+});
+
+test('a coach’s scheme fits some rosters better than others', () => {
+  const { api, S } = owned(412);
+  const sch = api.SCHEMES.airraid, chart = api.clubUnits(S, 'club-06').chart;
+  const set = v => { for (const pos of sch.needs) chart[pos].forEach(p => { p.rating = v; }); };
+  set(60); const weak = api.schemeFit(chart, sch);
+  set(90); const strong = api.schemeFit(chart, sch);
+  assert(weak < 0 && strong > 0 && strong <= .6 && weak >= -.6, 'weak starters cost, strong ones help: ' + weak + ' / ' + strong);
+  const hc = api.hcOf(S, 'club-06');
+  const was = hc.scheme.offense;
+  for (const pos of ['OG', 'C', 'RB']) chart[pos].forEach(p => { p.rating = 55; }); // great passers, a weak run game
+  hc.scheme.offense = 'airraid'; hc.style.offense = 'pass';
+  const a = api.clubUnits(S, 'club-06'); hc.scheme.offense = 'powerrun';
+  const b = api.clubUnits(S, 'club-06');
+  assert.notEqual(a.passing, b.passing, 'the playbook changes the offense');
+  hc.scheme.offense = was;
+});
+
 test('v71 save upgrades to v72: every head coach gets a career and traits, an earlier interview keeps its answer', () => {
   const { api } = load();
   const old = JSON.parse(v71Save), S = api.upgrade(JSON.parse(v71Save)).save;
@@ -3022,6 +3090,12 @@ test('v71 save upgrades to v72: every head coach gets a career and traits, an ea
   assert.deepEqual(now.interview.asked, ['roster']);
   assert.deepEqual(now.interview.commitments, was.interview.commitments);
   assert.equal(now.contract.salary, was.contract.salary, 'salaries are left alone');
+  for (const t of api.clubs) assert(api.gmOf(S, t.id).traits.length >= 2, 'GMs get traits too');
+  const P = S.staff.president;
+  assert.equal(P.name, old.staff.president.name, 'the same president');
+  assert.deepEqual(P.traits, []);
+  assert.equal(api.sponsorFactor(S), 1, 'an average president: the business carries on as it was');
+  assert.equal(api.leakFactor(S), 1);
   const strip = x => { const y = unV72(JSON.parse(JSON.stringify(x))); delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old), 'nothing else changes');
   assert.deepEqual(api.validateSave(S), []);
@@ -3134,7 +3208,7 @@ test('staff page renders cards, instructions and a candidate search', () => {
   assert(html.includes('Head coach') && html.includes('instructions to the GM'));
   api.fireStaff(S, 'gm');
   html = api.staffView();
-  assert(html.includes('General manager search') && html.includes('data-interview'));
+  assert(html.includes('General manager search') && html.includes('data-room'));
   assert(!/<script|onerror/i.test(html));
 });
 

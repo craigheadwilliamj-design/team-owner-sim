@@ -524,6 +524,7 @@ ol.pbp li small{display:block}
 .sroom{background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--turf);border-radius:8px;padding:12px 16px;margin:0 0 16px;display:flex;flex-direction:column;gap:10px}
 .sroom-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .smeters.ranges .smeter{grid-template-columns:100px 1fr 56px}
+.scards.three{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .sroom h3{margin:0;font:900 1.3rem var(--display);text-transform:uppercase}
 .sroom-h span{color:var(--muted);font-size:.88rem;flex:1}
 .sroom .x{width:auto;min-height:32px;padding:2px 10px;margin:0}
@@ -2447,6 +2448,7 @@ function newSave(seed=newSeed()){
   makeStaffAll(S,r);
   seatStaff(S);
   profileStaff(S);
+  S.staff.president=firstPresident(S,S.staff.president.name);
   initDepth(S,r);
   initScouting(S);
   openRenewals(S);
@@ -3877,7 +3879,7 @@ function landPrice(S,site){
   const base=site.acres*LAND_PRICE*.25*(held?.leaked?LAND_LEAKED:LAND_QUIET);
   return round1(base+(share>=.75&&holdouts(site)?HOLDOUT_PREMIUM:0));
 }
-const landLeakChance=(S,site)=>LAND_LEAK*(1+landShare(S,site.id)*4);
+const landLeakChance=(S,site)=>LAND_LEAK*(1+landShare(S,site.id)*4)*leakFactor(S);
 function buyLand(S,siteId){
   const site=offerById(S,siteId),block=landBlock(S,site);
   if(block)return block;
@@ -3973,7 +3975,7 @@ function resolveVisit(S,v,r){
   const site=offerById(S,v.siteId),market=marketById(S,site.marketId),official=officialById(S,site.sponsor);
   const f=S.stadium.knowledge.find(x=>x.id===v.factId);
   const before={warmth:official.warmth,offer:site.publicOffer,parking:site.parking,land:site.landTerms,expires:site.expiresWeek};
-  let gain={president:3,owner:12,both:15}[v.who]+(v.signal==='serious'?8:0)+(v.discretion==='open'?3:0)+randInt(r,7)-3;
+  let gain={president:3,owner:12,both:15}[v.who]+(v.signal==='serious'?8:0)+(v.discretion==='open'?3:0)+randInt(r,7)-3+(v.who!=='owner'?Math.round((presEff(S,'politics')-70)/8):0);
   const suspicious=v.ask==='publicMoney'&&v.signal==='exploring'&&r()<.5;
   if(suspicious)gain-=14;
   official.warmth=Math.max(0,Math.min(100,official.warmth+gain));
@@ -3986,7 +3988,7 @@ function resolveVisit(S,v,r){
   }
   if(v.ask==='deadline')site.expiresWeek+=w>=45?2+(v.signal==='serious'?2:0)+(v.who!=='president'?1:0)+randInt(r,2):1;
   if(v.ask==='listen'){site.infraKnown=true;if(site.issue&&w>=50)site.issueKnown=true;}
-  const leaked=r()<(v.discretion==='quiet'?.06:.55)+(v.who!=='president'?.12:0);
+  const leaked=r()<((v.discretion==='quiet'?.06:.55)+(v.who!=='president'?.12:0))*(v.who!=='owner'?leakFactor(S):1);
   if(f){tell(f,official.id);if(leaked)leak(S,f);}
   if(leaked)news(S,site.home?byId.get(S.club).market+' ownership toured the '+site.name+' as a stadium site, sources say':byId.get(S.club).market+' ownership quietly courted '+market.name+', sources say');
   v.status='done';
@@ -9815,7 +9817,7 @@ function cityWillingness(S,approach,r,credible=cityLeverage(S).credible){
   const L=cityLeverage(S),a=CITY_APPROACH[approach];
   // Comparing cities without having looked at any is weak; a threat nobody believes backfires.
   const push=credible?a.push:approach==='threat'?-.05:a.push*.35;
-  return Math.max(0,Math.min(CITY_MAX_SHARE,.12+L.lease+L.worn+L.mood+L.small+push+(fortuneOf(S)?.city??0)+(repOf(S)?.city??0)+between(r,[-.06,.06])));
+  return Math.max(0,Math.min(CITY_MAX_SHARE,.12+L.lease+L.worn+L.mood+L.small+push+(fortuneOf(S)?.city??0)+(repOf(S)?.city??0)+politicsEdge(S)+between(r,[-.06,.06])));
 }
 function cityBlock(S){
   if(!S.club)return 'closed';
@@ -9922,7 +9924,7 @@ function startSponsorTalks(S,kind,mandate){
   if(!(m.minAnnual>0&&m.minAnnual<=T.maxFloor)||!T.terms.includes(m.maxYears)||!['sign','report'].includes(m.authority))return 'invalid';
   const r=rngFor(S.rng),bidders=pickBidders(S,r,T.sizes,T.term,T.taken?.(S)??[]);
   const f=learn(S,{kind:T.fact},['owner','president','sponsors']);
-  F[T.state]={status:'negotiating',round:0,mandate:m,bidders,value:T.value(S),bend:T.bend,startedWeek:s.tick,factId:f.id};
+  F[T.state]={status:'negotiating',round:0,mandate:m,bidders,value:round1(T.value(S)*sponsorFactor(S)),bend:T.bend,startedWeek:s.tick,factId:f.id};
   return 'ok';
 }
 const startNaming=(S,mandate)=>startSponsorTalks(S,'naming',mandate);
@@ -11795,8 +11797,8 @@ function pendingItems(S){
   if(S.staff?.directives?.rosterMoves==='owner')rosterAlerts(S).forEach((a,k)=>add({id:'roster-'+k,title:a,detail:'You handle roster moves yourself.',
     route:'depth',deadline:gameNext?t+1:null,fate:'Kickoff with the roster as it stands.',actions:[['Fix it','tab','depth']]}));
   const C=S.staff?.clubs?.[S.club];
-  for(const role of ['hc','gm'])if(C?.[role]?.interim&&!C[role].settled)add({id:'job-'+role,title:(role==='hc'?'Head coach':'General manager')+' job open',
-    detail:'An interim is filling in. Interview candidates and hire, or stay with '+C[role].name+' for now.',route:'staff',deadline:null,fate:'',actions:[['Search','tab','staff'],['Stay with the interim','settle',role]]});
+  if(C)for(const role of ['hc','gm','president']){const P=staffIn(S,role);if(P?.interim&&!P.settled)add({id:'job-'+role,title:capital(JOB_NAME[role])+' job open',
+    detail:(role==='president'?'An acting president is filling in.':'An interim is filling in.')+' Interview candidates and hire, or stay with '+P.name+' for now.',route:'staff',deadline:null,fate:'',actions:[['Search','tab','staff'],['Stay with the interim','settle',role]]});}
   if(S.owner?.succession&&!S.owner.succession.heir)add({id:'succession',title:'Name your heir',detail:'Your doctors have spoken. You hand the club on when the next season opens.',
     route:'owner',deadline:SEASON_TICKS,fate:'Your family names the heir.',actions:[['Your profile','tab','owner']]});
   const D=S.draft;
@@ -11826,7 +11828,7 @@ function waitingItems(S){
     detail:'You vote '+V.playerVote+'. '+(V.callsLeft>0?'You can call '+V.callsLeft+' owner'+(V.callsLeft===1?'':'s')+' to bring them with you, if you want.':'You have made all your calls.'),
     route:'owners',deadline:V.week,when:V.week<=now(S)+1?'Owners vote when you advance':'Owners vote after '+weekLabel(V.week),actions:[['Lobby owners','tab','owners']]}]:[];
   const C=S.staff?.clubs?.[S.club];
-  const interims=['hc','gm'].filter(role=>C?.[role]?.interim&&C[role].settled).map(role=>({id:'job-'+role,title:'Interim '+(role==='hc'?'head coach ':'general manager ')+C[role].name,
+  const interims=(C?['hc','gm','president']:[]).filter(role=>staffIn(S,role)?.interim&&staffIn(S,role).settled).map(role=>({id:'job-'+role,title:(role==='president'?'Acting ':'Interim ')+JOB_NAME[role]+' '+staffIn(S,role).name,
     detail:'You are staying with him for now. The search stays open on the Staff page whenever you want to hire.',
     route:'staff',deadline:null,when:'Until you hire',actions:[['Search','tab','staff']]}));
   return [...vote,...interims,...S.league.contests.filter(C=>C.status==='open'&&C.bid).map(C=>({id:'rights-'+C.marketId,title:'Broadcast rights in '+openMarket(C.marketId).name,
@@ -12768,7 +12770,8 @@ function makeCoachBase(r,{interim=false}={}){
     contract:{years:interim?1:between2(r,3,5),salary:interim?2:round1(5+randInt(r,90)/10)},hired:null,record:{w:0,l:0,t:0},commitments:[]};
 }
 function makeCoach(r,opts){return giveProfile(makeCoachBase(r,opts));}
-function makeGm(r,{interim=false}={}){
+function makeGm(r,opts){return giveProfile(makeGmBase(r,opts));}
+function makeGmBase(r,{interim=false}={}){
   const lo=interim?40:50,hi=interim?62:88;
   return {id:'gm-'+randomId(r),role:'gm',name:personName(r),age:between2(r,36,64),interim,...(interim?{settled:false}:{}),
     ratings:{scouting:between2(r,lo,hi),negotiation:between2(r,lo,hi),cap:between2(r,lo,hi)},philosophy:GM_PHILOSOPHIES[randInt(r,3)],
@@ -12778,19 +12781,20 @@ const coachScore=c=>c.ratings.offense+c.ratings.defense+c.ratings.development*.6
 const gmScore=g=>g.ratings.scouting+g.ratings.negotiation*.7+g.ratings.cap*.6;
 function makeStaffAll(S,r){
   S.staff.clubs=Object.fromEntries(clubs.map(t=>{
-    const hc=makeCoachBase(r),gm=makeGm(r);
+    const hc=makeCoachBase(r),gm=makeGmBase(r);
     hc.hired=gm.hired={season:Math.max(1,cur(S).number-randInt(r,4))};
     return [t.id,{hc,gm}];
   }));
   Object.assign(S.staff,{directives:{focus:'none',approach:'gm',approvalOver:null,tradeAuthority:'all'},proposals:[],passed:[],market:{hc:[],gm:[]},openings:[],
     track:{season:cur(S).number,games:0,starts:{}},nextProposalId:1});
+  S.staff.market.president=[];
 }
 // Clubs' coaches get careers and traits once their ratings are final (after seatStaff); salaries stay as drawn.
 function profileStaff(S){
-  for(const [id,C] of Object.entries(S.staff.clubs)){
-    const hc=C.hc;if(hc.traits)continue;
-    const {career,traits}=coachProfile(hc);hc.career=career;hc.traits=traits;
-    if(!hc.interim&&!career.clubs.includes(id))career.clubs.push(id);
+  for(const [id,C] of Object.entries(S.staff.clubs))for(const p of [C.hc,C.gm]){
+    if(!p||p.traits)continue;
+    applyProfile(p);
+    if(!p.interim&&!p.career.clubs.includes(id))p.career.clubs.push(id);
   }
 }
 const hcOf=(S,id)=>S.staff.clubs[id].hc;
@@ -12820,7 +12824,7 @@ function clubUnits(S,id){
   const hc=S.staff?.clubs?.[id]?.hc;
   const u=S.practice?personnel(activesFor(S,id),lineupCoach(S,id)):personnel(S.rosters[id],hc);
   if(!hc)return u;
-  const m=traitMods(hc),o=(hc.ratings.offense-65)*.08+m.offense+m.all,d=(hc.ratings.defense-65)*.08+m.defense+m.all;
+  const m=traitMods(hc),o=(hc.ratings.offense-65)*.08+m.offense+m.all+schemeFit(u.chart,schemeFor(hc,'offense')),d=(hc.ratings.defense-65)*.08+m.defense+m.all+schemeFit(u.chart,schemeFor(hc,'defense'));
   u.passing+=o+(hc.style.offense==='pass'?.8:0);u.rushing+=o+(hc.style.offense==='run'?.8:0);
   u.pressure+=d+(hc.style.defense==='pressure'?.8:0);u.coverage+=d+(hc.style.defense==='coverage'?.8:0);u.runDefense+=d;
   u.passRate=PASS_RATE[hc.style.offense];u.gameday=hc.ratings.gameday+m.gameday;
@@ -12833,8 +12837,8 @@ const devFactor=(S,id)=>{const hc=S.staff?.clubs?.[id]?.hc;return (hc?.72+hc.rat
 
 const approachFor=(S,id)=>id===S.club&&S.staff.directives.approach!=='gm'?S.staff.directives.approach:gmOf(S,id).philosophy;
 const focusFor=(S,id)=>id===S.club?FOCUS_GROUPS[S.staff.directives.focus]??[]:[];
-const tradeFactor=S=>S?.staff?.clubs&&S.club?1.12-gmOf(S,S.club).ratings.negotiation*.0016:1.04;
-const askFactor=(S,id)=>S?.staff?.clubs?.[id]?1.06-gmOf(S,id).ratings.negotiation*.0012:1;
+const tradeFactor=S=>S?.staff?.clubs&&S.club?1.12-effRating(gmOf(S,S.club),'negotiation')*.0016+gmTradeEdge(gmOf(S,S.club)):1.04;
+const askFactor=(S,id)=>S?.staff?.clubs?.[id]?1.06-effRating(gmOf(S,id),'negotiation')*.0012:1;
 
 // The owner's club: count who starts each game, for coach and GM reviews.
 function trackStarts(S,units,games){
@@ -12855,14 +12859,16 @@ function creditRecords(S,games){
   }
 }
 
-// ---- Hidden traits and coaching careers ------------------------------------------------
-// Every head coach has a public career (seasons as a head coach, record, playoff trips, clubs) and 2-4 hidden
-// traits, good and bad, that change how his teams play. Both come from his id and ratings (coachProfile), so a
-// save upgraded from before traits gets the same profile a new coach would. Proven coaches last because they are
-// good: a long career needs good ratings, and a veteran carries at most one flaw. Candidates' ratings, styles and
-// traits are hidden until the owner uncovers them in an interview (coach.interview: asked questions, rating ranges,
-// styles and traits learned). Staff on the owner's club are fully known unless hired from an interview and not yet
-// reviewed (coach.revealed is set at the first season review).
+// ---- Hidden traits and careers ------------------------------------------------------------
+// Every head coach, GM and team president has a public career and 2-4 hidden traits, good and bad, that change how
+// he does the job. Both come from his id and ratings (staffProfile), so a save upgraded from before traits gets the
+// same profile a new hire would. Proven people last because they are good: a long career needs good ratings, and a
+// veteran carries at most one flaw. Head coaches also run a named offense and defense (coach.scheme) that fits some
+// rosters better than others. A candidate's ratings, styles and traits are hidden until the owner uncovers them in an
+// interview (person.interview: questions asked, rating ranges, styles and traits learned); someone hired from an
+// interview is fully known after his first season review (person.revealed). The team president (S.staff.president)
+// works only for the owner's club.
+const STAFF_RATINGS={hc:['offense','defense','development','gameday'],gm:['scouting','negotiation','cap'],president:['business','politics','discretion','judgment']};
 const COACH_TRAITS={
   playcaller:{label:'Gifted play-caller',good:true,family:'offense',text:'His offenses score more than their talent says.'},
   predictable:{label:'Predictable play-caller',good:false,family:'offense',text:'Defenses know what is coming.'},
@@ -12877,62 +12883,120 @@ const COACH_TRAITS={
   losesroom:{label:'Loses the room',good:false,family:'room',text:'When the losses pile up, his players quit on him.'},
   teamplayer:{label:'Team player',good:true,family:'owner',text:'Takes your lineup changes in stride.'},
   stubborn:{label:'Stubborn',good:false,family:'owner',text:'Takes every lineup change you make personally.'},
-  smooth:{label:'Smooth talker',good:false,family:'any',mask:true,text:'Interviews better than he coaches: his answers oversold him.'},
+  smooth:{label:'Smooth talker',good:false,family:'any',mask:true,text:'Interviews better than he works: his answers oversold him.'},
 };
-const TRAIT_CLASH=[['playcaller','predictable'],['defmind','soft'],['teacher','neglect'],['clutch','clock'],['motivator','volatile'],['motivator','losesroom'],['teamplayer','stubborn']];
-const FLAW_LIMIT=3; // this many real flaws and the whole team plays worse
+const GM_TRAITS={
+  whisperer:{label:'Draft whisperer',good:true,family:'draft',text:'Reads prospects better than his scouting rating says.'},
+  hypeproof:{label:'Ignores the hype',good:true,family:'draft',text:'Combine buzz and mock drafts do not move his board.'},
+  hypebuyer:{label:'Buys the hype',good:false,family:'draft',text:'Falls for workout warriors and the buzz around them.'},
+  tireless:{label:'Tireless scouting staff',good:true,family:'scouting',text:'His scouts cover more prospects each week.'},
+  lazy:{label:'Thin scouting staff',good:false,family:'scouting',text:'His scouts cover fewer prospects each week.'},
+  bargainer:{label:'Hard bargainer',good:true,family:'trades',text:'Gets more out of every negotiation.'},
+  overpays:{label:'Overpays',good:false,family:'trades',text:'Gives up too much to get his man.'},
+  connected:{label:'Well liked around the league',good:true,family:'coach',text:'Other GMs call him first and ask less.'},
+  bridges:{label:'Burns bridges',good:false,family:'coach',text:'Other GMs make him pay more in trades.'},
+  smooth:COACH_TRAITS.smooth,
+};
+const PRESIDENT_TRAITS={
+  dealmaker:{label:'Dealmaker',good:true,family:'sponsors',text:'Sponsors pay more when he runs the talks.'},
+  softsell:{label:'Soft seller',good:false,family:'sponsors',text:'Leaves money on the table with sponsors.'},
+  cityhall:{label:'Friends at City Hall',good:true,family:'city',text:'Officials warm to him and cities give more.'},
+  abrasive:{label:'Abrasive',good:false,family:'city',text:'Officials cool on him and cities give less.'},
+  tightlipped:{label:'Tight-lipped',good:true,family:'discretion',text:'Your secrets stay secret.'},
+  leaky:{label:'Leaky',good:false,family:'discretion',text:'What he knows ends up in the papers.'},
+  eye:{label:'Eye for talent',good:true,family:'hiring',text:'When he has to hire a coach or GM, he picks well.'},
+  cronies:{label:'Hires his friends',good:false,family:'hiring',text:'When he has to hire, he picks people he knows.'},
+  smooth:COACH_TRAITS.smooth,
+};
+const ROLE_TRAITS={hc:COACH_TRAITS,gm:GM_TRAITS,president:PRESIDENT_TRAITS};
+const ALL_TRAITS={...COACH_TRAITS,...GM_TRAITS,...PRESIDENT_TRAITS};
+const TRAIT_CLASH=[['playcaller','predictable'],['defmind','soft'],['teacher','neglect'],['clutch','clock'],['motivator','volatile'],['motivator','losesroom'],['teamplayer','stubborn'],
+  ['whisperer','hypebuyer'],['hypeproof','hypebuyer'],['tireless','lazy'],['bargainer','overpays'],['connected','bridges'],
+  ['dealmaker','softsell'],['cityhall','abrasive'],['tightlipped','leaky'],['eye','cronies']];
+const FLAW_LIMIT=3; // this many real flaws and he does the whole job worse
 const traitsOf=c=>c?.traits??[];
-const flawsOf=c=>traitsOf(c).filter(t=>COACH_TRAITS[t]&&!COACH_TRAITS[t].good&&!COACH_TRAITS[t].mask);
+const flawsOf=c=>traitsOf(c).filter(t=>ALL_TRAITS[t]&&!ALL_TRAITS[t].good&&!ALL_TRAITS[t].mask);
 const coachRng=(c,label='')=>{let h=2166136261;for(const ch of String(c.id)+':'+label)h=Math.imul(h^ch.charCodeAt(0),16777619);return rngFor({state:h>>>0});};
-function coachProfile(c){
-  const r=coachRng(c,'profile'),R=c.ratings,low=Math.min(R.offense,R.defense,R.development,R.gameday),avg=(R.offense+R.defense+R.development+R.gameday)/4;
-  // Only good coaches last: the weakest rating caps how long he has been a head coach.
+
+// Head coaches' playbooks. Each fits one style; a roster strong where the scheme needs it plays up to it.
+const SCHEMES={
+  airraid:{label:'Air Raid',side:'offense',style:'pass',needs:['QB','WR'],say:'Four wide, quick game. The quarterback reads it before the snap and gets it out. We will throw it fifty times if they let us.'},
+  spread:{label:'Spread option',side:'offense',style:'pass',needs:['QB','WR','RB'],say:'Spread them out and make them defend every blade of grass. Run-pass options on every snap, and a quarterback who can move.'},
+  westcoast:{label:'West Coast',side:'offense',style:'pass',needs:['QB','TE','WR'],say:'Short, timed passes as an extension of the run game. Get the ball to playmakers in space and let them go.'},
+  prostyle:{label:'Pro-style',side:'offense',style:'balanced',needs:['QB','OT','TE'],say:'Under center, play-action, a real fullback when we need one. Two tight ends, and the quarterback runs the whole thing at the line.'},
+  widezone:{label:'Outside zone',side:'offense',style:'run',needs:['OT','OG','RB'],say:'Outside zone and bootlegs off it. One cut and go. Linemen who move win in my system, not the biggest ones.'},
+  powerrun:{label:'Power run',side:'offense',style:'run',needs:['OG','C','RB'],say:'Gap scheme, pulling guards, downhill. We line up and tell you where we are going, and you still cannot stop it.'},
+  blitz34:{label:'3-4 pressure',side:'defense',style:'pressure',needs:['DE','LB'],say:'A 3-4 front with zone blitzes. Five rushers from anywhere, and the quarterback never knows which ones.'},
+  multiple:{label:'Multiple front',side:'defense',style:'pressure',needs:['DE','DT','LB'],say:'Four-man line one snap, three the next. We disguise everything and bring pressure off the edges.'},
+  over43:{label:'4-3 over',side:'defense',style:'balanced',needs:['DT','LB'],say:'A 4-3 over front. Stop the run with four, keep the linebackers clean, and make them one-dimensional.'},
+  cover3:{label:'Single-high Cover 3',side:'defense',style:'balanced',needs:['S','CB'],say:'One deep safety, the other one in the box. Sound, simple, and our corners have to win one on one.'},
+  tampa2:{label:'Tampa 2',side:'defense',style:'coverage',needs:['LB','S'],say:'Two deep, the middle linebacker carries the seam. Nothing over the top, ever. Make them drive and tackle what is in front of you.'},
+  quarters:{label:'Quarters',side:'defense',style:'coverage',needs:['CB','S'],say:'Quarters coverage. Four deep, safeties fit the run, and the corners have to be good enough to play man inside it.'},
+};
+const schemeFor=(c,side)=>SCHEMES[c?.scheme?.[side]];
+// How well the starters a scheme leans on suit it: up to +/-0.6 on that side of the ball.
+function schemeFit(chart,sch){
+  if(!sch||!chart)return 0;
+  const top=sch.needs.flatMap(pos=>(chart[pos]??[]).filter(p=>!p.out).slice(0,Math.max(1,startersAt(pos)))).map(p=>p.rating);
+  if(!top.length)return 0;
+  const avg=top.reduce((a,b)=>a+b,0)/top.length;
+  return Math.max(-.6,Math.min(.6,(avg-71)*.08));
+}
+function staffProfile(c){
+  const role=c.role,keys=STAFF_RATINGS[role],r=coachRng(c,'profile'),R=keys.map(k=>c.ratings[k]),low=Math.min(...R),avg=R.reduce((a,b)=>a+b,0)/R.length;
+  // Only good people last: the weakest rating caps how long he has done the job.
   const cap=c.interim?randInt(r,2):low>=68?16:low>=63?4:low>=57?2:1;
   const seasons=Math.max(0,Math.min(cap,c.age-36,randInt(r,cap+1)+(cap>=16&&r()<.5?randInt(r,4):0)));
   const pct=Math.max(.25,Math.min(.75,.5+(avg-68)*.011+(r()-.5)*.12));
   const games=seasons*REGULAR_GAMES,w=Math.round(games*pct),t=games?randInt(r,Math.min(3,seasons)+1):0;
   const playoffs=Array.from({length:seasons},()=>r()<Math.max(0,pct-.35)*1.4).filter(Boolean).length;
   const ids=clubs.map(x=>x.id),stints=seasons?1+Math.min(3,Math.floor(seasons/5)+randInt(r,2)):0;
-  const career={seasons,w,l:Math.max(0,games-w-t),t,playoffs,clubs:Array.from({length:stints},()=>ids[randInt(r,ids.length)])};
-  // Traits: better coaches lean good; a long career leaves room for at most one flaw.
-  const q=Math.max(0,Math.min(1,(avg-52)/36)),n=2+randInt(r,3),traits=[];
+  const career={seasons,w,l:Math.max(0,games-w-t),t,playoffs,clubs:Array.from({length:stints},()=>ids[randInt(r,ids.length)]).slice(0,seasons)}; // no more stops than seasons
+  // Traits: better people lean good; a long career leaves room for at most one flaw.
+  const table=ROLE_TRAITS[role],q=Math.max(0,Math.min(1,(avg-52)/36)),n=2+randInt(r,3),traits=[];
   for(let i=0;i<n*4&&traits.length<n;i++){
-    const good=r()<.3+.5*q,pool=Object.keys(COACH_TRAITS).filter(k=>!!COACH_TRAITS[k].good===good&&!traits.includes(k)&&!TRAIT_CLASH.some(([a,b])=>(a===k&&traits.includes(b))||(b===k&&traits.includes(a))));
+    const good=r()<.3+.5*q,pool=Object.keys(table).filter(k=>!!table[k].good===good&&!traits.includes(k)&&!TRAIT_CLASH.some(([a,b])=>(a===k&&traits.includes(b))||(b===k&&traits.includes(a))));
     if(!pool.length)continue;
     const k=pool[randInt(r,pool.length)];
-    if(!good&&seasons>=5&&traits.some(x=>!COACH_TRAITS[x].good))continue;
+    if(!good&&seasons>=5&&traits.some(x=>!table[x].good))continue;
     traits.push(k);
   }
-  return {career,traits};
+  const out={career,traits};
+  if(role==='hc'){const rs=coachRng(c,'scheme'),pick=side=>{const opts=Object.keys(SCHEMES).filter(k=>SCHEMES[k].side===side&&SCHEMES[k].style===c.style[side]);return opts[randInt(rs,opts.length)];};
+    out.scheme={offense:pick('offense'),defense:pick('defense')};}
+  return out;
 }
-function giveProfile(c){
-  if(c.role!=='hc'||c.traits)return c;
-  const {career,traits}=coachProfile(c);c.career=career;c.traits=traits;
-  // Proven coaches ask for more.
-  if(!c.interim)c.contract.salary=round1(c.contract.salary+Math.min(5,career.seasons*.3+career.playoffs*.4));
+const coachProfile=staffProfile;
+function applyProfile(c,{pay=false}={}){
+  const P=staffProfile(c);c.career=P.career;c.traits=P.traits;if(P.scheme)c.scheme=P.scheme;
+  // Proven people ask for more.
+  if(pay&&!c.interim)c.contract.salary=round1(c.contract.salary+Math.min(c.role==='hc'?5:2,P.career.seasons*(c.role==='hc'?.3:.12)+P.career.playoffs*(c.role==='hc'?.4:.15)));
   return c;
 }
+const giveProfile=c=>c.traits?c:applyProfile(c,{pay:true});
 const careerPct=k=>{const g=k.w+k.l+k.t;return g?(k.w+.5*k.t)/g:null;};
 function careerLine(c){
-  const k=c.career;
-  if(!k||!k.seasons)return c.interim?'Interim head coach, a career assistant.':'First-time head coach, after years as a coordinator.';
-  return k.seasons+' season'+(k.seasons===1?'':'s')+' as a head coach, '+k.w+'–'+k.l+(k.t?'–'+k.t:'')+', '+(k.playoffs?k.playoffs+' playoff trip'+(k.playoffs===1?'':'s'):'no playoff trips')+'.';
+  const k=c.career,job={hc:'head coach',gm:'general manager',president:'team president'}[c.role];
+  if(!k||!k.seasons)return c.interim?(c.role==='hc'?'Interim head coach, a career assistant.':'Acting '+job+', promoted from inside.'):
+    {hc:'First-time head coach, after years as a coordinator.',gm:'First-time general manager, after years as a personnel director.',president:'First-time team president, after years in a front office.'}[c.role];
+  const yrs=k.seasons+' season'+(k.seasons===1?'':'s')+' as a '+job;
+  if(c.role==='president'){const where=[...new Set(k.clubs)].map(id=>byId.get(id)?.market).filter(Boolean);return yrs+(where.length?', in '+where.join(' and '):'')+'.';}
+  return yrs+', '+k.w+'–'+k.l+(k.t?'–'+k.t:'')+', '+(k.playoffs?k.playoffs+' playoff trip'+(k.playoffs===1?'':'s'):'no playoff trips')+'.';
 }
-// What the rest of the league sees in a coach: proven ones by their record, newcomers by word of mouth.
+// What the rest of the league sees in someone: proven people by their record, newcomers by word of mouth.
 function coachRep(c){
-  const k=c.career,pct=k&&careerPct(k);
-  const buzz=(coachRng(c,'rep')()-.5)*50;
-  return k&&k.seasons>=3?240+(pct-.5)*200+k.playoffs*4:coachScore(c)+buzz;
+  const k=c.career,pct=k&&careerPct(k),buzz=(coachRng(c,'rep')()-.5)*50,score=c.role==='gm'?gmScore(c)*1.2:coachScore(c);
+  return k&&k.seasons>=3?240+(pct-.5)*200+k.playoffs*4:score+buzz;
 }
-// Fold a season's record into a coach's career.
+// Fold a season's record into a career.
 function bankCareer(c){
-  if(c.role!=='hc'||c.interim||!c.career)return;
+  if(c.interim||!c.career||c.role==='president')return;
   const g=c.record.w+c.record.l+c.record.t;
   if(!g)return;
   const k=c.career;k.seasons++;k.w+=c.record.w;k.l+=c.record.l;k.t+=c.record.t;
   c.record={w:0,l:0,t:0};
 }
-// What his traits do on the field.
+// What a head coach's traits do on the field.
 function traitMods(c){
   const m={offense:0,defense:0,all:0,gameday:0,dev:0,trust:1};
   if(!c?.traits)return m;
@@ -12947,36 +13011,83 @@ function traitMods(c){
   if(flawsOf(c).length>=FLAW_LIMIT)m.all-=1.2;
   return m;
 }
+// A GM's or president's rating as it works: traits push it, and too many flaws pull everything down.
+const TRAIT_RATING={whisperer:['scouting',8],bargainer:['negotiation',8],overpays:['negotiation',-8],dealmaker:['business',8],softsell:['business',-8],
+  cityhall:['politics',8],abrasive:['politics',-8],tightlipped:['discretion',12],leaky:['discretion',-12],eye:['judgment',12],cronies:['judgment',-12]};
+function effRating(p,k){
+  if(!p?.ratings)return 70;
+  let v=p.ratings[k]??70;
+  for(const t of traitsOf(p))if(TRAIT_RATING[t]?.[0]===k)v+=TRAIT_RATING[t][1];
+  if(flawsOf(p).length>=FLAW_LIMIT)v-=5;
+  return v;
+}
+const gmHype=g=>traitsOf(g).includes('hypeproof')?.5:traitsOf(g).includes('hypebuyer')?1.8:1;
+const gmPoints=g=>traitsOf(g).includes('tireless')?1:traitsOf(g).includes('lazy')?-1:0;
+const gmTradeEdge=g=>traitsOf(g).includes('connected')?-.02:traitsOf(g).includes('bridges')?.03:0;
+// The president's effect, neutral at 70: sponsor money, City Hall, leaks, and his picks when he must hire.
+const presidentOf=S=>S.staff?.president;
+const presEff=(S,k)=>effRating(presidentOf(S),k);
+const sponsorFactor=S=>1+(presEff(S,'business')-70)*.004;
+const politicsEdge=S=>(presEff(S,'politics')-70)*.0015;
+const leakFactor=S=>Math.max(.4,Math.min(1.8,1-(presEff(S,'discretion')-70)*.015));
 
-// ---- The interview: preset questions, four per candidate ------------------------------
-const INTERVIEW_QUESTIONS=4;
-const COACH_QUESTIONS=[
-  {id:'offense',q:'How would you run our offense?',rating:'offense',style:'offense'},
-  {id:'defense',q:'What does your defense look like?',rating:'defense',style:'defense'},
-  {id:'develop',q:'How do you bring young players along?',rating:'development',style:'lineup'},
-  {id:'gameday',q:'Down four, two minutes left, fourth and two at midfield. Walk me through it.',rating:'gameday'},
-  {id:'room',q:'How do you run a locker room?'},
-  {id:'owner',q:'How will you work with me and the general manager?'},
-  {id:'roster',q:'What would you do with this roster?'},
-  {id:'refs',q:'Who can I call about you?'},
-];
+// ---- The interview: preset questions ---------------------------------------------------
+const INTERVIEW_LIMIT={hc:5,gm:4,president:3};
+const INTERVIEW_QUESTIONS=INTERVIEW_LIMIT.hc;
+const STAFF_QUESTIONS={
+  hc:[
+    {id:'offense',q:'What offense do you run? Walk me through the playbook.',rating:'offense',style:'offense',family:'offense'},
+    {id:'defense',q:'What defense do you run, and what does it need?',rating:'defense',style:'defense',family:'defense'},
+    {id:'develop',q:'How do you develop young players?',rating:'development',style:'lineup',family:'develop'},
+    {id:'draft',q:'What do you want from the draft, and will rookies play for you?',style:'lineup',family:'develop'},
+    {id:'gameday',q:'Down four, two minutes left, fourth and two at midfield. Walk me through it.',rating:'gameday',family:'gameday'},
+    {id:'room',q:'How do you run a locker room?',family:'room'},
+    {id:'owner',q:'How will you work with me and the general manager?',family:'owner'},
+    {id:'roster',q:'What would you do with this roster?'},
+    {id:'refs',q:'Who can I call about you?'},
+  ],
+  gm:[
+    {id:'board',q:'Walk me through how you build a draft board.',rating:'scouting',family:'draft'},
+    {id:'scouts',q:'How big is your scouting staff, and how do you run it?',family:'scouting'},
+    {id:'trades',q:'How do you approach a trade?',rating:'negotiation',family:'trades'},
+    {id:'cap',q:'How would you manage our salary cap?',rating:'cap'},
+    {id:'plan',q:'Win now or build for later?',style:'philosophy'},
+    {id:'coach',q:'How will you work with the head coach and the rest of the league?',family:'coach'},
+    {id:'roster',q:'What does this roster need?'},
+    {id:'refs',q:'Who can I call about you?'},
+  ],
+  president:[
+    {id:'sponsors',q:'How would you sell our naming rights and sponsorships?',rating:'business',family:'sponsors'},
+    {id:'city',q:'How do you deal with City Hall?',rating:'politics',family:'city'},
+    {id:'quiet',q:'If we look at other cities or a new stadium, who finds out?',rating:'discretion',family:'discretion'},
+    {id:'hiring',q:'If I am away and a coach or GM job opens, how do you pick?',rating:'judgment',family:'hiring'},
+    {id:'refs',q:'Who can I call about you?'},
+  ],
+};
+const COACH_QUESTIONS=STAFF_QUESTIONS.hc;
 const STYLE_ANSWER={
-  pass:'I want the ball in the air. Spread them out and make the defense cover the whole field.',
-  balanced:'We take what the defense gives us. Run it to set up the pass and keep them guessing.',
-  run:'We are going to run the football. Physical up front, play-action off it.',
-  pressure:'We come after the quarterback. Five, six rushers, and we make him uncomfortable every snap.',
-  coverage:'Nothing deep, nothing easy. Make them drive the length of the field and they will make a mistake.',
+  pass:'I want the ball in the air.',balanced:'We take what the defense gives us.',run:'We are going to run the football.',
+  pressure:'We come after the quarterback.',coverage:'Nothing deep, nothing easy.',
   youth:'If a young player is close, he plays. Reps are how they get better.',
   merit:'The best player plays. Age and contract do not come into it.',
   veteran:'Young players earn it in practice. On Sunday I trust the men who have done it.',
+  'win-now':'Honestly? Win now. Every year you do not compete is a year wasted.',
+  rebuild:'Build. Draft picks, young players, cap room. Then we win for a long time.',
 };
 const BAND_ANSWER={
   offense:['Offense is not really my background. I would lean on my coordinator.','My offenses have been solid. I know what I am doing on that side.','My offenses score. I have called plays at every level.'],
   defense:['I will be honest, defense is where I lean on my staff.','My defenses have held up. We are sound and we tackle.','My defenses are the reason we win. I build them myself.'],
   development:['Player development is my coordinators’ job, mostly.','Every player on my roster gets coached, starters or not.','Look at the players who came through my rooms. They got better.'],
   gameday:['I would probably punt it and trust the defense.','I go for it. I have the call ready before the series starts.','I have been in that spot a hundred times. Timeout before, and I already know the call.'],
+  scouting:['We take the consensus board and adjust a little. The experts are usually right.','Our scouts see every top prospect twice. The board is ours, not the media’s.','I have found starters in the fourth round for years. Our board is nobody else’s.'],
+  negotiation:['I like to get deals done quickly. I do not haggle much.','I know what a player is worth and I do not go past it.','I win negotiations. Agents and other GMs know I will walk away.'],
+  cap:['The cap is the cap people’s job. I find players.','We stay under the cap and keep some room each year.','I can show you the next four years of our cap on one page. No surprises, no dead money.'],
+  business:['Sponsorship is not where I made my name, to be honest.','I have sold naming rights before. I know the market.','I have closed the biggest naming deals in the league. Companies call me.'],
+  politics:['I keep my head down at City Hall. Politics is not my thing.','I know how to get a meeting and how to ask for something.','I have mayors on speed dial. I know what they need before they do.'],
+  discretion:['I will be honest, things get out. That is the business.','We keep it inside the building as best we can.','Nobody finds out anything I do not want them to know.'],
+  judgment:['I would hire whoever has the biggest name. That is the safe choice.','I would look at their record and call around.','I would find the best one, not the most famous one. I have done it before.'],
 };
-// What the owner notices when a trait shows (good ones a candidate brings up himself; flaws slip out).
+// What the owner notices when a trait shows (strengths a candidate brings up himself; flaws slip out).
 const TRAIT_TELL={
   playcaller:'He sketches three of his plays on your whiteboard from memory, each built off the last. This man can call a game.',
   predictable:'Asked what he does when a defense takes away his favorite play, he describes the same play again.',
@@ -12991,39 +13102,81 @@ const TRAIT_TELL={
   losesroom:'Asked about his worst season, he blames the players. That kind of thing gets back to a locker room.',
   teamplayer:'He wants to hear what you think of the depth chart. He sees the GM and you as partners.',
   stubborn:'He says the lineup is his and his alone. He will not take kindly to an owner moving players around.',
-  smooth:'Everyone you call says the same thing: he interviews better than he coaches.',
+  smooth:'Everyone you call says the same thing: he interviews better than he works.',
+  whisperer:'He names a late-round pick of his who became a starter, and exactly what he saw in him that nobody else did.',
+  hypeproof:'He says he never watches the combine on television. The tape is the tape.',
+  hypebuyer:'His eyes light up talking about a forty time. He mentions three prospects, all of them combine stars.',
+  tireless:'He has a scout in every region and a second crew that only watches small schools.',
+  lazy:'He mentions his scouting staff got cut back at his last job, and he never fought to rebuild it.',
+  bargainer:'He tells you how he walked away from a deal twice and got it a week later for less.',
+  overpays:'He talks about the players he went and got, but never what they cost. They cost a lot.',
+  connected:'He took two calls from other GMs during the interview. They wanted his advice.',
+  bridges:'He calls two other GMs “clowns.” Word like that gets around the league.',
+  dealmaker:'He has a list of thirty companies and what each one wants, and he has met most of their chief executives.',
+  softsell:'He says he likes to “keep sponsors happy” and to “not squeeze too hard.”',
+  cityhall:'He mentions the mayor by first name. He has helped three cities pass stadium bonds.',
+  abrasive:'He calls the city council “a bunch of amateurs.” He will say that to their faces.',
+  tightlipped:'You ask about his last club’s relocation search. He smiles and does not answer.',
+  leaky:'He tells you, unprompted, three things about his last club that should never have left the building.',
+  eye:'He walks you through two hires he made that nobody else wanted. Both worked.',
+  cronies:'Every name he brings up as a hire is someone he worked with before.',
 };
 const ROOM_GENERIC=['I keep it simple. Be on time, play hard, take care of each other.','My door is open. I want the players to own the room.'];
 const OWNER_GENERIC=['You will hear from me every week. No surprises.','The GM finds the players and I coach them. We will be fine.'];
-const familyOf=qid=>({offense:'offense',defense:'defense',develop:'develop',gameday:'gameday',room:'room',owner:'owner'}[qid]);
+const SCOUT_GENERIC=['We have the usual setup: area scouts, cross-checkers, and me on the top fifty.','Scouting is the job. I am on the road every fall.'];
+const GM_COACH_GENERIC=['The coach and I will talk every day. When we disagree, we will bring it to you.','I find the players, he coaches them. Other GMs know I am fair.'];
 function freshInterview(){return {asked:[],answers:[],ranges:{},styles:{},traits:[]};}
-// Ask one preset question. The answer narrows a rating to a range (proven coaches' ranges are tight; a smooth talker
-// talks his up), reveals a style, and may expose a trait in its family: strengths come out more readily than flaws.
-function askCoach(S,c,qid){
-  const Q=COACH_QUESTIONS.find(x=>x.id===qid);
+const questionLimit=c=>INTERVIEW_LIMIT[c.role]??4;
+const posWord=pos=>({QB:'quarterback',RB:'running back',WR:'receivers',TE:'tight end',OT:'tackles',OG:'guards',C:'center',DE:'edge rushers',DT:'interior linemen',LB:'linebackers',CB:'corners',S:'safeties'}[pos]??pos);
+// How the club's roster fits a scheme, in the coach's words.
+function fitLine(S,sch){
+  if(!S.club)return '';
+  const f=schemeFit(clubUnits(S,S.club).chart,sch),need=sch.needs.map(posWord);
+  return f>=.3?'Your '+need.join(' and ')+' are what this needs. It will work here right away.':f<=-.3?'Honestly, I would need better '+need.join(' and ')+' to run it the way I want.':'You have enough '+need.join(' and ')+' to run it. Better ones would help.';
+}
+// Ask one preset question. The answer narrows a rating to a range (proven people's ranges are tight; a smooth talker
+// talks his up), reveals a style or scheme, and may expose a trait in its family: strengths come out more readily than
+// flaws.
+function askStaff(S,c,qid){
+  const Q=(STAFF_QUESTIONS[c.role]??[]).find(x=>x.id===qid);
   c.interview??=freshInterview();const I=c.interview;I.asked??=[];I.answers??=[];I.ranges??={};I.styles??={};I.traits??=[];
   if(!Q||I.asked.includes(qid))return 'asked';
-  if(I.asked.length>=INTERVIEW_QUESTIONS)return 'done';
+  if(I.asked.length>=questionLimit(c))return 'done';
   const r=coachRng(c,'q:'+qid),smooth=traitsOf(c).includes('smooth'),proven=(c.career?.seasons??0)>=5;
   I.asked.push(qid);
   let say=[],note='';
+  if(Q.style){
+    I.styles[Q.style]=true;
+    const sch=c.role==='hc'&&(Q.style==='offense'||Q.style==='defense')?schemeFor(c,Q.style):null;
+    if(sch)say.push((Q.style==='defense'&&c.style.defense==='balanced'?'Sound football first.':STYLE_ANSWER[c.style[Q.style]])+' '+sch.say,fitLine(S,sch));
+    else if(Q.style==='philosophy')say.push(STYLE_ANSWER[c.philosophy]??'Balance. Draft well and add the right free agent.');
+    else if(qid!=='draft')say.push(STYLE_ANSWER[c.style[Q.style]]);
+  }
   if(Q.rating){
     const v=c.ratings[Q.rating],half=proven?3+randInt(r,3):5+randInt(r,4),mid=v+randInt(r,2*half-1)-(half-1)+(smooth?6+randInt(r,5):0);
     I.ranges[Q.rating]=[Math.max(30,mid-half),Math.min(99,mid+half)];
-    if(Q.style){I.styles[Q.style]=true;say.push(STYLE_ANSWER[c.style[Q.style]]);}
     say.push(BAND_ANSWER[Q.rating][mid>=78?2:mid>=66?1:0]);
+  }
+  if(qid==='draft'){
+    const needs=[...new Set([...(schemeFor(c,'offense')?.needs??[]),...(schemeFor(c,'defense')?.needs??[])])].filter(p=>p!=='QB');
+    const weak=S.club?needs.map(pos=>({pos,top:(clubUnits(S,S.club).chart[pos]??[])[0]?.rating??0})).sort((a,b)=>a.top-b.top)[0]:null;
+    say.push((weak?'For what I run, I want '+posWord(weak.pos)+' early. ':'')+STYLE_ANSWER[c.style.lineup]);
   }
   if(qid==='room')say.push(ROOM_GENERIC[randInt(r,2)]);
   if(qid==='owner')say.push(OWNER_GENERIC[randInt(r,2)]);
-  const fam=familyOf(qid);
-  if(fam){
-    const hit=traitsOf(c).filter(t=>COACH_TRAITS[t]?.family===fam);
-    const shown=hit.filter(t=>r()<(COACH_TRAITS[t].good?.85:smooth?.25:.65));
+  if(qid==='scouts')say.push(SCOUT_GENERIC[randInt(r,2)]);
+  if(qid==='coach'){
+    say.push(GM_COACH_GENERIC[randInt(r,2)]);
+    const hc=S.club&&hcOf(S,S.club);if(hc&&!hc.interim)say.push('I know '+hc.name+'. '+(r()<.5?'We will get along.':'We will figure it out.'));
+  }
+  if(Q.family){
+    const hit=traitsOf(c).filter(t=>ALL_TRAITS[t]?.family===Q.family);
+    const shown=hit.filter(t=>r()<(ALL_TRAITS[t].good?.85:smooth?.25:.65));
     for(const t of shown){if(!I.traits.includes(t))I.traits.push(t);}
     note=shown.length?shown.map(t=>TRAIT_TELL[t]).join(' '):'Nothing in the answer stands out.';
   }
   if(qid==='roster'){
-    const out=coachInterview(S,c);I.statements=out.statements;I.commitments=out.commitments;
+    const out=c.role==='hc'?coachInterview(S,c):gmInterview(S,c);I.statements=out.statements;I.commitments=out.commitments;
     say=out.statements;note='These are promises. You can hold him to them at the season review.';
   }
   if(qid==='refs'){
@@ -13032,34 +13185,67 @@ function askCoach(S,c,qid){
       const where=[...new Set(k.clubs)].map(id=>byId.get(id)?.market).filter(Boolean);
       say.push('Call anyone I have worked for'+(where.length?', in '+where.join(' or '):'')+'. They will tell you what I am.');
       // People around the league are honest about flaws first.
-      const pool=[...flawsOf(c),...traitsOf(c).filter(t=>COACH_TRAITS[t]?.mask),...traitsOf(c).filter(t=>COACH_TRAITS[t]?.good)].filter(t=>!I.traits.includes(t));
+      const pool=[...flawsOf(c),...traitsOf(c).filter(t=>ALL_TRAITS[t]?.mask),...traitsOf(c).filter(t=>ALL_TRAITS[t]?.good)].filter(t=>!I.traits.includes(t));
       const t=pool[0];
       if(t){I.traits.push(t);note='You call around the league. '+careerLine(c)+' Everyone mentions the same thing. '+TRAIT_TELL[t];}
       else note='You call around the league. '+careerLine(c)+' Nobody tells you anything you did not already know.';
     }else{
-      say.push('I have been a coordinator for years. My players will vouch for me.');
+      say.push('I have not had this job before. The people I worked for will vouch for me.');
       const t=traitsOf(c)[randInt(r,Math.max(1,traitsOf(c).length))];
-      if(t&&r()<.5&&!I.traits.includes(t)){I.traits.push(t);note='A former player calls you back. '+TRAIT_TELL[t];}
-      else note='Nobody you reach has much to say about him as a head coach.';
+      if(t&&r()<.5&&!I.traits.includes(t)){I.traits.push(t);note='Someone who worked with him calls you back. '+TRAIT_TELL[t];}
+      else note='Nobody you reach has much to say about him in this job.';
     }
   }
-  I.answers.push({q:qid,text:say.join(' '),note});
+  I.answers.push({q:qid,text:say.filter(Boolean).join(' '),note});
   return 'ok';
 }
-// What the owner knows about a coach: everything for staff he has worked with, the interview for a candidate.
+const askCoach=askStaff;
+const STYLE_KEYS={hc:['offense','defense','lineup'],gm:['philosophy'],president:[]};
+// What the owner knows about someone: everything for staff he has worked with, the interview for a candidate.
 function coachKnown(c,{candidate=false}={}){
-  const all={ratings:Object.fromEntries(Object.entries(c.ratings).map(([k,v])=>[k,[v,v]])),styles:{offense:true,defense:true,lineup:true},traits:traitsOf(c),full:true};
+  const all={ratings:Object.fromEntries(Object.entries(c.ratings).map(([k,v])=>[k,[v,v]])),styles:Object.fromEntries((STYLE_KEYS[c.role]??[]).map(k=>[k,true])),traits:traitsOf(c),full:true};
   if(!candidate&&(c.revealed||!c.interview?.asked))return all;
   const I=c.interview??freshInterview();
   return {ratings:{...I.ranges},styles:{...I.styles},traits:I.traits??[],full:false};
 }
-// After a season, the owner knows his coach.
-function revealCoach(S){
-  const hc=S.club&&S.staff?.clubs?.[S.club]?.hc;
-  if(!hc||hc.revealed||!hc.interview?.asked)return;
-  const before=new Set(hc.interview.traits??[]),fresh=traitsOf(hc).filter(t=>!before.has(t));
-  hc.revealed=true;
-  record(S,'coachRevealed',{name:hc.name,traits:fresh,flaws:flawsOf(hc).length});
+const staffKnown=coachKnown;
+// After a season, the owner knows his staff.
+function revealStaff(S){
+  if(!S.club||!S.staff?.clubs?.[S.club])return;
+  const C=S.staff.clubs[S.club];
+  for(const p of [C.hc,C.gm,presidentOf(S)]){
+    if(!p||p.revealed||!p.interview?.asked)continue;
+    const before=new Set(p.interview.traits??[]),fresh=traitsOf(p).filter(t=>!before.has(t));
+    p.revealed=true;
+    record(S,'coachRevealed',{role:p.role,name:p.name,traits:fresh,flaws:flawsOf(p).length});
+  }
+}
+const revealCoach=revealStaff;
+
+// ---- The team president: hired and fired like the coach and GM, for the owner's club only ----
+function makePresident(r,{interim=false,name}={}){
+  const lo=interim?44:50,hi=interim?66:88;
+  const p={id:'pr-'+randomId(r),role:'president',name:name??personName(r),age:between2(r,40,68),interim,
+    ratings:{business:between2(r,lo,hi),politics:between2(r,lo,hi),discretion:between2(r,lo,hi),judgment:between2(r,lo,hi)},
+    contract:{years:interim?1:between2(r,3,5),salary:interim?1:round1(1.5+randInt(r,30)/10)},hired:null,record:{w:0,l:0,t:0},commitments:[]};
+  return giveProfile(p);
+}
+// A save's first president (and an upgraded save's) is drawn from his name, so the league's own dice are untouched.
+function firstPresident(S,name,{neutral=false}={}){
+  const r=steadyRng(S,'president:'+name),p=makePresident(r,{name});
+  p.hired={season:cur(S).number};p.revealed=true;
+  if(neutral){p.ratings={business:70,politics:70,discretion:70,judgment:70};p.traits=[];}
+  return p;
+}
+function fillPresidents(S,r){
+  S.staff.market.president??=[];
+  while(S.staff.market.president.length<6)S.staff.market.president.push(makePresident(r));
+}
+// When the president hires for the owner: judgment blends the truth with reputation; cronies pick a familiar name.
+function presidentPick(S,role,pool){
+  const j=Math.max(0,Math.min(1,(presEff(S,'judgment')-40)/60)),truth=c=>role==='hc'?coachScore(c):gmScore(c)*1.2;
+  const ranked=[...pool].sort((a,b)=>(truth(b)*j+coachRep(b)*(1-j))-(truth(a)*j+coachRep(a)*(1-j)));
+  return traitsOf(presidentOf(S)).includes('cronies')?ranked[Math.min(2,ranked.length-1)]:ranked[0];
 }
 
 // ---- Interviews: what a candidate says about the roster you actually have ----------
@@ -13213,48 +13399,56 @@ function declineProposal(S,id){
   S.staff.proposals=S.staff.proposals.filter(x=>x!==P);
 }
 function staffBuyout(person){return round2(person.interim?0:person.contract.salary*person.contract.years);}
+const JOB_NAME={hc:'head coach',gm:'general manager',president:'team president'};
+// The owner's person in a job: coach and GM sit with the club, the president with the owner's staff.
+const staffIn=(S,role)=>role==='president'?presidentOf(S):S.staff.clubs[S.club]?.[role];
+function setStaff(S,role,p){if(role==='president')S.staff.president=p;else S.staff.clubs[S.club][role]=p;}
+const makeFor=(role,r,opts)=>role==='hc'?makeCoach(r,opts):role==='gm'?makeGm(r,opts):makePresident(r,opts);
 function fireStaff(S,role){
-  const C=S.staff.clubs[S.club],person=C[role];
+  if(!S.club)return 'unavailable';
+  const person=staffIn(S,role);
   if(!person||person.interim)return 'unavailable';
   const r=rngFor(S.rng),cost=staffBuyout(person);
   if(cost)postCash(S,'staffBuyout',-cost);
-  const interim=role==='hc'?makeCoach(r,{interim:true}):makeGm(r,{interim:true});
-  interim.hired={season:cur(S).number};interim.vacantSince=cur(S).number*100+now(S);
-  C[role]=interim;
+  const interim=makeFor(role,r,{interim:true});
+  interim.hired={season:cur(S).number};interim.revealed=true;
+  if(role!=='president')interim.vacantSince=cur(S).number*100+now(S);
+  setStaff(S,role,interim);
   fillMarket(S,r);
   record(S,'staffFired',{role,name:person.name,cost,interim:interim.name});
-  news(S,teamName(S.club)+' fire '+(role==='hc'?'head coach ':'general manager ')+person.name);
+  news(S,teamName(S.club)+' fire '+JOB_NAME[role]+' '+person.name);
   return 'ok';
 }
 function fillMarket(S,r){
   while(S.staff.market.hc.length<8)S.staff.market.hc.push(makeCoach(r));
   while(S.staff.market.gm.length<7)S.staff.market.gm.push(makeGm(r));
+  if(S.club&&presidentOf(S)?.interim)fillPresidents(S,r);
 }
-// A head coach answers one preset question at a time (roster by default); a GM gives his whole pitch.
+// Every candidate answers one preset question at a time (the roster question by default).
 function interview(S,role,candidateId,question='roster'){
-  const c=S.staff.market[role].find(x=>x.id===candidateId);
+  const c=(S.staff.market[role]??[]).find(x=>x.id===candidateId);
   if(!c)return 'unavailable';
-  if(role==='hc')return askCoach(S,c,question);
-  c.interview=gmInterview(S,c);
-  return 'ok';
+  return askStaff(S,c,role==='president'&&question==='roster'?'sponsors':question);
 }
 // Staying with an interim takes the open job off the desk; it waits under In the works until you hire.
-function settleInterim(S,role,on=true){const p=S.staff.clubs[S.club]?.[role];if(p?.interim)p.settled=on;}
+function settleInterim(S,role,on=true){const p=staffIn(S,role);if(p?.interim)p.settled=on;}
 function hire(S,role,candidateId){
-  const C=S.staff.clubs[S.club];
-  if(!C[role].interim)return 'filled';
-  const c=S.staff.market[role].find(x=>x.id===candidateId);
+  if(!S.club)return 'unavailable';
+  if(!staffIn(S,role)?.interim)return 'filled';
+  const c=(S.staff.market[role]??[]).find(x=>x.id===candidateId);
   if(!c)return 'unavailable';
-  if(role==='gm'&&!c.interview)interview(S,role,candidateId);
-  // A coach hired without the roster question still tells you his plans once he has the job.
-  if(role==='hc'){c.interview??=freshInterview();if(!c.interview.commitments){const out=coachInterview(S,c);c.interview.commitments=out.commitments;c.interview.statements??=[];c.interview.later=out.statements;}
-    c.revealed=false;if(c.career&&!c.career.clubs.includes(S.club))c.career.clubs.push(S.club);}
+  // Hired without the roster question, he still tells you his plans once he has the job.
+  c.interview??=freshInterview();
+  if(role!=='president'&&!c.interview.commitments){const out=role==='hc'?coachInterview(S,c):gmInterview(S,c);c.interview.commitments=out.commitments;c.interview.statements??=[];c.interview.later=out.statements;}
+  c.revealed=false;if(c.career&&!c.career.clubs.includes(S.club))c.career.clubs.push(S.club);
   S.staff.market[role]=S.staff.market[role].filter(x=>x!==c);
-  c.hired={season:cur(S).number};c.since=hireBaseline(S);c.commitments=c.interview.commitments;c.rosterAtHire=S.rosters[S.club].map(p=>p.id);
+  c.hired={season:cur(S).number};
+  if(role!=='president'){c.since=hireBaseline(S);c.commitments=c.interview.commitments;c.rosterAtHire=S.rosters[S.club].map(p=>p.id);}
   if(role==='hc'){const qb=c.commitments.find(x=>x.type==='qbStarter');if(qb)c.qbStarter=qb.playerId;}
-  C[role]=c;
+  setStaff(S,role,c);
+  if(role==='president')S.staff.market.president=[];
   record(S,'staffHired',{role,name:c.name,contract:c.contract,statements:c.interview.statements?.length?c.interview.statements:c.interview.later??[]});
-  news(S,teamName(S.club)+' hire '+c.name+' as '+(role==='hc'?'head coach':'general manager'));
+  news(S,teamName(S.club)+' hire '+c.name+' as '+JOB_NAME[role]);
   return 'ok';
 }
 
@@ -13271,7 +13465,7 @@ function carousel(S,r){
     if(pct<.3&&gt>=2||r()<.03)out.push('gm');
     for(const role of out){
       news(S,teamName(t.id)+' part ways with '+(role==='hc'?'head coach ':'general manager ')+C[role].name);
-      if(role==='hc')returnToPool(S,C.hc);
+      returnToPool(S,C[role]);
       C[role]=role==='hc'?makeCoach(r,{interim:true}):makeGm(r,{interim:true});
       C[role].hired={season:s.number};
       S.staff.openings.push({club:t.id,role});
@@ -13283,10 +13477,10 @@ function carousel(S,r){
 function returnToPool(S,c){
   if(c.interim||!c.career)return;
   bankCareer(c);
-  if(c.career.seasons<2||S.staff.market.hc.length>=10||c.age>=68)return;
+  if(c.career.seasons<2||S.staff.market[c.role].length>=10||c.age>=68)return;
   for(const k of ['interview','hired','since','commitments','rosterAtHire','qbStarter','revealed','trust','vacantSince'])delete c[k];
   c.commitments=[];c.record={w:0,l:0,t:0};c.contract={years:3,salary:c.contract.salary};
-  S.staff.market.hc.push(c);
+  S.staff.market[c.role].push(c);
 }
 // February weeks: open jobs get filled, one club at a time, from the shared pool.
 function fillOpenings(S,r){
@@ -13295,7 +13489,7 @@ function fillOpenings(S,r){
     if(!last&&r()>.6)continue;
     const pool=S.staff.market[o.role];
     if(!pool.length){pool.push(o.role==='hc'?makeCoach(r):makeGm(r));}
-    const pick=pool.sort((a,b)=>(o.role==='hc'?coachRep(b)-coachRep(a):gmScore(b)-gmScore(a)))[randInt(r,Math.min(3,pool.length))];
+    const pick=pool.sort((a,b)=>coachRep(b)-coachRep(a))[randInt(r,Math.min(3,pool.length))];
     S.staff.market[o.role]=pool.filter(x=>x!==pick);
     pick.hired={season:cur(S).number};
     if(pick.career&&!pick.career.clubs.includes(o.club))pick.career.clubs.push(o.club);
@@ -13317,11 +13511,11 @@ function staffYear(S){
 
 // Words for staff events.
 function staffEventText(S,e){
-  const job=role=>role==='hc'?'head coach':'general manager';
+  const job=role=>JOB_NAME[role]??'general manager';
   switch(e.type){
     case 'staffFired':return 'You fired '+job(e.role)+' '+e.name+'.'+(e.cost?' The rest of his contract, '+money1(e.cost)+', is paid out.':'')+' '+e.interim+' takes over on an interim basis. Candidates are on the Staff page.';
     case 'staffHired':return 'You hired '+e.name+' as '+job(e.role)+': '+e.contract.years+' years at '+money1(e.contract.salary)+' a year.'+(e.statements?.length?' His plan: “'+e.statements.join(' ')+'”':'');
-    case 'coachRevealed':return 'A season in, you know who '+e.name+' really is.'+(e.traits.length?' What the interview missed: '+e.traits.map(t=>COACH_TRAITS[t]?.label.toLowerCase()).join(', ')+'.':' The interview had him right.')+(e.flaws>=FLAW_LIMIT?' He has too many flaws, and the team plays worse for it.':'');
+    case 'coachRevealed':return 'A season in, you know who '+e.name+' really is.'+(e.traits.length?' What the interview missed: '+e.traits.map(t=>ALL_TRAITS[t]?.label).join(', ')+'.':' The interview had him right.')+(e.flaws>=FLAW_LIMIT?' He has too many flaws, and '+((e.role??'hc')==='hc'?'the team plays':'he does the job')+' worse for it.':'');
     case 'candidateLost':return e.name+', whom you interviewed, took the '+job(e.role)+' job with '+teamName(e.club)+'.';
     case 'staffReview':return 'Staff review. '+e.report.map(x=>(x.role==='hc'?'Coach ':'GM ')+x.name+(x.interim?' (interim)':'')+': '+x.record.w+'–'+x.record.l+(x.record.t?'–'+x.record.t:'')+'. '+
       (x.results.length?x.results.map(c=>c.text+' '+({kept:'Kept.',close:'Close.',broken:'Broken.',pending:'Not judged yet.'}[c.status])+(c.blame==='gm'?' He blames the GM.':c.blame==='owner'?' He says that was your call.':'')).join(' '):'Made no promises.')+(x.overrides?' You changed his lineup '+x.overrides+' time'+(x.overrides===1?'':'s')+'.':'')).join(' ');
@@ -13335,77 +13529,78 @@ function staffEventText(S,e){
 const staffUi={notice:'',confirm:null,room:null};
 // Rating meters for staff cards: one bar a rating, 0–100.
 const meters=ratings=>'<div class="smeters">'+Object.entries(ratings).map(([k,v])=>'<div class="smeter'+(v>=80?' hi':v<60?' lo':'')+'"><span>'+esc(capital(k))+'</span><i style="--v:'+Math.max(0,Math.min(100,Number(v)||0))+'%"></i><b>'+esc(v)+'</b></div>').join('')+'</div>';
-// A head coach as the owner knows him: career (public), styles and ratings as far as uncovered, traits found.
-function rangeMeters(known){
-  return '<div class="smeters ranges">'+['offense','defense','development','gameday'].map(k=>{const v=known.ratings[k];
+// Staff as the owner knows them: career (public), styles and ratings as far as uncovered, traits found.
+function rangeMeters(known,keys){
+  return '<div class="smeters ranges">'+keys.map(k=>{const v=known.ratings[k];
     if(!v)return '<div class="smeter unk"><span>'+esc(capital(k))+'</span><i></i><b>?</b></div>';
     const [lo,hi]=v,mid=(lo+hi)/2;
-    return '<div class="smeter'+(lo===hi?'':' rng')+(mid>=80?' hi':mid<60?' lo':'')+'"><span>'+esc(capital(k))+'</span><i style="--lo:'+lo+'%;--v:'+(hi-lo||hi)+'%"></i><b>'+esc(lo===hi?lo:lo+'–'+hi)+'</b></div>';}).join('')+'</div>';
+    return '<div class="smeter'+(lo===hi?'':' rng')+(mid>=80?' hi':mid<60?' lo':'')+'"><span>'+esc(capital(k))+'</span><i style="--lo:'+(lo===hi?0:lo)+'%;--v:'+(lo===hi?hi:hi-lo)+'%"></i><b>'+esc(lo===hi?lo:lo+'–'+hi)+'</b></div>';}).join('')+'</div>';
 }
-const traitTags=list=>list.map(t=>COACH_TRAITS[t]).filter(Boolean).map(T=>'<span class="tag '+(T.good?'up':'down')+'" title="'+esc(T.text)+'">'+esc(T.label)+'</span>').join('');
+const traitTags=list=>list.map(t=>ALL_TRAITS[t]).filter(Boolean).map(T=>'<span class="tag '+(T.good?'up':'down')+'" title="'+esc(T.text)+'">'+esc(T.label)+'</span>').join('');
+function staffStyleTags(c,known){
+  const out=[];
+  if(c.role==='hc')for(const k of ['offense','defense','lineup'])if(known.styles[k])out.push(k!=='lineup'&&schemeFor(c,k)?schemeFor(c,k).label+' '+k:STYLE_LABEL[c.style[k]]);
+  if(c.role==='gm'&&known.styles.philosophy)out.push('Philosophy: '+(STYLE_LABEL[c.philosophy]??c.philosophy));
+  return out.map(t=>'<span class="tag soft">'+esc(t)+'</span>').join('');
+}
 function coachFacts(c,known,candidate=false){
-  const style=['offense','defense','lineup'].filter(k=>known.styles[k]).map(k=>'<span class="tag soft">'+esc(STYLE_LABEL[c.style[k]])+'</span>').join('');
-  const flaws=known.traits.filter(t=>COACH_TRAITS[t]&&!COACH_TRAITS[t].good&&!COACH_TRAITS[t].mask).length;
-  return '<div class="tagrow"><span class="tag info">'+esc('Age '+c.age)+'</span>'+style+'</div><p class="scareer">'+esc(careerLine(c))+'</p>'+rangeMeters(known)+
+  const flaws=known.traits.filter(t=>ALL_TRAITS[t]&&!ALL_TRAITS[t].good&&!ALL_TRAITS[t].mask).length;
+  return '<div class="tagrow"><span class="tag info">'+esc('Age '+c.age)+'</span>'+staffStyleTags(c,known)+'</div><p class="scareer">'+esc(careerLine(c))+'</p>'+rangeMeters(known,STAFF_RATINGS[c.role])+
     '<h4>Traits'+(known.full?'':' found')+'</h4>'+(known.traits.length?'<div class="tagrow">'+traitTags(known.traits)+'</div>':'<p class="dk-empty">'+esc(known.full?'Nothing stands out.':'None yet. Ask him questions.')+'</p>')+
-    (flaws>=FLAW_LIMIT?'<p class="swarn">'+esc('Too many flaws: his teams play worse than their talent.')+'</p>':'')+
+    (flaws>=FLAW_LIMIT?'<p class="swarn">'+esc(c.role==='hc'?'Too many flaws: his teams play worse than their talent.':'Too many flaws: he does the whole job worse.')+'</p>':'')+
     (known.full||candidate?'':'<p class="dk-empty">'+esc('You will know the rest after a season with him.')+'</p>');
 }
+const staffFacts=coachFacts;
 function coachCandidate(x){
-  const I=x.interview,n=I?.asked?.length??0,left=INTERVIEW_QUESTIONS-n;
+  const n=x.interview?.asked?.length??0,left=questionLimit(x)-n;
   return '<article class="scard"><div class="scard-h"><small>Candidate</small><b>'+esc(x.name)+'</b></div><div class="scard-b">'+coachFacts(x,coachKnown(x,{candidate:true}),true)+
     '<p class="sask">'+esc('Asks '+x.contract.years+' years at '+m1(x.contract.salary)+' a year')+'</p>'+
-    '<div class="controls"><button data-room="'+esc(x.id)+'">'+esc(!n?'Interview':left>0?'Continue interview ('+left+' left)':'Read the transcript')+'</button><button class="go" data-hire="hc:'+esc(x.id)+'">Hire</button></div></div></article>';
+    '<div class="controls"><button data-room="'+esc(x.id)+'">'+esc(!n?'Interview':left>0?'Continue interview ('+left+' left)':'Read the transcript')+'</button><button class="go" data-hire="'+x.role+':'+esc(x.id)+'">Hire</button></div></div></article>';
 }
 // The interview room: pick from the preset questions; each answer goes on the transcript.
 function interviewRoom(S,pool){
   const x=pool.find(c=>c.id===staffUi.room);
   if(!x)return '';
-  const I=x.interview??freshInterview(),asked=I.asked??[],left=INTERVIEW_QUESTIONS-asked.length;
-  const qtext=id=>COACH_QUESTIONS.find(q=>q.id===id)?.q??'';
-  return '<section class="sroom"><div class="sroom-h"><h3>'+esc('Interview: '+x.name)+'</h3><span>'+esc(left>0?left+' of '+INTERVIEW_QUESTIONS+' questions left. Choose carefully.':'Out of time. Decide.')+'</span><button class="x" data-room="" aria-label="Close">✕</button></div>'+
-    (I.answers?.length?'<div class="transcript">'+I.answers.map(a=>'<div class="qa"><b>'+esc(qtext(a.q))+'</b><p class="qa-say">“'+esc(a.text)+'”</p>'+(a.note?'<p class="qa-note">'+esc(a.note)+'</p>':'')+'</div>').join('')+'</div>':'<p class="dk-empty">'+esc('He knows the job. You have time for '+INTERVIEW_QUESTIONS+' questions.')+'</p>')+
-    (left>0?'<div class="qpick">'+COACH_QUESTIONS.filter(q=>!asked.includes(q.id)).map(q=>'<button data-ask="'+esc(x.id)+':'+q.id+'">'+esc(q.q)+'</button>').join('')+'</div>':'')+'</section>';
+  const I=x.interview??freshInterview(),asked=I.asked??[],lim=questionLimit(x),left=lim-asked.length,Qs=STAFF_QUESTIONS[x.role];
+  const qtext=id=>Qs.find(q=>q.id===id)?.q??'';
+  return '<section class="sroom"><div class="sroom-h"><h3>'+esc('Interview: '+x.name)+'</h3><span>'+esc(left>0?left+' of '+lim+' questions left. Choose carefully.':'Out of time. Decide.')+'</span><button class="x" data-room="" aria-label="Close">✕</button></div>'+
+    (I.answers?.length?'<div class="transcript">'+I.answers.map(a=>'<div class="qa"><b>'+esc(qtext(a.q))+'</b><p class="qa-say">“'+esc(a.text)+'”</p>'+(a.note?'<p class="qa-note">'+esc(a.note)+'</p>':'')+'</div>').join('')+'</div>':'<p class="dk-empty">'+esc('He knows the job. You have time for '+lim+' questions.')+'</p>')+
+    (left>0?'<div class="qpick">'+Qs.filter(q=>!asked.includes(q.id)).map(q=>'<button data-ask="'+x.role+':'+esc(x.id)+':'+q.id+'">'+esc(q.q)+'</button>').join('')+'</div>':'')+'</section>';
 }
 function staffView(){
   const S=save,id=S.club;
   if(!id)return heading('COACHES AND FRONT OFFICE','Choose a club first')+'<p>Take ownership on the Owner desk to meet your staff.</p>';
-  const C=S.staff.clubs[id],D=S.staff.directives;
-  const styleChips=(x,role,known)=>(role==='hc'?['offense','defense','lineup'].filter(k=>!known||known.styles[k]).map(k=>STYLE_LABEL[x.style[k]]):['Philosophy: '+(STYLE_LABEL[x.philosophy]??x.philosophy)]).map(t=>'<span class="tag soft">'+esc(t)+'</span>').join('');
+  const C=S.staff.clubs[id],D=S.staff.directives,P=presidentOf(S);
   const card=(p,role)=>{
-    const live=p.commitments.map(c=>{const ev=evaluateCommitment(S,c,p);return '<li><span class="tag '+({kept:'up',close:'soft',broken:'down',pending:'info'}[ev.status])+'">'+({kept:'On track',close:'Close',broken:'Off track',pending:'Not started'}[ev.status])+'</span>'+esc(ev.text)+'</li>';}).join('');
-    return '<article class="scard"><div class="scard-h"><small>'+(role==='hc'?'Head coach':'General manager')+'</small><b>'+esc(p.name)+(p.interim?' (interim)':'')+'</b></div><div class="scard-b">'+
-      (role==='hc'?coachFacts(p,coachKnown(p)):'<div class="tagrow">'+'<span class="tag info">'+esc('Age '+p.age)+'</span>'+styleChips(p,role)+'</div>'+meters(p.ratings))+
-      '<div class="sfacts"><div><small>Record</small><b>'+esc(p.record.w+'–'+p.record.l+(p.record.t?'–'+p.record.t:''))+'</b><span>this season</span></div>'+
-      '<div><small>Contract</small><b>'+esc(p.interim?'Interim':p.contract.years+' yrs')+'</b><span>'+esc(p.interim?'until you hire':m1(p.contract.salary)+' a year')+'</span></div></div>'+
-      '<h4>Promises</h4>'+(live?'<ul class="commitments">'+live+'</ul>':'<p class="dk-empty">No promises on record.</p>')+
+    const live=(p.commitments??[]).map(c=>{const ev=evaluateCommitment(S,c,p);return '<li><span class="tag '+({kept:'up',close:'soft',broken:'down',pending:'info'}[ev.status])+'">'+({kept:'On track',close:'Close',broken:'Off track',pending:'Not started'}[ev.status])+'</span>'+esc(ev.text)+'</li>';}).join('');
+    return '<article class="scard"><div class="scard-h"><small>'+esc(capital(JOB_NAME[role]))+'</small><b>'+esc(p.name)+(p.interim?(role==='president'?' (acting)':' (interim)'):'')+'</b></div><div class="scard-b">'+
+      coachFacts(p,coachKnown(p))+
+      '<div class="sfacts">'+(role==='president'?'':'<div><small>Record</small><b>'+esc(p.record.w+'–'+p.record.l+(p.record.t?'–'+p.record.t:''))+'</b><span>this season</span></div>')+
+      '<div><small>Contract</small><b>'+esc(p.interim?(role==='president'?'Acting':'Interim'):p.contract.years+' yrs')+'</b><span>'+esc(p.interim?'until you hire':m1(p.contract.salary)+' a year')+'</span></div></div>'+
+      (role==='president'?'':'<h4>Promises</h4>'+(live?'<ul class="commitments">'+live+'</ul>':'<p class="dk-empty">No promises on record.</p>'))+
       (p.interim?'':'<div class="controls"><button data-fire="'+role+'">Fire '+esc(p.name.split(' ')[1]??p.name)+'</button></div>')+'</div></article>';
   };
   let html=heading('COACHES AND FRONT OFFICE',teamName(id))+(staffUi.notice?'<p class="fnotice">'+esc(staffUi.notice)+'</p>':'');
   const c=staffUi.confirm;
-  if(c){const p=C[c.role];html+='<div class="confirm"><span>'+esc('Fire '+p.name+'? '+(staffBuyout(p)?'The rest of his contract, '+m1(staffBuyout(p))+', is paid out in cash. ':'')+'An interim takes over until you hire someone.')+'</span><button id="confirmFire">Fire him</button><button id="cancelFire">Keep him</button></div>';}
-  html+='<div class="scards">'+card(C.hc,'hc')+card(C.gm,'gm')+'</div>';
+  if(c){const p=staffIn(S,c.role);html+='<div class="confirm"><span>'+esc('Fire '+p.name+'? '+(staffBuyout(p)?'The rest of his contract, '+m1(staffBuyout(p))+', is paid out in cash. ':'')+(c.role==='president'?'An acting president':'An interim')+' takes over until you hire someone.')+'</span><button id="confirmFire">Fire him</button><button id="cancelFire">Keep him</button></div>';}
+  html+='<div class="scards'+(P?' three':'')+'">'+card(C.hc,'hc')+card(C.gm,'gm')+(P?card(P,'president'):'')+'</div>';
   const chips=(key,label,opts,cur)=>'<div class="sdir"><b>'+esc(label)+'</b><div class="poschips" role="group" aria-label="'+esc(label)+'">'+
     opts.map(([v,l])=>'<button data-dir="'+key+'" data-dirv="'+esc(v)+'" aria-pressed="'+(String(cur)===String(v))+'">'+esc(l)+'</button>').join('')+'</div></div>';
   html+='<div class="grouphead"><h2>Your instructions to the GM</h2><span>'+esc(C.gm.name+' runs the roster day to day. These tell him what you care about.')+'</span></div><div class="sdirs">'+
     chips('focus','Focus',Object.keys(FOCUS_GROUPS).map(k=>[k,k==='none'?'No particular focus':capital(k)]),D.focus)+
-    chips('approach','Approach',[['gm','His call ('+STYLE_LABEL[C.gm.philosophy]+')'],...GM_PHILOSOPHIES.map(k=>[k,capital(STYLE_LABEL[k])])],D.approach)+
+    chips('approach','Approach',[['gm','His call'+(coachKnown(C.gm).styles.philosophy?' ('+STYLE_LABEL[C.gm.philosophy]+')':'')],...GM_PHILOSOPHIES.map(k=>[k,capital(STYLE_LABEL[k])])],D.approach)+
     chips('tradeAuthority','Trades',[['all','Call me before any trade'],['big','Call me before a first or a starter'],['none','Make trades without me']],authority(S))+
     chips('approvalOver','Call me before',[['','No approvals needed'],...[5,10,15,20].map(v=>[v,'Deals over $'+v+'M a year'])],D.approvalOver??'')+'</div>';
   if(S.staff.proposals.length)html+='<h2>Waiting for your approval</h2><div class="sprops">'+S.staff.proposals.map(P=>'<article class="sprop"><div><strong>'+esc(P.trade?tradeSummary(S,P):(P.kind==='fa'?'Sign ':'Re-sign ')+P.pos+' '+P.name)+'</strong><small>'+esc(P.trade?tradeRead(S,P.trade).text:'Age '+P.age+', rating '+P.rating+' · '+P.terms.years+' yrs, '+m1(termsHit(P.terms))+' a year'+(P.terms.bonus?', '+m1(P.terms.bonus)+' bonus':''))+'</small></div>'+
     '<div class="calls"><button class="go" data-approve="'+P.id+'">Approve</button><button data-reject="'+P.id+'">Decline</button></div></article>').join('')+'</div>';
-  for(const role of ['hc','gm']){
-    if(!C[role].interim)continue;
-    const pool=S.staff.market[role];
-    html+='<div class="grouphead"><h2>'+(role==='hc'?'Head coach':'General manager')+' search</h2><span>'+esc('Interview candidates about your roster, then hire. Other clubs hire from the same pool in February.'+
-      (C[role].settled?' You are staying with '+C[role].name+' for now, so the search is off your desk.':''))+'</span></div>'+
-      '<div class="controls">'+(C[role].settled?'<button data-unsettle="'+role+'">Put the search back on my desk</button>':'<button data-settle="'+role+'">Stay with '+esc(C[role].name)+' for now</button>')+'</div>'+
-      (role==='hc'?interviewRoom(S,pool):'')+
-      '<div class="scards cands">'+pool.map(x=>role==='hc'?coachCandidate(x):'<article class="scard"><div class="scard-h"><small>Candidate</small><b>'+esc(x.name)+'</b></div><div class="scard-b">'+
-          '<div class="tagrow"><span class="tag info">'+esc('Age '+x.age)+'</span>'+styleChips(x,role)+'</div>'+meters(x.ratings)+
-          '<p class="sask">'+esc('Asks '+x.contract.years+' years at '+m1(x.contract.salary)+' a year')+'</p>'+
-          (x.interview?'<ul class="quotes">'+x.interview.statements.map(t=>'<li>“'+esc(t)+'”</li>').join('')+'</ul>':'')+
-          '<div class="controls">'+(x.interview?'':'<button data-interview="'+role+':'+esc(x.id)+'">Interview</button>')+'<button class="go" data-hire="'+role+':'+esc(x.id)+'">Hire</button></div></div></article>').join('')+'</div>';
+  for(const role of ['hc','gm','president']){
+    const now=staffIn(S,role);
+    if(!now?.interim)continue;
+    const pool=S.staff.market[role]??[];
+    html+='<div class="grouphead"><h2>'+esc(capital(JOB_NAME[role]))+' search</h2><span>'+esc('Interview candidates, then hire.'+(role==='president'?'':' Other clubs hire from the same pool in February.')+
+      (now.settled?' You are staying with '+now.name+' for now, so the search is off your desk.':''))+'</span></div>'+
+      '<div class="controls">'+(now.settled?'<button data-unsettle="'+role+'">Put the search back on my desk</button>':'<button data-settle="'+role+'">Stay with '+esc(now.name)+' for now</button>')+'</div>'+
+      interviewRoom(S,pool)+'<div class="scards cands">'+pool.map(coachCandidate).join('')+'</div>';
   }
   const others=S.staff.openings.filter(o=>o.club!==id);
   if(others.length)html+='<p class="dk-empty">'+esc('Also hiring: '+others.map(o=>byId.get(o.club).market+' ('+(o.role==='hc'?'coach':'GM')+')').join(', ')+'.')+'</p>';
@@ -13822,7 +14017,7 @@ function processTradeTalk(S,r){
 // What a seller asks of a buyer: value and contract, the buyer GM's negotiating,
 // the rivalry premium, and the seller's own approach.
 function priceFor(S,buyer,seller,target,out){
-  const neg=S.staff.clubs[buyer].gm.ratings.negotiation,approach=approachFor(S,seller);
+  const neg=effRating(S.staff.clubs[buyer].gm,'negotiation'),approach=approachFor(S,seller);
   let ask=(perceivedValue(S,target)*(1.12-neg*.0016)+contractSurplus(S,target))*rivalFactor(buyer,seller);
   if(approach==='rebuild'&&target.age>=29)ask*=.9;
   if(approach==='win-now'&&starterIds(S,seller).has(target.id))ask*=1.15;
@@ -13896,7 +14091,7 @@ function autoHire(S){
     person.vacantSince??=absWeek(S);
     if(absWeek(S)-person.vacantSince<AUTO_HIRE_WEEKS)continue;
     fillMarket(S,rngFor(S.rng));
-    const best=[...S.staff.market[role]].sort((a,b)=>role==='hc'?coachRep(b)-coachRep(a):gmScore(b)-gmScore(a))[0];
+    const best=presidentPick(S,role,S.staff.market[role]);
     hire(S,role,best.id);
     record(S,'autoHired',{role,name:best.name,president:S.staff.president.name,weeks:AUTO_HIRE_WEEKS});
   }
@@ -13943,8 +14138,8 @@ function perceivedGrade(S,id,p){
   if(!gm)return p.grade;
   let h=0;for(const ch of id+p.id)h=(h*33+ch.charCodeAt(0))%100003;
   const noise=(h%2001)/1000-1,level=scoutLevel(S,id,p),truth=trueGrade(p);
-  const hype=(p.grade-truth)*.6*(1-level/3);
-  return Math.round(truth+hype+noise*(95-gm.ratings.scouting)/6*(1-level/3.5));
+  const hype=(p.grade-truth)*.6*gmHype(gm)*(1-level/3);
+  return Math.round(truth+hype+noise*Math.max(0,95-effRating(gm,'scouting'))/6*(1-level/3.5));
 }
 function note(S,p,text){p.notes.push({season:cur(S).number,week:now(S),text});}
 
@@ -14133,7 +14328,7 @@ function processCollege(S,r){
 
 // ---- Scouting -------------------------------------------------------------------------
 // The analytics department adds points on top of what the GM's scouts manage.
-const pointsPerWeek=S=>S.club?Math.min(4,2+Math.floor(gmOf(S,S.club).ratings.scouting/30))+(fortuneOf(S)?.scouting??0)+tierOf(S,'analytics'):3;
+const pointsPerWeek=S=>S.club?Math.max(1,Math.min(4,2+Math.floor(gmOf(S,S.club).ratings.scouting/30))+gmPoints(gmOf(S,S.club)))+(fortuneOf(S)?.scouting??0)+tierOf(S,'analytics'):3;
 function projectedSlot(S){
   const table=standings(S).flat().map(r=>({id:r.id,pct:(r.w+.5*r.t)/(r.w+r.l+r.t||1)})).sort((a,b)=>a.pct-b.pct);
   return Math.max(1,table.findIndex(x=>x.id===S.club)+1);
@@ -14567,16 +14762,19 @@ function shiftV70Ticks(x){
 // interviewed before keeps his answer about the roster as the one question he was asked.
 function migrateV71(old){
   const C=old.staff?.clubs??{};
-  for(const [id,club] of Object.entries(C)){
-    const hc=club?.hc;if(!hc||hc.traits)continue;
-    const {career,traits}=coachProfile(hc);hc.career=career;hc.traits=traits;hc.revealed=true;
-    if(!hc.interim&&!career.clubs.includes(id))career.clubs.push(id);
+  for(const [id,club] of Object.entries(C))for(const p of [club?.hc,club?.gm]){
+    if(!p||p.traits)continue;
+    applyProfile(p);p.revealed=true;
+    if(!p.interim&&!p.career.clubs.includes(id))p.career.clubs.push(id);
   }
-  for(const c of old.staff?.market?.hc??[]){
+  for(const c of [...(old.staff?.market?.hc??[]),...(old.staff?.market?.gm??[])]){
     if(c.traits)continue;
-    const {career,traits}=coachProfile(c);c.career=career;c.traits=traits;
+    applyProfile(c);
     if(c.interview?.statements)c.interview={asked:['roster'],answers:[{q:'roster',text:c.interview.statements.join(' '),note:''}],ranges:{},styles:{},traits:[],statements:c.interview.statements,commitments:c.interview.commitments};
   }
+  // The president becomes a person: an average one, so the club's business carries on as it was.
+  if(old.staff){old.staff.market??={};old.staff.market.president??=[];
+    if(old.staff.president&&!old.staff.president.role)old.staff.president=firstPresident(old,old.staff.president.name??'Team President',{neutral:true});}
   old.schemaVersion=72;
   (old.migrations??=[]).push({from:71,to:72,at:new Date().toISOString()});
   return old;
@@ -17127,7 +17325,7 @@ document.addEventListener('click',e=>{
   if(b.id==='confirmFire'&&staffUi.confirm){fireStaff(save,staffUi.confirm.role);staffUi.confirm=null;commit();}
   if(b.dataset.interview){const [role,cid]=b.dataset.interview.split(':');interview(save,role,cid);commit();}
   if(b.dataset.room!==undefined){staffUi.room=b.dataset.room||null;draw();}
-  if(b.dataset.ask){const [cid,q]=b.dataset.ask.split(':');interview(save,'hc',cid,q);commit();}
+  if(b.dataset.ask){const [role,cid,q]=b.dataset.ask.split(':');interview(save,role,cid,q);commit();}
   if(b.dataset.hire){const [role,cid]=b.dataset.hire.split(':'),res=hire(save,role,cid);staffUi.notice=res==='ok'?'':'That candidate is no longer available.';commit();}
   if(b.dataset.approve){const res=approveProposal(save,Number(b.dataset.approve));staffUi.notice=res==='ok'?'':({capShort:'That no longer fits under the cap.',refused:'He no longer accepts those terms.'}[res]??'That deal is no longer available.');commit();}
   if(b.dataset.reject){declineProposal(save,Number(b.dataset.reject));commit();}

@@ -4193,7 +4193,7 @@ test('a club is free to leave once 75% of its lease has run or its stadium is in
   assert.equal(api.exitCost(S, S.club), 0);
 });
 
-test('a club that owns its stadium has no lease to buy and cannot file until the building falls into the bottom quarter', () => {
+test('a club that owns its stadium answers to nobody: free to leave at any time, with nothing to buy out', () => {
   const { api, S } = ready();
   const L = api.homeLease(S, S.club), st = api.homeOf(S, S.club);
   for (const k of api.WEAR_PARTS) st.wear.parts[k] = 100;
@@ -4201,11 +4201,11 @@ test('a club that owns its stadium has no lease to buy and cannot file until the
   st.owners = api.soleOwner(api.ensureEntity(S.world, api.clubOwner(S.club), 'club'));
   L.yearsLeft = L.term = 99;
   assert(api.venueOf(S, S.club).owned);
-  assert.equal(api.relocationBlock(S), 'noOut');
-  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 5;
-  st.opened = 1950; for (const k of Object.keys(api.installedOf(st))) api.installedOf(st)[k] = 1950;
+  const O = api.relocationOut(S);
+  assert(O.owned && O.free && !O.quality && !O.lease);
   assert.equal(api.relocationBlock(S), null);
   assert.equal(api.exitCost(S, S.club), 0);
+  assert.match(api.outsHtml(S), /club owns its stadium/);
 });
 
 test('a renovation the city pays into adds years to the lease term as well as the years left', () => {
@@ -4363,8 +4363,8 @@ test('a lame duck plays out its lease, then the move happens as the new stadium 
   // A move can be undone by a later move: the old city is still a market, and the club can go back.
   // A brand-new building ranks among the league's best, and its lease has barely begun: no free way out.
   const O = api.relocationOut(S);
-  assert(O.rank <= O.of - O.bottom && !O.free, JSON.stringify(O));
-  assert.equal(api.relocationBlock(S), O.owned ? 'noOut' : null);
+  assert(O.rank <= O.of - O.bottom && O.free === O.owned, JSON.stringify(O));
+  assert.equal(api.relocationBlock(S), null);
 });
 
 test('moving now: the club takes its new name at once and plays in a borrowed stadium until the new one opens', () => {

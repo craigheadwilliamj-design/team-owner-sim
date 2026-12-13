@@ -90,7 +90,7 @@ const v62Save = fs.readFileSync(path.join(FIX, 'v62-save.json'), 'utf8');
 const v63Save = fs.readFileSync(path.join(FIX, 'v63-save.json'), 'utf8');
 const mainV43Save = fs.readFileSync(path.join(FIX, 'main-v43-save.json'), 'utf8'); // made by the build that numbered Edmonton and Ottawa v44
 const mainV44Save = fs.readFileSync(path.join(FIX, 'main-v44-save.json'), 'utf8');
-const NAMES = ['SCHEMES', 'schemeFit', 'effRating', 'presEff', 'sponsorFactor', 'leakFactor', 'presidentOf', 'presidentPick', 'STAFF_QUESTIONS', 'INTERVIEW_LIMIT', 'GM_TRAITS', 'PRESIDENT_TRAITS', 'landLeakChance', 'pointsPerWeek', 'coachProfile', 'traitMods', 'COACH_TRAITS', 'COACH_QUESTIONS', 'INTERVIEW_QUESTIONS', 'coachKnown', 'flawsOf', 'FLAW_LIMIT', 'returnToPool', 'coachRep', 'venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById', 'aiMoveCandidates', 'relocationTerms', 'openHomeSites', 'homeOffersOf', 'homeOfferOf', 'leasesAt', 'aiReplaceAge', 'localMetro', 'aiHomeNeed', 'AI_HOME_LEAD', 'aiFundOf', 'aiFundsYear', 'aiSpend', 'aiRoom', 'aiLimit', 'aiIncome', 'aiDesign', 'aiHomeDesign', 'AI_PHILOSOPHIES', 'aiCapitalPlans', 'aiCapitalYear', 'AI_RENO_MAX', 'AI_CITY_SHARE', 'RENOVATION_LEASE_YEARS', 'aiTenantsYear', 'existingMoveCandidates', 'existingMoveProposal', 'scheduleMoveIn', 'processMoveIns', 'aiMoveInOf', 'rivalBuildingsPanel', 'aiHomeBuilds', 'aiHomeBuildOf', 'payRepair', 'homeSite', 'mintStadium', 'ownerFor', 'DEBT_LIMIT', 'homeMetro', 'marketCoords', 'aiSeatTarget', 'HOME_SHARES', 'AI_HOME_AGE', 'applyPreset', 'setPolicy', 'newPolicy', 'setOperator', 'managementYear', 'answerProposal', 'refreshAlerts', 'briefingPanel', 'propertyReport', 'REPORT_KEEP', 'repairAll', 'ageStadium', 'partnerValue', 'dispositionsYear', 'keepScore', 'catchUpWear', 'replacedOn', 'cityDisposition', 'demolitionCost', 'demolishStadium', 'tempHome', 'repurpose', 'answerClaim', 'CLAIM_SHARE', 'formerBuildings', 'otherPropertyWeek', 'formerAction', 'formerTerms', 'stadiumProfile', 'heritageOf', 'historyPanel', 'newLegacy', 'ownerLegacy', 'record', 'WEAR_PARTS', 'setVenueStrategy', 'strategyOf', 'eventsSummary', 'bookEvents', 'ROUTINE_EVENTS', 'REGULAR_WEEKS', 'bookOf', 'MAJOR_EVENTS', 'majorBidBlock', 'majorFailures', 'awardMajor', 'majorCandidates', 'bidMajor', 'withdrawMajorBid', 'majorTake', 'majorsYear', 'cupAward', 'hostMajor', 'oneOffEntry', 'LINE_LABELS', 'RECEIPT_LINES', 'CONDITIONAL_LINES', 'exposureOf', 'sellPartner', 'partnerBlock', 'partnerValue', 'partnersWeek', 'businessYear', 'startDevelopment', 'devPlan', 'developmentsWeek', 'devAcres', 'districtOf', 'devYear', 'makeVenues', 'businessPanel', 'COLLEGES', 'makeOrgs', 'ORG_SPORTS', 'LEASE_PRESETS', 'tenantProspects', 'tenantBlock', 'tenantInterest', 'offerLease', 'signTenant', 'endOrgLease', 'terminateLease', 'tenantWeek', 'tenancyTake', 'leaseTerms', 'eventConfig', 'revenueMix', 'orgsYear', 'orgLeasesAt', 'clubLeasesAt', 'busyDays', 'CALENDAR_DAYS', 'tenantUse', 'tenantsPanel', 'fieldWide', 'homeLockers', 'orgReserve', 'moveIn', 'conditionOf', 'conditionWord', 'modernityOf', 'modernityParts', 'ageStadium', 'ageStadiums', 'catchUpWear', 'wearOf', 'newWear', 'MAINTENANCE', 'STAFFING', 'WEAR_PARTS', 'setMaintenance', 'setStaffing', 'buildingUpkeep', 'partCost', 'ticketInventory', 'parkingSpacesOf', 'transitShare', 'premiumSales', 'eventCost', 'capitalForecast', 'renovationReturns', 'stadiumAdvice', 'operationsPanel', 'controlsHome', 'gameDaySales', 'legacyLots', 'repairAll', 'renewPart', 'applyAction', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
+const NAMES = ['soleOwner', 'ensureEntity', 'clubOwner', 'relocationOut', 'qualityRanking', 'stadiumQuality', 'leaseTerm', 'leaseUsed', 'exitCost', 'outsHtml', 'LEASE_OUT', 'QUALITY_TOP', 'START_LEASE_TERM', 'MILESTONES', 'SCHEMES', 'schemeFit', 'effRating', 'presEff', 'sponsorFactor', 'leakFactor', 'presidentOf', 'presidentPick', 'STAFF_QUESTIONS', 'INTERVIEW_LIMIT', 'GM_TRAITS', 'PRESIDENT_TRAITS', 'landLeakChance', 'pointsPerWeek', 'coachProfile', 'traitMods', 'COACH_TRAITS', 'COACH_QUESTIONS', 'INTERVIEW_QUESTIONS', 'coachKnown', 'flawsOf', 'FLAW_LIMIT', 'returnToPool', 'coachRep', 'venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById', 'aiMoveCandidates', 'relocationTerms', 'openHomeSites', 'homeOffersOf', 'homeOfferOf', 'leasesAt', 'aiReplaceAge', 'localMetro', 'aiHomeNeed', 'AI_HOME_LEAD', 'aiFundOf', 'aiFundsYear', 'aiSpend', 'aiRoom', 'aiLimit', 'aiIncome', 'aiDesign', 'aiHomeDesign', 'AI_PHILOSOPHIES', 'aiCapitalPlans', 'aiCapitalYear', 'AI_RENO_MAX', 'AI_CITY_SHARE', 'RENOVATION_LEASE_YEARS', 'aiTenantsYear', 'existingMoveCandidates', 'existingMoveProposal', 'scheduleMoveIn', 'processMoveIns', 'aiMoveInOf', 'rivalBuildingsPanel', 'aiHomeBuilds', 'aiHomeBuildOf', 'payRepair', 'homeSite', 'mintStadium', 'ownerFor', 'DEBT_LIMIT', 'homeMetro', 'marketCoords', 'aiSeatTarget', 'HOME_SHARES', 'AI_HOME_AGE', 'applyPreset', 'setPolicy', 'newPolicy', 'setOperator', 'managementYear', 'answerProposal', 'refreshAlerts', 'briefingPanel', 'propertyReport', 'REPORT_KEEP', 'repairAll', 'ageStadium', 'partnerValue', 'dispositionsYear', 'keepScore', 'catchUpWear', 'replacedOn', 'cityDisposition', 'demolitionCost', 'demolishStadium', 'tempHome', 'repurpose', 'answerClaim', 'CLAIM_SHARE', 'formerBuildings', 'otherPropertyWeek', 'formerAction', 'formerTerms', 'stadiumProfile', 'heritageOf', 'historyPanel', 'newLegacy', 'ownerLegacy', 'record', 'WEAR_PARTS', 'setVenueStrategy', 'strategyOf', 'eventsSummary', 'bookEvents', 'ROUTINE_EVENTS', 'REGULAR_WEEKS', 'bookOf', 'MAJOR_EVENTS', 'majorBidBlock', 'majorFailures', 'awardMajor', 'majorCandidates', 'bidMajor', 'withdrawMajorBid', 'majorTake', 'majorsYear', 'cupAward', 'hostMajor', 'oneOffEntry', 'LINE_LABELS', 'RECEIPT_LINES', 'CONDITIONAL_LINES', 'exposureOf', 'sellPartner', 'partnerBlock', 'partnerValue', 'partnersWeek', 'businessYear', 'startDevelopment', 'devPlan', 'developmentsWeek', 'devAcres', 'districtOf', 'devYear', 'makeVenues', 'businessPanel', 'COLLEGES', 'makeOrgs', 'ORG_SPORTS', 'LEASE_PRESETS', 'tenantProspects', 'tenantBlock', 'tenantInterest', 'offerLease', 'signTenant', 'endOrgLease', 'terminateLease', 'tenantWeek', 'tenancyTake', 'leaseTerms', 'eventConfig', 'revenueMix', 'orgsYear', 'orgLeasesAt', 'clubLeasesAt', 'busyDays', 'CALENDAR_DAYS', 'tenantUse', 'tenantsPanel', 'fieldWide', 'homeLockers', 'orgReserve', 'moveIn', 'conditionOf', 'conditionWord', 'modernityOf', 'modernityParts', 'ageStadium', 'ageStadiums', 'catchUpWear', 'wearOf', 'newWear', 'MAINTENANCE', 'STAFFING', 'WEAR_PARTS', 'setMaintenance', 'setStaffing', 'buildingUpkeep', 'partCost', 'ticketInventory', 'parkingSpacesOf', 'transitShare', 'premiumSales', 'eventCost', 'capitalForecast', 'renovationReturns', 'stadiumAdvice', 'operationsPanel', 'controlsHome', 'gameDaySales', 'legacyLots', 'repairAll', 'renewPart', 'applyAction', 'leaveBuilding', 'projectDef', 'capacityOf', 'installPart', 'buildingParts', 'seatLayout', 'stadiumChecks', 'landUseOf', 'stadiumShape', 'componentEffects', 'clubSeatsOf', 'hasPart', 'footprintAcres', 'homeBuildSite', 'recordSiteOf', 'newStadiumPlan', 'marketById', 'rngFor', 'offersOf', 'offerById', 'siteById', 'siteRatings', 'claimSite', 'homeOf', 'homeLease', 'propertyProblems', 'moveIn', 'refreshTier', 'settleHome', 'ownedUpkeep', 'leaseRent', 'aiBids', 'ownerLean', 'ownerView', 'ownerAge', 'reachOutRival', 'nameHeir', 'cancelSuccession', 'healthCheck', 'moveDepth', 'currentOrder', 'coachOrder', 'claimClub', 'FORTUNES', 'fortuneOf', 'ownerUi:()=>ownerUi', 'ownerSetupOpen', 'customizeClub', 'undoCustom', 'setLogo', 'clearLogo', 'logoOk', 'teamsView', 'chipHtml', 'badge', 'teamsUi:()=>teamsUi', 'rebrandClub', 'marketNames', 'marketNameHolder', 'freeMarketNames', 'brandBlock', 'brandPlan', 'brandLift', 'brandView', 'brandOf', 'BRAND_NICKNAME_COST', 'BRAND_LOOK_COST', 'BRAND_MOOD_HIT', 'waitingItems', 'justDecided', 'relocationTerms', 'stadiumUi:()=>stadiumUi', 'setBridge', 'buildOf', 'startBuild', 'resolveVote', 'moveImpact', 'STADIUM_DESIGNS', 'stadiumCost', 'costEstimate', 'constructionIndex', 'COST', 'QUALITY', 'PRESET_SPECS', 'specOf', 'specOk', 'designOk', 'designOf', 'designChoice', 'saveDesign', 'deleteDesign', 'designOptions', 'prestigeOf', 'MAX_DESIGNS', 'propertyValue', 'propertyPosition', 'propertyDeals', 'propertyDeal', 'propertyWeek', 'rentFor', 'propertyPanel', 'loansOn', 'propertyDebt', 'PROPERTY_LTV', 'accrueConstructionLoans', 'clubStake', 'resolveRelocationVote', 'fileRelocation', 'announceHomeBuild', 'processHomeBuild', 'withdrawHomeBuild', 'syncNewProjects', 'jumpTo', 'undrawnDebt', 'debtRoom', 'operatingCapacity', 'closedSeats', 'renovationPlan', 'renovationTerms', 'startRenovation', 'renovationBlock', 'RENOVATION_ACTIONS', 'projectById', 'liveProjects', 'processDevelopment', 'renovationPanel', 'projectsPanel', 'installedOf', 'busyActions', 'cancelRenovations', 'designerPanel', 'designerChange', 'stadiumView', 'designSeats', 'namingValue', 'openTalks', 'answerTalks', 'talkWillingness', 'retentionOffer', 'acceptCity', 'STAY_SEASONS', 'buyLand', 'cancelLand', 'sellLand', 'landPrice', 'landBlock', 'landLeakChance', 'LAND_RESALE', 'tempHome', 'TEMP_HOMES', 'processBuilds', 'delayBuilds', 'BUILD_SEASONS', 'gate', 'rightsContext', 'leagueUi:()=>leagueUi', 'aiRelocations', 'aiMoveCandidates', 'fileRelocation', 'withdrawRelocation', 'relocationBlock', 'relocationCosts', 'realignmentPlan', 'applyIdentity', 'relocationLean', 'freeNicknames', 'groups', 'KNOWN_MARKETS', 'RELOCATION_FILING', 'LEGACY_COLLEGES', 'COLLEGE_TIERS', 'collegeTier', 'makeSlate', 'openRenewals', 'contestFor', 'stationRange', 'bidCap', 'shiftFans', 'OPEN_MARKETS', 'RELOCATION_MARKETS', 'clubCap', 'clubsIn', 'marketRoom', 'TWO_CLUB_MARKETS', 'openSecondSlots', 'SHARE_RESIST', 'mapLabels', 'save', 'saveMessage', 'storageKey', 'newSave', 'playWeek', 'upgrade', 'validateSave', 'readSaveFile',
   'embeddableJson', 'tradeQuote', 'counterTrade', 'resolveOffer', 'ownedPicks', 'pickKey', 'describeEvent',
   'rosterView', 'ownershipDesk', 'cur', 'clubs', 'SCHEMA_VERSION', 'eventTag', 'crestHtml',
   'authorizeVisit', 'cancelVisit', 'commissionStudy', 'stadiumView', 'relocationView', 'ownershipDesk', 'siteById', 'officialById',
@@ -246,7 +246,14 @@ const unrecord = y => {
 // read an upgraded copy back on the old clock (pre71), so each still checks only its own step.
 const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 'deadlineWeek', 'startedWeek', 'filedWeek', 'due', 'ordered']);
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
+// v73 gave every lease its term; unV73 takes it off again so older upgrade tests compare their own step.
+const unV73 = y => {
+  if (!(y?.migrations ?? []).some(m => m.from === 72)) return y;
+  for (const L of Object.values(y.world?.leases ?? {})) delete L.term;
+  return y;
+};
 const unV72 = y => {
+  y = unV73(y);
   if (!(y?.migrations ?? []).some(m => m.from === 71)) return y;
   for (const C of Object.values(y.staff?.clubs ?? {})) for (const p of [C?.hc, C?.gm]) if (p) for (const k of ['career', 'traits', 'revealed', 'scheme']) delete p[k];
   if (y.staff?.president) y.staff.president = { name: y.staff.president.name };
@@ -3075,6 +3082,26 @@ test('a coach’s scheme fits some rosters better than others', () => {
   hc.scheme.offense = was;
 });
 
+const v72Save = fs.readFileSync(path.join(FIX, 'v72-save.json'), 'utf8');
+test('v72 save upgrades to v73: every lease records its term, and nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v72Save), S = api.upgrade(JSON.parse(v72Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 72 && m.to === 73));
+  for (const [id, L] of Object.entries(S.world.leases)) {
+    const was = old.world.leases[id];
+    assert.equal(L.yearsLeft, was.yearsLeft);
+    assert.equal(L.term, was.org || was.temporary ? was.yearsLeft : Math.max(api.START_LEASE_TERM, was.yearsLeft), id);
+    const { term, ...rest } = L;
+    assert.deepEqual(rest, was);
+  }
+  assert.deepEqual(S.rosters, old.rosters);
+  assert.deepEqual(api.validateSave(S), []);
+  api.applyIdentity(S);
+  for (let i = 0; i < 3; i++) api.advance(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
 test('v71 save upgrades to v72: every head coach gets a career and traits, an earlier interview keeps its answer', () => {
   const { api } = load();
   const old = JSON.parse(v71Save), S = api.upgrade(JSON.parse(v71Save)).save;
@@ -4110,10 +4137,12 @@ test('v16 save upgrades to v17: no moves yet, no application, nothing else chang
   assert.deepEqual(api.validateSave(S), []);
 });
 
-test('relocation is rare: tenure, a pending application, a denial and a late calendar each block it', () => {
+test('relocation is rare: the 2026 lockout, a pending application, a denial and a late calendar each block it', () => {
   const { api } = load();
   const young = api.newSave(7); young.club = 'club-06';
-  assert.equal(api.relocationBlock(young), 'tenure');
+  assert.equal(api.relocationBlock(young), 'lockout');
+  api.cur(young).tick = api.MILESTONES.leagueYear;
+  assert.notEqual(api.relocationBlock(young), 'lockout', 'filing opens with the 2027 league year');
   const { api: a, S } = ready();
   assert.equal(a.relocationBlock(S), null);
   assert.equal(a.fileRelocation(S, siteIn(S, 'toronto').id), 'ok');
@@ -4126,6 +4155,79 @@ test('relocation is rare: tenure, a pending application, a denial and a late cal
   S.stadium.coolingUntil = 0;
   a.cur(S).tick = 51;
   assert.equal(a.relocationBlock(S), 'late');
+});
+
+// Ways out (William, Dec 13): 75% of the lease run, or a stadium outside the league's top quarter; else a buyout.
+test('a club is free to leave once 75% of its lease has run or its stadium is outside the top quarter; otherwise it buys out the lease', () => {
+  const { api, S } = ready();
+  const ranking = api.qualityRanking(S), top = Math.ceil(ranking.length * api.QUALITY_TOP);
+  assert.equal(ranking.length, 32);
+  assert(ranking.every((x, i) => i === 0 || ranking[i - 1].score >= x.score), 'best first');
+  // Every lease records its term; a new league's leases run 30 years.
+  for (const L of Object.values(S.world.leases)) if (!L.org && !L.temporary) assert(L.term >= L.yearsLeft && L.term >= 1, L.id);
+  const L = api.homeLease(S, S.club), st = api.homeOf(S, S.club);
+  // Put our stadium in the top quarter by making it the best in the league, with a fresh lease.
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 100;
+  st.opened = 2025 + api.cur(S).number; for (const k of Object.keys(api.installedOf(st))) api.installedOf(st)[k] = st.opened;
+  L.term = 30; L.yearsLeft = 20;
+  let O = api.relocationOut(S);
+  assert.equal(O.rank, 1);
+  assert(!O.free && O.buyout && !O.quality && !O.lease);
+  assert.equal(O.freeIn, 20 - 7.5 > 0 ? Math.ceil(20 - 7.5) : 0);
+  const exit = api.exitCost(S, S.club);
+  assert.equal(exit, Math.round(api.leaseRent(api.venueOf(S, S.club)) * 20 * .75 / 5) * 5);
+  assert(exit > 0 && api.relocationCosts(S, siteIn(S, 'toronto')).exit === exit);
+  assert.equal(api.relocationBlock(S), null, 'a club held to its lease can still go by buying it out');
+  // 75% of the term run: free, and leaving costs nothing.
+  L.yearsLeft = 7;
+  O = api.relocationOut(S);
+  assert(O.free && O.lease && O.used >= .75);
+  assert.equal(api.exitCost(S, S.club), 0);
+  // A stadium outside the top quarter frees the club whatever the lease says.
+  L.yearsLeft = 25;
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 5;
+  st.opened = 1950; for (const k of Object.keys(api.installedOf(st))) api.installedOf(st)[k] = 1950;
+  O = api.relocationOut(S);
+  assert(O.rank > O.top && O.quality && O.free);
+  assert.equal(api.exitCost(S, S.club), 0);
+});
+
+test('a club that owns a top-quarter stadium has no lease to buy and cannot file until the building slips', () => {
+  const { api, S } = ready();
+  const L = api.homeLease(S, S.club), st = api.homeOf(S, S.club);
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 100;
+  st.opened = 2025 + api.cur(S).number; for (const k of Object.keys(api.installedOf(st))) api.installedOf(st)[k] = st.opened;
+  st.owners = api.soleOwner(api.ensureEntity(S.world, api.clubOwner(S.club), 'club'));
+  L.yearsLeft = L.term = 99;
+  assert(api.venueOf(S, S.club).owned);
+  assert.equal(api.relocationBlock(S), 'noOut');
+  for (const k of api.WEAR_PARTS) st.wear.parts[k] = 5;
+  st.opened = 1950; for (const k of Object.keys(api.installedOf(st))) api.installedOf(st)[k] = 1950;
+  assert.equal(api.relocationBlock(S), null);
+  assert.equal(api.exitCost(S, S.club), 0);
+});
+
+test('a renovation the city pays into adds years to the lease term as well as the years left', () => {
+  const { api, S } = ready();
+  const L = api.homeLease(S, S.club);
+  L.term = 30; L.yearsLeft = 5;
+  assert(api.relocationOut(S).lease || api.relocationOut(S).quality);
+  api.projectDef('renovation').opens(S, api.venueOf(S, S.club));
+  assert.equal(L.yearsLeft, 5 + api.RENOVATION_LEASE_YEARS);
+  assert.equal(L.term, 30 + api.RENOVATION_LEASE_YEARS);
+  assert(api.leaseUsed(L) < .75, 'taking the city’s money ties the club down again');
+});
+
+test('AI clubs move only with the same ways out as the owner', () => {
+  const { api, S } = ready();
+  for (const c of api.aiMoveCandidates(S)) assert(api.relocationOut(S, c.club).free, c.club);
+});
+
+test('the Relocation page says whether the club is free to leave, and why', () => {
+  const { api, S } = ready();
+  const html = api.outsHtml(S);
+  assert(/Lease \d+% run/.test(html) && /Stadium \d+ of 32/.test(html));
+  assert(/Free to leave|Held to the lease/.test(html));
 });
 
 test('filing sets money aside, shows the city’s estimate but charges the true figure, and refuses what you cannot cover', () => {
@@ -4258,7 +4360,10 @@ test('a lame duck plays out its lease, then the move happens as the new stadium 
   const home = S.finance.ledger.filter(x => x.season === api.cur(S).number && x.lines.tickets > 0);
   assert(home.length && home.every(x => x.lines.concessions > 0) && S.finance.ledger.at(-1).lines.stadiumRent < 0);
   // A move can be undone by a later move: the old city is still a market, and the club can go back.
-  assert.equal(api.relocationBlock(S), 'tenure');
+  // A brand-new building ranks among the league's best, and its lease has barely begun: no free way out.
+  const O = api.relocationOut(S);
+  assert(O.rank <= O.top && !O.free, JSON.stringify(O));
+  assert.equal(api.relocationBlock(S), O.owned ? 'noOut' : null);
 });
 
 test('moving now: the club takes its new name at once and plays in a borrowed stadium until the new one opens', () => {

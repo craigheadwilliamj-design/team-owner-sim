@@ -52,6 +52,10 @@
   buildings a season; AI clubs replace their homes around `aiReplaceAge` (20-40 years); `aiTenantsYear` signs tenants at AI buildings after the owner's management. AI moves into a
   standing building are `S.world.moveIns` (`scheduleMoveIn`, made by `processMoveIns` at the rollover).
   `node scripts/stadium-longrun.js [seasons] [seeds]` checks long-term stability.
+- Ways out (relocation): a club may file once 75% of its lease term has run (`lease.term`, read with `leaseTerm`/
+  `leaseUsed`) or its stadium is outside the league's top quarter (`qualityRanking`, `stadiumQuality`); read both with
+  `relocationOut`. Without one it pays `exitCost` (the buyout); an owned top-quarter building cannot leave. Nobody files
+  before the 2027 league year. AI moves use the same outs. When a lease's years change, change its term with them.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

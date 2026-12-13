@@ -56,6 +56,9 @@
   `leaseUsed`) or its stadium is in the league's bottom quarter (`qualityRanking`, `stadiumQuality`); read both with
   `relocationOut`. Without one it pays `exitCost` (the buyout); a club that owns its building is always free. Nobody files
   before the 2027 league year. AI moves use the same outs. When a lease's years change, change its term with them.
+- A new league's stadiums and leases come from `STARTING_STADIUMS` (William's approved table: design, last renovation,
+  owned, built for two, lease signed and term), read by `startingSpec`/`startingLease` in `makeWorld` and finished by
+  `fitStartingStadium` (install dates and wear). `RECORD_BUILDS` and `REAL_HOMES` capacities/leases only serve old-save migrations.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

@@ -4913,7 +4913,7 @@ test('naming the training facility: an offer once it is built, steady through th
   const o = api.facilityNamingOffer(S);
   assert(o && o.annual > 0 && o.years === 8 && o.newName.endsWith('Performance Center'));
   assert.deepEqual(api.facilityNamingOffer(S), o, 'the same offer however often you look');
-  assert(api.facilitiesView().includes(o.newName));
+  assert(api.facilitiesView().includes(api.esc(o.newName)), 'the offer is on the page (escaped: some sponsors have & or an apostrophe)');
   api.declineFacilityNaming(S);
   assert.equal(api.facilityNamingOffer(S), null, 'no second offer this season');
   assert.equal(api.signFacilityNaming(S), 'unavailable');
@@ -4922,7 +4922,7 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.equal(S.finance.facilityNaming.deal.company, o.company);
   api.playWeek(S);
   assert(Math.abs(S.finance.ledger.at(-1).lines.facilityNaming - Math.round(o.annual / 20 * 100) / 100) < 1e-9);
-  assert(api.facilitiesView().includes('Named the ' + o.newName));
+  assert(api.facilitiesView().includes(api.esc('Named the ' + o.newName)));
   assert.deepEqual(api.validateSave(S), []);
 });
 

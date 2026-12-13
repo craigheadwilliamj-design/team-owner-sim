@@ -53,8 +53,8 @@
   standing building are `S.world.moveIns` (`scheduleMoveIn`, made by `processMoveIns` at the rollover).
   `node scripts/stadium-longrun.js [seasons] [seeds]` checks long-term stability.
 - Ways out (relocation): a club may file once 75% of its lease term has run (`lease.term`, read with `leaseTerm`/
-  `leaseUsed`) or its stadium is outside the league's top quarter (`qualityRanking`, `stadiumQuality`); read both with
-  `relocationOut`. Without one it pays `exitCost` (the buyout); an owned top-quarter building cannot leave. Nobody files
+  `leaseUsed`) or its stadium is in the league's bottom quarter (`qualityRanking`, `stadiumQuality`); read both with
+  `relocationOut`. Without one it pays `exitCost` (the buyout); a club that owns its building leaves only on quality. Nobody files
   before the 2027 league year. AI moves use the same outs. When a lease's years change, change its term with them.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.

@@ -4820,7 +4820,7 @@ function relocationPanel(S){
   let pre=outsHtml(S);
   if(S.relocations.length)pre+='<p>'+esc('Moves so far: '+S.relocations.map(m=>'season '+m.season+': '+m.from.market+' '+m.from.nickname+' to '+m.to.market+' '+m.to.nickname).join('; ')+'.')+'</p>';
   if(A?.status==='denied')pre+='<p>'+esc('The owners turned down your move to '+A.destination.name+' in season '+A.filedSeason+'.')+'</p>';
-  const rules=whyBox('Moving a club is rare. It needs three quarters of the owners, a new stadium, and the league’s fee, and the fans at home will not forgive an application. Nobody may apply during the 2026 season, or within '+RELOCATION_COOLING+' seasons of being turned down. A club is free to leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium is not in the league’s top quarter; otherwise it buys out the lease. If they approve, the new stadium takes '+BUILD_SEASONS+' more seasons to build; you choose whether to wait at home or play in a borrowed stadium in the new city meanwhile.');
+  const rules=whyBox('Moving a club is rare. It needs three quarters of the owners, a new stadium, and the league’s fee, and the fans at home will not forgive an application. Nobody may apply during the 2026 season, or within '+RELOCATION_COOLING+' seasons of being turned down. A club is free to leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls into the league’s bottom quarter; otherwise it buys out the lease. If they approve, the new stadium takes '+BUILD_SEASONS+' more seasons to build; you choose whether to wait at home or play in a borrowed stadium in the new city meanwhile.');
   const block=relocationBlock(S);
   if(block)return card(pre+'<span class="tag info">Locked</span><p class="rlock">'+esc(relocationBlockText(S,block))+'</p>'+rules,'',' off');
   const openSites=offersOf(S).filter(x=>x.status==='open');
@@ -4877,7 +4877,7 @@ const stadiumUi={view:'overview',manage:{notice:''},rivals:{open:false},history:
 // ---------------------------------------------------------------------------
 const RELOCATION_OPENS=2;     // no club may file during the 2026 season: filing opens with the league year of season 2 (2027)
 const LEASE_OUT=.75;          // share of a lease's term that must have run before the club is free to leave it
-const QUALITY_TOP=.25;        // a club whose stadium ranks in this top share of the league is held to its lease
+const QUALITY_BOTTOM=.25;     // a club whose stadium ranks in this bottom share of the league is free to leave
 const START_LEASE_TERM=30;    // the term of every lease at the start of a league, and of an older save's leases
 const RELOCATION_COOLING=2;   // seasons to wait after the owners turn an application down
 const RELOCATION_FILING=10;   // legal and lobbying costs of filing; never refunded
@@ -5013,9 +5013,9 @@ const pendingApplication=S=>{const A=S.stadium.application;return A&&(A.status==
 const clubSince=(S,id)=>S.relocations.filter(m=>m.club===id).at(-1)?.season??1; // first season in its current city
 const citySince=S=>clubSince(S,S.club);
 // ---------------------------------------------------------------------------
-// Ways out (William, Dec 13). A club is free to leave when 75% of its lease term has run, or when its stadium is not
-// in the top quarter of the league's stadiums by quality. Otherwise it can still go by buying out the lease (the exit
-// cost: 75% of the rent still owed); a club that owns a top-quarter stadium has no lease to buy and cannot go.
+// Ways out (William, Dec 13). A club is free to leave when 75% of its lease term has run, or when its stadium is in
+// the bottom quarter of the league's stadiums by quality. Otherwise it can still go by buying out the lease (the exit
+// cost: 75% of the rent still owed); a club that owns its stadium has no lease to buy, so only the quality test frees it.
 // lease.term  the length of the lease as signed (or as last extended), in years
 // ---------------------------------------------------------------------------
 const leaseTerm=L=>Math.max(L?.term??START_LEASE_TERM,L?.yearsLeft??0);
@@ -5034,10 +5034,10 @@ function qualityRanking(S,year=2025+cur(S).number){
 // Where a club stands: whether it is free to leave, and why.
 function relocationOut(S,clubId=S.club){
   const L=homeLease(S,clubId),st=homeOf(S,clubId),owned=!!venueOf(S,clubId)?.owned,list=qualityRanking(S);
-  const top=Math.ceil(list.length*QUALITY_TOP),at=list.findIndex(x=>x.st.id===st?.id),rank=at+1;
-  const used=owned?0:leaseUsed(L),lease=!owned&&!L?.temporary&&used>=LEASE_OUT-1e-9,quality=!L?.temporary&&at>=top;
+  const bottom=Math.ceil(list.length*QUALITY_BOTTOM),at=list.findIndex(x=>x.st.id===st?.id),rank=at+1;
+  const used=owned?0:leaseUsed(L),lease=!owned&&!L?.temporary&&used>=LEASE_OUT-1e-9,quality=!L?.temporary&&at>=0&&at>=list.length-bottom;
   const free=lease||quality;
-  return {free,lease,quality,owned,used,term:owned?null:leaseTerm(L),yearsLeft:owned?null:L?.yearsLeft??0,rank,of:list.length,top,score:at>=0?list[at].score:null,
+  return {free,lease,quality,owned,used,term:owned?null:leaseTerm(L),yearsLeft:owned?null:L?.yearsLeft??0,rank,of:list.length,bottom,score:at>=0?list[at].score:null,
     freeIn:owned||lease?0:Math.max(0,Math.ceil(L.yearsLeft-leaseTerm(L)*(1-LEASE_OUT)-1e-9)),buyout:!free&&!owned};
 }
 // What leaving the lease costs: nothing for a club with a way out or its own building, else 75% of the rent still owed.
@@ -5063,7 +5063,7 @@ function relocationBlockText(S,code){
   return {closed:'Take ownership of a club first.',pending:'You already have an application in.',
     meeting:'The owners have a meeting on the calendar. Wait until it has been held.',
     lockout:'No club may apply to move during the 2026 season. Applications open with the new league year, '+weekLabel(MILESTONES.leagueYear)+'.',
-    noOut:'Your club owns '+venueOf(S,S.club).stadium+', one of the best stadiums in the league (number '+relocationOut(S).rank+' of '+relocationOut(S).of+'), so there is no lease to leave and no case to move. Once it falls out of the top '+relocationOut(S).top+', you are free to go.',
+    noOut:'Your club owns '+venueOf(S,S.club).stadium+' (number '+relocationOut(S).rank+' of '+relocationOut(S).of+' in the league), so there is no lease to leave and no case to move. Once it falls into the league’s bottom '+relocationOut(S).bottom+', you are free to go.',
     cooling:'The owners turned down your last application. They will not hear another before season '+S.stadium.coolingUntil+'.',
     stayed:'You promised the city you would stay. The league will not hear an application from you before season '+S.stadium.stayUntil+'.',
     homeBuild:'You are building a new stadium at home. The league will not hear an application to leave while it goes up.',
@@ -5209,11 +5209,11 @@ function outsHtml(S){
   if(!S.club||!homeLease(S,S.club)||homeLease(S,S.club).temporary)return '';
   const O=relocationOut(S),pct=Math.round(O.used*100);
   const leaseTag=O.owned?'~No lease: the club owns the stadium':O.lease?'Lease '+pct+'% run: free to leave':'!Lease '+pct+'% run: free in '+O.freeIn+' year'+(O.freeIn===1?'':'s');
-  const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': outside the top '+O.top:'!Stadium '+O.rank+' of '+O.of+': in the top '+O.top;
-  const head=O.free?'Free to leave':O.owned?'Held: the club owns a top stadium':'Held to the lease: a buyout costs '+money(exitCost(S,S.club));
+  const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': in the bottom '+O.bottom:'!Stadium '+O.rank+' of '+O.of+': above the bottom '+O.bottom;
+  const head=O.free?'Free to leave':O.owned?'Held: the club owns its stadium':'Held to the lease: a buyout costs '+money(exitCost(S,S.club));
   const why=O.owned?'':'The lease runs '+O.term+' years and has '+O.yearsLeft+' left. ';
   return '<div class="rout"><p><b>'+esc(head)+'</b></p>'+tagRow([leaseTag,qualTag])+
-    '<small>'+esc(why+'A club may leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls out of the league’s top quarter by quality ('+O.top+' of '+O.of+'). The ranking moves as buildings age and are rebuilt.')+'</small></div>';
+    '<small>'+esc(why+'A club may leave once '+Math.round(LEASE_OUT*100)+'% of its lease has run, or when its stadium falls into the league’s bottom quarter by quality (the last '+O.bottom+' of '+O.of+'). The ranking moves as buildings age and are rebuilt.')+'</small></div>';
 }
 // Owner actions. Each returns a short status code; the page turns it into words.
 function fileRelocation(S,siteId,opts={}){

@@ -515,10 +515,18 @@ ol.pbp li small{display:block}
 .sprop{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--flag);border-radius:6px;padding:10px 14px}
 .sprop small{display:block}
 .sprop .calls{display:flex;gap:8px;flex:none}
+.consult{background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--flag);border-radius:6px;padding:12px 14px}
+.consult-h small{display:block}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.voice{display:flex;flex-direction:column;gap:6px;border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.voice>small{text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.voice p{margin:0;flex:1;font-style:italic}
+.consult .voice button{align-self:flex-start;width:auto;min-height:38px;padding:6px 16px;margin:0}
+.voices.mini{margin-top:8px}.voices.mini .voice{padding:8px 10px}
 .sask{margin:0;font-weight:600}
 .quotes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .quotes li{background:var(--rule-soft);border-radius:10px 10px 10px 2px;padding:7px 11px;font-size:.88rem;font-style:italic;border:0}
-@media (max-width:820px){.sdir{grid-template-columns:1fr}.sprop{flex-direction:column;align-items:flex-start}}
+@media (max-width:820px){.voices{grid-template-columns:1fr}.sdir{grid-template-columns:1fr}.sprop{flex-direction:column;align-items:flex-start}}
 /* Trades: position chips, target cards, deal table */
 .poschips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .poschips button{min-width:48px;min-height:36px;padding:4px 10px;border-radius:999px;font:800 .95rem var(--display);letter-spacing:.04em;width:auto}
@@ -11714,7 +11722,10 @@ function pendingItems(S){
     add({id:'quote',title:'Your GM’s price on '+(p?p.pos+' '+p.name:'a trade target')+' ('+byId.get(S.offer.seller).abbr+')',detail:'Talks are open on the Trades page.',
       route:'trades',deadline:t+1,fate:'The quote expires.',actions:[['Open talks','tab','trades']]});}
   for(const P of S.staff?.proposals??[]){
-    if(P.kind==='trade'||P.kind==='offer')add({id:'p'+P.id,title:tradeSummary(S,P),detail:(P.kind==='trade'?'Your GM: ':'Your GM on it: ')+tradeRead(S,P.trade).text,
+    const D=P.kind==='offer'?tradeDispute(S,P.trade):null;
+    if(D)add({id:'p'+P.id,title:D.pair+' need you to settle a trade',detail:tradeSummary(S,P)+'. They cannot agree, so they came to you together.',
+      route:'trades',deadline:P.week+1,fate:'Their offer expires, and '+P.name.split(' ')[0]+' stays.',consult:D,actions:[['Side with '+D.gmShort+': take the deal','approve',P.id],['Side with '+D.hcShort+': keep '+P.name.split(' ')[0],'reject',P.id]]});
+    else if(P.kind==='trade'||P.kind==='offer')add({id:'p'+P.id,title:tradeSummary(S,P),detail:(P.kind==='trade'?'Your GM: ':'Your GM on it: ')+tradeRead(S,P.trade).text,
       route:'trades',deadline:P.week+1,fate:P.kind==='trade'?'The chance passes.':'Their offer expires.',
       actions:[[P.kind==='trade'?'Make the trade':'Accept','approve',P.id],[P.kind==='trade'?'Pass':'Decline','reject',P.id]]});
     else add({id:'p'+P.id,title:(P.kind==='fa'?'Sign free agent ':'Re-sign ')+P.pos+' '+P.name,
@@ -11919,9 +11930,11 @@ function decidedHtml(S,list){
     return '<li class="item done '+(good?'good':'bad')+'"><div class="what"><span class="when">'+esc(tag)+'</span>'+
     '<strong>'+esc(title)+'</strong><small>'+describeEvent(e)+'</small></div><div class="acts"><button data-tab="'+esc(route)+'">'+esc(btn)+'</button></div></li>';}).join('')+'</ul>';
 }
+// A dispute in an inbox row: the GM's and the coach's cases, in brief.
+const consultMini=x=>x.consult?'<div class="voices mini">'+[x.consult.gm,x.consult.hc].map(v=>'<div class="voice"><small>'+esc(v.role+' · '+v.name)+'</small><p>“'+esc(v.text)+'”</p></div>').join('')+'</div>':'';
 function waitingHtml(S,list){
   return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Decided when you advance':'Decided after '+weekLabel(x.deadline)))+'</span>'+
-    '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small></div><div class="acts">'+
+    '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
     x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
 }
 // What is decided before the clock reaches horizon (now+1 for one advance).
@@ -11933,7 +11946,7 @@ function itemHtml(S,x,{where=true}={}){
   const due=x.deadline==null?'':u==='expire'?'This week':'After '+weekLabel(x.deadline);
   return '<li class="item '+u+'"><div class="what">'+(due?'<span class="when">'+esc(due)+'</span>':'')+
     (where&&sec?'<button class="where" data-tab="'+esc(x.route)+'">'+esc(sec.label+(sec.views.length>1?' › '+page:''))+'</button>':'')+
-    '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small></div><div class="acts">'+
+    '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
     x.actions.map(([label,attr,val],k)=>'<button class="'+(k?'':'primary')+'" data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>';
 }
 function inboxHtml(S,list){
@@ -12966,14 +12979,19 @@ function propose(S,kind,p,terms){
 }
 function approveProposal(S,id){
   const P=S.staff.proposals.find(x=>x.id===id);if(!P)return 'unavailable';
+  const D=P.kind==='offer'?tradeDispute(S,P.trade):null;
   S.staff.proposals=S.staff.proposals.filter(x=>x!==P);
-  if(P.kind==='trade'||P.kind==='offer')return executeTrade(S,P.trade);
+  if(P.kind==='trade'||P.kind==='offer'){const res=executeTrade(S,P.trade);
+    if(D&&res==='ok')record(S,'calendarNote',{text:'You sided with '+D.gm.name+' and took '+possessive(teamName(P.club))+' offer for '+P.pos+' '+P.name+'. '+capital(D.hcShort)+' will have to make do.'});
+    return res;}
   if(P.kind==='fa')return makeOffer(S,P.playerId,'club',P.terms);
   return extendPlayer(S,P.playerId,'club',P.terms);
 }
 function declineProposal(S,id){
   const P=S.staff.proposals.find(x=>x.id===id);
   if(P?.kind==='trade')notePassed(S,P.trade.targetId);
+  const D=P?.kind==='offer'?tradeDispute(S,P.trade):null;
+  if(D)record(S,'calendarNote',{text:'You sided with '+D.hcShort+': '+P.pos+' '+P.name+' stays, and '+possessive(teamName(P.club))+' offer is turned down.'});
   S.staff.proposals=S.staff.proposals.filter(x=>x!==P);
 }
 function staffBuyout(person){return round2(person.interim?0:person.contract.salary*person.contract.years);}
@@ -13106,7 +13124,11 @@ function staffView(){
     chips('approach','Approach',[['gm','His call ('+STYLE_LABEL[C.gm.philosophy]+')'],...GM_PHILOSOPHIES.map(k=>[k,capital(STYLE_LABEL[k])])],D.approach)+
     chips('tradeAuthority','Trades',[['all','Call me before any trade'],['big','Call me before a first or a starter'],['none','Make trades without me']],authority(S))+
     chips('approvalOver','Call me before',[['','No approvals needed'],...[5,10,15,20].map(v=>[v,'Deals over $'+v+'M a year'])],D.approvalOver??'')+'</div>';
-  if(S.staff.proposals.length)html+='<h2>Waiting for your approval</h2><div class="sprops">'+S.staff.proposals.map(P=>'<article class="sprop"><div><strong>'+esc(P.trade?tradeSummary(S,P):(P.kind==='fa'?'Sign ':'Re-sign ')+P.pos+' '+P.name)+'</strong><small>'+esc(P.trade?tradeRead(S,P.trade).text:'Age '+P.age+', rating '+P.rating+' · '+P.terms.years+' yrs, '+m1(termsHit(P.terms))+' a year'+(P.terms.bonus?', '+m1(P.terms.bonus)+' bonus':''))+'</small></div>'+
+  const disputes=S.staff.proposals.map(P=>[P,P.kind==='offer'?tradeDispute(S,P.trade):null]).filter(([,D])=>D);
+  if(disputes.length)html+='<h2>Your coach and GM need a ruling</h2><div class="sprops">'+disputes.map(([P,D])=>'<article class="consult"><div class="consult-h"><strong>'+esc(tradeSummary(S,P))+'</strong><small>'+
+    esc(D.pair+' came to you together: they cannot agree on this one.'+(D.overruled?' You let '+D.gmShort+' trade without you, but he will not overrule his coach on a starter.':''))+'</small></div>'+disputeHtml(S,D,P)+'</article>').join('')+'</div>';
+  const plain=S.staff.proposals.filter(P=>!disputes.some(([x])=>x===P));
+  if(plain.length)html+='<h2>Waiting for your approval</h2><div class="sprops">'+plain.map(P=>'<article class="sprop"><div><strong>'+esc(P.trade?tradeSummary(S,P):(P.kind==='fa'?'Sign ':'Re-sign ')+P.pos+' '+P.name)+'</strong><small>'+esc(P.trade?tradeRead(S,P.trade).text:'Age '+P.age+', rating '+P.rating+' · '+P.terms.years+' yrs, '+m1(termsHit(P.terms))+' a year'+(P.terms.bonus?', '+m1(P.terms.bonus)+' bonus':''))+'</small></div>'+
     '<div class="calls"><button class="go" data-approve="'+P.id+'">Approve</button><button data-reject="'+P.id+'">Decline</button></div></article>').join('')+'</div>';
   for(const role of ['hc','gm']){
     if(!C[role].interim)continue;
@@ -13495,7 +13517,7 @@ function aiOfferIdea(S,r){
   return {buyer,seller:id,targetId:p.id,outId:null,picks:package_.map(k=>({origin:k.origin,round:k.round})),by:'club'};
 }
 // How the owner's GM reads a trade, in plain words.
-function tradeRead(S,T){
+function tradeRead(S,T,{coach=true}={}){
   const incoming=T.buyer===S.club,player=(incoming?S.rosters[T.seller]:S.rosters[S.club]).find(p=>p.id===T.targetId);
   const out=T.outId?S.rosters[S.club].find(p=>p.id===T.outId):null;
   if(!player)return {text:'That player has moved on.',ratio:0};
@@ -13507,7 +13529,35 @@ function tradeRead(S,T){
   }
   const rival=rivalNote(S.club,T.buyer),worth=tradeValue(S,player)*rivalFactor(S.club,T.buyer),ratio=picks/Math.max(1,worth),hc=hcOf(S,S.club),starts=starterIds(S,S.club).has(player.id);
   return {ratio,text:(ratio>=1.1?'They are overpaying.':ratio>=.9?'That is a fair offer.':'That is light for him.')+(statNote(S,player)?' '+statNote(S,player).trim():'')+(rival?' They are '+rival+', so I priced in a premium.':'')+' It would clear '+m1(capHit(player))+' of cap room.'+
-    (starts?' '+(hc.interim?'The interim coach':'Coach '+hc.name)+' does not want to lose a starter.':'')};
+    (starts&&coach?' '+(hc.interim?'The interim coach':'Coach '+hc.name)+' does not want to lose a starter either.':'')};
+}
+// The GM likes an offer for a starter and the head coach will not give him up. They cannot settle it between them, so
+// they bring it to the owner together, each making his case. Read live, so the case follows the depth chart.
+// Returns null when they agree.
+function tradeDispute(S,T){
+  if(!T||T.seller!==S.club)return null;
+  const player=S.rosters[S.club].find(p=>p.id===T.targetId);
+  if(!player||!starterIds(S,S.club).has(player.id))return null;
+  const read=tradeRead(S,T,{coach:false});
+  if(read.ratio<1.1)return null;
+  const gm=gmOf(S,S.club),hc=hcOf(S,S.club),n=startersAt(player.pos),first=player.name.split(' ')[0];
+  const next=clubUnits(S,S.club).chart[player.pos].slice(n).find(x=>!x.out&&x.id!==player.id);
+  const T0=S.staff.track,started=T0?.season===cur(S).number?T0.starts?.[player.id]??0:0;
+  const coachCase=(started?first+' has started '+started+' game'+(started===1?'':'s')+' for us this year. ':first+' is one of our starters at '+player.pos+'. ')+
+    (next?'If he goes, '+next.name+' ('+next.rating+') starts in his place'+(player.rating-next.rating>=3?', and that is '+(player.rating-next.rating)+' points worse at the position':'')+'. ':
+      'If he goes, we have nobody healthy behind him. ')+
+    'Picks help in three years. I am trying to win games now. Keep him.';
+  const coachName=hc.interim?'the interim coach':'Coach '+hc.name.split(' ').slice(-1)[0];
+  return {gm:{name:gm.name,role:gm.interim?'Interim GM':'General manager',text:read.text+' This is more than he is worth to us. I would take it.'},
+    hc:{name:hc.name,role:hc.interim?'Interim head coach':'Head coach',text:coachCase},
+    gmShort:gm.name.split(' ').slice(-1)[0],hcShort:coachName,
+    pair:gm.name+' and '+(hc.interim?'the interim coach':'Coach '+hc.name),overruled:authority(S)!=='all'};
+}
+// The two voices of a dispute, side by side.
+function disputeHtml(S,D,P){
+  const voice=(v,btn)=>'<div class="voice"><small>'+esc(v.role+' · '+v.name)+'</small><p>“'+esc(v.text)+'”</p>'+btn+'</div>';
+  return '<div class="voices">'+voice(D.gm,'<button class="go" data-approve="'+P.id+'">'+esc('Side with '+D.gmShort+': take the deal')+'</button>')+
+    voice(D.hc,'<button data-reject="'+P.id+'">'+esc('Side with '+D.hcShort+': keep '+P.name.split(' ')[0])+'</button>')+'</div>';
 }
 function proposeTrade(S,kind,T){
   const player=(T.buyer===S.club?S.rosters[T.seller]:S.rosters[S.club]).find(p=>p.id===T.targetId);
@@ -13524,9 +13574,10 @@ function processTradeTalk(S,r){
   if(r()<.15){
     const T=aiOfferIdea(S,r);
     if(T){
-      const read=tradeRead(S,T);
-      if(authority(S)!=='all'&&read.ratio>=1.1&&!starterIds(S,S.club).has(T.targetId))executeTrade(S,{...T,by:'gm'});
-      else proposeTrade(S,'offer',T);
+      const read=tradeRead(S,T),starter=starterIds(S,S.club).has(T.targetId),a=authority(S);
+      if(tradeDispute(S,T))proposeTrade(S,'offer',T); // the coach and GM disagree: the owner settles it, whatever the setting
+      else if(a!=='all'&&read.ratio>=1.1&&!starter)executeTrade(S,{...T,by:'gm'});
+      else if(a!=='none')proposeTrade(S,'offer',T); // under 'none' the GM turns it down himself, and the coach agrees
     }
   }
 }

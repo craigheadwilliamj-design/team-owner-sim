@@ -97,7 +97,7 @@ const NAMES = ['venueOf', 'siteGo', 'DECIDED', 'homeBuildCosts', 'officialById',
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -3185,6 +3185,33 @@ test('other clubs make offers; accepting sends the player away for their picks',
   assert(S.events.some(e => e.type === 'tradeAway'));
 });
 
+test('an offer the GM likes for a starter the coach wants is brought to the owner as a consult', () => {
+  const { api, S } = ownedLive(603);
+  api.setDirective(S, 'tradeAuthority', 'none');
+  const starters = api.starterIds(S, 'club-06');
+  const p = S.rosters['club-06'].find(x => starters.has(x.id) && x.pos === 'OG');
+  const rich = { buyer: 'club-21', seller: 'club-06', targetId: p.id, outId: null, picks: [{ origin: 'club-21', round: 1 }, { origin: 'club-21', round: 2 }] };
+  const D = api.tradeDispute(S, rich);
+  assert(D, 'the GM likes it and the coach does not');
+  assert.match(D.gm.text, /I would take it/);
+  assert.match(D.hc.text, /Keep him/);
+  assert(!/does not want to lose/.test(D.gm.text), 'the coach speaks for himself');
+  const bench = S.rosters['club-06'].find(x => !starters.has(x.id) && x.pos === 'OG');
+  assert.equal(api.tradeDispute(S, { ...rich, targetId: bench.id }), null, 'no dispute over a backup');
+  assert.equal(api.tradeDispute(S, { ...rich, picks: [{ origin: 'club-21', round: 7 }] }), null, 'no dispute when the GM does not like the price either');
+  api.proposeTrade(S, 'offer', rich);
+  const P = S.staff.proposals.at(-1);
+  const item = api.pendingItems(S).find(x => x.id === 'p' + P.id);
+  assert.match(item.title, /need you to settle a trade/);
+  assert(item.consult && item.actions[0][0].startsWith('Side with'));
+  const html = api.staffView();
+  assert.match(html, /need a ruling/);
+  assert.match(html, /trade without you, but he will not overrule his coach/);
+  api.declineProposal(S, P.id);
+  assert(S.rosters['club-06'].some(x => x.id === p.id));
+  assert(S.events.some(e => e.type === 'calendarNote' && /You sided with Coach .*stays/.test(e.text)));
+});
+
 test('unanswered trade proposals and offers expire after a week', () => {
   const { api, S } = owned(604);
   assert(advanceUntil(api, S, () => S.staff.proposals.some(P => P.kind === 'trade' || P.kind === 'offer'), 30));
@@ -5186,7 +5213,7 @@ test('Advance lists exactly the offers and proposals that lapse when the clock m
   let checked = 0;
   for (let w = 0; w < 40 && api.cur(S).number === 1; w++) {
     const t = api.now(S), due = api.dueBy(S, t + 1);
-    const listed = new Set(due.map(x => x.title));
+    const listed = new Set(due.flatMap(x => x.consult ? [x.title, x.detail.split('. They cannot agree')[0]] : [x.title])); // a dispute names the trade in its detail
     const before = S.staff.proposals.filter(P => ['trade', 'offer', 'fa'].includes(P.kind));
     const quote = !!S.offer;
     if (quote) assert(due.some(x => /price on/.test(x.title)), 'an open quote is listed');

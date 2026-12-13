@@ -5257,7 +5257,7 @@ function outsHtml(S){
   if(!S.club||!homeLease(S,S.club)||homeLease(S,S.club).temporary)return '';
   const O=relocationOut(S),pct=Math.round(O.used*100);
   const leaseTag=O.owned?'~No lease: the club owns the stadium':O.lease?'Lease '+pct+'% run: free to leave':'!Lease '+pct+'% run: free in '+O.freeIn+' year'+(O.freeIn===1?'':'s');
-  const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': in the bottom '+O.bottom:'!Stadium '+O.rank+' of '+O.of+': above the bottom '+O.bottom;
+  const qualTag=O.quality?'Stadium '+O.rank+' of '+O.of+': in the bottom '+O.bottom:(O.owned?'~':'!')+'Stadium '+O.rank+' of '+O.of+': above the bottom '+O.bottom;
   const head=O.owned?'Free to leave: the club owns its stadium':O.free?'Free to leave':'Held to the lease: a buyout costs '+money(exitCost(S,S.club));
   const why=O.owned?'':'The lease runs '+O.term+' years and has '+O.yearsLeft+' left. ';
   return '<div class="rout"><p><b>'+esc(head)+'</b></p>'+tagRow([leaseTag,qualTag])+

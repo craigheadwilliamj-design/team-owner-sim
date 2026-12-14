@@ -4825,7 +4825,7 @@ function talksPanel(S,scope='away'){
     tagRow([x.fund?'!'+money(x.fund)+' community fund':'',x.local?'!Camp and headquarters here':'',x.share?'!'+pct(x.share)+' of naming and events':''].filter(Boolean));
   const notice=u.notice&&u.noticeFor===site.id?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
   if(D?.status==='waiting')return rcard(title,meters+sheet(D.sheet)+tagRow(['~Waiting on '+o.title+' '+o.name,'Answer after '+weekLabel(D.dueWeek)]),'',' busy');
-  if(D?.status==='signed')return rcard(title,meters+sheet(D.sheet)+tagRow(['Signed','Held to '+weekLabel(D.lapseAt-SEASON_TICKS)+' next season'])+notice,
+  if(D?.status==='signed')return rcard(title,meters+sheet(D.sheet)+tagRow(['Signed','Held to '+weekLabel(D.lapseAt-SEASON_TICKS)+', '+(2026+cur(S).number+(D.lapseAt-SEASON_TICKS>=18?1:0))])+notice,
     '<button data-dealwalk="'+esc(site.id)+'">Tear it up</button>');
   if(D?.status!=='open'){
     const closed=C.closedUntil>cur(S).number;

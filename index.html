@@ -4698,12 +4698,12 @@ function newStadiumSection(S){
   const kind=rcard('Stadium',statRow([[c.seats.toLocaleString('en-US'),'Seats'],[money(c.build),'To build'],[c.seasons+' seasons','To open']])+
     tagRow([d.mood>0?'Fans love a showpiece':d.mood<0?'!Opens to a shrug':'~What a club expects',d.premium>1?'Suites & naming ↑':d.premium<1?'!Suites & naming ↓':''].filter(Boolean))+
     '<div class="rfields">'+rfield('Build','<select id="homeDesign">'+designOptions(S,u.design,k=>{const x=designChoice(S,k);return designOf(x).label+' · '+designSeats(site,x).toLocaleString('en-US')+' seats · '+money(stadiumCost(site,x));})+'</select>')+'</div>'+
-    '<p class="dk-empty">'+esc(d.text+' Keep a design of your own in the designer above and it appears here.')+'</p>');
+    '');
   const pub=rcard('Public money',statRow(u.ballot?[[money(c.publicMoney),'Asked of voters','pos'],[ballotRead(lean),president+'’s read'],[Math.max(30,site.terms?.leaseYears??30)+' yrs','Lease']]:[['—','Public money'],['None','Vote'],['Owned','Lease']])+
     tagRow(u.ballot?[(lean>=.6?'':lean>=.48?'~':'!')+'Ballot: '+ballotRead(lean).toLowerCase(),'!City owns it','!No move for '+HOME_BOND_SEASONS+' seasons']:['The club owns it','No strings',lease.owned?'':'!We buy out the old lease'].filter(Boolean))+
     '<div class="rfields">'+rfield('Ask the public for','<select id="homeBallot">'+option('yes','The site’s public money: '+money(site.publicOffer)+(site.raised?', after talks':''),u.ballot)+option('no','Nothing: we pay for it all',!u.ballot)+'</select>')+
     (u.ballot?rfield('Campaign','<select id="homeCampaign">'+Object.entries(HOME_CAMPAIGNS).map(([k,x])=>option(k,x.label,u.campaign===k)).join('')+'</select>'):'')+'</div>'+
-    '<p class="dk-empty">'+esc(u.ballot?'The voters decide after '+REFERENDUM_WEEKS+' weeks. A campaign helps; a sour city or a big ask hurts. Talks with the site’s backer raise what is asked.':'No ballot: we break ground the day we announce it.')+'</p>');
+    '');
   const plan=hero('The plan',(u.ballot?'':'Our own ')+d.label+' stadium at the '+site.name,was,
       [[m1(c.owner),'Our share'],[m1(c.publicMoney),'Public money','pos'],[c.seats.toLocaleString('en-US'),'Seats'],['Season '+(cur(S).number+c.seasons),u.ballot?'Opens, if voters agree':'Opens']],
       [u.ballot?'Goes on the ballot':'No vote needed',c.seats>lease.capacity?(c.seats-lease.capacity).toLocaleString('en-US')+' more seats':c.seats<lease.capacity?'!'+(lease.capacity-c.seats).toLocaleString('en-US')+' fewer seats':'~Same seats',

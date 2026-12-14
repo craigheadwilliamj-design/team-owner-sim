@@ -57,8 +57,9 @@
   `relocationOut`. Without one it pays `exitCost` (the buyout); a club that owns its building is always free. Nobody files
   before the 2027 league year. AI moves use the same outs. When a lease's years change, change its term with them.
 - Talks with a city are term sheets (`S.stadium.deals`, keyed by site id; per-city `trust`/`patience` in
-  `S.stadium.cities`, read with `cityMood`). `openTalks` → `counterDeal` → the city answers a week later
-  (`answerDeal`, from `processTalks`) → `signDeal` writes `site.publicOffer` and `site.terms` (lease years, fund,
+  `S.stadium.cities`, read with `cityMood`). `openTalks` → `counterDeal` (a dollar ask plus terms) → the city answers a week
+  later (`answerDeal`, from `processTalks`), meeting the ask partway up to its hidden `walkAway`; terms raise that number
+  (`termsValue`, ownership included), and taking a term back cuts the offer (`termsTaken`) → `signDeal` writes `site.publicOffer` and `site.terms` (lease years, fund,
   `ownership` city/shared/club, local, share) and holds the site for a year; `walkDeal` tears it up, `useDeal` when a
   build or filing uses it. Sites do not lapse. Builds take ownership from `site.terms.ownership`.
 - A new league's stadiums and leases come from `STARTING_STADIUMS` (William's approved table: design, last renovation,

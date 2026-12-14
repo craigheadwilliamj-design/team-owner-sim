@@ -56,6 +56,11 @@
   `leaseUsed`) or its stadium is in the league's bottom quarter (`qualityRanking`, `stadiumQuality`); read both with
   `relocationOut`. Without one it pays `exitCost` (the buyout); a club that owns its building is always free. Nobody files
   before the 2027 league year. AI moves use the same outs. When a lease's years change, change its term with them.
+- Talks with a city are term sheets (`S.stadium.deals`, keyed by site id; per-city `trust`/`patience` in
+  `S.stadium.cities`, read with `cityMood`). `openTalks` → `counterDeal` → the city answers a week later
+  (`answerDeal`, from `processTalks`) → `signDeal` writes `site.publicOffer` and `site.terms` (lease years, fund,
+  `ownership` city/shared/club, local, share) and holds the site for a year; `walkDeal` tears it up, `useDeal` when a
+  build or filing uses it. Sites do not lapse. Builds take ownership from `site.terms.ownership`.
 - A new league's stadiums and leases come from `STARTING_STADIUMS` (William's approved table: design, last renovation,
   owned, built for two, lease signed and term), read by `startingSpec`/`startingLease` in `makeWorld` and finished by
   `fitStartingStadium` (install dates and wear). `RECORD_BUILDS` and `REAL_HOMES` capacities/leases only serve old-save migrations.

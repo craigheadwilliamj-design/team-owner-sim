@@ -1673,7 +1673,7 @@ svg.kit text{font-family:var(--display);font-weight:900}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=73;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=74;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=20;      // 18 games and two byes a club
 const REGULAR_GAMES=18,HOME_GAMES=REGULAR_GAMES/2,PRESEASON_GAMES=2;
 const PLAYOFF_START=REGULAR_WEEKS+1,CUP_WEEK=REGULAR_WEEKS+4,OFFSEASON_START=CUP_WEEK+1; // ticks on the season clock
@@ -2831,7 +2831,7 @@ const LAND_TERMS=['purchase','ground lease','nominal lease'];
 const VISIT_OPTIONS={
   who:{president:'Team president alone',owner:'You, in person',both:'You and the team president'},
   discretion:{quiet:'Quietly, with no public schedule',open:'Openly'},
-  ask:{landTerms:'Improve land and parking terms',deadline:'Ask for more time',listen:'Mostly listen'}, // money is for talks (see Talks with a city); old saves may hold a publicMoney visit
+  ask:{landTerms:'Improve land and parking terms',listen:'Mostly listen'}, // money is for talks; old saves may hold a publicMoney or deadline visit
   signal:{exploring:'We are exploring options',serious:'We are serious about moving'},
 };
 const between=(r,[lo,hi])=>lo+r()*(hi-lo);
@@ -3708,7 +3708,7 @@ function propertyFromLeases(S,legacy,marketOf,season){
   for(const st of Object.values(W.stadiums))refreshTier(S,st,season);
 }
 
-const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,talks:null,stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0,ops:{staffing:'standard'},tenancy:{offers:{},folded:[]},business:{tried:{}},claims:[],policy:newPolicy(),alerts:{},proposals:[],reports:[]});
+const newStadiumState=()=>({visits:[],studies:[],knowledge:[],nextFactId:1,homeMood:60,homeAware:false,application:null,coolingUntil:0,city:{status:'none'},land:[],landBuy:null,deals:{},cities:{},stayUntil:0,homeBuild:null,ballotSeason:0,honoredSeason:0,designs:[],nextDesignId:1,propertySeason:0,ops:{staffing:'standard'},tenancy:{offers:{},folded:[]},business:{tried:{}},claims:[],policy:newPolicy(),alerts:{},proposals:[],reports:[]});
 const makeStaff=r=>({president:{name:personName(r)}});
 
 const marketById=(S,id)=>S.world.markets.find(m=>m.id===id);
@@ -3716,17 +3716,16 @@ const officialById=(S,id)=>S.world.markets.flatMap(m=>m.officials).find(o=>o.id=
 const stance=w=>w>=65?'eager':w>=45?'open':'cautious';
 const plannedVisit=S=>S.stadium.visits.find(v=>v.status==='planned');
 // Sites the owner has worked on: visited, studied, talked over or bought land at. Their deadlines reach the desk.
-const SITE_WARN_WEEKS=3;
 const siteTouched=(S,site)=>S.stadium.knowledge.some(f=>f.siteId===site.id&&['visit','study','talks','land'].includes(f.kind));
 // What keeps an open site from lapsing at its deadline, or null. Talks hold it only while they run.
 function siteHold(S,site){
   if(pendingApplication(S)?.siteId===site.id)return 'application';
   if(homeBuildOf(S)?.siteId===site.id)return 'ballot';
   if(landHeld(S,site.id))return 'land';
-  if(S.stadium.talks?.siteId===site.id)return 'talks';
+  if(signedDeal(S,site.id))return 'sheet';
   return null;
 }
-const SITE_HOLD_TEXT={application:'held while your application is in',ballot:'held while the voters decide',land:'held while you own land there',talks:'held while talks run'};
+const SITE_HOLD_TEXT={application:'held while your application is in',ballot:'held while the voters decide',land:'held while you own land there',sheet:'held by a signed sheet'};
 
 function learn(S,fact,knownBy){
   const s=cur(S),f={id:S.stadium.nextFactId++,season:s.number,week:s.tick,...fact,knownBy:[...new Set(knownBy)]};
@@ -3772,104 +3771,152 @@ function commissionStudy(S,siteId){
 }
 
 // ---------------------------------------------------------------------------
-// Talks with a city
+// Talks with a city (William, Dec 13: deals come together in a few weeks and hold once signed)
 //
-// The money behind a site is negotiated, not haggled on a visit. The owner asks
-// a site's sponsor for more public money, puts something on the table or not,
-// and pitches it as a partnership or as one option among others. The sponsor
-// answers after TALK_WEEKS with what it will do and what it wants for it; the
-// owner has TALK_OFFER_WEEKS to take it. Warmth from visits is what moves them.
-// Every raise a site has already given makes the next harder. Two rounds a
-// site a season. One set of talks at a time.
+// Each site's backer opens with a term sheet: the public money, the lease it wants, who owns the building, and
+// what else the club gives back. The owner counters with an ask and promises; the city answers a week later,
+// moving, holding or adding a condition of its own. Every city tracks trust (does it believe the owner?) and
+// patience (how much more talk it will take). Rounds that bring nothing new drain patience; new promises and an
+// owner in the room refill it. At zero the city leaves the table until next season. A signed sheet holds the site
+// and its terms until the owner builds or files on it, walks away, or a full year passes. Nothing else expires.
 //
-// stadium.talks  null | {siteId, ask, give, approach, credible, dueWeek, round, status:'talks'|'offer', offer}
-//                offer: {amount, share, leaseYears, fund, expiresWeek}
-// site.raised    share of the offer the site has added in talks so far
-// site.terms     {leaseYears, fund} agreed for the site: a longer lease on the new
-//                stadium, and a community fund paid with the stadium bill
-// site.rounds    {season, count} rounds of talks this season
+// stadium.deals   {offerId: {marketId, status:'open'|'waiting'|'signed'|'walked'|'lapsed'|'used', round, base,
+//                  sheet:{amount, leaseYears, ownership, fund, local, share}, counter?, dueWeek?, inPerson?,
+//                  lapseAt?, last?:{asked, raise, condition}}}
+// stadium.cities  {marketId: {trust, patience, closedUntil}}
+// site.terms      the signed sheet's terms (leaseYears, fund, ownership, local, share); site.publicOffer its money
 // ---------------------------------------------------------------------------
-const TALK_WEEKS=2,TALK_OFFER_WEEKS=3,TALK_ROUNDS=2;
-const TALK_ASKS=[.1,.2,.35];
-const TALK_GIVES={none:{label:'Nothing',push:0},lease:{label:'A 40-year lease on the new stadium',push:.06},fund:{label:'A $20M community fund',push:.07},both:{label:'Both',push:.12}};
-const TALK_APPROACH={partner:{label:'As partners: a stadium the city can be proud of'},rival:{label:'One option among others'}};
-const COMMUNITY_FUND=20,LONG_LEASE=40;
-const talkRounds=(S,site)=>site.rounds?.season===cur(S).number?site.rounds.count:0;
-// A real alternative: land, a study or a visit at some other site.
-const talkCredible=(S,site)=>S.stadium.knowledge.some(f=>f.siteId&&f.siteId!==site.id&&['visit','study','land'].includes(f.kind));
-function talkBlock(S,site){
+const DEAL_WEEKS=1,DEAL_ASKS=[0,.1,.2,.35];
+const DEAL_YEARS=[20,30,40],DEAL_FUNDS=[0,10,20,40],DEAL_SHARES=[0,.1];
+const OWNERSHIP={city:{label:'The city owns it',money:1},shared:{label:'Shared, 50/50',money:.7},club:{label:'The club owns it',money:.45}};
+const DEAL_PATIENCE={round:18,promise:8,inPerson:6,empty:6},DEAL_TRUST={inPerson:5,bluff:10,sign:3,walk:8};
+const DEFAULT_SHEET={leaseYears:30,ownership:'city',fund:0,local:false,share:0};
+const dealOf=(S,offerId)=>S.stadium.deals?.[offerId]??null;
+// How much each city cares about each promise, fixed for the market: everyone wants the same things, a little differently.
+function cityWeights(marketId){
+  const r=rngFor({state:[...String(marketId)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)});
+  return {years:.7+r()*.6,fund:.7+r()*.6,local:.7+r()*.6,share:.7+r()*.6};
+}
+function cityMood(S,marketId){
+  const C=(S.stadium.cities??={})[marketId]??={trust:50,patience:100,closedUntil:0};
+  return C;
+}
+// What the promises on a sheet are worth to the city, as a share of its money (beyond its opening terms).
+function promiseValue(sheet,marketId){
+  const w=cityWeights(marketId);
+  return ({20:-.05,30:0,40:.06}[sheet.leaseYears]??0)*w.years+sheet.fund/20*.07*w.fund+(sheet.local?.04*w.local:0)+(sheet.share?.05*w.share:0);
+}
+const promiseCount=s=>(s.leaseYears>30?1:0)+(s.fund?1:0)+(s.local?1:0)+(s.share?1:0)+(s.ownership!=='club'?1:0);
+function dealBlock(S,site){
   if(!S.club)return 'closed';
   if(!site||site.status!=='open')return 'unavailable';
   if(buildOf(S)||pendingApplication(S))return 'moving';
-  if(S.stadium.talks)return 'busy';
-  if(talkRounds(S,site)>=TALK_ROUNDS)return 'rounds';
+  if(cityMood(S,site.marketId).closedUntil>cur(S).number)return 'closedCity';
   return null;
 }
-function openTalks(S,siteId,terms={}){
-  const site=offerById(S,siteId),block=talkBlock(S,site);
+// The backer's opening sheet: the site's money for the city's usual terms.
+function openTalks(S,siteId){
+  const site=offerById(S,siteId),block=dealBlock(S,site);
   if(block)return block;
-  const ask=Number(terms.ask),give=terms.give,approach=terms.approach;
-  if(!TALK_ASKS.includes(ask)||!(give in TALK_GIVES)||!(approach in TALK_APPROACH))return 'invalid';
-  const s=cur(S);
-  site.rounds={season:s.number,count:talkRounds(S,site)+1};
-  S.stadium.talks={siteId,ask,give,approach,credible:talkCredible(S,site),dueWeek:s.tick+TALK_WEEKS,status:'talks',round:site.rounds.count};
+  const D=dealOf(S,siteId);
+  if(D&&['open','waiting','signed'].includes(D.status))return 'busy';
+  (S.stadium.deals??={})[siteId]={marketId:site.marketId,status:'open',round:0,base:site.publicOffer,sheet:{amount:site.publicOffer,...DEFAULT_SHEET}};
   learn(S,{kind:'talks',siteId},['owner','president',site.sponsor]);
   return 'ok';
 }
-// How far the sponsor will go, as a share of the site's current offer.
-function talkWillingness(S,site,T,r){
-  const o=officialById(S,site.sponsor),m=marketById(S,site.marketId);
-  const rival=T.approach==='rival'?(T.credible?.08:-.06):0;
-  return .04+o.warmth/100*.22+TALK_GIVES[T.give].push+rival+(m.potential-60)/400-(site.raised??0)*.6-(T.round>1?.04:0)+between(r,[-.04,.04]);
-}
-function processTalks(S,r){
-  const T=S.stadium.talks;if(!T)return;
-  const s=cur(S),site=offerById(S,T.siteId),o=officialById(S,site.sponsor),m=marketById(S,site.marketId);
-  if(site.status!=='open'){S.stadium.talks=null;return;}
-  if(T.status==='offer'){
-    if(s.tick>=T.offer.expiresWeek){record(S,'talksLapsed',{...(site.home?{home:true}:{}),siteName:site.name,marketName:m.name,official:o.title+' '+o.name,amount:T.offer.amount});S.stadium.talks=null;}
-    return;
-  }
-  if(s.tick<T.dueWeek)return;
-  if(T.approach==='rival'&&!T.credible)o.warmth=Math.max(0,o.warmth-10);
-  const w=talkWillingness(S,site,T,r);
-  if(w<T.ask*.4){
-    o.warmth=Math.max(0,o.warmth-5);
-    record(S,'talksRefused',{...(site.home?{home:true}:{}),siteName:site.name,marketName:m.name,official:o.title+' '+o.name,ask:T.ask,bluff:T.approach==='rival'&&!T.credible});
-    S.stadium.talks=null;return;
-  }
-  const share=Math.max(.05,Math.floor(Math.min(T.ask,w)*20)/20),amount=round5(site.publicOffer*share);
-  // What they want back: whatever we offered, and a long lease of their own if we asked for a lot and offered nothing.
-  const leaseYears=T.give==='lease'||T.give==='both'||(T.give==='none'&&share>=.2)?LONG_LEASE:null;
-  const fund=T.give==='fund'||T.give==='both'?COMMUNITY_FUND:0;
-  T.status='offer';T.offer={amount,share,leaseYears,fund,expiresWeek:s.tick+TALK_OFFER_WEEKS};
-  record(S,'talksOffer',{siteName:site.name,marketName:m.name,official:o.title+' '+o.name,ask:T.ask,share,amount,leaseYears,fund,asked:T.give,expiresWeek:T.offer.expiresWeek,bluff:T.approach==='rival'&&!T.credible});
-}
-function answerTalks(S,accept){
-  const T=S.stadium.talks;
-  if(T?.status!=='offer')return 'unavailable';
-  const site=offerById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
-  S.stadium.talks=null;
-  if(!accept){record(S,'talksDeclined',{siteName:site.name,marketName:m.name,official:o.title+' '+o.name,amount:T.offer.amount});return 'ok';}
-  site.publicOffer=round5(site.publicOffer+T.offer.amount);
-  site.raised=round2((site.raised??0)+T.offer.share);
-  site.terms={leaseYears:Math.max(site.terms?.leaseYears??30,T.offer.leaseYears??30),fund:(site.terms?.fund??0)+T.offer.fund};
-  site.expiresWeek=Math.max(site.expiresWeek,now(S)+6); // a deal on the table holds the site a while
-  o.warmth=Math.min(100,o.warmth+4);
-  record(S,'talksAgreed',{siteName:site.name,marketName:m.name,official:o.title+' '+o.name,amount:T.offer.amount,offer:site.publicOffer,leaseYears:T.offer.leaseYears,fund:T.offer.fund});
+// The owner's counter: an ask on top of the money and the promises that go with it.
+function counterDeal(S,siteId,c={}){
+  const site=offerById(S,siteId),D=dealOf(S,siteId),block=dealBlock(S,site);
+  if(block)return block;
+  if(D?.status!=='open')return 'unavailable';
+  const counter={ask:Number(c.ask),leaseYears:Number(c.leaseYears),ownership:c.ownership,fund:Number(c.fund),local:!!c.local,share:Number(c.share),
+    approach:c.approach==='rival'?'rival':'partner',inPerson:!!c.inPerson};
+  if(!DEAL_ASKS.includes(counter.ask)||!DEAL_YEARS.includes(counter.leaseYears)||!(counter.ownership in OWNERSHIP)||!DEAL_FUNDS.includes(counter.fund)||!DEAL_SHARES.includes(counter.share))return 'invalid';
+  Object.assign(D,{status:'waiting',counter,dueWeek:cur(S).tick+DEAL_WEEKS,round:D.round+1,credible:talkCredible(S,site)});
   return 'ok';
 }
+// A real alternative: land, a study or a visit at some other site.
+const talkCredible=(S,site)=>S.stadium.knowledge.some(f=>f.siteId&&f.siteId!==site.id&&['visit','study','land'].includes(f.kind));
+// The city's answer, a week after the counter.
+function answerDeal(S,siteId,r){
+  const D=dealOf(S,siteId),site=offerById(S,siteId),o=officialById(S,site.sponsor),m=marketById(S,site.marketId),C=cityMood(S,site.marketId),c=D.counter;
+  const was=D.sheet,owner=OWNERSHIP[c.ownership].money;
+  // In the room: the owner's presence earns trust and patience, and the press may notice.
+  if(c.inPerson){C.trust=Math.min(100,C.trust+DEAL_TRUST.inPerson);C.patience=Math.min(100,C.patience+DEAL_PATIENCE.inPerson);
+    if(r()<.35){const f=S.stadium.knowledge.find(x=>x.kind==='talks'&&x.siteId===siteId);if(f)leak(S,f);}}
+  const bluff=c.approach==='rival'&&!D.credible;
+  if(bluff)C.trust=Math.max(0,C.trust-DEAL_TRUST.bluff);
+  const added=Math.max(0,promiseCount(c)-promiseCount(was))+(c.leaseYears>was.leaseYears?1:0)+(c.fund>was.fund?1:0);
+  C.patience=Math.min(100,C.patience-DEAL_PATIENCE.round+added*DEAL_PATIENCE.promise);
+  // The money moves with ownership at once; the ask is weighed against what the city is willing to add.
+  const floor=round5(D.base*owner),raised=floor?Math.max(0,was.amount/(D.base*OWNERSHIP[was.ownership].money)-1):0;
+  const rival=c.approach==='rival'?(D.credible?.08:-.06):0;
+  const w=.02+C.trust/100*.12+o.warmth/100*.1+promiseValue(c,site.marketId)+rival+(m.potential-60)/400-raised*.6+between(r,[-.03,.03]);
+  const raise=c.ask>0&&w>=c.ask*.4?Math.max(0,Math.floor(Math.min(c.ask,w)*20)/20):0;
+  if(c.ask>0&&!raise)C.patience-=DEAL_PATIENCE.empty;
+  const amount=round5(D.base*owner*(1+raised+raise));
+  // A big raise with nothing promised for it: the city names its own price, a longer lease.
+  const condition=raise>=.2&&c.leaseYears<40&&added===0?40:null;
+  D.sheet={amount,leaseYears:condition??c.leaseYears,ownership:c.ownership,fund:c.fund,local:c.local,share:c.share};
+  D.last={asked:c.ask,raise,condition,bluff};
+  delete D.counter;delete D.dueWeek;
+  o.warmth=Math.max(0,Math.min(100,o.warmth+(raise?1:-2)+(c.inPerson?3:0)));
+  if(C.patience<=0){
+    D.status='walked';C.patience=0;C.closedUntil=cur(S).number+1;C.trust=Math.max(0,C.trust-DEAL_TRUST.walk);
+    record(S,'dealWalked',{...(site.home?{home:true}:{}),siteName:site.name,marketName:m.name,official:o.title+' '+o.name});
+    return;
+  }
+  D.status='open';
+  record(S,'dealAnswer',{...(site.home?{home:true}:{}),siteName:site.name,marketName:m.name,official:o.title+' '+o.name,asked:c.ask,raise,amount,condition,bluff,
+    leaseYears:D.sheet.leaseYears,ownership:D.sheet.ownership});
+}
+function processTalks(S,r){
+  const s=cur(S);
+  for(const [id,D] of Object.entries(S.stadium.deals??{})){
+    const site=offerById(S,id);
+    if(!site||site.status==='taken'){if(['open','waiting','signed'].includes(D?.status))D.status='lapsed';continue;}
+    if(D.status==='waiting'&&s.tick>=D.dueWeek)answerDeal(S,id,r);
+    if(D.status==='signed'&&now(S)>=D.lapseAt){D.status='lapsed';record(S,'dealLapsed',{...(site.home?{home:true}:{}),siteName:site.name,marketName:marketById(S,site.marketId).name});}
+  }
+}
+// Sign the sheet on the table: the site holds, and its money and terms are what a build or a filing uses.
+function signDeal(S,siteId){
+  const site=offerById(S,siteId),D=dealOf(S,siteId);
+  if(D?.status!=='open'||!site||site.status!=='open')return 'unavailable';
+  const C=cityMood(S,site.marketId),x=D.sheet;
+  site.publicOffer=x.amount;site.raised=round2(Math.max(0,x.amount/D.base-1));
+  site.terms={leaseYears:x.leaseYears,fund:x.fund,ownership:x.ownership,local:x.local,share:x.share};
+  Object.assign(D,{status:'signed',lapseAt:now(S)+SEASON_TICKS});
+  C.trust=Math.min(100,C.trust+DEAL_TRUST.sign);C.patience=Math.max(C.patience,60);
+  record(S,'dealSigned',{...(site.home?{home:true}:{}),siteName:site.name,marketName:marketById(S,site.marketId).name,amount:x.amount,leaseYears:x.leaseYears,ownership:x.ownership,fund:x.fund});
+  return 'ok';
+}
+// Leave the table: an open deal ends; a signed one is torn up, and the city remembers.
+function walkDeal(S,siteId){
+  const site=offerById(S,siteId),D=dealOf(S,siteId);
+  if(!D||!['open','waiting','signed'].includes(D.status))return 'unavailable';
+  const C=cityMood(S,site.marketId);
+  if(D.status==='signed'){C.trust=Math.max(0,C.trust-DEAL_TRUST.walk);site.terms=null;site.publicOffer=D.base;site.raised=0;}
+  D.status='walked';
+  return 'ok';
+}
+// A build or filing on a signed site uses the sheet up.
+function useDeal(S,siteId){const D=dealOf(S,siteId);if(D?.status==='signed')D.status='used';}
+const signedDeal=(S,siteId)=>dealOf(S,siteId)?.status==='signed';
 function talksEventText(e){
-  const pct=x=>Math.round(x*100)+'%';
+  const pct=x=>Math.round(x*100)+'%',own=k=>OWNERSHIP[k]?.label.toLowerCase()??'';
   switch(e.type){
-    case 'talksOffer':return (e.bluff?e.official+' does not believe we have anywhere else to go, and it showed. ':'')+e.official+' will add $'+e.amount+'M to the public money for the '+e.siteName+' in '+e.marketName+
-      (e.share<e.ask?', '+pct(e.share)+' against the '+pct(e.ask)+' we asked for':', all we asked for')+'. '+
-      (e.leaseYears||e.fund?'In return: '+[e.leaseYears?'a '+e.leaseYears+'-year lease'+(e.asked==='none'?' (their condition, not our offer)':''):'',e.fund?'a $'+e.fund+'M community fund':''].filter(Boolean).join(' and ')+'. ':'')+
-      'The offer stands through '+weekLabel(e.expiresWeek)+'.';
-    case 'talksRefused':return (e.bluff?e.official+' called our bluff about other options. ':'')+e.official+' turned down our request for '+pct(e.ask)+' more for the '+e.siteName+' in '+e.marketName+', and is cooler toward us for asking.';
-    case 'talksAgreed':return 'We took it. Public money for the '+e.siteName+' in '+e.marketName+' is now $'+e.offer+'M'+(e.leaseYears?', on a '+e.leaseYears+'-year lease':'')+(e.fund?', with a $'+e.fund+'M community fund':'')+'.';
+    case 'dealAnswer':return (e.bluff?e.official+' did not buy the other options. ':'')+(e.raise?e.official+' moved: $'+e.amount+'M for the '+e.siteName+' in '+e.marketName+(e.raise<e.asked?', '+pct(e.raise)+' of the '+pct(e.asked)+' we asked':'')+'.':
+      e.official+' held at $'+e.amount+'M for the '+e.siteName+' in '+e.marketName+'.')+(e.condition?' Their condition: a '+e.condition+'-year lease.':'');
+    case 'dealSigned':return 'Signed with '+e.marketName+' for the '+e.siteName+': $'+e.amount+'M, '+e.leaseYears+' years, '+own(e.ownership)+(e.fund?', $'+e.fund+'M community fund':'')+'.';
+    case 'dealWalked':return e.official+' left the table over the '+e.siteName+'. '+e.marketName+' will not talk again until next season.';
+    case 'dealLapsed':return 'Our signed sheet for the '+e.siteName+' in '+e.marketName+' ran out.';
+    // Saves from before v74.
+    case 'talksOffer':return e.official+' offered $'+e.amount+'M more for the '+e.siteName+' in '+e.marketName+'.';
+    case 'talksRefused':return e.official+' turned down our request for '+pct(e.ask)+' more for the '+e.siteName+' in '+e.marketName+'.';
+    case 'talksAgreed':return 'Public money for the '+e.siteName+' in '+e.marketName+' is now $'+e.offer+'M.';
     case 'talksDeclined':return 'We passed on the extra $'+e.amount+'M for the '+e.siteName+' in '+e.marketName+'.';
-    case 'talksLapsed':return e.official+'’s extra $'+e.amount+'M for the '+e.siteName+' in '+e.marketName+' lapsed without an answer.';
+    case 'talksLapsed':return e.official+'’s extra $'+e.amount+'M for the '+e.siteName+' in '+e.marketName+' lapsed.';
   }
   return '';
 }
@@ -4023,11 +4070,7 @@ function processStadium(S,r){
     record(S,'studyReport',{siteId:site.id,siteName:site.name,marketName:marketById(S,site.marketId).name,
       estimate:site.infraEstimate,infra:site.infraTrue,issue:site.issue?.text??null,leaked,homeMarket:byId.get(S.club).market,...(site.home?{home:true}:{})});
   }
-  const filedSite=pendingApplication(S)?.siteId; // a site with an application in does not lapse
-  for(const site of allOffersOf(S).filter(x=>x.status==='open'&&x.expiresWeek<=s.tick&&x.id!==filedSite&&x.id!==homeBuildOf(S)?.siteId&&!landHeld(S,x.id)&&x.id!==S.stadium.talks?.siteId)){ // nor one you hold land at or are in talks over
-    site.status='expired';
-    if(S.stadium.knowledge.some(f=>f.siteId===site.id))record(S,'siteExpired',{...(site.home?{home:true}:{}),siteId:site.id,siteName:site.name,marketName:marketById(S,site.marketId).name});
-  }
+  // Offers no longer lapse (William, Dec 13): a city gives up on the owner only over what the owner did.
 }
 function resolveVisit(S,v,r){
   const site=offerById(S,v.siteId),market=marketById(S,site.marketId),official=officialById(S,site.sponsor);
@@ -4412,7 +4455,7 @@ function comparePanel(S,scope='away'){
     ['Net public money',x=>{const n=x.publicOffer-(x.infraKnown?x.infraTrue:x.infraEstimate);return money(n)+(x.infraKnown?'':'<small>Before verification</small>');}],
     ['Parking revenue',x=>money(x.parking)+' a year'],
     ['Known problems',x=>x.issueKnown?esc(x.issue?x.issue.text[0].toUpperCase()+x.issue.text.slice(1):'None found'):S.stadium.studies.some(y=>y.siteId===x.id&&y.status==='underway')?'Study underway':'Not studied'],
-    ['Deadline',x=>x.status==='taken'?'No longer available':x.status==='expired'?'Expired after '+weekLabel(x.expiresWeek)+'<small>Back on new terms at the league year, '+weekLabel(MILESTONES.leagueYear)+'</small>':'Offer expires after '+weekLabel(x.expiresWeek)],
+    ['Status',x=>x.status==='taken'?'No longer available':x.status==='expired'?'Off the table until the league year':signedDeal(S,x.id)?'Signed':'Open'],
     ['Sponsor',x=>{const o=officialById(S,x.sponsor);return esc(o.title+' '+o.name)+'<small>'+stance(o.warmth)+' ('+o.warmth+'/100)</small>';}],
     ['',x=>{
       const studied=x.infraKnown&&x.issueKnown||S.stadium.studies.some(y=>y.siteId===x.id);
@@ -4665,7 +4708,7 @@ function newStadiumSection(S){
   if(H?.status==='building')return head('Under construction. The club moves in when it opens.')+
     hero('Under construction',H.stadium,designOf(H.design).label+' build, '+homePlanPlace(S,H)+' · '+was,
       [['Season '+H.opens,H.delayed?'Opens (a season late)':'Opens'],[H.seats.toLocaleString('en-US'),'Seats'],[m1(H.costs.owner),'Our share'],H.costs.publicMoney?[m1(H.costs.publicMoney),'Public money','pos']:['None','Public money']],
-      [H.share?'!City owns it, '+H.leaseYears+'-year lease':'The club owns it',H.share?'!No move for '+HOME_BOND_SEASONS+' seasons after it opens':'No strings'])+
+      [H.share&&H.ownership!=='club'?'!'+OWNERSHIP[H.ownership??'city'].label+', '+H.leaseYears+'-year lease':'The club owns it',H.share&&H.ownership!=='club'?'!No move for '+HOME_BOND_SEASONS+' seasons after it opens':'No strings'])+
     build('<p>'+esc(H.stadium+' is going up'+(H.share?', with $'+H.costs.publicMoney+'M of public money':', on our own money')+'. We play in '+lease.stadium+' until it opens for season '+H.opens+'. Nothing more goes into the old building.')+'</p>','',' busy');
   if(H?.status==='vote'){const lean=ballotLean(S,H.share,H.campaign,H.siteId);
     return head('On the ballot. The voters decide.')+
@@ -4691,8 +4734,8 @@ function newStadiumSection(S){
     tagRow([d.mood>0?'Fans love a showpiece':d.mood<0?'!Opens to a shrug':'~What a club expects',d.premium>1?'Suites & naming ↑':d.premium<1?'!Suites & naming ↓':''].filter(Boolean))+
     '<div class="rfields">'+rfield('Build','<select id="homeDesign">'+designOptions(S,u.design,k=>{const x=designChoice(S,k);return designOf(x).label+' · '+designSeats(site,x).toLocaleString('en-US')+' seats · '+money(stadiumCost(site,x));})+'</select>')+'</div>'+
     '');
-  const pub=rcard('Public money',statRow(u.ballot?[[money(c.publicMoney),'Asked of voters','pos'],[ballotRead(lean),president+'’s read'],[Math.max(30,site.terms?.leaseYears??30)+' yrs','Lease']]:[['—','Public money'],['None','Vote'],['Owned','Lease']])+
-    tagRow(u.ballot?[(lean>=.6?'':lean>=.48?'~':'!')+'Ballot: '+ballotRead(lean).toLowerCase(),'!City owns it','!No move for '+HOME_BOND_SEASONS+' seasons']:['The club owns it','No strings',lease.owned?'':'!We buy out the old lease'].filter(Boolean))+
+  const pub=rcard('Public money',statRow(u.ballot?[[money(c.publicMoney),'Asked of voters','pos'],[ballotRead(lean),president+'’s read'],[(site.terms?.ownership==='club'?'Owned':(site.terms?.leaseYears??30)+' yrs'),'Lease']]:[['—','Public money'],['None','Vote'],['Owned','Lease']])+
+    tagRow(u.ballot?[(lean>=.6?'':lean>=.48?'~':'!')+'Ballot: '+ballotRead(lean).toLowerCase(),(site.terms?.ownership==='club'?'':'!')+OWNERSHIP[site.terms?.ownership??'city'].label,site.terms?.ownership==='club'?'':'!No move for '+HOME_BOND_SEASONS+' seasons'].filter(Boolean):['The club owns it','No strings',lease.owned?'':'!We buy out the old lease'].filter(Boolean))+
     '<div class="rfields">'+rfield('Ask the public for','<select id="homeBallot">'+option('yes','The site’s public money: '+money(site.publicOffer)+(site.raised?', after talks':''),u.ballot)+option('no','Nothing: we pay for it all',!u.ballot)+'</select>')+
     (u.ballot?rfield('Campaign','<select id="homeCampaign">'+Object.entries(HOME_CAMPAIGNS).map(([k,x])=>option(k,x.label,u.campaign===k)).join('')+'</select>'):'')+'</div>'+
     '');
@@ -4764,31 +4807,36 @@ function cityPanel(S){
 }
 // Talks over a site's public money, on the Stadium tab.
 function talksPanel(S,scope='away'){
-  const u=stadiumUi.talks,T=S.stadium.talks,money=n=>'$'+round2(n)+'M',pct=x=>Math.round(x*100)+'%';
-  if(T){const site=offerById(S,T.siteId),m=marketById(S,site.marketId),o=officialById(S,site.sponsor);
-    if(T.status==='talks')return rcard('Talks with a city',statRow([['+'+pct(T.ask),'Asked for'],[weekLabel(T.dueWeek),'Answer after']])+
-      '<p>'+esc(S.staff.president.name+' is asking '+o.title+' '+o.name+' for more public money for the '+site.name+' in '+m.name+', offering '+TALK_GIVES[T.give].label.toLowerCase()+', '+(T.approach==='rival'?'as one option among others':'as partners')+'.')+'</p>','',' busy');
-    const x=T.offer;
-    return rcard('Talks with a city','<span class="tag info">'+esc(o.title+' '+o.name+' answered')+'</span>'+
-      statRow([['+'+money(x.amount),'More public money','pos'],[money(site.publicOffer),'Total now'],[weekLabel(x.expiresWeek),'Offer stands through']])+
-      tagRow([x.leaseYears?'!'+x.leaseYears+'-year lease on the new stadium':'',x.fund?'!'+money(x.fund)+' community fund':''].filter(Boolean))+
-      whyBox(o.title+' '+o.name+' will add '+money(x.amount)+' to the public money for the '+site.name+' in '+m.name+(x.leaseYears||x.fund?', for what is listed above':'')+'. Accepting holds the site while you decide on the rest.'),
-      '<button data-talks="accept" class="go">Accept</button><button data-talks="decline">Decline</button>');}
   if(buildOf(S)||pendingApplication(S))return '';
   const open=(scope==='home'?homeOffersOf(S):offersOf(S)).filter(x=>x.status==='open');
   if(!open.length)return '';
-  const site=focusSite(S,scope),o=officialById(S,site.sponsor),rounds=TALK_ROUNDS-talkRounds(S,site),credible=talkCredible(S,site);
-  const pick=(id,list,val)=>'<select id="'+id+'">'+list.map(([k,label])=>option(k,label,String(k)===String(val))).join('')+'</select>';
-  return rcard('Talks with a city',moodMeter(o.warmth,o.title+' '+o.name)+
-    statRow([[rounds+' of '+TALK_ROUNDS,'Rounds left'],[TALK_WEEKS+' wk','For an answer'],[site.raised?'+'+pct(site.raised):'—','Raised so far']])+
-    tagRow([credible?'“Other options” is believable':'!“Other options” is a bluff',...(site.terms?[site.terms.leaseYears>30?'!'+site.terms.leaseYears+'-year lease agreed':'',site.terms.fund?'!'+money(site.terms.fund)+' fund agreed':''].filter(Boolean):[])])+
-    '<div class="rfields">'+rfield('Ask for',pick('talkAsk',TALK_ASKS.map(a=>[a,pct(a)+' more ('+money(round5(site.publicOffer*a))+')']),u.ask))+
-    rfield('We offer',pick('talkGive',Object.entries(TALK_GIVES).map(([k,g])=>[k,g.label]),u.give))+
-    rfield('Pitch',pick('talkApproach',Object.entries(TALK_APPROACH).map(([k,a])=>[k,a.label]),u.approach))+'</div>'+
-    whyBox('Ask '+o.title+' '+o.name+', who backs the '+site.name+' in '+marketById(S,site.marketId).name+', for more public money. They answer after '+TALK_WEEKS+' weeks with what they will do and what they want for it. Visits warm them up; every raise a site has already given makes the next harder; two rounds a site a season. '+
-      (credible?'We have looked seriously elsewhere, so “other options” is believable.':'We have not looked seriously anywhere else; “other options” would be a bluff.'))+
-    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),
-    rounds>0?'<button class="go" id="openTalks">Open talks</button>':'<small>No rounds left with them this season.</small>');
+  const u=stadiumUi.talks,site=focusSite(S,scope),D=dealOf(S,site.id),C=cityMood(S,site.marketId),o=officialById(S,site.sponsor);
+  const money=n=>'$'+round2(n)+'M',pct=x=>Math.round(x*100)+'%',title='Talks with '+marketById(S,site.marketId).name;
+  const meters=moodMeter(C.trust,'Trust')+moodMeter(Math.max(0,Math.round(C.patience)),'Patience');
+  const sheet=x=>statRow([[money(x.amount),'Public money','pos'],[x.leaseYears+' yrs','Lease'],[OWNERSHIP[x.ownership].label.replace('The ',''),'Owner']])+
+    tagRow([x.fund?'!'+money(x.fund)+' community fund':'',x.local?'!Camp and headquarters here':'',x.share?'!'+pct(x.share)+' of naming and events':''].filter(Boolean));
+  const notice=u.notice&&u.noticeFor===site.id?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
+  if(D?.status==='waiting')return rcard(title,meters+sheet(D.sheet)+tagRow(['~Waiting on '+o.title+' '+o.name,'Answer after '+weekLabel(D.dueWeek)]),'',' busy');
+  if(D?.status==='signed')return rcard(title,meters+sheet(D.sheet)+tagRow(['Signed','Held to '+weekLabel(D.lapseAt-SEASON_TICKS)+' next season'])+notice,
+    '<button data-dealwalk="'+esc(site.id)+'">Tear it up</button>');
+  if(D?.status!=='open'){
+    const closed=C.closedUntil>cur(S).number;
+    return rcard(title,meters+statRow([[money(site.publicOffer),'Their opening money','pos']])+(closed?tagRow(['!Not talking until next season']):'')+notice,
+      closed?'':'<button class="go" data-dealopen="'+esc(site.id)+'">Open talks</button>');
+  }
+  const v=k=>u.for===site.id?u[k]:k==='ask'?.1:k==='approach'?'partner':k==='inPerson'?false:D.sheet[k];
+  const pick=(id,list,val)=>'<select id="'+id+'" data-deal="'+esc(site.id)+'">'+list.map(([k,label])=>option(k,label,String(k)===String(val))).join('')+'</select>';
+  const last=D.last?tagRow([D.last.raise?'They moved '+pct(D.last.raise):D.round?'!They held':'',D.last.condition?'!Their condition: '+D.last.condition+' years':'',D.last.bluff?'!Bluff called':''].filter(Boolean)):'';
+  return rcard(title,meters+sheet(D.sheet)+last+
+    '<div class="rfields">'+rfield('Ask for',pick('dealAsk',DEAL_ASKS.map(a=>[a,a?pct(a)+' more':'No more money']),v('ask')))+
+    rfield('Years we stay',pick('dealYears',DEAL_YEARS.map(y=>[y,y+' years']),v('leaseYears')))+
+    rfield('Who owns it',pick('dealOwner',Object.entries(OWNERSHIP).map(([k,x])=>[k,x.label]),v('ownership')))+
+    rfield('Community fund',pick('dealFund',DEAL_FUNDS.map(f=>[f,f?money(f):'None']),v('fund')))+
+    rfield('Local commitments',pick('dealLocal',[['no','None'],['yes','Camp and headquarters here']],v('local')?'yes':'no'))+
+    rfield('Revenue share',pick('dealShare',DEAL_SHARES.map(x=>[x,x?pct(x)+' of naming and events':'None']),v('share')))+
+    rfield('Pitch',pick('dealApproach',[['partner','As partners'],['rival','One option among others']],v('approach')))+
+    rfield('Who goes',pick('dealWho',[['president',S.staff.president.name],['owner','You, in person']],v('inPerson')?'owner':'president'))+'</div>'+notice,
+    '<button class="go" data-dealsign="'+esc(site.id)+'">Sign this sheet</button><button data-dealcounter="'+esc(site.id)+'">Counter</button><button data-dealwalk="'+esc(site.id)+'">Walk away</button>');
 }
 // Buying land ahead of a move, on the Stadium tab.
 function landPanel(S,scope='away'){
@@ -4831,17 +4879,15 @@ function focusPanel(S,scope='away'){
   if(!site)return '<h2>Working on</h2><p>'+esc((home?'None of '+byId.get(S.club).market+'’s sites is on the table now. Lapsed offers':'Every site offer has lapsed. They')+' come back with new terms when the league year opens, '+weekLabel(MILESTONES.leagueYear)+'.')+'</p>';
   const m=marketById(S,site.marketId),o=officialById(S,site.sponsor),hold=siteHold(S,site),t=now(S);
   const open=(home?homeOffersOf(S):offersOf(S)).filter(x=>x.status==='open');
-  const opts=S.world.markets.map(mk=>{const list=open.filter(x=>x.marketId===mk.id);return list.length?'<optgroup label="'+esc(mk.name)+'">'+list.map(x=>option(x.id,x.name+' · $'+x.publicOffer+'M · until '+weekLabel(x.expiresWeek),x.id===site.id)).join('')+'</optgroup>':'';}).join('');
-  const infra=site.infraKnown?site.infraTrue:site.infraEstimate,soon=!hold&&site.expiresWeek<=t+SITE_WARN_WEEKS;
+  const opts=S.world.markets.map(mk=>{const list=open.filter(x=>x.marketId===mk.id);return list.length?'<optgroup label="'+esc(mk.name)+'">'+list.map(x=>option(x.id,x.name+' · $'+x.publicOffer+'M',x.id===site.id)).join('')+'</optgroup>':'';}).join('');
+  const infra=site.infraKnown?site.infraTrue:site.infraEstimate;
   return '<section class="rtarget"><div class="rt-top"><div><small class="rt-label">Working on</small><h2>'+esc(site.name)+'</h2><span>'+esc(m.name+', '+m.region+' · '+site.landTerms+' · fits '+site.maxSeats.toLocaleString('en-US')+' seats')+'</span></div>'+
     '<label class="rfield rt-pick"><span>Switch site</span><select id="'+(home?'homeFocusSite':'focusSite')+'">'+opts+'</select></label></div>'+
-    statRow([['$'+site.publicOffer+'M',site.raised?'Public money, after talks':'Public money','pos'],['$'+infra+'M',site.infraKnown?'Infrastructure, verified':'Infrastructure, their estimate'],['$'+(site.publicOffer-infra)+'M','Net to us'],
-      hold?['Held','Deadline','pos']:[weekLabel(site.expiresWeek),'Offer expires after',soon?'neg':'']])+
+    statRow([['$'+site.publicOffer+'M',site.raised?'Public money, after talks':'Public money','pos'],['$'+infra+'M',site.infraKnown?'Infrastructure, verified':'Infrastructure, their estimate'],['$'+(site.publicOffer-infra)+'M','Net to us']])+
     moodMeter(o.warmth,o.title+' '+o.name+' · '+stance(o.warmth))+
-    tagRow([hold?SITE_HOLD_TEXT[hold][0].toUpperCase()+SITE_HOLD_TEXT[hold].slice(1)+(site.expiresWeek<=t?' (deadline passed)':''):soon?'!Expires soon: visit, buy land or take a talks offer to keep it':'',
+    tagRow([hold?SITE_HOLD_TEXT[hold][0].toUpperCase()+SITE_HOLD_TEXT[hold].slice(1):'',
       site.infraKnown?'':'!Infrastructure unverified',site.issueKnown?(site.issue?'!'+site.issue.text[0].toUpperCase()+site.issue.text.slice(1):'No problems found'):''].filter(Boolean))+
-    whyBox(home?'Every free site on '+m.name+'’s list is on the table, each backed by the city or the '+(m.country==='US'?'state':'region')+'. Pick the one you are working on; the visit, talks, land and the build below all act on it. Its public money is what the voters will be asked for. An offer expires on its deadline unless you ask for more time on a visit, buy land, or take a talks offer to keep it.':
-      'Each city has two competing sites: a downtown one backed by the city and one at the edge of town backed by the '+(m.country==='US'?'state':'region')+'. Pick the one you are working on; the visit, talks, land and move below all act on it. An offer expires on its deadline unless you ask for more time on a visit, buy land, or take a talks offer to keep it.')+'</section>';
+    ''+'</section>';
 }
 // The relocation panel on the Stadium tab.
 function relocationPanel(S){
@@ -4907,7 +4953,7 @@ function relocationPanel(S){
     '<button class="go" id="fileRelocation">File the application</button>');
 }
 const stadiumUi={view:'overview',manage:{notice:''},rivals:{open:false},history:{stadium:'',notice:''},tenants:{preset:'standard',notice:''},business:{kind:'retail',model:'lease',funding:'club',eventsNotice:'',majorNotice:'',partnerNotice:'',devNotice:''},a:null,b:null,focus:'',notice:'',plan:{site:'',who:'president',discretion:'quiet',ask:'landTerms',signal:'exploring'},
-  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{site:'',ask:.2,give:'none',approach:'partner',notice:''},city:{ask:.5,approach:'partner',notice:''},homeFocus:'',ha:null,hb:null,home:{site:'',design:'standard',ballot:true,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''},site:{notice:'',weeks:{}}};
+  reloc:{site:'',funding:'mix',nickname:'keep',marketName:'',design:'standard',notice:''},land:{site:'',notice:''},talks:{for:'',noticeFor:'',ask:.1,leaseYears:30,ownership:'city',fund:0,local:false,share:0,approach:'partner',inPerson:false,notice:''},city:{ask:.5,approach:'partner',notice:''},homeFocus:'',ha:null,hb:null,home:{site:'',design:'standard',ballot:true,campaign:'modest',funding:'mix',notice:''},designer:{draft:null,at:'',notice:''},reno:{actions:{},funding:'club',notice:''},property:{funding:'club',notice:''},site:{notice:'',weeks:{}}};
 
 // ---------------------------------------------------------------------------
 // Relocation
@@ -5408,7 +5454,8 @@ function startBuild(S,r,A,{club,ai=false,nickname=null,reason=null,bridge=null})
   const b={club,ai,siteId:A.siteId,siteName:A.siteName,destination:dest,from:A.from,nickname,...(A.marketName?{marketName:A.marketName}:{}),realign:A.realign??null,vacates:!!A.vacates,costs:A.costs,reason,
     approved:s.number,opens:s.number+1+BUILD_SEASONS+designOf(design).seasons,delayed:false,bridge,moved:false,design,
     stadium:dest.name+' '+['Stadium','Field','Coliseum'][randInt(r,3)],seats:designSeats(site,design),
-    temp:shareHome(S,dest)??tempHome(S,r,dest)};
+    temp:shareHome(S,dest)??tempHome(S,r,dest),...(!ai&&site?.terms?.ownership&&site.terms.ownership!=='city'?{ownership:site.terms.ownership}:{})};
+  if(!ai)useDeal(S,A.siteId);
   // The city is spoken for from the vote on: nobody else can file for it, unless it has room for one more club.
   if(marketRoom(S,dest.id)<=1){
     for(const x of offersOf(S).filter(x=>x.marketId===dest.id))x.status='taken';
@@ -5430,12 +5477,14 @@ function setBridge(S,choice){
 // Where a club will play next: a stadium to open ({build, owned?}) or a borrowed home ({temp}), with lease terms.
 const newStadiumPlan=(S,b,season)=>{const site=offerById(S,b.siteId);
   return {build:{name:b.stadium,opened:2025+season,capacity:b.seats,design:b.design??'standard',condition:'Modern',parking:site.parking,landTerms:site.landTerms,siteId:site.siteId},
-    terms:{yearsLeft:b.ai?30:site.terms?.leaseYears??30}};};
+    ...(b.ownership==='club'?{owned:true}:b.ownership==='shared'?{shared:true}:{}),terms:{yearsLeft:b.ownership==='club'?99:b.ai?30:site.terms?.leaseYears??30}};};
 function settleHome(S,clubId,plan,marketId,season){
   if(plan.existing)return moveIn(S,clubId,plan.existing,plan.terms,season); // a standing building (spec 30.7)
   if(plan.build?.siteId)claimSite(S,plan.build.siteId,'occupied');
   const W=S.world,st=plan.temp?tempStadium(S,plan.temp,marketId,season)
     :mintStadium(W,season,{...plan.build,marketId,built:true},ownerFor(W,plan.owned?'club':'public',marketId,clubId));
+  // A building shared with the city (a term of the signed sheet): half each, the club runs it.
+  if(plan.shared)st.owners=[{entity:ownerFor(W,'club',marketId,clubId),share:.5,control:true,distributions:true},{entity:ownerFor(W,'public',marketId),share:.5,control:false,distributions:true}];
   return moveIn(S,clubId,st.id,plan.terms,season);
 }
 // The club becomes the new city's: name, markets, division, and the lease it plays under now.
@@ -5611,7 +5660,7 @@ function homeBuildTerms(S,opts={}){
   const paid={owner:round2(costs.owner-borrow-loanable),debt:round2(borrow),...(loanable?{loan:loanable}:{})};
   if(F.ownerCash<paid.owner)return 'short';
   return {site:site.id,siteName:site.name,design:designChoice(S,opts.design),share:costs.share,ballot,campaign,funding,costs,paid,
-    leaseYears:Math.max(30,site.terms?.leaseYears??30),voteWeek:ballot?s.tick+REFERENDUM_WEEKS:null,opens:ballot?null:s.number+costs.seasons};
+    leaseYears:site.terms?.leaseYears??30,ownership:site.terms?.ownership??'city',voteWeek:ballot?s.tick+REFERENDUM_WEEKS:null,opens:ballot?null:s.number+costs.seasons};
 }
 function announceHomeBuild(S,opts={}){
   const T=homeBuildTerms(S,opts);
@@ -5620,7 +5669,7 @@ function announceHomeBuild(S,opts={}){
   F.ownerCash=round2(F.ownerCash-T.paid.owner); // borrowing is approved now and drawn as the stadium goes up
   const names=[' Stadium',' Field',' Park'].map(x=>home.market+x).filter(n=>n!==venueOf(S,S.club).stadium);
   const H=S.stadium.homeBuild={status:T.ballot?'vote':'building',siteId:T.site,design:T.design,share:T.share,campaign:T.campaign,funding:T.funding,
-    seats:T.costs.seats,stadium:names[randInt(r,names.length)],costs:T.costs,paid:T.paid,leaseYears:T.leaseYears,announced:{season:s.number,week:s.tick},
+    seats:T.costs.seats,stadium:names[randInt(r,names.length)],costs:T.costs,paid:T.paid,leaseYears:T.leaseYears,...(T.ballot&&T.ownership!=='city'?{ownership:T.ownership}:{}),announced:{season:s.number,week:s.tick},
     voteWeek:T.voteWeek,approved:null,opens:null,delayed:false};
   {const budget=round2(T.costs.build+T.costs.land+T.costs.infra),loan=T.paid.loan??0,debt=Math.min(T.paid.debt,budget-loan-T.costs.publicMoney);
     const P=newBuildProject(S,H,{club:S.club,marketId:home.marketId,budget,funding:{owner:round2(budget-T.costs.publicMoney-loan-debt),public:T.costs.publicMoney,...(debt>0?{debt}:{}),...(loan?{loan}:{})},stage:T.ballot?'approval':'construction'});
@@ -5640,7 +5689,7 @@ function breakGround(S,H){
   const s=cur(S),F=S.finance;
   H.status='building';H.approved=s.number;H.opens=s.number+H.costs.seasons;delete H.voteWeek;
   if(H.siteId){const o=offerById(S,H.siteId);if(o)claimSite(S,o.siteId,'reserved');S.stadium.land=S.stadium.land.filter(x=>x.siteId!==H.siteId);
-    if(S.stadium.talks?.siteId===H.siteId)S.stadium.talks=null;}
+    useDeal(S,H.siteId);}
   syncNewProject(S,H);
   F.contributions.capital=round2(F.contributions.capital+H.paid.owner);
   if(H.paid.owner)F.capitalLog.push({season:s.number,week:s.tick,project:'homeStadium',amount:H.paid.owner,funding:'owner'});
@@ -5690,9 +5739,9 @@ function delayHomeBuild(S,r){
 function openHomeStadium(S){
   const H=homeBuildOf(S),season=cur(S).number+1;
   if(H?.status!=='building'||H.opens!==season)return;
-  const offer=H.siteId?offerById(S,H.siteId):null,site=offer??homeSite(H.location),was=homeOf(S,S.club).name,owned=!H.share;
+  const offer=H.siteId?offerById(S,H.siteId):null,site=offer??homeSite(H.location),was=homeOf(S,S.club).name,owned=!H.share||H.ownership==='club';
   const siteId=offer?offer.siteId:homeBuildSite(S,S.club,H.location),siteMood=offer?HOME_SITE_MOOD[offer.kind]??0:site.mood;
-  settleHome(S,S.club,{build:{name:H.stadium,opened:2025+season,capacity:H.seats,design:H.design,condition:'Modern',parking:site.parking,siteId},owned,
+  settleHome(S,S.club,{build:{name:H.stadium,opened:2025+season,capacity:H.seats,design:H.design,condition:'Modern',parking:site.parking,siteId},owned,...(H.share&&H.ownership==='shared'?{shared:true}:{}),
     terms:{yearsLeft:owned?99:H.leaseYears}},byId.get(S.club).marketId,season);
   openProject(S,H,homeOf(S,S.club).id);
   // What belonged to the old building stays with it: its improvements, and a sponsor's name on it.
@@ -11777,12 +11826,11 @@ function rollover(S,r){
   S.seasons.push(next);S.seasonIndex=S.seasons.length-1;
   accrueConstructionLoans(S);syncNewProjects(S);pruneProjects(S);ageStadiums(S);businessYear(S);dispositionsYear(S);managementYear(S);aiTenantsYear(S);aiFundsYear(S);refreshAlerts(S);
   const shift=x=>x-SEASON_TICKS;
-  for(const site of S.world.offers)if(site.status==='open')site.expiresWeek=shift(site.expiresWeek);
   for(const st of S.stadium.studies)if(st.status==='underway')st.due=shift(st.due);
   if(S.finance.naming.status==='awaiting')S.finance.naming.expiresWeek=shift(S.finance.naming.expiresWeek);
   {const C=S.stadium.city;if(C.status==='talks')C.dueWeek=shift(C.dueWeek);if(C.status==='offer')C.offer.expiresWeek=shift(C.offer.expiresWeek);}
   if(S.league.meeting?.status==='scheduled')S.league.meeting.week=shift(S.league.meeting.week);
-  {const T=S.stadium.talks;if(T?.status==='talks')T.dueWeek=shift(T.dueWeek);if(T?.status==='offer')T.offer.expiresWeek=shift(T.offer.expiresWeek);}
+  for(const D of Object.values(S.stadium.deals??{})){if(D.status==='waiting')D.dueWeek=shift(D.dueWeek);if(D.status==='signed')D.lapseAt=shift(D.lapseAt);}
   S.offer=null;
   if(S.depth){S.depth.overrides=0;S.depth.warned=false;}
   fillRosters(S,r);
@@ -11861,19 +11909,13 @@ function pendingItems(S){
     detail:CD.offer.retention?'Mayor '+CD.mayor+' will fund '+Math.round(CD.offer.share*100)+'% of a renovation if you sign '+CD.offer.extraYears+' more years and stay. Taking it '+(S.stadium.application?.status==='pending'?'withdraws your application and ':'')+'rules out a move for '+STAY_SEASONS+' seasons.':
       'Mayor '+CD.mayor+' wants an answer'+(CD.offer.extraYears?', and '+CD.offer.extraYears+' more lease years in return.':'.'),
     route:'stadium',deadline:CD.offer.expiresWeek,fate:'The offer lapses.',actions:[['Stadium page','tab','stadium']]});
-  const TK=S.stadium.talks;
-  if(TK?.status==='offer'){const site=offerById(S,TK.siteId),o=officialById(S,site.sponsor);
-    add({id:'talks',title:'$'+TK.offer.amount+'M more for the '+marketById(S,site.marketId).name+' '+site.name.toLowerCase(),
-      detail:o.title+' '+o.name+' offers it'+(TK.offer.leaseYears||TK.offer.fund?' for '+[TK.offer.leaseYears?'a '+TK.offer.leaseYears+'-year lease':'',TK.offer.fund?'a $'+TK.offer.fund+'M community fund':''].filter(Boolean).join(' and '):', no strings')+'.'+
-        (site.expiresWeek<=TK.offer.expiresWeek&&!landHeld(S,site.id)?' The site’s own deadline '+(site.expiresWeek<=t?'has passed':'falls after '+weekLabel(site.expiresWeek))+' and only these talks are holding it: turn this down or let it lapse and the site goes with it. Accepting holds it at least six more weeks.':''),
-      route:siteGo(S,site.id)[0],deadline:TK.offer.expiresWeek,fate:site.expiresWeek<=TK.offer.expiresWeek&&!landHeld(S,site.id)?'The offer lapses, and the site with it.':'The offer lapses.',actions:[['Accept','talks','accept'],['Decline','talks','decline']]});}
-  // A site you have worked on that is about to lapse. Nothing holds it, so advancing past the deadline loses it.
-  for(const site of [...offersOf(S),...homeOffersOf(S)].filter(x=>x.status==='open'&&x.expiresWeek<=t+SITE_WARN_WEEKS&&!siteHold(S,x)&&siteTouched(S,x))){
-    const m=marketById(S,site.marketId),[go,goLabel]=siteGo(S,site.id);
-    add({id:'site-'+site.id,title:'The '+m.name+' '+site.name.toLowerCase()+' offer runs out',
-      detail:'Their $'+site.publicOffer+'M offer expires after '+weekLabel(site.expiresWeek)+'. To keep it alive, send someone to ask for more time'+
-        (site.landTerms==='purchase'?', buy some of the land':'')+', or open talks and take what they offer. Otherwise it lapses until the league year opens ('+weekLabel(MILESTONES.leagueYear)+'), when it comes back on new terms.',
-      route:go,deadline:site.expiresWeek,fate:'The offer expires.',actions:[['Ask for more time','sitetime',site.id],[goLabel,'tab',go]]});
+  // A city answered our counter: sign, counter again or walk. Nothing on the table runs out.
+  for(const [id,D] of Object.entries(S.stadium.deals??{}).filter(([,D])=>D.status==='open'&&D.round>0)){
+    const site=offerById(S,id);if(!site)continue;
+    const [go]=siteGo(S,id),x=D.sheet;
+    add({id:'deal-'+id,title:marketById(S,site.marketId).name+' answered: $'+x.amount+'M for the '+site.name,
+      detail:[x.leaseYears+' years',OWNERSHIP[x.ownership].label,x.fund?'$'+x.fund+'M fund':''].filter(Boolean).join(' · '),
+      route:go,deadline:null,fate:'',actions:[['Sign','dealsign',id],['Counter','dealgo',id]]});
   }
   const B=buildOf(S);
   if(B&&B.bridge===null)add({id:'bridge',title:'Where we play until '+B.stadium+' opens',
@@ -11965,9 +12007,9 @@ function relocationWorks(S){
   if(v){const site=offerById(S,v.siteId);
     out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
       route:go(v.siteId)[0],deadline:t+1,when:'Report when you advance',actions:[[go(v.siteId)[1],'tab',go(v.siteId)[0]]]});}
-  if(st.talks?.status==='talks'){const site=offerById(S,st.talks.siteId),o=officialById(S,site.sponsor);
-    out.push({id:'talks',title:'Talks over the '+where(site),detail:'Asking '+o.title+' '+o.name+' for '+Math.round(st.talks.ask*100)+'% more public money.',
-      route:go(site.id)[0],deadline:st.talks.dueWeek,when:soon(st.talks.dueWeek,'Answer'),actions:[[go(site.id)[1],'tab',go(site.id)[0]]]});}
+  for(const [id,D] of Object.entries(st.deals??{}).filter(([,D])=>D.status==='waiting')){const site=offerById(S,id);if(!site)continue;
+    out.push({id:'deal-'+id,title:'Talks over the '+where(site),detail:'Waiting on their answer.',
+      route:go(id)[0],deadline:D.dueWeek,when:soon(D.dueWeek,'Answer'),actions:[[go(id)[1],'tab',go(id)[0]]]});}
   if(st.landBuy){const site=offerById(S,st.landBuy.siteId);
     out.push({id:'land',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
       route:go(site.id)[0],deadline:t+1,when:'Closes when you advance',actions:[[go(site.id)[1],'tab',go(site.id)[0]]]});}
@@ -11981,21 +12023,10 @@ function relocationWorks(S){
         (V.callsLeft>0?'You can call '+V.callsLeft+' more owner'+(V.callsLeft===1?'':'s')+' if you want to; the vote happens either way.':'You have made all your calls.'),
       route:'owners',deadline:V.week,when:soon(V.week,'Owners vote'),actions:[[V.callsLeft>0?'Lobby owners':'See where they stand','tab','owners'],['Relocation','tab','relocation']]});
   }
-  // Every open site you have worked on, with its deadline, so none lapses unseen. Ones about to lapse are also decisions.
-  const mine=offersOf(S).filter(x=>x.status==='open'&&siteTouched(S,x)).sort((a,b)=>a.expiresWeek-b.expiresWeek);
-  if(mine.length&&!A&&!buildOf(S)){
-    const loose=mine.filter(x=>!siteHold(S,x)),next=loose[0];
-    out.push({id:'sites',title:'Sites you are working on · '+mine.length,
-      detail:mine.map(x=>where(x)+': '+(siteHold(S,x)?SITE_HOLD_TEXT[siteHold(S,x)]+(x.expiresWeek<=t?', past its deadline':', deadline after '+weekLabel(x.expiresWeek)):'expires after '+weekLabel(x.expiresWeek))).join(' · ')+'.',
-      route:'relocation',deadline:next?.expiresWeek??null,when:next?'Next deadline after '+weekLabel(next.expiresWeek):'None can lapse right now',actions:[['Relocation','tab','relocation']]});
-  }
-  const ours=homeOffersOf(S).filter(x=>x.status==='open'&&siteTouched(S,x)).sort((a,b)=>a.expiresWeek-b.expiresWeek);
-  if(ours.length&&!homeBuildOf(S)&&!buildOf(S)){
-    const next=ours.find(x=>!siteHold(S,x));
-    out.push({id:'home-sites',title:'New stadium sites you are working on · '+ours.length,
-      detail:ours.map(x=>x.name+': '+(siteHold(S,x)?SITE_HOLD_TEXT[siteHold(S,x)]+(x.expiresWeek<=t?', past its deadline':', deadline after '+weekLabel(x.expiresWeek)):'expires after '+weekLabel(x.expiresWeek))).join(' · ')+'.',
-      route:'newstadium',deadline:next?.expiresWeek??null,when:next?'Next deadline after '+weekLabel(next.expiresWeek):'None can lapse right now',actions:[['New stadium','tab','newstadium']]});
-  }
+  // Every site with a signed sheet: what is held for us.
+  const held=allOffersOf(S).filter(x=>x.status==='open'&&signedDeal(S,x.id));
+  if(held.length&&!A&&!buildOf(S))out.push({id:'sites',title:'Signed sheets · '+held.length,detail:held.map(x=>where(x)+': $'+x.publicOffer+'M').join(' · '),
+    route:siteGo(S,held[0].id)[0],deadline:null,when:'Held for us',actions:[['Open','tab',siteGo(S,held[0].id)[0]]]});
   const H=homeBuildOf(S);
   if(H?.status==='vote')out.push({id:'ballot',title:'Ballot on '+H.stadium,detail:byId.get(S.club).market+' voters decide whether to put $'+H.costs.publicMoney+'M into it. '+S.staff.president.name+' calls it '+ballotRead(ballotLean(S,H.share,H.campaign,H.siteId)).toLowerCase()+'.',
     route:'stadium',deadline:H.voteWeek,when:soon(H.voteWeek,'Voters decide'),actions:[['Stadium page','tab','stadium']]});
@@ -14563,7 +14594,7 @@ function describeEvent(e,S=save){
     case 'majorWon':case 'majorLost':case 'majorHosted':case 'partnerSigned':case 'partnerNone':case 'partnerEnded':case 'developmentStarted':case 'developmentOpened':return esc(businessEventText(e));
     case 'relocationFiled':case 'relocationVote':case 'relocated':case 'clubRelocated':case 'stadiumOpened':case 'buildDelayed':case 'moveProposed':case 'moveRejected':return esc(relocationEventText(e));
     case 'landBought':case 'landSold':return esc(landEventText(e));
-    case 'talksOffer':case 'talksRefused':case 'talksAgreed':case 'talksDeclined':case 'talksLapsed':return esc(talksEventText(e));
+    case 'talksOffer':case 'talksRefused':case 'talksAgreed':case 'talksDeclined':case 'talksLapsed':case 'dealAnswer':case 'dealSigned':case 'dealWalked':case 'dealLapsed':return esc(talksEventText(e));
     case 'rebranded':return esc(brandEventText(e));
     case 'rivalryEnded':case 'rivalOutreach':case 'healthScare':case 'succession':return esc(ownerEventText(S,e));
     case 'cityOffer':case 'cityRefused':case 'cityAgreed':case 'cityDeclined':case 'cityLapsed':case 'cityRetention':case 'cityStay':return esc(cityEventText(e));
@@ -14671,6 +14702,7 @@ const migrations={
   70:migrateV70,
   71:migrateV71,
   72:migrateV72,
+  73:migrateV73,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -14915,6 +14947,20 @@ function shiftV70Ticks(x){
 // v72 -> v73: leases record their term, so a club is free to leave once 75% of it has run (William, Dec 13). The
 // term of an older lease is unknown: a club's counts as START_LEASE_TERM years (or what is left, if longer), and an
 // organization's or a temporary home's as what is left.
+// v73 -> v74: talks become negotiations (William, Dec 13). Talks under way become an open table at that site on its
+// current money; cities start at neutral trust and full patience; a planned visit asking for more time just listens.
+function migrateV73(old){
+  const st=old.stadium??{};
+  st.deals={};st.cities={};
+  const T=st.talks;
+  if(T&&old.world?.offers?.some(o=>o.id===T.siteId)){const o=old.world.offers.find(x=>x.id===T.siteId);
+    st.deals[T.siteId]={marketId:o.marketId,status:'open',round:0,base:o.publicOffer,sheet:{amount:o.publicOffer,leaseYears:30,ownership:'city',fund:0,local:false,share:0}};}
+  delete st.talks;
+  for(const v of st.visits??[])if(v.status==='planned'&&v.ask==='deadline')v.ask='listen';
+  old.schemaVersion=74;
+  (old.migrations??=[]).push({from:73,to:74,at:new Date().toISOString()});
+  return old;
+}
 function migrateV72(old){
   for(const L of Object.values(old.world?.leases??{}))if(L.term===undefined)L.term=L.org||L.temporary?L.yearsLeft:Math.max(START_LEASE_TERM,L.yearsLeft);
   old.schemaVersion=73;
@@ -15846,8 +15892,9 @@ function validateSave(S){
     if(A!==null&&(!A||!['pending','approved','denied','withdrawn','done'].includes(A.status)||!offerById(S,A.siteId)||!A.destination||!A.paid||!A.costs))fail('The relocation application is invalid.');
     if(!isInt(st.coolingUntil,0))fail('The relocation waiting period is invalid.');
     if(!Array.isArray(st.land)||st.land.some(h=>!h||!offerById(S,h.siteId)||![.25,.5,.75,1].includes(h.share)||!Number.isFinite(h.paid)||typeof h.leaked!=='boolean')||new Set(st.land.map(h=>h.siteId)).size!==st.land.length)fail('The land record is invalid.');
-    const T=st.talks;
-    if(T!==null&&(!T||!offerById(S,T.siteId)||!TALK_ASKS.includes(T.ask)||!(T.give in TALK_GIVES)||!(T.approach in TALK_APPROACH)||!['talks','offer'].includes(T.status)||(T.status==='offer'&&!Number.isFinite(T.offer?.amount))))fail('The talks with a city are invalid.');
+    if(!st.deals||typeof st.deals!=='object'||Object.entries(st.deals).some(([id,D])=>!D||!offerById(S,id)||!['open','waiting','signed','walked','lapsed','used'].includes(D.status)||
+      !Number.isFinite(D.sheet?.amount)||!DEAL_YEARS.includes(D.sheet.leaseYears)||!(D.sheet.ownership in OWNERSHIP)||(D.status==='waiting'&&(!isInt(D.dueWeek)||!D.counter))||(D.status==='signed'&&!isInt(D.lapseAt))))fail('The talks with a city are invalid.');
+    if(!st.cities||typeof st.cities!=='object'||Object.values(st.cities).some(C=>!C||!Number.isFinite(C.trust)||!Number.isFinite(C.patience)||!isInt(C.closedUntil,0)))fail('The cities’ moods are invalid.');
     if(!isInt(st.stayUntil,0))fail('The commitment to stay is invalid.');
     const H=st.homeBuild;
     if(H!==null&&(!H||!['vote','building'].includes(H.status)||!(H.siteId?S.world.offers.some(o=>o.id===H.siteId):H.location in HOME_SITES)||!designOk(H.design)||
@@ -17254,7 +17301,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.tab)navigate(b.dataset.tab);
   if(b.dataset.focus){stadiumUi.focus=b.dataset.focus;stadiumUi.notice='';draw();}
   if(b.dataset.homefocus){stadiumUi.homeFocus=b.dataset.homefocus;stadiumUi.notice=stadiumUi.home.notice='';draw();}
-  if(b.dataset.sitetime){const home=!!homeOfferOf(save,b.dataset.sitetime);stadiumUi[home?'homeFocus':'focus']=b.dataset.sitetime;stadiumUi.plan.ask='deadline';stadiumUi.notice='';navigate(home?'newstadium':'relocation');}
+  if(b.dataset.dealgo){const home=!!homeOfferOf(save,b.dataset.dealgo);stadiumUi[home?'homeFocus':'focus']=b.dataset.dealgo;stadiumUi.notice='';navigate(home?'newstadium':'relocation');}
   if(b.dataset.id&&byId.has(b.dataset.id)){selected=b.dataset.id;clubTab='schedule';navigate('club');window.scrollTo(0,0);}
   if(b.dataset.ctab){clubTab=b.dataset.ctab;draw();}
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
@@ -17326,11 +17373,13 @@ document.addEventListener('click',e=>{
     u.notice={short:'You do not have the cash for that closing.',busy:'One closing a week.',public:'That site is public land; it comes on a lease.',moving:'You are already moving.',done:'You hold all of it.',unavailable:'That offer is no longer open.'}[res]??'';
     res==='ok'?commit():draw();}
   if(b.id==='cancelLand'){cancelLand(save);commit();}
-  if(b.id==='openTalks'){const u=stadiumUi.talks,res=openTalks(save,u.site,u);
-    u.notice={busy:'One set of talks at a time.',rounds:'They will not talk again this season.',moving:'You are already moving.',unavailable:'That offer is no longer open.',invalid:'Choose an ask, an offer and a pitch.'}[res]??'';
-    res==='ok'?commit():draw();}
+  {const dealNotice=(id,res)=>{const u=stadiumUi.talks;u.noticeFor=id;u.notice={busy:'Talks are already open there.',closedCity:'They will not talk again until next season.',moving:'You are already moving.',unavailable:'That offer is no longer open.',invalid:'Pick an option in every box.'}[res]??'';};
+    if(b.dataset.dealopen&&save.club){const res=openTalks(save,b.dataset.dealopen);dealNotice(b.dataset.dealopen,res);res==='ok'?commit():draw();}
+    if(b.dataset.dealcounter&&save.club){const id=b.dataset.dealcounter,D=dealOf(save,id),u=stadiumUi.talks,pick=k=>u.for===id?u[k]:k==='ask'?.1:k==='approach'?'partner':k==='inPerson'?false:D?.sheet[k];
+      const res=counterDeal(save,id,Object.fromEntries(['ask','leaseYears','ownership','fund','local','share','approach','inPerson'].map(k=>[k,pick(k)])));dealNotice(id,res);if(res==='ok')u.for='';res==='ok'?commit():draw();}
+    if(b.dataset.dealsign&&save.club){const res=signDeal(save,b.dataset.dealsign);dealNotice(b.dataset.dealsign,res);res==='ok'?commit():draw();}
+    if(b.dataset.dealwalk&&save.club){const res=walkDeal(save,b.dataset.dealwalk);dealNotice(b.dataset.dealwalk,res);res==='ok'?commit():draw();}}
   if(b.dataset.movevote&&save.club){setPlayerVote(save,b.dataset.movevote);commit();}
-  if(b.dataset.talks&&save.club){if(answerTalks(save,b.dataset.talks==='accept')==='ok')commit();}
   if(b.dataset.sellland&&save.club){if(sellLand(save,b.dataset.sellland)==='ok')commit();}
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}
   if(b.dataset.palette&&save.club){const [p1,p2]=b.dataset.palette.split(',');syncKits(save.club,Object.assign(brandDraft(save),{primary:p1,secondary:p2}));brandUi.notice='';draw();}
@@ -17594,9 +17643,9 @@ app.onchange=e=>{
   if(e.target.id==='opsMaintenance'){const r=setMaintenance(save,e.target.value);if(r==='ok')commit();else draw();return;}
   if(e.target.id==='opsStaffing'){const r=setStaffing(save,e.target.value);if(r==='ok')commit();else draw();return;}
   if(e.target.id==='renoFunding'){stadiumUi.reno.funding=e.target.value;stadiumUi.reno.notice='';draw();return;}
-  if(e.target.id==='talkAsk'){stadiumUi.talks.ask=Number(e.target.value);stadiumUi.talks.notice='';}
-  if(e.target.id==='talkGive'){stadiumUi.talks.give=e.target.value;stadiumUi.talks.notice='';}
-  if(e.target.id==='talkApproach'){stadiumUi.talks.approach=e.target.value;stadiumUi.talks.notice='';}
+  if(e.target.dataset?.deal){const id=e.target.dataset.deal,u=stadiumUi.talks,D=dealOf(save,id),map={dealAsk:'ask',dealYears:'leaseYears',dealOwner:'ownership',dealFund:'fund',dealLocal:'local',dealShare:'share',dealApproach:'approach',dealWho:'inPerson'},k=map[e.target.id];
+    if(k){if(u.for!==id){Object.assign(u,{for:id,ask:.1,approach:'partner',inPerson:false},D?{leaseYears:D.sheet.leaseYears,ownership:D.sheet.ownership,fund:D.sheet.fund,local:D.sheet.local,share:D.sheet.share}:{});}
+      const val=e.target.value;u[k]=k==='local'?val==='yes':k==='inPerson'?val==='owner':['ask','leaseYears','fund','share'].includes(k)?Number(val):val;u.notice='';}}
   if(e.target.id==='relocFunding'){stadiumUi.reloc.funding=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='relocNickname'){stadiumUi.reloc.nickname=e.target.value;stadiumUi.reloc.notice='';}
   if(e.target.id==='compareA')stadiumUi.a=e.target.value;

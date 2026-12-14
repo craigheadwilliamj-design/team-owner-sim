@@ -2354,7 +2354,7 @@ test('season 2 opens with a new schedule, and deadlines carry over', () => {
   toTick(api, S, 47);
   const site = offers(S).find(x => x.status === 'open');
   assert.equal(api.openTalks(S, site.id), 'ok');
-  assert.equal(api.counterDeal(S, site.id, { ask: .1, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0 }), 'ok');
+  assert.equal(api.counterDeal(S, site.id, { ask: 500, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0 }), 'ok');
   api.dealOf(S, site.id).dueWeek = 57;
   api.jumpTo(S, api.SEASON_TICKS + 1);
   assert.equal(api.cur(S).number, 2);
@@ -4564,7 +4564,9 @@ test('v23 save upgrades to v24: nobody holds land yet, and a move in progress ca
 
 // ---- Talks with a city (term sheets) -----------------------------------------
 const answered = (api, S, id) => { for (let i = 0; i < 4 && api.dealOf(S, id)?.status === 'waiting'; i++) api.advance(S); return api.dealOf(S, id); };
-const counter = (o = {}) => ({ ask: .1, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0, approach: 'partner', inPerson: false, ...o });
+// A counter asking a share over the money on the table, in dollars.
+const over = (api, S, id, f) => Math.round(api.dealOf(S, id).sheet.amount * (1 + f) / 5) * 5;
+const counter = (o = {}) => ({ ask: 0, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0, approach: 'partner', inPerson: false, ...o });
 
 test('talks: the city opens with a sheet, answers a counter a week later on the desk, and a signed sheet holds the site and carries into the build', () => {
   const { api, S } = ready();
@@ -4573,7 +4575,7 @@ test('talks: the city opens with a sheet, answers a counter a week later on the 
   assert.equal(api.openTalks(S, site.id), 'ok');
   assert.equal(api.openTalks(S, site.id), 'busy');
   assert.deepEqual(api.dealOf(S, site.id).sheet, { amount: base, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0 });
-  assert.equal(api.counterDeal(S, site.id, counter({ ask: .2, leaseYears: 40, fund: 20, local: true, inPerson: true })), 'ok');
+  assert.equal(api.counterDeal(S, site.id, counter({ ask: over(api, S, site.id, .2), leaseYears: 40, fund: 20, local: true, inPerson: true })), 'ok');
   assert(api.waitingItems(S).some(x => x.id === 'deal-' + site.id), 'waiting on the city is in the works');
   assert(!api.pendingItems(S).some(x => x.id === 'deal-' + site.id));
   const D = answered(api, S, site.id);
@@ -4602,21 +4604,57 @@ test('talks: the city opens with a sheet, answers a counter a week later on the 
   assert.deepEqual(api.validateSave(S), []);
 });
 
-test('talks: ownership is a term: the club owning the building takes less public money, and the club owns what it builds', () => {
+test('talks: it is about the money: the city meets an ask partway up to what the terms are worth, and taking a term back cuts the offer', () => {
   const { api, S } = ready();
   const site = siteIn(S, 'toronto');
   const base = site.publicOffer;
   api.openTalks(S, site.id);
-  api.counterDeal(S, site.id, counter({ ask: 0, ownership: 'club' }));
+  const ask = Math.round(base * 1.4 / 5) * 5;
+  api.counterDeal(S, site.id, counter({ ask }));
+  let D = answered(api, S, site.id);
+  const first = D.sheet.amount;
+  assert(first > base && first < ask, base + ' -> ' + first + ' of ' + ask);
+  assert.match(api.describeEvent(S.events.findLast(e => e.type === 'dealAnswer')), new RegExp('came up to \\$' + first + 'M.*we asked \\$' + ask + 'M'));
+  // The same terms again: they are at their number and hold.
+  for (let i = 0; i < 3; i++) { api.counterDeal(S, site.id, counter({ ask })); D = answered(api, S, site.id); }
+  const held = D.sheet.amount;
+  assert(held >= first && held < ask);
+  // More terms move the number they will go to.
+  api.counterDeal(S, site.id, counter({ ask, leaseYears: 40, fund: 20, local: true }));
+  D = answered(api, S, site.id);
+  const promised = D.sheet.amount;
+  assert(promised > held, held + ' -> ' + promised);
+  // Taking the promises back takes back what they bought.
+  api.counterDeal(S, site.id, counter({ ask, leaseYears: 20 }));
+  D = answered(api, S, site.id);
+  assert(D.sheet.amount < promised);
+  assert(D.last.cut.includes('20-year lease') && D.last.cut.includes('no fund'));
+  assert.match(api.describeEvent(S.events.findLast(e => e.type === 'dealAnswer')), /cut to .*20-year lease/);
+  // An ask at or under the offer is agreed.
+  api.counterDeal(S, site.id, counter({ ask: D.sheet.amount, leaseYears: 20 }));
+  D = answered(api, S, site.id);
+  assert(D.last.agreed);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('talks: owning the building is a term the city prices: it pays less, and the club owns what it builds', () => {
+  const { api, S } = ready();
+  const site = siteIn(S, 'toronto');
+  const base = site.publicOffer;
+  api.openTalks(S, site.id);
+  const ask = Math.round(base * 1.6 / 5) * 5;
+  const T = JSON.parse(JSON.stringify(S)); api.applyIdentity(T);
+  api.counterDeal(T, site.id, counter({ ask }));
+  const city = answered(api, T, site.id).sheet.amount;
+  api.counterDeal(S, site.id, counter({ ask, ownership: 'club' }));
   const D = answered(api, S, site.id);
   assert.equal(D.sheet.ownership, 'club');
-  const club = D.sheet.amount;
-  assert(club < base * .5 && club > 0, base + ' -> ' + club);
-  api.counterDeal(S, site.id, counter({ ask: 0, ownership: 'shared' }));
-  const shared = answered(api, S, site.id).sheet.amount;
-  assert(shared > club && shared < base);
-  api.counterDeal(S, site.id, counter({ ask: 0, ownership: 'club' }));
+  assert(D.sheet.amount < city && D.sheet.amount > 0, base + ' -> club ' + D.sheet.amount + ', city ' + city);
+  // Having given it to them, keeping it after all is taking a term back.
+  api.counterDeal(S, site.id, counter({ ask, ownership: 'city' }));
   answered(api, S, site.id);
+  api.counterDeal(S, site.id, counter({ ask, ownership: 'club' }));
+  assert(answered(api, S, site.id).last.cut?.includes('club owns it'));
   assert.equal(api.signDeal(S, site.id), 'ok');
   assert.equal(site.terms.ownership, 'club');
   S.finance.ownerCash += 1000;
@@ -4637,21 +4675,21 @@ test('talks: empty rounds wear out patience until the city walks for a season; a
   api.openTalks(S, site.id);
   const C = api.cityMood(S, site.marketId);
   const trust = C.trust;
-  api.counterDeal(S, site.id, counter({ ask: .35, approach: 'rival' }));
+  api.counterDeal(S, site.id, counter({ ask: over(api, S, site.id, .35), approach: 'rival' }));
   assert.equal(api.dealOf(S, site.id).credible, false, 'nothing seen elsewhere: a bluff');
   answered(api, S, site.id);
   assert(C.trust < trust, 'the bluff was called');
   assert(S.events.some(e => e.type === 'dealAnswer' && e.bluff));
   // In person versus not, from the same mood.
   const mood = { ...C };
-  api.counterDeal(S, site.id, counter({ ask: 0, inPerson: true }));
+  api.counterDeal(S, site.id, counter({ ask: api.dealOf(S, site.id).sheet.amount, inPerson: true }));
   answered(api, S, site.id);
   const withOwner = C.patience;
   Object.assign(C, mood);
-  api.counterDeal(S, site.id, counter({ ask: 0 }));
+  api.counterDeal(S, site.id, counter({ ask: api.dealOf(S, site.id).sheet.amount }));
   answered(api, S, site.id);
   assert(withOwner > C.patience, 'an owner in the room keeps them at the table');
-  for (let i = 0; i < 12 && api.dealOf(S, site.id).status === 'open'; i++) { api.counterDeal(S, site.id, counter({ ask: .35 })); answered(api, S, site.id); }
+  for (let i = 0; i < 12 && api.dealOf(S, site.id).status === 'open'; i++) { api.counterDeal(S, site.id, counter({ ask: over(api, S, site.id, 1) })); answered(api, S, site.id); }
   assert.equal(api.dealOf(S, site.id).status, 'walked');
   assert(S.events.some(e => e.type === 'dealWalked'));
   assert.equal(api.openTalks(S, site.id), 'closedCity');
@@ -4666,7 +4704,7 @@ test('talks: a signed sheet runs out after a year; tearing one up costs trust an
   const { api, S } = ready();
   const site = siteIn(S, 'toronto'), other = siteIn(S, 'mexico-city');
   const base = site.publicOffer;
-  for (const x of [site, other]) { api.openTalks(S, x.id); api.counterDeal(S, x.id, counter({ ask: .1, leaseYears: 40, fund: 10 })); answered(api, S, x.id); assert.equal(api.signDeal(S, x.id), 'ok'); }
+  for (const x of [site, other]) { api.openTalks(S, x.id); api.counterDeal(S, x.id, counter({ ask: over(api, S, x.id, .1), leaseYears: 40, fund: 10 })); answered(api, S, x.id); assert.equal(api.signDeal(S, x.id), 'ok'); }
   const C = api.cityMood(S, site.marketId), trust = C.trust;
   assert.equal(api.walkDeal(S, site.id), 'ok');
   assert(C.trust < trust);

@@ -1288,8 +1288,40 @@ svg.kit text{font-family:var(--display);font-weight:900}
   @keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 }
 @media (max-width:480px){.ts-frame{inset:8px}.ts-eyebrow{letter-spacing:.24em}.ts-motto{letter-spacing:.32em}.title-screen{padding-top:44px}}
+/* Franchise banner and owner dashboard. Keep menu and secondary headers independent. */
+#franchiseArt{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:-1}
+#franchiseArt svg{width:100%;height:100%;display:block}
+main>header:has(#clubChip:not([hidden])){
+  background:linear-gradient(110deg,color-mix(in srgb,var(--team),black 48%),color-mix(in srgb,var(--team),black 15%) 55%,#0a101a);
+  border-bottom:4px solid var(--team2);padding:22px 20px;color:white;isolation:isolate}
+main>header .brand:has(#clubChip:not([hidden])){flex:1 1 310px}
+main>header #clubChip[data-logo="1"]{width:clamp(60px,8vw,104px);height:clamp(60px,8vw,104px);border:0;flex:none}
+main>header #brandName img.wordmark{height:clamp(44px,6vw,82px);max-width:min(260px,53vw);filter:drop-shadow(0 2px 2px #0006)}
+main>header #scoreboard:not([hidden]){order:3;width:100%;background:#0a101ae6;border:0;padding:9px 0;gap:0;border-radius:3px}
+main>header #scoreboard div{flex:1;background:none;border-right:1px solid #ffffff30}
+main>header #scoreboard div:last-child{border:0}
+main>header #scoreboard dt{color:#c2ccda}
+main>header #scoreboard dd{color:white;font:700 1.2rem var(--body);letter-spacing:0}
+main>header:has(#clubChip:not([hidden])) .clock{background:#080f19d9;border-left:3px solid var(--team2);padding:12px}
+.owner-overview .dk-hero{grid-template-columns:1fr;background:linear-gradient(115deg,color-mix(in srgb,var(--c1),black 40%),#101720)}
+.owner-overview .dk-next{background:none;padding:16px}
+.owner-overview .dk-vs{gap:12px;justify-content:center}
+.owner-overview .dk-side{display:flex;flex-direction:column;align-items:center;gap:3px}
+.owner-overview .dk-side .crest.big{width:64px;height:58px}
+.owner-overview .dk-side b{font-size:1.4rem}
+.owner-overview .dk-next{text-align:center}
+.owner-overview .dk-last{padding:14px 16px 18px}
+.owner-overview .dk-tiles{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
+.owner-overview .dk-ladder{max-height:none;background:transparent;border:0}
+#app .owner-overview h2{font:700 1.35rem var(--body);letter-spacing:0;text-transform:none}
+@media(max-width:740px){
+  main>header:has(#clubChip:not([hidden])){padding:14px 10px}
+  main>header:has(#clubChip:not([hidden])) .clock{width:100%;box-sizing:border-box;padding:8px}
+  main>header #scoreboard dd{font-size:1rem}
+  .owner-overview>aside{flex-basis:100%}
+}
 </style>
-<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
+<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
   "name": "National Gridiron Association",
   "teams": [
@@ -16509,12 +16541,12 @@ function ownershipDesk(){
   const tiles='<div class="dk-tiles">'+deskTile('rank','Division standing','#'+(place+1),byId.get(id).division+' · '+[r.w,r.l,r.t].join('–'),ladder)+
     gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
-  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+championCardHtml(S)+hero+tiles+
-    (ownerSetupOpen(S)?'<p class="setup-note">'+esc('Make the club yours: until you play Week 1 you can rename it, recolor it and give it a logo, free, once.')+' <button id="teamsMine">Set up your club</button></p>':'')+
-    '<div class="desk"><section>'+(decided.length?'<h2>Just decided</h2>'+decidedHtml(S,decided):'')+
-    '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<div class="dk-clear"><b>All clear</b><p>Nothing is waiting on you. Advance when you’re ready.</p></div>')+
-    (waiting.length?'<h2>In the works</h2><p><small>Under way over the coming weeks. You have done your part; these finish on their own.</small></p>'+waitingHtml(S,waiting):'')+'</section>'+
-    '<aside><h2>Around your club</h2>'+deskFeedHtml(S)+'<div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
+  return championCardHtml(S)+'<div class="desk owner-overview"><section>'+
+    '<h2>Pending decisions · '+n+'</h2>'+(n?inboxHtml(S,items):'<p class="dk-clear">No pending decisions.</p>')+
+    (ownerSetupOpen(S)?'<p class="setup-note">One free name, color or logo update before Week 1. <button id="teamsMine">Edit franchise</button></p>':'')+
+    (waiting.length?'<h2>In progress</h2>'+waitingHtml(S,waiting):'')+
+    (decided.length?'<h2>Recent decisions</h2>'+decidedHtml(S,decided):'')+
+    tiles+'</section><aside>'+hero+'<h2>Franchise news</h2>'+deskFeedHtml(S)+'<div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
 function tradesView(){
@@ -17246,7 +17278,19 @@ function relocationConfirmHtml(S){
     '<div class="controls"><button id="confirmBack">Not yet</button><button id="confirmGo" class="primary">File the application</button></div></div>';
 }
 const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.',invalidCity:'Another club already plays under that city name.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
+// Only use city-specific artwork with the original identity. Custom teams retain their own mark and colors.
+function franchiseArt(id){
+  const i=['club-06','club-22','club-13','club-29'].indexOf(id);
+  if(i<0||!defaultArt(id,'wordmark'))return '';
+
+let s='',repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('')
+if(i===0)s='<g stroke="#ffde7e" opacity=".32" fill="none" stroke-width="3">'+[7,184].map(y=>'<g transform="translate(0 '+y+')">'+repeat(41,j=>'<path transform="translate('+j*36+' 0)" d="M0 0H36M0 23H36M0 18H29V5H7V12H21M36 5V18"/>')+'</g>').join('')+'</g><g transform="translate(842 174) scale(.68) rotate(180 0 -110)" fill="#ffd76c" opacity=".12">'+repeat(2,k=>'<g transform="scale('+(k?-1:1)+' 1)">'+repeat(13,j=>'<path transform="rotate('+(j*6-20)+' 0 -110) translate(-97 -110) scale(.6)" d="M0 0 Q-35 -15 -28 -48 Q-6 -37 0 0 M0 0 Q22 -6 22 -34 Q8 -28 0 0"/>')+'</g>')+'</g>'
+if(i===1)s='<path fill="#26767a" opacity=".42" d="M0 150Q330 110 510 145T1000 110L1440 170V220H0Z"/>'+repeat(80,j=>'<path fill="#104132" opacity=".85" transform="translate('+j*19+' 168) scale('+(0.32+(Math.sin(j*35)+1)*.31)+')" d="M-30 0L-13 -34H-23L-9 -67H-16L0 -116L16 -67H9L23 -34H13L30 0Z"/>')+'<rect y="168" width="1440" height="52" fill="#1c747c" opacity=".58"/>'+repeat(55,j=>'<path stroke="#cee8ed" opacity=".3" d="M'+(j*137%1440)+' '+(170+j*11%50)+'h'+(22+j%6*12)+'"/>')
+if(i===2)s='<path fill="#9082c6" opacity=".48" d="M0 125L187 64L360 160L590 95L680 129L845 22L970 115L1180 63L1440 180V220H0Z"/><path fill="#c5e9ff" opacity=".68" d="M738 91L845 22L948 99L866 65L879 83L834 55L818 78L810 62Z"/><path fill="#211841" opacity=".76" d="M0 146L120 93L314 199L592 139L705 177L806 121L846 144L970 84L1210 180L1440 82V220H0Z"/>'
+if(i===3)s=repeat(10,j=>'<rect x="704" y="'+(22+j*17)+'" width="194" height="'+(16-j*.95)+'" clip-path="url(#franchise-sun)" fill="#ffe0cb" opacity=".45"/>')+'<path fill="#480c28" d="M0 171L480 190L645 166L687 156L701 116L708 113L712 93L741 93L749 132L756 134L768 164L811 177L882 159L894 119L911 117L920 74L965 74L986 154L1440 130V220H0Z"/><path fill="#220d21" d="M0 177L367 205L707 183L861 195L1080 149L1440 176V220H0Z"/>'
+return '<svg viewBox="0 0 1440 218" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="franchise-sun"><circle cx="801" cy="116" r="94"/></clipPath></defs>'+s+'</svg>'}
 function drawHeader(){
+  $('#franchiseArt').innerHTML=franchiseArt(save.club);
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
   $('#brandSmall').textContent=t?t.market:league.name;
   const name=$('#brandName'),wm=t?wordmarkHtml(S.club):'';

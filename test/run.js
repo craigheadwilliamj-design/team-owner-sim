@@ -1942,7 +1942,7 @@ test('finances page renders every state without raw markup', () => {
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + stadiumAll(api) + api.facilitiesView() + api.ownershipDesk();
-  assert(html.includes('Sign the deal') && html.includes('Needs your decision'));
+  assert(html.includes('Sign the deal') && html.includes('Pending decisions'));
   assert(!/<script|onerror/i.test(html));
 });
 
@@ -2119,7 +2119,7 @@ test('lobbying: calls reveal where owners stand, promises move them and are reme
   assert.equal(api.callOwner(S, target, false), 'noCalls');
 });
 
-test('casting your vote on first refusal moves the meeting off the desk to In the works, and you lobby the way you voted', () => {
+test('casting your vote on first refusal moves the meeting off the desk to In progress, and you lobby the way you voted', () => {
   const { api, S } = contested(60);
   untilMeeting(api, S);
   const V = S.league.meeting;
@@ -5290,7 +5290,7 @@ test('relocation pages render in every state, and names are escaped', () => {
   assert(api.mapPoints(S).some(p => p.id === 'toronto' && !p.open) && api.mapPoints(S).some(p => p.id === 'cincinnati' && p.open));
 });
 
-test('relocation never lights up the desk: the work shows under In the works, and each outcome lands as a result', () => {
+test('relocation never lights up the desk: the work shows under In progress, and each outcome lands as a result', () => {
   const { api, S } = readyLive();
   const stadiumItems = () => api.pendingItems(S).filter(x => x.route === 'stadium' || x.id === 'vote');
   const site = siteIn(S, 'toronto');
@@ -5312,7 +5312,7 @@ test('relocation never lights up the desk: the work shows under In the works, an
   assert(!api.dueBy(S, api.now(S) + 10).some(x => x.route === 'owners'), 'Advance does not warn about your own vote');
   const filed = api.waitingItems(S).find(x => x.id === 'relocation');
   assert(filed && filed.title.includes('Toronto') && filed.detail.includes('the vote happens either way'));
-  assert(api.ownershipDesk().includes('In the works'));
+  assert(api.ownershipDesk().includes('In progress'));
   assert(!api.ownershipDesk().includes('offer expires after'), 'no site deadline once the move is filed');
   const V = runVote(api, S);
   assert(V.passed);
@@ -5660,7 +5660,7 @@ test('one list of pending items drives the desk inbox, the nav badges and the Ad
     assert(x.actions.length > 0, x.id + ' can be acted on');
   }
   const desk = api.ownershipDesk();
-  assert(desk.includes(items.length + (items.length === 1 ? ' thing needs' : ' things need')));
+  assert(desk.includes('Pending decisions · ' + items.length));
   assert(!desk.includes('<b>Bank'), 'item text is escaped');
   const nav = api.navHtml('desk', items);
   assert.match(nav.top, new RegExp('data-section="desk".*?<span class="full">Desk</span><span class="badge"[^>]*>' + items.length + '<'));
@@ -5789,20 +5789,20 @@ test('TV rights on the desk: open markets are one optional item, a bid waits on 
   assert.match(waiting[0].detail, /Your offer: \$12M a year for 7 years, and you visited the station\. Station range \$[\d.]+–[\d.]+M a year · likely rivals .*CLE/);
   assert.deepEqual(waiting[0].actions, [['Revise offer', 'rights', 'columbus']]);
   let desk = api.ownershipDesk();
-  assert(desk.includes('In the works') && desk.includes('data-rights="columbus"'));
-  assert(!desk.includes('Just decided'));
+  assert(desk.includes('In progress') && desk.includes('data-rights="columbus"'));
+  assert(!desk.includes('Recent decisions'));
   while (C.status === 'open') api.advance(S);
   const decided = api.justDecided(S);
   assert.equal(decided.length, 1);
   assert.equal(decided[0].marketName, 'Columbus');
   desk = api.ownershipDesk();
-  assert(desk.includes('Just decided') && desk.includes('Broadcast rights in Columbus'));
-  assert(!desk.includes('In the works'));
+  assert(desk.includes('Recent decisions') && desk.includes('Broadcast rights in Columbus'));
+  assert(!desk.includes('In progress'));
   api.advance(S);
   assert.deepEqual(api.justDecided(S), [], 'the result moves off the desk after the next advance');
 });
 
-test('locking in TV offers clears them off the desk into In the works until the stations decide', () => {
+test('locking in TV offers clears them off the desk into In progress until the stations decide', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
   const C = columbusUp(api, S);
@@ -5827,7 +5827,7 @@ test('locking in TV offers clears them off the desk into In the works until the 
   assert(!api.waitingItems(S).some(x => x.id === 'rights-passed'));
   api.lockRights(S);
   while (C.status === 'open') api.advance(S);
-  assert(!api.waitingItems(S).some(x => x.id.startsWith('rights-')), 'off In the works once the deals are signed');
+  assert(!api.waitingItems(S).some(x => x.id.startsWith('rights-')), 'off In progress once the deals are signed');
   assert.equal(api.justDecided(S)[0].marketName, 'Columbus');
 });
 
@@ -9674,7 +9674,7 @@ test('construction: the page shows phases, the money, problems with their answer
   P.site.behind = 3;
   const html = api.constructionPanel(S);
   assert(html.includes('Seats &lt;&amp;&gt; more'));
-  for (const x of ['Crews on site', 'Needs your decision', 'The trades walk off the job', 'Wait it out', 'Settle with the unions', 'Staff pick', 'Buy the weeks back', 'Beyond budget', 'Site diary', 'sitePayer-'])
+  for (const x of ['Crews on site', 'Pending decisions', 'The trades walk off the job', 'Wait it out', 'Settle with the unions', 'Staff pick', 'Buy the weeks back', 'Beyond budget', 'Site diary', 'sitePayer-'])
     assert(html.includes(x), x);
   assert(api.stadiumView('construction').includes('aria-label="1 waiting"'), 'the tab counts what waits');
   assert(api.stadiumView('overview').includes('1 decision on site'));

@@ -6222,7 +6222,7 @@ test('owner profile: the start screen asks who you are, and the desk shows it', 
   const { api } = load();
   api.ownerUi().name = '<Pat>';
   const html = api.ownershipDesk();
-  assert(html.includes('Who are you?') && html.includes('&lt;Pat&gt;') && !html.includes('<Pat>'));
+  assert(html.includes('Create owner') && html.includes('&lt;Pat&gt;') && !html.includes('<Pat>'));
   assert.equal((html.match(/data-fortune=/g) || []).length, Object.keys(api.FORTUNES).length);
   assert(html.includes('id="ownerHometown"') && html.includes('id="claimTeam"'));
   assert.equal(api.claimClub(api.save, 'club-06', { name: 'Pat Morgan', fortune: 'tech' }), 'ok');
@@ -6657,7 +6657,7 @@ test('choose your club: a logo card per club, by division, and picking one fills
   api.pickClaim('club-06');
   assert.equal(api.ownerUi().club, 'club-06');
   assert.equal(elements.get('#claimTeam').value, 'club-06');
-  assert.equal(elements.get('#claimPicked').textContent, 'Your pick: Cincinnati Centurions');
+  assert.equal(elements.get('#claimPicked').textContent, 'Cincinnati Centurions');
   assert(api.claimPickerHtml().includes('data-claimpick="club-06" aria-pressed="true"'));
 });
 
@@ -6743,16 +6743,28 @@ test('owner desk: the next game face to face, a division ladder, and staff repor
 test('choose your club: a scouting card for the pick, and a second step for the owner', () => {
   const { api } = load();
   let html = api.ownershipDesk();
-  assert(html.includes('Pick a club') && html.includes('data-claimstep="owner" disabled'), 'step two waits for a pick');
+  assert(html.includes('Select franchise') && html.includes('data-claimstep="owner" disabled'), 'step two waits for a pick');
   api.pickClaim('club-06');
   html = api.ownershipDesk();
   assert(html.includes('class="cscout"') && html.includes('Centurions') && html.includes('Offense') && html.includes('Cap room'));
   const rivals = html.slice(html.indexOf('Division rivals'), html.indexOf('</aside>'));
   for (const abbr of ['BAL', 'CLE', 'PIT']) assert(rivals.includes(abbr), 'AGC North rival ' + abbr);
   assert(!rivals.includes('GB') && !rivals.includes('CHI'), 'no NGC North club among the rivals');
+  assert.equal((html.match(/data-division="AGC">/g)||[]).length,4);
+  assert.equal((html.match(/data-division="NGC" hidden/g)||[]).length,4);
+  api.pickClaim('club-22');
+  html = api.ownershipDesk();
+  assert(html.includes('data-conference="NGC" aria-pressed="true"'));
+  assert.equal((html.match(/data-division="NGC">/g)||[]).length,4);
+  assert(html.includes('Detroit Voyageurs'));
   api.ownerUi().step = 'owner';
   html = api.ownershipDesk();
   assert(html.includes('id="claim"') && html.includes('data-fortune='));
+  api.ownerUi().fortune = 'family';
+  api.ownerUi().reputation = 'giver';
+  assert(api.ownershipDesk().includes('Starting cash · $460M'));
+  api.ownerUi().reputation = 'scandal';
+  assert(api.ownershipDesk().includes('Starting cash · $600M'));
   api.ownerUi().step = 'club';
 });
 

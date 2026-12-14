@@ -1320,6 +1320,58 @@ main>header:has(#clubChip:not([hidden])) .clock{background:#080f19d9;border-left
   main>header #scoreboard dd{font-size:1rem}
   .owner-overview>aside{flex-basis:100%}
 }
+/* Setup is separate from in-season navigation. Keep settings and save controls accessible. */
+main:has(.franchise-setup) :is(.navrow,#subtabs,#clockLabel,#advance,#jumpOpen,#watchLive){display:none}
+main:has(.franchise-setup)>header{padding:12px 18px}
+main:has(.franchise-setup) #app{padding-top:12px}
+.franchise-setup .csteps{border-bottom:1px solid var(--rule);gap:15px}
+.franchise-setup .csteps button,.conference-switch button,#subtabs button{font:600 1rem var(--body);letter-spacing:0;text-transform:none;background:transparent;color:var(--muted);border:0;border-radius:0;padding:9px 12px}
+.franchise-setup .csteps .on button,.conference-switch [aria-pressed=true],#subtabs [aria-current=page]{background:transparent;color:var(--fg);box-shadow:inset 0 -3px var(--team)}
+.franchise-setup .csteps .on i{background:var(--team);color:var(--team-fg)}
+.conference-switch{display:flex;gap:4px;margin-bottom:14px}
+.conference-switch button{width:auto;min-width:88px;border:1px solid var(--rule);border-radius:4px}
+.conference-switch [aria-pressed=true]{background:var(--team);color:var(--team-fg)}
+.franchise-setup .claim-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.franchise-setup .claim-cards{grid-template-columns:1fr;gap:8px}
+.franchise-setup .claim-grid h3{text-align:center;font:700 .84rem var(--body);letter-spacing:.09em;padding:7px;background:var(--rule-soft);color:var(--fg)}
+.franchise-setup .claim-card{display:grid;grid-template-columns:clamp(42px,4vw,62px) minmax(0,1fr);grid-template-rows:1fr 1fr;text-align:left;column-gap:8px;row-gap:1px;min-height:86px;padding:8px;width:100%;border-radius:4px}
+.franchise-setup .claim-card .chip.claim{grid-row:1/3;width:100%;height:auto;aspect-ratio:1;margin:0}
+.franchise-setup .claim-card small{align-self:end;font:600 .75rem var(--body);letter-spacing:.02em}
+.franchise-setup .claim-card strong{align-self:start;font-size:clamp(.96rem,1.33vw,1.24rem);overflow-wrap:anywhere}
+.franchise-setup .cdeal{border-top:1px solid var(--rule);box-shadow:none;margin:12px 0 0}
+.franchise-setup .cdeal b{font:600 1rem var(--body);text-transform:none}
+.owner-byline{color:var(--muted);font:600 .92rem var(--body)}
+#tabs button{font:700 1rem var(--body);letter-spacing:0;text-transform:none}
+#subtabs{gap:4px;padding-top:4px;border-bottom:1px solid var(--rule)}
+#subtabs button:hover,.conference-switch button:hover{background:var(--rule-soft);color:var(--fg)}
+@media(min-width:901px) and (max-width:1170px){
+ .franchise-setup .cpick{grid-template-columns:minmax(0,1fr) 290px}
+ .franchise-setup .claim-card{display:flex;text-align:center;min-height:116px;justify-content:center}
+ .franchise-setup .claim-card :is(small,strong){align-self:center}
+ .franchise-setup .claim-card .chip.claim{width:52px;height:52px}
+}
+@media(max-width:900px){.franchise-setup .claim-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .franchise-setup .csteps{gap:0}
+ .franchise-setup .csteps button{font-size:.89rem;padding:7px 5px}
+ .franchise-setup .claim-grid{gap:6px}
+ .franchise-setup .claim-card{grid-template-columns:36px minmax(0,1fr);padding:4px;column-gap:4px}
+ .franchise-setup .cdeal{flex-wrap:wrap;gap:5px;padding:8px}
+ .franchise-setup .cdeal .go{min-width:0}
+ #tabs button{font-size:.75rem}
+}
+.franchise-setup .fortunes.small:last-of-type{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+@media(min-width:1050px){.franchise-setup .fortunes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){
+ main:has(.franchise-setup)>header .brand{flex:1}
+ main:has(.franchise-setup) #brandName{font-size:1.55rem}
+ .franchise-setup .cdeal b{min-width:90px;font-size:.86rem}
+ .franchise-setup .cdeal button{width:auto}
+}
+@media(max-width:900px){
+ .franchise-setup .cscout{scroll-margin-bottom:90px}
+ .franchise-setup .cpick{gap:12px}
+}
 </style>
 <main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
@@ -6805,34 +6857,34 @@ function brandInput(id,value){
 // design bible. Saves from before owner profiles have S.owner null: no effects.
 // ---------------------------------------------------------------------------
 const FORTUNES={
-  tech:{label:'Tech founder',cash:700,edge:'Analytics: one more scouting point a week.',catch:'The old guard finds you brash: every owner starts 6 points cooler.',
+  tech:{label:'Tech founder',cash:700,edge:'+1 scouting point per week.',catch:'Owner relations −6.',
     scouting:1,relation:-6},
-  energy:{label:'Oil and gas',cash:800,edge:'The deepest pockets in the league.',catch:'Fans see a checkbook, not a fan: home mood starts at 52.',
+  energy:{label:'Oil and gas',cash:800,edge:'Highest starting cash balance.',catch:'Starting fan approval 52.',
     mood:52},
-  realestate:{label:'Real estate developer',cash:550,edge:'Stadium and facility projects cost 10% less, and city halls listen: better odds of public money.',catch:'Less cash than most.',
+  realestate:{label:'Real estate developer',cash:550,edge:'Stadium and facility costs −10%. Better prospects for public funding.',catch:'Below-average starting cash.',
     projects:.9,city:.04},
-  finance:{label:'Private equity',cash:600,edge:'Your bankers lend to the club at 4.5% instead of 6%.',catch:'"Money guy": home mood starts at 55.',
+  finance:{label:'Private equity',cash:600,edge:'Team borrowing rate reduced from 6% to 4.5%.',catch:'Starting fan approval 55.',
     rate:.045,mood:55},
-  family:{label:'Old family money',cash:500,edge:'Your family has known these owners for decades: every owner starts 10 points warmer.',catch:'A modest fortune by league standards.',
+  family:{label:'Old family money',cash:500,edge:'Owner relations +10.',catch:'Second-lowest starting cash balance.',
     relation:10},
-  media:{label:'Media mogul',cash:600,edge:'You know how to sell a broadcast: local media money up 15%.',catch:'Rival owners do not trust a reporter at the table: every owner starts 4 points cooler.',
+  media:{label:'Media mogul',cash:600,edge:'Local media revenue +15%.',catch:'Owner relations −4.',
     localMedia:.15,relation:-4},
-  local:{label:'Hometown business',cash:320,edge:'The city loves one of its own: home mood starts at 72, and local sponsors pay 8% more.',catch:'The smallest fortune in the league by far.',
+  local:{label:'Hometown business',cash:320,edge:'Starting fan approval 72. Local sponsorship revenue +8%.',catch:'Lowest starting cash balance.',
     mood:72,sponsorship:.08}
 };
 const HOMETOWN_MOOD=8;   // owning your hometown club, or moving it home
 const HOMETOWN_LEAVE=10; // extra mood hit for filing to move out of your hometown
 // Where the owner's name stood the day they bought in. One-time effects at the claim, plus city goodwill for a philanthropist.
 const REPUTATIONS={
-  clean:{label:'Unknown quantity',text:'Nobody outside your industry knows your name. No edge, no baggage.'},
-  rags:{label:'Rags to riches',text:'The fans love the story: home mood +6. The old-guard owners see new money: 5 points cooler.',mood:6,oldGuard:-5},
-  giver:{label:'Philanthropist',text:'Your foundation is known around town: home mood +4 and city halls listen. The pledge costs $40M.',cash:-40,mood:4,city:.04},
-  scandal:{label:'Shadow of a scandal',text:'You came through it richer ($100M more) but marked: home mood −8, every owner 6 points cooler.',cash:100,mood:-8,relation:-6}
+  clean:{label:'Unknown quantity',text:'No changes to cash, fan approval or owner relations.'},
+  rags:{label:'Rags to riches',text:'Fan approval +6. Relations with old-guard owners −5.',mood:6,oldGuard:-5},
+  giver:{label:'Philanthropist',text:'Fan approval +4. Greater support from city officials. Starting cash −$40M.',cash:-40,mood:4,city:.04},
+  scandal:{label:'Shadow of a scandal',text:'Starting cash +$100M. Fan approval −8. Owner relations −6.',cash:100,mood:-8,relation:-6}
 };
 // How the owner plays it in public.
 const STANCES={
-  public:{label:'Public face',text:'You stand at the podium. Wins lift home mood and losses sink it.'},
-  silent:{label:'Silent owner',text:'You stay out of the papers, and results do not touch your standing at home. But a coach is shaken when a silent owner meddles: lineup changes cost more of the coach’s trust.'}
+  public:{label:'Public face',text:'Wins raise fan approval. Losses lower it.'},
+  silent:{label:'Silent owner',text:'Results have no direct effect on your approval. Overriding lineup decisions costs more coaching trust.'}
 };
 const OWNER_AGE={min:30,max:80,start:52};
 const SUCCESSION_AGE=70;     // health scares are possible from this age, at each new season
@@ -6897,15 +6949,15 @@ function ownerSetupHtml(){
     '<label>Your name <input id="ownerName" type="text" maxlength="40" autocomplete="off" placeholder="Pat Morgan" value="'+esc(u.name)+'"></label>'+
     '<label>Age <input id="ownerAge" type="number" min="'+OWNER_AGE.min+'" max="'+OWNER_AGE.max+'" value="'+esc(u.age)+'"></label>'+
     '<label>Hometown <select id="ownerHometown">'+option('','Somewhere else',!u.hometown)+hometownOptions().map(([id,name])=>option(id,name,u.hometown===id)).join('')+'</select></label></div>'+
-    '<p><small>'+esc('Buy your hometown club and the fans start warmer (mood +'+HOMETOWN_MOOD+'). If your hometown has no club, you could bring one there someday. From '+SUCCESSION_AGE+', age brings the question of who takes over.')+'</small></p>'+
-    '<h3 class="group">Where you made your fortune</h3><div class="fortunes" role="radiogroup" aria-label="Where you made your fortune">'+
+    '<p><small>'+esc('Owning your hometown team adds '+HOMETOWN_MOOD+' points to starting fan approval. Succession planning begins at age '+SUCCESSION_AGE+'.')+'</small></p>'+
+    '<h3 class="group">Source of wealth</h3><div class="fortunes" role="radiogroup" aria-label="Source of wealth">'+
     Object.entries(FORTUNES).map(([k,f])=>'<button role="radio" data-fortune="'+esc(k)+'" aria-checked="'+(u.fortune===k)+'"><strong>'+esc(f.label)+'</strong><b>'+esc(money(f.cash))+'</b>'+
       '<span class="fpro">'+esc(f.edge)+'</span><span class="fcon">'+esc(f.catch)+'</span></button>').join('')+'</div>'+
     '<h3 class="group">Your reputation</h3><div class="fortunes small" role="radiogroup" aria-label="Your reputation">'+
     Object.entries(REPUTATIONS).map(([k,x])=>'<button role="radio" data-reputation="'+esc(k)+'" aria-checked="'+(u.reputation===k)+'"><strong>'+esc(x.label)+'</strong><span>'+esc(x.text)+'</span></button>').join('')+'</div>'+
-    '<h3 class="group">In public</h3><div class="fortunes small" role="radiogroup" aria-label="How you play it in public">'+
+    '<h3 class="group">Public profile</h3><div class="fortunes small" role="radiogroup" aria-label="Public profile">'+
     Object.entries(STANCES).map(([k,x])=>'<button role="radio" data-stance="'+esc(k)+'" aria-checked="'+(u.stance===k)+'"><strong>'+esc(x.label)+'</strong><span>'+esc(x.text)+'</span></button>').join('')+'</div>'+
-    '<p><small>'+esc('One owner in your division will see you as a rival from day one.')+'</small></p></div>';
+    '<p><small>'+esc('One divisional owner starts as your rival.')+'</small></p></div>';
 }
 
 // A public owner wears the result: a win lifts home mood a point, a loss costs one, by 17 or more it is two.
@@ -6995,7 +7047,7 @@ function ownerView(S=save){
   const T=byId.get(S.club),initials=O.name.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
   const homeText=!town?'You did not grow up in a league city.':atHome?'Hometown: '+town+'. You own the club you grew up with, and the city knows it. Moving it away would cost you more at home.':
       clubs.some(t=>t.marketId===O.hometown)?'Hometown: '+town+'. Somebody else owns the club there.':'Hometown: '+town+'. It has no club. Bring one home and the city will be glad.';
-  let html=heading('OWNER','You')+
+  let html=heading('OWNERSHIP','Owner profile')+
     '<section class="ow-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="ow-face" aria-hidden="true">'+esc(initials)+'</div><div class="ow-id"><p class="dk-kick">'+esc('Owner of the '+teamName(S.club)+' · since season '+O.since)+'</p>'+
     '<p class="ow-name">'+esc(O.name)+'</p><div class="tagrow"><span class="tag info">'+esc(f.label)+'</span><span class="tag info">'+esc(R.label)+'</span><span class="tag info">'+esc(St.label)+'</span>'+(town?'<span class="tag info">'+esc('From '+town)+'</span>':'')+'</div></div>'+
     '<div class="st-figs"><div><small>Age</small><b>'+age+'</b><span>'+esc(age>=SUCCESSION_AGE?'succession age':'years old')+'</span></div><div><small>Seasons</small><b>'+(cur(S).number-O.since+1)+'</b><span>as owner</span></div></div></section>';
@@ -12011,8 +12063,8 @@ function pendingItems(S){
   if(unbid.length){
     const names=unbid.map(C=>openMarket(C.marketId).name),following=unbid.filter(C=>(L.markets[C.marketId].fans[S.club]??0)>=10).map(C=>openMarket(C.marketId).name);
     add({id:'rights-open',title:unbid.length+(unbid.length===1?' market is':' markets are')+' taking TV offers',
-      detail:'Optional. '+names.join(', ')+'. '+(following.length?'You already have a following in '+following.join(', ')+'. ':'')+'Holding a market’s rights puts your games on its station every week and grows your fans there.',
-      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets'],['Lock in my offers','lockrights','all']]});
+      detail:'Optional. '+names.join(', ')+'. '+(following.length?'Existing fan base in '+following.join(', ')+'. ':'')+'Weekly broadcasts build local fan support.',
+      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['Review markets','tab','markets'],['Lock in my offers','lockrights','all']]});
   }
   const V=L.meeting;
   if(V?.status==='scheduled'&&V.kind==='move'&&!V.playerVote){const P=V.proposal,auto=playerAiVote(S,P);
@@ -12072,7 +12124,7 @@ function passedRights(S){
   const names=xs.map(C=>openMarket(C.marketId).name),held=xs.filter(C=>C.holder===S.club).map(C=>openMarket(C.marketId).name);
   return [{id:'rights-passed',title:'Passing on '+(xs.length===1?names[0]+' TV rights':xs.length+' TV markets'),
     detail:'Your offers are locked in. '+(xs.length>1?names.join(', ')+'. ':'')+(held.length?'You let '+held.join(', ')+' go. ':'')+'The stations sign their deals without an offer from you.',
-    route:'markets',deadline:Math.min(...xs.map(C=>C.deadlineWeek)),actions:[['See the markets','tab','markets']]}];
+    route:'markets',deadline:Math.min(...xs.map(C=>C.deadlineWeek)),actions:[['Review markets','tab','markets']]}];
 }
 // Where a site's work is done: the New stadium section for the owner's own city, Relocation for anywhere else.
 const siteGo=(S,id)=>homeOfferOf(S,id)?['newstadium','New stadium']:['relocation','Relocation'];
@@ -12162,7 +12214,7 @@ function decidedHtml(S,list){
 // A dispute in an inbox row: the GM's and the coach's cases, in brief.
 const consultMini=x=>x.consult?'<div class="voices mini">'+[x.consult.gm,x.consult.hc].map(v=>'<div class="voice"><small>'+esc(v.role+' · '+v.name)+'</small><p>“'+esc(v.text)+'”</p></div>').join('')+'</div>':'';
 function waitingHtml(S,list){
-  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Decided when you advance':'Decided after '+weekLabel(x.deadline)))+'</span>'+
+  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Due this week':'Decided after '+weekLabel(x.deadline)))+'</span>'+
     '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
     x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
 }
@@ -16434,7 +16486,7 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
 const eventTag=e=>EVENT_TAGS.find(([m])=>typeof m==='string'?m===e.type:m.test(e.type))??[null,'Report','league'];
 function deskFeedHtml(S){
   const list=[...S.events].reverse().slice(0,30);
-  if(!list.length)return '<p class="dk-empty">Your staff has no reports yet.</p>';
+  if(!list.length)return '<p class="dk-empty">No recent reports.</p>';
   let html='',when=null;
   for(const e of list){
     const w=eventWhen(S,e);
@@ -16462,24 +16514,27 @@ function championCardHtml(S,s=cur(S)){
     '<div><p class="ch-kicker">'+esc((2025+s.number)+' · '+league.name)+'</p><p class="ch-title">'+esc(finalName(s.number)+' champions')+'</p>'+
     '<h2>'+(wordmarkHtml(id)||esc(t.nickname))+'</h2><p class="ch-line">'+esc(t.market+' beat the '+teamName(other)+' '+hi+'–'+lo+(g.ot?' in overtime':'')+(row?', after a '+[row.w,row.l].join('–')+(row.t?'–'+row.t:'')+' regular season':'')+'.'+(S.club===id?' Your franchise, your trophy.':''))+'</p></div></section>';
 }
-// Choose your club: a card per club, logo and name, by division. Picking one does not redraw, so nothing typed above is lost.
+// Retain the current selection when browsing the other conference.
 function claimPickerHtml(){
   const pick=byId.has(ownerUi.club)?ownerUi.club:'';
-  return '<input type="hidden" id="claimTeam" value="'+esc(pick)+'"><div class="claim-grid">'+groups.map(g=>'<section><h3>'+esc(divisionName(g[0]))+'</h3><div class="claim-cards">'+
+  const conference=ownerUi.conference||byId.get(pick)?.conference||'AGC';
+  const choices=['AGC','NGC'].map(c=>'<button data-conference="'+c+'" aria-pressed="'+(conference===c)+'">'+c+'</button>').join('');
+  return '<input type="hidden" id="claimTeam" value="'+esc(pick)+'"><div class="conference-switch" role="group" aria-label="Conference">'+choices+'</div><div class="claim-grid">'+
+    groups.map(g=>'<section data-division="'+esc(g[0].conference)+'"'+(g[0].conference===conference?'':' hidden')+'><h3>'+esc(divisionName(g[0]))+'</h3><div class="claim-cards">'+
     g.map(t=>'<button class="claim-card" data-claimpick="'+esc(t.id)+'" aria-pressed="'+(t.id===pick)+'" style="--c1:'+esc(teamMark(t))+'">'+chipHtml(t.id,'claim')+
       '<small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>').join('')+'</div></section>').join('')+'</div>';
 }
 function pickClaim(id){
-  ownerUi.club=id;ownerUi.notice='';
+  ownerUi.club=id;ownerUi.conference=byId.get(id)?.conference;ownerUi.notice='';
   ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;
   try{draw();}catch{}
   const input=$('#claimTeam');if(input)input.value=id;
   try{for(const x of document.querySelectorAll('[data-claimpick]'))x.setAttribute('aria-pressed',String(x.dataset.claimpick===id));}catch{}
-  const note=$('#claimPicked');if(note)note.textContent='Your pick: '+teamName(id);
+  const note=$('#claimPicked');if(note)note.textContent=teamName(id);
 }
 // A scouting card for the club you are looking at: how good the roster is, how big the market, what you would inherit.
 function claimScoutHtml(S,id){
-  if(!byId.has(id))return '<aside class="cscout empty"><b>Pick a club</b><p>Tap any club to scout it: roster, market, cap room and who you would be up against.</p></aside>';
+  if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its roster, cap space and division rivals.</p></aside>';
   const t=byId.get(id),all=clubs.map(c=>({id:c.id,...ovr(S,c.id)}));
   const rank=key=>[...all].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.id===id)+1;
   const off=rank('offense'),def=rank('defense'),both=[...all].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).findIndex(x=>x.id===id)+1;
@@ -16500,14 +16555,14 @@ function claimScoutHtml(S,id){
 }
 function claimFlowHtml(S){
   const u=ownerUi,step=u.step==='owner'?'owner':'club',pick=byId.has(u.club)?u.club:'',f=FORTUNES[u.fortune];
-  const steps='<ol class="csteps"><li'+(step==='club'?' class="on"':'')+'><button data-claimstep="club"><i>1</i>Pick your club</button></li><li'+(step==='owner'?' class="on"':'')+'><button data-claimstep="owner"'+(pick?'':' disabled')+'><i>2</i>Who are you?</button></li></ol>';
-  const deal='<div class="cdeal">'+(pick?chipHtml(pick)+'<b id="claimPicked">'+esc('Your pick: '+teamName(pick))+'</b>':'<b id="claimPicked">Pick a club above.</b>')+
-    (f?'<span class="tag soft">'+esc(f.label+' · '+money(f.cash))+'</span>':'')+
-    (step==='club'?'<button class="go" data-claimstep="owner"'+(pick?'':' disabled')+'>Next: who are you? →</button>':'<button data-claimstep="club">← Clubs</button><button id="claim" class="go">Take ownership</button>')+'</div>';
-  return heading('FRANCHISE OWNERSHIP','Choose your club')+steps+
+  const steps='<ol class="csteps"><li'+(step==='club'?' class="on"':'')+'><button data-claimstep="club"><i>1</i>Select franchise</button></li><li'+(step==='owner'?' class="on"':'')+'><button data-claimstep="owner"'+(pick?'':' disabled')+'><i>2</i>Create owner</button></li></ol>';
+  const deal='<div class="cdeal">'+(pick?chipHtml(pick)+'<b id="claimPicked">'+esc(teamName(pick))+'</b>':'<b id="claimPicked">32 franchises · 8 divisions</b>')+
+    (step==='owner'&&f?'<span class="tag soft">'+esc('Starting cash · '+money(f.cash+(REPUTATIONS[u.reputation]?.cash??0)))+'</span>':'')+
+    (step==='club'?'<button class="go" data-claimstep="owner"'+(pick?'':' disabled')+'>Continue →</button>':'<button data-claimstep="club">← Franchises</button><button id="claim" class="go">Take ownership</button>')+'</div>';
+  return '<div class="franchise-setup">'+steps+
     '<div class="cpane"'+(step==='club'?'':' hidden')+'><div class="cpick"><div>'+claimPickerHtml()+'</div>'+claimScoutHtml(S,pick)+'</div></div>'+
     '<div class="cpane"'+(step==='owner'?'':' hidden')+'>'+ownerSetupHtml()+'</div>'+
-    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal;
+    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal+'</div>';
 }
 function ownershipDesk(){
   const S=save,s=cur(),id=S.club;
@@ -16542,6 +16597,7 @@ function ownershipDesk(){
     gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
   return championCardHtml(S)+'<div class="desk owner-overview"><section>'+
+    (S.owner?'<div class="owner-byline">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</div>':'')+
     '<h2>Pending decisions · '+n+'</h2>'+(n?inboxHtml(S,items):'<p class="dk-clear">No pending decisions.</p>')+
     (ownerSetupOpen(S)?'<p class="setup-note">One free name, color or logo update before Week 1. <button id="teamsMine">Edit franchise</button></p>':'')+
     (waiting.length?'<h2>In progress</h2>'+waitingHtml(S,waiting):'')+
@@ -17129,7 +17185,7 @@ function playerView(){
 // Navigation: five sections, each with its own pages. A page's route is its id; the address bar shows section/page
 // (#football/depth) so back, forward and refresh work. The game broadcast is a page with no tab of its own.
 const SECTIONS=[
-  {id:'desk',label:'Desk',views:[['desk','Owner desk'],['history','Club history'],['owner','You']]},
+  {id:'desk',label:'Desk',views:[['desk','Overview'],['history','Franchise history'],['owner','Owner profile']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
   {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
@@ -17396,7 +17452,17 @@ document.addEventListener('click',e=>{
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
   if(b.dataset.rconf){ratingsConf=b.dataset.rconf;draw();}
   if(b.dataset.rsort){ratingsSort=b.dataset.rsort;draw();}
-  if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club)pickClaim(b.dataset.claimpick);
+  if(!save.club&&['AGC','NGC'].includes(b.dataset.conference)){
+    ownerUi.conference=b.dataset.conference;
+    for(const x of document.querySelectorAll('[data-division]'))x.hidden=x.dataset.division!==ownerUi.conference;
+    for(const x of document.querySelectorAll('[data-conference]'))x.setAttribute('aria-pressed',String(x===b));
+    return;
+  }
+  if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club){
+    pickClaim(b.dataset.claimpick);
+    document.querySelector('[data-claimpick="'+b.dataset.claimpick+'"]')?.focus?.({preventScroll:true});
+    if(window.matchMedia?.('(max-width:900px)').matches)document.querySelector('.cscout')?.scrollIntoView?.({block:'nearest'});
+  }
   if(b.dataset.claimstep&&!save.club){ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;ownerUi.hometown=$('#ownerHometown')?.value??ownerUi.hometown;
     ownerUi.step=b.dataset.claimstep==='owner'&&byId.has(ownerUi.club)?'owner':'club';draw();try{scrollTo(0,0);}catch{}}
   if(b.id==='claim'&&!save.club){

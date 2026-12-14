@@ -6721,16 +6721,34 @@ test('playoff bracket: today’s field in the season, then every round filled in
   }
 });
 
-test('owner desk: the next game face to face, a division ladder, and staff reports grouped by week and tagged', () => {
+test('owner desk: team and owner balances are separate, and a tied game counts in the standings', () => {
+  const { api, S } = ownedLive();
+  S.finance.clubCash = 25;
+  S.finance.ownerCash = 700;
+  let html = api.ownershipDesk();
+  assert(html.includes('<dt>Team cash</dt><dd>$25.0M</dd>'));
+  assert(html.includes('<dt>Owner cash</dt><dd>$700.0M</dd>'));
+  const s = api.cur(S);
+  api.advance(S);
+  const game = s.weeks[0].find(g => g.home === S.club || g.away === S.club);
+  assert(game && game.score);
+  game.score = [17, 17];
+  html = api.ownershipDesk();
+  const row = html.split('<tr class="me">')[1].split('</tr>')[0];
+  assert(row.includes('<td>0</td><td>0</td><td>1</td><td>0</td><td>T1</td>'));
+});
+
+test('owner desk: upcoming matchup, division standings and staff reports grouped by week', () => {
   const { api, S } = ownedLive();
   for (let i = 0; i < 4; i++) api.advance(S);
   const html = api.ownershipDesk();
   assert(html.includes('class="dk-hero"') && html.includes('Next opponent') && html.includes('Last game'));
   assert.match(html, /<span class="dk-wl [wlt]">[WLT]<\/span>/);
-  const ladder = html.slice(html.indexOf('class="dk-ladder"'), html.indexOf('</ol>'));
-  assert.equal((ladder.match(/<li/g) || []).length, 4, 'four clubs in the division');
-  assert.equal((ladder.match(/class="me"/g) || []).length, 1, 'your club stands out');
-  for (const label of ['Division standing', 'Game day', 'Head coach']) assert(html.includes(label), label);
+  const ladder = html.slice(html.indexOf('class="dk-division"'), html.indexOf('</table>'));
+  assert.equal((ladder.match(/<th scope="row">/g) || []).length, 4);
+  assert.equal((ladder.match(/class="me"/g) || []).length, 1);
+  for (const label of ['Division standings','Game day','Head coach','Team cash','Owner cash','Cap space','Fan approval','Offense','Defense']) assert(html.includes(label), label);
+  assert(html.includes('data-tab="standings"') && html.includes('data-tab="news"'));
   if (S.events.length) assert(html.includes('class="dk-feed"') && html.includes('<h3>After W'), 'reports grouped under the week');
   assert.deepEqual(api.eventTag({ type: 'injury' }).slice(1), ['Injury', 'inj']);
   assert.equal(api.eventTag({ type: 'faSigned' })[1], 'Contracts');

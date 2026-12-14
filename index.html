@@ -1378,6 +1378,94 @@ main:has(.franchise-setup) #app{padding-top:12px}
  .franchise-setup .cscout{scroll-margin-bottom:90px}
  .franchise-setup .cpick{gap:12px}
 }
+/* Owner overview: compact controls, franchise banner, then weekly business. */
+main:has(.dk-dashboard){padding-top:14px}
+main:has(.dk-dashboard)>header:has(#clubChip){background:#101824;color:white;border:0;padding:10px 16px;gap:10px}
+main:has(.dk-dashboard)>header .brand:has(#clubChip){flex:0 1 auto}
+main:has(.dk-dashboard)>header .clock{padding:0;background:none;border:0;display:flex;align-items:center;gap:14px;flex-flow:row wrap;justify-content:flex-end}
+main:has(.dk-dashboard) #brandName{font:900 1.6rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+main:has(.dk-dashboard) #clockLabel{color:#e0e6ed;font:600 .83rem var(--body)}
+main:has(.dk-dashboard) #app{padding-top:16px}
+.dk-dashboard{--panel:color-mix(in srgb,var(--team) 6%,var(--surface));font-variant-numeric:tabular-nums}
+.dk-dashboard .dk-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:175px;padding:26px 3%;margin:0;border-radius:5px 5px 0 0;background:linear-gradient(110deg,color-mix(in srgb,var(--c1),black 46%),color-mix(in srgb,var(--c1),black 16%) 58%,#101726);box-shadow:inset 0 -4px var(--c2)}
+.dk-hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.dk-identity,.dk-opponent{display:flex;gap:18px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.dk-identity>div,.dk-opponent>div{min-width:0}
+.dk-identity{text-align:center;color:white;text-shadow:0 1px 3px #0009}
+.dk-identity .crest.big{width:clamp(90px,12vw,152px);height:128px}
+.dk-identity .wordmark{width:clamp(210px,28vw,365px);height:95px;object-fit:contain;display:block;filter:drop-shadow(0 3px 2px #0005)}
+.dk-identity b{font:900 2.25rem var(--display);text-transform:uppercase}
+.dk-identity p{font:700 1rem var(--body);margin-top:4px}
+.dk-opponent{flex:0 1 32%;background:#090e19df;border-left:3px solid var(--c2);padding:16px 20px}
+.dk-opponent .crest.big{width:72px;height:72px}
+.dk-opponent b,.dk-opponent small,.dk-opponent span:not(.crest){display:block}
+.dk-opponent small,.dk-metrics dt,.dk-result small{font:700 .73rem var(--body);text-transform:uppercase;letter-spacing:.09em}
+.dk-opponent b{font:700 1.25rem var(--body);margin:5px 0}
+.dk-opponent span:not(.crest){font-size:.9rem;color:#dae2ed}
+.dk-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);margin:0 0 20px;border:1px solid var(--rule);border-top:0;padding:15px 0;border-radius:0 0 5px 5px}
+.dk-metrics div{padding:0 12px;text-align:center;border-right:1px solid var(--rule)}
+.dk-metrics div:last-child{border:0}
+.dk-metrics dt,.dk-result small{color:var(--muted)}
+.dk-metrics dd{margin:4px 0 0;font:700 clamp(1rem,1.8vw,1.45rem) var(--body);overflow-wrap:anywhere}
+.dk-dashboard .owner-overview{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(340px,1fr);gap:20px}
+.dk-panel{background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:18px 20px;margin-bottom:16px;overflow-wrap:anywhere}
+.dk-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;justify-content:space-between;margin-bottom:12px}
+#app .dk-heading h2{margin:0;font:700 1.3rem var(--body)}
+.dk-heading button,.dk-division button{background:none;border:0;color:var(--link);font:600 .9rem var(--body);padding:4px 0;min-height:30px;white-space:normal}
+.dk-heading button:hover,.dk-division button:hover{text-decoration:underline}
+#app .dk-panel h3.group{background:none;border:0;color:var(--muted);padding:0;margin:15px 0 6px;font:700 .75rem var(--body);letter-spacing:.08em}
+.dk-dashboard ul.inbox{gap:0;margin:0;padding:0}
+.dk-dashboard ul.inbox li.item{background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding:16px 0;gap:12px}
+.dk-dashboard li.item .what>strong{display:block;color:var(--fg);font:700 1.08rem var(--body);text-transform:none;letter-spacing:0;margin:6px 0}
+.dk-dashboard li.item .what>small{display:block;color:var(--muted);font:400 .95rem/1.45 var(--body)}
+.dk-dashboard li.item .when{font:700 .76rem var(--body);letter-spacing:.04em;padding:3px 6px}
+.dk-dashboard li.item.expire .when{background:var(--flag);color:#171717}
+.dk-dashboard li.item .acts button,.dk-dashboard .setup-note button{font:600 .92rem var(--body);letter-spacing:0;text-transform:none;min-height:40px}
+.dk-dashboard .setup-note{margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--muted)}
+.dk-dashboard .dk-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;margin:0 0 16px}
+.dk-dashboard .dk-tile{background:var(--panel);border-top:1px solid var(--rule)}
+.dk-dashboard .dk-tile b{font:700 1.22rem var(--body)}
+.dk-division{background:none;width:100%;min-width:0}
+.dk-division :is(th,td){padding:7px 5px;text-align:right;color:var(--fg);background:none;border-color:var(--rule);font:600 .92rem var(--body)}
+.dk-division thead th{font-size:.73rem;color:var(--muted);text-transform:uppercase}
+.dk-division th:first-child{text-align:left}
+.dk-division button{display:flex;align-items:center;gap:8px;color:inherit;text-align:left}
+.dk-division .crest{width:32px;height:27px}
+.dk-division abbr{display:none;text-decoration:none}
+.dk-division tr.me{background:color-mix(in srgb,var(--team) 16%,var(--panel));box-shadow:inset 3px 0 var(--team)}
+.dk-result{padding-top:14px}
+.dk-result>div{margin-top:7px;font-size:.95rem}
+.dk-result button{margin-top:10px}
+.dk-dashboard .dk-empty{color:var(--muted);margin:10px 0}
+@media(max-width:970px){
+ .dk-dashboard .owner-overview{grid-template-columns:1fr;gap:0}
+ .dk-opponent{padding:12px;gap:10px;flex-basis:40%}
+ .dk-opponent .crest.big{width:54px;height:54px}
+ .dk-metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+ .dk-metrics div:nth-child(3){border:0}
+}
+@media(max-width:740px){
+ main:has(.dk-dashboard)>header .clock{gap:8px;justify-content:space-between}
+ main:has(.dk-dashboard)>header .advance{justify-content:flex-start}
+ .dk-dashboard .dk-hero{flex-direction:column;gap:12px;padding:20px 12px}
+ .dk-identity{gap:12px}
+ .dk-identity .wordmark{width:51vw;height:64px}
+ .dk-identity .crest.big{height:74px;width:18vw}
+ .dk-identity b{font-size:1.5rem}
+ .dk-opponent{box-sizing:border-box;width:100%;justify-content:center;flex-basis:auto}
+ .dk-opponent b{font-size:1.05rem;margin:2px 0}
+ .dk-metrics div{padding:0 3px}
+ .dk-metrics dt{font-size:.65rem;letter-spacing:.025em}
+ .dk-panel{padding:14px 12px}
+ .dk-heading button,.dk-division button{width:auto}
+ .dk-dashboard .owner-overview{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:475px){
+ .dk-division :is(td,th){padding:6px 3px;font-size:.82rem}
+ .dk-division button>span:not(.crest){display:none}
+ .dk-division abbr{display:inline}
+ .dk-division .crest{width:24px}
+}
 </style>
 </head>
 <body>
@@ -16572,45 +16660,75 @@ function claimFlowHtml(S){
     '<div class="cpane"'+(step==='owner'?'':' hidden')+'>'+ownerSetupHtml()+'</div>'+
     (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal+'</div>';
 }
-function ownershipDesk(){
-  const S=save,s=cur(),id=S.club;
-  if(!id)return claimFlowHtml(S);
-  const table=standings(S),ranking=table.find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
-  const rowOf=new Map(table.flat().map(x=>[x.id,x])),rec=x=>x?[x.w,x.l].join('–')+(x.t?'–'+x.t:''):'';
-  const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,label:'Week '+(i+1),w:i+1})));
-  const playoffGames=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(g=>g.home===id||g.away===id).map(g=>({g,label:round.name})));
-  const all=[...games,...playoffGames],last=all.filter(x=>x.g.score).pop(),next=all.find(x=>!x.g.score);
-  const week=s.completed+1,bye=s.completed<s.weeks.length&&!games.some(x=>x.w===week);
-  const side=(club,label)=>'<div class="dk-side">'+crestHtml(club,'big')+'<b>'+esc(byId.get(club).abbr)+'</b><small>'+esc(label)+'</small></div>';
-  // The next game, face to face; after the season, what comes next on the calendar.
+// Use the same schedule for next opponent, byes and the last available replay.
+function deskSchedule(S){
+  const s=cur(S),id=S.club,mine=g=>g.home===id||g.away===id;
+  const regular=s.weeks.flatMap((week,i)=>week.filter(mine).map(g=>({g,label:'Week '+(i+1)})));
+  const playoffs=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(mine).map(g=>({g,label:round.name})));
+  const all=[...regular,...playoffs];
+  return {last:all.filter(x=>x.g.score).pop(),next:all.find(x=>!x.g.score),
+    bye:s.completed<s.weeks.length&&!s.weeks[s.completed].some(mine)};
+}
+function deskBanner(S,ranking,{next,bye}){
+  const id=S.club,t=byId.get(id),r=ranking.find(x=>x.id===id);
+  const record=x=>x.w+'–'+x.l+(x.t?'–'+x.t:'');
   let ahead;
   if(next){
-    const home=next.g.home===id||next.g.neutral,opp=next.g.home===id?next.g.away:next.g.home;
-    ahead='<div class="dk-next"><p class="dk-kick">'+esc('Next opponent · '+(bye?'Bye this week · ':'')+next.label)+'</p>'+
-      '<div class="dk-vs">'+side(id,rec(rowOf.get(id)))+'<span class="dk-at">'+(home?'vs':'at')+'</span>'+side(opp,rec(rowOf.get(opp)))+'</div>'+
-      '<p class="dk-line">'+esc((next.g.neutral?'Neutral site · ':home?'Home · ':'Away · ')+teamName(opp))+'</p></div>';
+    const g=next.g,home=g.home===id,opp=home?g.away:g.home;
+    const venue=g.neutral?'Neutral site':homeOf(S,g.home)?.name||(home?'Home':'Away');
+    ahead=crestHtml(opp,'big')+'<div><small>'+esc((bye?'Bye this week · ':'Next opponent · ')+next.label)+'</small>'+
+      '<b>'+esc((home||g.neutral?'vs. ':'at ')+teamName(opp))+'</b><span>'+esc(venue)+'</span></div>';
   }else{
-    const [icon,label,big,detail,extra]=calendarNext(S);
-    ahead='<div class="dk-next dk-cal"><p class="dk-kick">'+esc(label)+'</p><p class="dk-big">'+esc(big)+'</p>'+(detail?'<p class="dk-line">'+esc(detail)+'</p>':'')+(extra||'')+'</div>';
+    const [,label,big,detail,extra]=calendarNext(S);
+    ahead='<div><small>'+esc(label)+'</small><b>'+esc(big)+'</b><span>'+esc(detail||'')+'</span>'+(extra||'')+'</div>';
   }
-  let behind='';
+  const mark=wordmarkHtml(id);
+  const units=clubs.map(c=>ovr(S,c.id)),mine=units[clubs.findIndex(c=>c.id===id)];
+  const rank=key=>'#'+(1+units.filter(u=>u[key]>mine[key]).length);
+  const cells=[['Team cash',m1(S.finance.clubCash)],['Owner cash',m1(S.finance.ownerCash)],['Cap space',m1(capRoom(S,id))],
+    ['Fan approval',Math.round(S.stadium.homeMood)+'%'],['Offense',rank('offense')],['Defense',rank('defense')]];
+  return '<section class="dk-hero" style="'+esc(teamVars(t.primary,t.secondary))+'">'+franchiseArt(id)+
+    '<div class="dk-identity">'+crestHtml(id,'big')+'<div>'+(mark||'<b>'+esc(teamName(id))+'</b>')+
+    '<p>'+esc(record(r)+' · '+(r.w+r.l+r.t?(ranking.indexOf(r)+1)+(['st','nd','rd','th'][ranking.indexOf(r)]||'th')+' in ':'')+divisionName(t))+'</p></div></div><div class="dk-opponent">'+ahead+'</div></section>'+
+    '<dl class="dk-metrics">'+cells.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
+}
+function deskStandings(S,ranking,last){
+  const id=S.club,played=cur(S).weeks.slice(0,cur(S).completed).flat().reverse();
+  const rows=ranking.map(x=>{
+    const results=played.filter(g=>g.home===x.id||g.away===x.id).map(g=>resultText(g,x.id)[0]);
+    const end=results.findIndex(w=>w!==results[0]);
+    const streak=results.length?results[0]+(end<0?results.length:end):'—';
+    const diff=x.pf-x.pa,t=byId.get(x.id);
+    return '<tr'+(x.id===id?' class="me"':'')+'><th scope="row"><button data-id="'+esc(x.id)+'">'+crestHtml(x.id)+
+      '<span>'+esc(t.market)+'</span><abbr title="'+esc(teamName(x.id))+'">'+esc(t.abbr)+'</abbr></button></th>'+
+      [x.w,x.l,x.t,(diff>0?'+':'')+diff,streak].map(n=>'<td>'+esc(String(n))+'</td>').join('')+'</tr>';
+  }).join('');
+  let previous='';
   if(last){
-    const opp=last.g.home===id?last.g.away:last.g.home,res=resultText(last.g,id),wl=res[0];
-    behind='<div class="dk-last"><small>Last game</small><div class="dk-res">'+crestHtml(opp)+'<span class="dk-wl '+(wl==='W'?'w':wl==='L'?'l':'t')+'">'+esc(wl)+'</span><b>'+esc(res.slice(2))+'</b></div>'+
-      '<p>'+esc(last.label+' · '+(last.g.home===id||last.g.neutral?'vs. ':'at ')+teamName(opp))+'</p>'+(broadcastGame?.season===s.number?'<button id="watchLast">Watch the broadcast</button>':'')+'</div>';
+    const g=last.g,opp=g.home===id?g.away:g.home,res=resultText(g,id),wl=res[0];
+    previous='<div class="dk-result"><small>Last game · '+esc(last.label)+'</small><div><span class="dk-wl '+(wl==='W'?'w':wl==='L'?'l':'t')+'">'+esc(wl)+'</span> '+
+      '<b>'+esc(res.slice(2))+'</b> '+esc((g.home===id||g.neutral?'vs. ':'at ')+teamName(opp))+'</div>'+
+      (broadcastGame?.season===cur(S).number?'<button id="watchLast">Watch the broadcast</button>':'')+'</div>';
   }
-  const hero='<section class="dk-hero" style="'+esc(teamVars(byId.get(id).primary,byId.get(id).secondary))+'">'+ahead+behind+'</section>';
-  const ladder='<ol class="dk-ladder">'+ranking.map(x=>'<li'+(x.id===id?' class="me"':'')+'>'+crestHtml(x.id)+'<b>'+esc(byId.get(x.id).abbr)+'</b><span>'+esc(rec(x))+'</span></li>').join('')+'</ol>';
-  const tiles='<div class="dk-tiles">'+deskTile('rank','Division standing','#'+(place+1),byId.get(id).division+' · '+[r.w,r.l,r.t].join('–'),ladder)+
-    gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
+  return '<section class="dk-panel"><div class="dk-heading"><h2>'+esc(divisionName(byId.get(id)))+'</h2><button data-tab="standings">Standings ›</button></div>'+
+    '<table class="dk-division" aria-label="Division standings"><thead><tr><th>Team</th><th>W</th><th>L</th><th>T</th><th>Diff</th><th>Strk</th></tr></thead><tbody>'+rows+'</tbody></table>'+previous+'</section>';
+}
+function ownershipDesk(){
+  const S=save,id=S.club;
+  if(!id)return claimFlowHtml(S);
+  const ranking=standings(S).find(group=>group.some(r=>r.id===id));
+  const schedule=deskSchedule(S);
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
-  return championCardHtml(S)+'<div class="desk owner-overview"><section>'+
-    (S.owner?'<div class="owner-byline">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</div>':'')+
-    '<h2>Pending decisions · '+n+'</h2>'+(n?inboxHtml(S,items):'<p class="dk-clear">No pending decisions.</p>')+
-    (ownerSetupOpen(S)?'<p class="setup-note">One free name, color or logo update before Week 1. <button id="teamsMine">Edit franchise</button></p>':'')+
-    (waiting.length?'<h2>In progress</h2>'+waitingHtml(S,waiting):'')+
-    (decided.length?'<h2>Recent decisions</h2>'+decidedHtml(S,decided):'')+
-    tiles+'</section><aside>'+hero+'<h2>Franchise news</h2>'+deskFeedHtml(S)+'<div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
+  const tiles='<div class="dk-tiles">'+gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
+  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+championCardHtml(S)+
+    '<div class="desk owner-overview"><section><section class="dk-panel"><div class="dk-heading"><h2>Pending decisions · '+n+'</h2>'+
+    (S.owner?'<button data-tab="owner">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</button>':'')+'</div>'+
+    (n?inboxHtml(S,items):'<p class="dk-empty">No pending decisions.</p>')+
+    (ownerSetupOpen(S)?'<p class="setup-note">One free name, color or logo update before Week 1. <button id="teamsMine">Edit franchise</button></p>':'')+'</section>'+
+    (waiting.length?'<section class="dk-panel"><h2>In progress</h2>'+waitingHtml(S,waiting)+'</section>':'')+
+    (decided.length?'<section class="dk-panel"><h2>Recent decisions</h2>'+decidedHtml(S,decided)+'</section>':'')+
+    tiles+'</section><aside>'+deskStandings(S,ranking,schedule.last)+
+    '<section class="dk-panel"><div class="dk-heading"><h2>Franchise news</h2><button data-tab="news">League news ›</button></div>'+deskFeedHtml(S)+'</section></aside></div></div>';
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
 function tradesView(){
@@ -17354,18 +17472,19 @@ if(i===2)s='<path fill="#9082c6" opacity=".48" d="M0 125L187 64L360 160L590 95L6
 if(i===3)s=repeat(10,j=>'<rect x="704" y="'+(22+j*17)+'" width="194" height="'+(16-j*.95)+'" clip-path="url(#franchise-sun)" fill="#ffe0cb" opacity=".45"/>')+'<path fill="#480c28" d="M0 171L480 190L645 166L687 156L701 116L708 113L712 93L741 93L749 132L756 134L768 164L811 177L882 159L894 119L911 117L920 74L965 74L986 154L1440 130V220H0Z"/><path fill="#220d21" d="M0 177L367 205L707 183L861 195L1080 149L1440 176V220H0Z"/>'
 return '<svg viewBox="0 0 1440 218" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="franchise-sun"><circle cx="801" cy="116" r="94"/></clipPath></defs>'+s+'</svg>'}
 function drawHeader(){
-  $('#franchiseArt').innerHTML=franchiseArt(save.club);
+  const overview=tab==='desk'&&!!save.club;
+  $('#franchiseArt').innerHTML=overview?'':franchiseArt(save.club);
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
   $('#brandSmall').textContent=t?t.market:league.name;
-  const name=$('#brandName'),wm=t?wordmarkHtml(S.club):'';
-  if(wm)name.innerHTML=wm;else name.textContent=t?t.nickname:'Gridiron Empire';
+  const name=$('#brandName'),wm=t&&!overview?wordmarkHtml(S.club):'';
+  if(wm)name.innerHTML=wm;else name.textContent=t&&!overview?t.nickname:'Gridiron Empire';
   if(name.dataset)name.dataset.wordmark=wm?'1':'';
-  $('#brandSmall').hidden=!!wm; // the wordmark already spells out the city
-  const chip=$('#clubChip');chip.hidden=!t;
+  $('#brandSmall').hidden=overview||!!wm; // the wordmark already spells out the city
+  const chip=$('#clubChip');chip.hidden=overview||!t;
   if(t){chip.style.backgroundColor=color(t.primary);chip.style.borderColor=color(t.secondary);}
   const logo=t?logoSrc(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';
-  const board=$('#scoreboard');board.hidden=!t;
-  board.innerHTML=t?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
+  const board=$('#scoreboard');board.hidden=overview||!t;
+  board.innerHTML=t&&!overview?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
   $('#clockLabel').textContent=(2025+s.number)+': Year '+s.number+' · '+(s.tick?capital(weekLabel(s.tick)):'Preseason');
   const due=t?dueBy(S,now(S)+1).length:0,next=$('#advance');
   next.disabled=!t;

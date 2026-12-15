@@ -104,7 +104,7 @@ NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
 NAMES.push('siteWeek', 'answerSiteIssue', 'recoverTime', 'recoverable', 'setSitePayer', 'constructionPanel', 'projectProgress', 'phaseIndex', 'phasesOf', 'WORK_ISSUES', 'slipBehindBuilds', 'openSiteIssues', 'overtimeRate', 'issueTerms', 'openingLocked', 'BUILD_FLOAT', 'ISSUE_WEEKS', 'SEASON_TICKS', 'workWeek', 'openHomeStadium');
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
-  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
+  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'franchiseArt', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'CUP_WEEK', 'PRESEASON_TICKS', 'scheduleBody', 'makePreseason', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
   'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'liveSeason', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
@@ -887,8 +887,8 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   const html = stadiumAll(api);
   assert(html.indexOf('Full renovation') < html.indexOf('id="new-stadium"'), 'a section of the Stadium page, after the renovation');
   assert(html.includes('Break ground') && html.includes('Replacing ' + L.stadium));
-  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'facilities', 'relocation', 'brand'], 'no tab of its own');
-  assert.equal(api.routeOf('newstadium'), 'stadium', 'an old link lands on the Stadium page');
+  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'newstadium', 'relocation', 'facilities', 'brand']);
+  assert.equal(api.routeOf('newstadium'), 'newstadium');
   const T = api.homeBuildTerms(S, homePlan(api, S));
   assert.equal(typeof T, 'object');
   assert.equal(T.costs.publicMoney, 0);
@@ -5529,6 +5529,22 @@ test('the desk wears the owner club colors until it is renamed', () => {
   assert.match(api.setTeamColors(S)['--club'], /^#[0-9a-f]{6}$/, 'the official name back, the colors come back');
 });
 
+test('project workspace keeps separate sites for home and relocation estimates', () => {
+  const { api } = load(), S = api.save, u = api.stadiumUi();
+  assert.equal(api.claimClub(S, 'club-06', {name:'Test Owner',fortune:'tech'}), 'ok');
+  u.homeFocus = api.homeOffersOf(S).filter(o=>o.status==='open').at(-1).id;
+  u.focus = api.offersOf(S).filter(o=>o.status==='open').at(-1).id;
+  for (const route of ['newstadium','relocation','newstadium']) {
+    api.navigate(route);
+    const home = route==='newstadium', id = home?u.homeFocus:u.focus;
+    const html = home?api.stadiumView(route):api.relocationView();
+    assert.equal(u.designer.at,'offer:'+id);
+    assert.equal(u.talks.site,id);
+    assert.equal((home?u.home:u.reloc).site,id);
+    assert.equal((html.match(/class="projpage"[^>]* hidden/g)||[]).length,4);
+  }
+});
+
 test('navigation: every page belongs to one section, routes round-trip through the address bar, old tab names still work', () => {
   const { api } = load();
   const pages = api.SECTIONS.flatMap(x => x.views.map(([id]) => id));
@@ -6619,6 +6635,22 @@ test('club art: an uploaded logo wins, and the recolor prompt and the notes say 
   assert.equal(api.logoSrc('club-01', S), PNG, 'the uploaded logo, not the default');
   assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['wordmark'], 'only the wordmark is at stake');
   assert(api.artNoteHtml(S, 'club-01').includes('Thunder wordmark is'));
+});
+
+test('club art: all 32 original identities have distinct scenery and rebrands retire it', () => {
+  const { api } = loadWithArt();
+  const scenes = new Set();
+  for (const [id, team] of api.byId) {
+    const art = api.franchiseArt(id);
+    assert(art.startsWith('<svg') && art.endsWith('</svg>'), id);
+    assert(!/NaN|undefined|<script/i.test(art), id);
+    scenes.add(art.replaceAll(id, 'club'));
+    const nickname = team.nickname;
+    team.nickname = 'Custom';
+    assert.equal(api.franchiseArt(id), '');
+    team.nickname = nickname;
+  }
+  assert.equal(scenes.size, 32);
 });
 
 test('club art: the shipped list points at files beside the page, each path carrying its hash', () => {
@@ -9515,10 +9547,10 @@ test('home stadium work is filed under New stadium, not Relocation (William, Dec
     assert.deepEqual(x.actions, [['New stadium', 'tab', 'newstadium']]);
   }
   assert.equal(other.route, 'relocation', 'a site in another city stays under Relocation');
-  // The link opens the Stadium page on its New stadium section.
+  // The link opens the dedicated New stadium page.
   api.stadiumUi().view = 'overview';
   api.navigate('newstadium');
-  assert.equal(api.stadiumUi().view, 'newstadium');
+  assert.equal(api.tab(), 'newstadium');
   // Results come back the same way, and the visit report reads as a home site.
   api.playWeek(G);
   const rep = G.events.find(e => e.type === 'visitReport' && e.siteId === site.id);

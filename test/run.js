@@ -5104,6 +5104,95 @@ test('buying a club: it comes with the facilities it already had, some seasons o
   assert(A.rank >= 1 && A.rank <= 32);
 });
 
+function financialSetup(){
+  const {api:a,clickButton:click,elements}=loadWithArt({exportNames:['app','ui','save','newSave','claimClub','navigate','open:()=>menuOpen=false','financialQuote','pending:()=>pendingMoney','validateSave','weekLines','homeGateNet','gate','homeOf','capRoom','restructureSavings','policyOfClub','officeOptions','officeEstimate','venueOf','financeUi','cur','projectParts','offersOf','startDraft','simToMyPick','fireStaff','staffIn','clubStake','propertyDeals','stadiumUi','focusSite','draftAvailable']});
+  const S=a.save;Object.assign(S,a.newSave(11));a.claimClub(S,'club-06',{name:'Test',fortune:'family'});a.open();a.navigate('finances');
+  const change=(id,value,dataset={})=>a.app.onchange({target:{id,dataset,value,getAttribute:()=>id}});
+  return {S,a,click,change,html:()=>elements.get('#moneyReview').innerHTML};
+}
+test('financial boundary compares all ticket and parking edits against the weekly ledger',()=>{
+  const {S,a,click,change,html}=financialSetup(),G=S.finance.gameDay;
+  const before=JSON.stringify(S),v=G.seats.lower-5;
+  change('',v,{gd:'seat:lower',fmt:'d'});assert(html().includes('Visitors'));assert.equal(JSON.stringify(S),before);
+  const q=a.pending().quote;click({},'moneyApply');assert.equal(G.seats.lower,v);
+  const L=a.weekLines(S,{home:S.club}),total=['tickets','premium','parking','concessions','gameDay','visitorShare'].reduce((n,k)=>n+L[k],0);
+  assert.equal(q.rows.at(-1)[2],'$'+Math.round(total*1e6).toLocaleString('en-US'));
+  const old=G.parking.general;change('',old+1,{gd:'general:lot',fmt:'d'});click({},'moneyBack');assert.equal(G.parking.general,old);
+  const price=G.menu.beer;change('',price+.25,{gd:'menu:beer',fmt:'c'});assert.equal(a.ui.confirm.item,'beer');assert.equal(G.menu.beer,price);click({},'confirmBack');
+});
+test('financial boundary lets the owner compare kitchens and choose another option or cancel',()=>{
+  const {S,a,click,change,html}=financialSetup(),before=JSON.stringify(S);
+  click({cafq:'1'});click({moneychoice:'3'});assert(html().includes('nutritionist'));assert.equal(JSON.stringify(S),before);
+  click({},'moneyBack');assert.equal(JSON.stringify(S),before);
+  click({cafq:'1'});click({moneychoice:'2'});click({},'moneyApply');assert.equal(S.finance.cafeteria.quality,2);
+  change('cafPrice','free');assert.equal(S.finance.cafeteria.price,'even');click({},'moneyApply');assert.equal(S.finance.cafeteria.price,'free');
+  assert.deepEqual(a.validateSave(S),[]);
+});
+test('financial boundary does not spend, roll events or reveal a court outcome while browsing',()=>{
+  const {S,a,click,change,html}=financialSetup();
+  S.stadium.claims=[{id:'s1',status:'open',name:'Arena',ask:10}];
+  const before=JSON.stringify(S);click({claim:'s1:contest'});assert(html().includes('Worst case'));click({},'moneyBack');
+  change('venueStrategy','aggressive');assert(html().includes('Projected event net'));click({},'moneyBack');
+  change('opsStaffing','premium');click({moneychoice:'economy'});click({},'moneyBack');
+  assert.equal(JSON.stringify(S),before);
+  click({losspolicy:'owner'});S.revision++;click({},'moneyApply');assert.equal(S.finance.lossPolicy,'borrow');
+});
+test('financial boundary verifies every management preset, authority and staffing alternative',()=>{
+  const {a,S,click,change}=financialSetup();
+  for(const [key,id] of Object.entries({policyOperator:'company',policyPreset:'premium',policyMaxYears:'10',opsMaintenance:'reactive',opsStaffing:'premium',venueStrategy:'balanced',cafQuality:'1',lossPolicy:'owner'})){
+    change(key,id);assert(a.pending()?.quote.rows.length,key);click({},'moneyBack');
+  }
+  click({dir:'approvalOver',dirv:'5'});assert(a.pending());click({},'moneyApply');assert.equal(S.staff.directives.approvalOver,5);
+  const d=S.staff.directives.tradeAuthority;click({dir:'tradeAuthority',dirv:'none'});click({},'moneyBack');assert.equal(S.staff.directives.tradeAuthority,d);
+  change('opsStaffing','standard');click({moneychoice:'premium'});click({},'moneyApply');assert.equal(S.stadium.ops.staffing,'premium');
+});
+test('financial boundary compares cap changes and retains player terms on cancel',()=>{
+  const {S,a,click,html}=financialSetup(),p=S.rosters[S.club].find(p=>a.restructureSavings(S,p));
+  const before=JSON.stringify(S);click({restructure:p.id});assert(html().includes('Cap room'));click({},'moneyBack');assert.equal(JSON.stringify(S),before);
+  const room=a.capRoom(S,S.club),r=a.restructureSavings(S,p);click({restructure:p.id});click({},'moneyApply');
+  assert(Math.abs(a.capRoom(S,S.club)-room-r.savings)<.011);
+  const ps=S.practice[S.club][0];if(ps){click({psrelease:ps.id});assert(a.pending());click({},'moneyBack');}
+  assert.deepEqual(a.validateSave(S),[]);
+});
+test('financial boundary hiring preview matches the signed contract',()=>{
+  const {S,a,click,html}=financialSetup();a.fireStaff(S,'hc');
+  const p=S.staff.market.hc[0];click({hire:'hc:'+p.id});assert(html().includes('Buyout'));assert(a.staffIn(S,'hc').interim);
+  click({},'moneyApply');assert.equal(a.staffIn(S,'hc').id,p.id);
+});
+test('financial boundary draft review gives the slot terms before making a pick',()=>{
+  const {S,a,click,html}=financialSetup();a.startDraft(S);a.simToMyPick(S);
+  const i=S.draft.pick,p=a.draftAvailable(S.draft)[0];click({draft:p.id});assert(html().includes('Bonuses'));assert.equal(S.draft.pick,i);click({},'moneyBack');assert.equal(S.draft.pick,i);
+});
+test('financial boundary reviews city approaches and study orders without a premature commitment',()=>{
+  const {a,S,click,html}=financialSetup();const site=a.focusSite(S,'away');
+  const old=S.stadium.studies.length;click({study:site.id});assert(html().includes('Report in 2 weeks'));assert.equal(S.stadium.studies.length,old);click({},'moneyApply');assert.equal(S.stadium.studies.length,old+1);
+  a.stadiumUi.city.approach='threat';click({},'askCity');assert(html().includes('Local sentiment'));click({},'moneyBack');assert.equal(S.stadium.homeMood,60);
+});
+test('financial boundary shows the correct side of an incoming trade proposal',()=>{
+  const {a,S,click}=financialSetup(),seller=S.club,buyer=Object.keys(S.rosters).find(id=>id!==seller),target=S.rosters[seller][0],other=S.rosters[buyer][0];
+  S.staff.proposals.push({id:812,kind:'offer',trade:{seller,buyer,targetId:target.id,outId:other.id,picks:[]}});
+  const before=JSON.stringify(S);
+  click({approve:'812'});const q=a.pending().quote;
+  assert.deepEqual(q.rows[0],['Players',target.name,other.name]);click({},'moneyBack');assert.equal(JSON.stringify(S),before);
+});
+test('financial boundary uses current sponsor instructions and does not secretly sign a contract',()=>{
+  const {a,S,click,html}=financialSetup();
+  for(const kind of ['Naming','Patch']){
+    a.financeUi[kind==='Naming'?'mandate':'patchMandate']={authority:'sign',minAnnual:6,maxYears:5,exclude:['crypto']};
+    const before=JSON.stringify(S);click({},'delegate'+kind);assert(html().includes('without further review'));click({},'moneyBack');assert.equal(JSON.stringify(S),before);
+  }
+});
+test('financial boundary checks draft changes against unchanged site and venue accounts',()=>{
+  const {a,S,click,html}=financialSetup();a.focusSite(S,'away');
+  const before=JSON.stringify(S);click({},'buyLand');assert(html().includes('Owner cash'));click({},'moneyBack');
+  const org=Object.keys(S.world.orgs)[0];click({tenantOffer:org});assert(html().includes('Annual rent'));click({},'moneyBack');
+  assert.equal(JSON.stringify(S),before);
+});
+test('financial boundary displays upkeep and financing in the funding window',()=>{
+  const {a,S,click}=financialSetup();click({fundopen:'plane'});const view=a.projectParts(S).fundDialog();
+  assert(view.includes('After opening'));assert(view.includes('interest if fully borrowed'));assert(!view.includes('NaN'));
+});
+
 function decisionSetup(){
   const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids']});
   const S=api.save;

@@ -1474,6 +1474,19 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 .dk-dashboard .inbox .office-proposal{display:block}.dk-dashboard .office-proposal .acts{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;margin-top:12px;gap:6px}.office-proposal .what small:last-child{margin-top:5px}
 @media(max-width:760px){.dk-dashboard .office-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.office-stats button{padding:10px;border-bottom:1px solid var(--rule)}.office-stats button:last-child{grid-column:span 2}.office-stats small:empty{display:none}}
 .office-forecast{padding:9px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:5px;margin:10px 0}.office-forecast div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:.9rem;padding-top:6px}.office-forecast>small{color:var(--muted)}
+#moneyReview{background:var(--surface);color:var(--fg);border:1px solid var(--rule);border-top:5px solid var(--team);width:min(600px,95vw);padding:20px;max-height:90dvh;border-radius:12px;margin:auto;box-sizing:border-box;box-shadow:0 16px 60px #0004}
+#moneyReview::backdrop{background:#0c1425a6}
+#moneyReview header small{font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#moneyReview h2{margin:5px 0 16px}
+#moneyReview table{width:100%;font-size:.94rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#moneyReview th,#moneyReview td{border-bottom:1px solid var(--rule);text-align:right;padding:9px 6px;overflow-wrap:anywhere}
+#moneyReview th:first-child{text-align:left;width:38%}
+#moneyReview td:last-child{background:color-mix(in srgb,var(--team) 9%,var(--surface));font-weight:700}
+#moneyReview .money-picks,#moneyReview footer{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+#moneyReview [aria-pressed=true]{outline:2px solid var(--team)}
+#moneyReview footer{justify-content:flex-end;background:var(--surface);position:sticky;bottom:-20px;padding:12px 0 6px}
+#moneyReview p{line-height:1.5;margin:14px 0}
+@media(max-width:520px){#moneyReview{padding:12px}#moneyReview table{font-size:.85rem}#moneyReview footer{bottom:-12px}}
 #confirmPane>div.decision-wide{max-width:900px}
 #confirmPane .market-grid .decision-scroll{max-height:30vh}
 #confirmPane .market-grid thead th{position:sticky;top:0;background:var(--surface);z-index:1}
@@ -1495,7 +1508,7 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 </style>
 </head>
 <body>
-<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
+<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><dialog id="moneyReview" aria-labelledby="moneyTitle"></dialog><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
   "name": "National Gridiron Association",
   "teams": [
@@ -10741,7 +10754,7 @@ function projectParts(S){
       choice('owner','Your money',m1(F.ownerCash)+' → '+m1(F.ownerCash-cost),F.ownerCash>=cost?'Out of your own pocket.':'You do not have that much.',F.ownerCash>=cost)+'</div>':
       '<div class="choices"><button class="choice" data-fund="'+d.id+':club'+m+'"><b>Approve</b><span>'+esc(m1(t.recurring)+' a season')+'</span><small>Starts the day you approve it.</small></button></div>';
     return '<div id="fundPane"><div role="dialog" aria-modal="true" aria-labelledby="fundTitle"><header><h2 id="fundTitle">'+esc(title)+'</h2><button class="x" data-fundclose="1" aria-label="Close">✕</button></header>'+
-      '<div class="fdbody">'+(refresh?'<p>'+esc('Brings it back to working at tier '+levelOf(S,d.id)+'.')+'</p>':tagRow(t.tags))+costRow(cost,refresh?0:t.recurring,weeks)+
+      '<div class="fdbody">'+briefTable(['Annual costs','Now','After opening'],[['Project upkeep',m1(recurringOf(S,d)),m1(refresh?recurringOf(S,d):t.recurring)],...(cost>0?[['Added interest if fully borrowed',m1(0),m1(round2(cost*F.rate))]]:[])])+(refresh?'<p>'+esc('Brings it back to working at tier '+levelOf(S,d.id)+'.')+'</p>':tagRow(t.tags))+costRow(cost,refresh?0:t.recurring,weeks)+
       (financeUi.notice?'<p class="fnotice">'+esc(financeUi.notice)+'</p>':'')+pay+'</div>'+
       '<footer><button data-fundclose="1">Not now</button>'+(!refresh&&!levelOf(S,d.id)?'<button data-decline="'+d.id+'">Turn it down</button>':'')+'</footer></div></div>';
   };
@@ -17276,10 +17289,15 @@ function officeHistory(S){
 }
 
 function officeEstimate(S,x){
+  const mapped={wear:['opsMaintenance','proactive'],events:['venueStrategy','balanced'],meals:['cafPrice','free'],kitchen:['cafq',String(S.finance.cafeteria.quality+1)],loss:['losspolicy',S.finance.lossPolicy==='owner'?'borrow':'owner']};
+  if(mapped[x.key]){
+    const q=financialQuote(S,...mapped[x.key]);
+    return briefTable(['',q.current,q.future],q.rows.map(r=>r.map(esc)))+q.notes.map(n=>'<p>'+esc(n)+'</p>').join('');
+  }
   if(!['tickets','parking','food'].includes(x.pane)&&x.key!=='service')return '';
   const sample=T=>{
     const g=gate(T,T.club);
-    return [g.attendance,Math.round((g.tickets+g.parking+g.concessions-g.eventCost)*1e6),g.detail.lost,g.detail.mood];
+    return [g.attendance,Math.round(homeGateNet(g)*1e6),g.detail.lost,g.detail.mood];
   };
   const baseline=sample(S);
   const rows=x.choices.map((c,i)=>{
@@ -17289,7 +17307,7 @@ function officeEstimate(S,x){
     const [fans,net,lost,mood]=sample(T),delta=net-baseline[1],att=fans-baseline[0];
     return '<div><b>'+esc(c.label)+'</b><span>'+(delta<0?'−':'+')+'$'+Math.abs(delta).toLocaleString('en-US')+' · '+(att?(att>0?'+':'')+att.toLocaleString('en-US')+' fans':lost.toLocaleString('en-US')+' unfilled orders')+' · mood '+choiceDelta(mood)+'</span></div>';
   });
-  return '<div class="office-forecast"><small>Per home game at current demand · change in ticket, parking and food income after event costs · current mood forecast '+choiceDelta(baseline[3])+'</small>'+rows.join('')+'</div>';
+  return '<div class="office-forecast"><small>Per home game at current demand · net change after visitor share and event costs · current mood forecast '+choiceDelta(baseline[3])+'</small>'+rows.join('')+'</div>';
 }
 
 function ownershipDesk(){
@@ -18305,6 +18323,384 @@ let viewed,tab,selected,pendingImport=null;
 const latestView=()=>{const s=cur(),n=s.postseason?.rounds.length??0;return n?REGULAR_WEEKS+n:Math.max(1,s.completed);};
 function resetView(){viewed=latestView();tab='desk';selected=save.club??clubs[0].id;}
 resetView();
+// Financial decision boundary. Quotes must never run an action on the live save.
+// Mirror the rounded game lines credited by weekLines, including the visitor split.
+function homeGateNet(g){
+  return round2([g.tickets,g.premium,g.parking,g.concessions,-g.eventCost,-.34*g.tickets].reduce((total,v)=>total+round2(v),0));
+}
+let pendingMoney=null;
+function financialQuote(S,key,id,el={}){
+  const F=S.finance,me=S.club,st=homeOf(S,me),u=stadiumUi,G=F.gameDay??defaultGameDay(S);
+  const rows=[],notes=[],choices=[],money=n=>eventCash(round2(n)),pct=n=>round2(100*n)+'%',num=n=>Number(n).toLocaleString('en-US');
+  let title='',dept='Finance',action='Apply change',problem='',current='Current',future='Proposed';
+  const row=(name,a,b)=>rows.push([name,String(a),String(b)]),cash=(name,a,b)=>row(name,money(a),money(b));
+  const note=t=>{if(t)notes.push(t)},alt=(label,value)=>choices.push({label,value});
+  const payment=(amt,src)=>{
+    const debt=src==='debt',owner=src==='owner',balance=debt?debtRoom(S):owner?F.ownerCash:F.clubCash;
+    cash(debt?'Borrowing room':owner?'Owner cash':'Club cash',balance,balance-amt);
+    if(debt)cash('Annual interest at full draw',F.debt*F.rate,(F.debt+amt)*F.rate);
+  };
+  const optionLabel=(v)=>Array.from(el.options||[]).find(o=>o.value===String(v))?.textContent||String(v);
+  const game=(kind,k,val)=>{
+    const T={...S,finance:{...F,gameDay:JSON.parse(JSON.stringify(G))},stadium:{...S.stadium,ops:{...S.stadium.ops}}};
+    const res=kind==='staff'?setStaffing(T,val):setGameDay(T,kind,k,val);
+    if(res!=='ok'){problem=res==='locked'?'Ticket prices are locked until the offseason.':'This setting is unavailable.';return;}
+    const a=gate(S,me),b=gate(T,me),net=homeGateNet;
+    row('Attendance',num(a.attendance),num(b.attendance));
+    for(const [field,label] of [['tickets','Tickets'],['parking','Parking'],['concessions','Concession profit'],['eventCost','Event costs']])if(a[field]!==b[field])cash(label,a[field],b[field]);
+    row('Unfilled orders',num(a.detail.lost),num(b.detail.lost));
+    row('Fan mood per game',choiceDelta(a.detail.mood),choiceDelta(b.detail.mood));
+    if(a.tickets!==b.tickets)cash('Visitors’ 34% share',.34*a.tickets,.34*b.tickets);
+    row('Net after split and event costs',eventCash(net(a)),eventCash(net(b)));
+    const diff=net(b)-net(a);note((Math.abs(diff)<.0000005?'No projected change':eventCash(Math.abs(diff))+(diff>0?' more':' less'))+' per home game at current demand. Attendance and sales can change.'+(kind==='seat'?' Prices lock when the season starts.':''));
+  };
+  if(key==='gd'){
+    const [kind,k]=el.dataset.gd.split(':'),a=kind==='seat'?G.seats[k]:kind==='menu'?G.menu[k]:G.parking[kind==='share'?'premiumShare':kind];
+    title=el.getAttribute('aria-label');dept='Game day';row('Setting',gdFmt(el.dataset.fmt,a),gdFmt(el.dataset.fmt,id));
+    const typical=kind==='seat'?typicalSeat(me,SEAT_TIERS.find(t=>t.id===k)):kind==='share'?.15:kind==='menu'?MENU.find(t=>t.id===k).typical:typicalParking(me)[kind];
+    const step=Number(el.step)||(kind==='share'?.05:1);
+    for(const [label,value] of [['Lower',Number(id)-step],['Market',typical],['Higher',Number(id)+step]]){
+      const v=round2(value);if(v>=Number(el.min||0)&&v<=Number(el.max||Infinity))alt(label+' · '+gdFmt(el.dataset.fmt,v),String(v));
+    }
+    game(kind,k,id);
+  }else if(key==='opsStaffing'){
+    title='Game day staffing';const a=S.stadium.ops?.staffing??'standard';
+    row('Service',STAFFING[a].label,STAFFING[id].label);game('staff','',id);
+    for(const [v,d] of Object.entries(STAFFING))alt(d.label,v);
+  }else if(['cafq','cafQuality','cafPrice'].includes(key)){
+    const a=F.cafeteria,b={...a};if(key==='cafPrice')b.price=id;else b.quality=Number(id);
+    title='Player dining';dept='Player services';
+    const q=c=>CAFETERIA_QUALITY[c.quality],p=c=>CAFETERIA_PRICES[c.price],appeal=c=>FOOD_APPEAL[c.quality]-p(c).annoy;
+    row('Kitchen',q(a).name,q(b).name);row('Meal policy',p(a).label,p(b).label);
+    cash('Annual food cost',q(a).cost,q(b).cost);cash('Player payments',q(a).cost*p(a).share,q(b).cost*p(b).share);
+    cash('Annual club net',cafeteriaNet(a),cafeteriaNet(b));row('Recruiting appeal effect',pct(appeal(a)),pct(appeal(b)));
+    row('Injury risk vs. baseline',pct(FOOD_INJURY[a.quality]-1),pct(FOOD_INJURY[b.quality]-1));
+    if(appeal(b)>appeal(a)&&cafeteriaNet(b)>=cafeteriaNet(a))note('Player services · The proposed kitchen improves recruiting appeal without reducing the annual meal balance.');
+    note('Charging players more improves the club’s meal budget but reduces recruiting appeal. Better kitchens can reduce injuries.');
+    if(key==='cafPrice')for(const [v,d] of Object.entries(CAFETERIA_PRICES))alt(d.label,v);
+    else CAFETERIA_QUALITY.forEach((d,i)=>alt(d.name,String(i)));
+  }else if(['losspolicy','lossPolicy'].includes(key)){
+    const label=x=>x==='owner'?'Owner first':'Borrow first';
+    title='Cover operating losses';row('First source',label(F.lossPolicy),label(id));
+    const gap=Math.min(1,F.ownerCash,debtRoom(S));
+    if(gap>0){const change=(p,k)=>p===k?gap:0;
+      cash('Owner cash used',change(F.lossPolicy,'owner'),change(id,'owner'));
+      cash('New borrowing',change(F.lossPolicy,'borrow'),change(id,'borrow'));
+      row('Annual interest added',eventCash(change(F.lossPolicy,'borrow')*F.rate),eventCash(change(id,'borrow')*F.rate));
+      note('Example for a '+money(gap)+' shortfall after club cash runs out. No money moves today.');}
+    note('Owner cash available '+money(F.ownerCash)+' · borrowing room '+money(debtRoom(S))+' at '+pct(F.rate)+'.');
+  }else if(key==='opsMaintenance'){
+    title='Stadium maintenance';dept=st.name;const a=policyOf(st),b={...st,maintenance:id};
+    row('Policy',MAINTENANCE[a].label,MAINTENANCE[id].label);
+    cash('Annual building upkeep',buildingUpkeep(st),buildingUpkeep(b));
+    row('Wear vs. balanced',pct(MAINTENANCE[a].wear),pct(MAINTENANCE[id].wear));
+    const difference=buildingUpkeep(b)-buildingUpkeep(st);
+    if(difference)note('Operations · '+money(Math.abs(difference))+(difference>0?' more':' less')+' each year in exchange for '+(MAINTENANCE[id].wear<MAINTENANCE[a].wear?'slower':'faster')+' wear.');
+    note(MAINTENANCE[id].note+' Unscheduled repairs are extra.');
+    for(const [v,d] of Object.entries(MAINTENANCE))alt(d.label,v);
+  }else if(key==='venueStrategy'){
+    title='Outside bookings';dept=st.name;
+    const year=cur(S).number+(cur(S).completed?1:0),project=v=>bookEvents({...S,stadium:{...S.stadium}},{...st,events:{strategy:v}},year).rows;
+    const old=strategyOf(st),a=project(old),b=project(id),sum=(r,k)=>r.reduce((t,x)=>t+x[k],0);
+    row('Calendar',VENUE_STRATEGIES[old].label,VENUE_STRATEGIES[id].label);row('Events',sum(a,'count'),sum(b,'count'));
+    cash('Projected event net',sum(a,'net'),sum(b,'net'));row('Field wear multiplier',VENUE_STRATEGIES[old].wear+'×',VENUE_STRATEGIES[id].wear+'×');
+    note((cur(S).completed?'Next season estimate. Current bookings stay in place. ':'This season estimate. ')+VENUE_STRATEGIES[id].note+' Figures are for the whole venue before ownership splits.');
+    for(const [v,d] of Object.entries(VENUE_STRATEGIES))alt(d.label,v);
+  }else if(key==='policyOperator'){
+    title='Venue management';row('Operator',optionLabel(st.operator||'inHouse'),optionLabel(id));
+    cash('Annual management fee',operatorFee(st),operatorFee({...st,operator:id}));
+    const effects=(kind,k)=>kind==='company'?OPERATOR[k]:1;
+    for(const [k,l] of [['events','Booking potential'],['partners','Partner pricing'],['wear','Wear']])row(l+' vs. in-house',pct(effects(st.operator,k)),pct(effects(id,k)));
+    note('A management company can book more outside dates. Attendance and profits remain uncertain.');
+  }else if(key==='partnerSell'){
+    title=PARTNER_PACKAGES[id].label;action='Authorize sale';const v=partnerValue(S,st,id);
+    row('Annual revenue','No deal',money(v*.85)+' – '+money(v*1.15));row('Term','—','3–5 years');
+    row('Full term if sold','—',money(round2(v*.85)*3)+' – '+money(round2(v*1.15)*5));
+    note('This authorizes a binding sale if a buyer is found. There is one attempt per season. Revenue belongs to the building.');
+  }else if(key==='tenantOffer'||key==='tenantEnd'){
+    const ending=key==='tenantEnd',L=ending?S.world.leases[id]:null,o=S.world.orgs[ending?L.tenant:id];
+    const t=ending?L.terms:leaseTerms(o,$('#tenantPreset-'+id)?.value??u.tenants.preset),v=tenancyTake(S,st,o,t);
+    title=o.name;dept='Tenant lease';action=ending?'End lease':'Send offer';
+    row('Term',ending?L.yearsLeft+' years':'No lease',ending?'No lease':t.years+' years');
+    cash('Annual rent',ending?t.rent:0,ending?0:t.rent);cash('Projected venue net / year',ending?v.net:0,ending?0:v.net);
+    if(ending)payment(round2(t.rent*L.yearsLeft*.5),'club');
+    note(ending?'The buyout is half the remaining rent. The venue loses future income and frees the dates.':'An accepted offer commits the dates. You get one answer per season. Net includes rent, sales and event costs.');
+  }else if(key==='majorBid'||key==='majorWithdraw'){
+    const ev=S.world.majors[id],old=ev.bid,next=key==='majorBid'?{guarantee:Number($('#majorGuarantee-'+id).value)||0,hospitality:$('#majorHosp-'+id).checked}:null;
+    title=MAJOR_EVENTS[ev.kind].label||'Hosting bid';action=next?'Submit bid':'Withdraw bid';
+    const calc=b=>b?majorTake(S,st,ev,b):{income:0,cost:0,guarantee:0,net:0},a=calc(old),b=calc(next);
+    for(const k of ['income','cost','guarantee','net'])cash(capital(k),a[k],b[k]);
+    note('Projected venue result only if awarded. A larger guarantee or hospitality package helps the bid but reduces the return.');
+  }else if(key==='submitBid'||key==='withdrawBid'){
+    const m=leagueUi.market,C=contestFor(S,m),a=C.bid,b=key==='submitBid'?leagueUi.bid:null,ad=adValue(m,S.league.markets[m].fans[me]??0);
+    dept='Broadcast rights';title=openMarket(m).name;action=b?'Submit bid':'Withdraw bid';
+    row('Offer',a?a.years+' years':'None',b?b.years+' years':'None');cash('Annual fee',a?.annual||0,b?.annual||0);
+    cash('Full term fees',a?a.annual*a.years:0,b?b.annual*b.years:0);
+    cash('Annual net if won',a?ad-a.annual:0,b?ad-b.annual:0);
+    if(b&&b.annual>ad)note('Finance · At current audience levels the offer would lose '+money((b.annual-ad)*b.years)+' across the full term. A lower bid reduces exposure.');
+    note('Estimated advertising value is '+money(ad)+' per year at current fan share. The station decides after bidding closes.');
+  }
+  else if(['extend','offer','negSubmit','negAccept','approve','accept','restructure','option','tag','untag','withdraw'].includes(key)){
+    const P=key==='approve'?S.staff.proposals.find(p=>p.id===Number(id)):null,N=key.startsWith('neg')?contractsUi.neg:null;
+    const trade=P?.trade??(key==='accept'?S.offer:null);
+    dept='Football operations';
+    if(trade){
+      const seller=trade.seller===me,target=S.rosters[trade.seller]?.find(x=>x.id===trade.targetId),other=S.rosters[trade.buyer??me]?.find(x=>x.id===trade.outId);
+      if(!target)return null;
+      const incoming=seller?other:target,out=seller?target:other,a=out?capHit(out):0,b=incoming?capHit(incoming):0;
+      title=(seller?'Trade away ':'Trade for ')+target.name;action='Accept trade';
+      row('Players',out?.name||'No outgoing player',incoming?.name||'Picks only');cash('Cap charge',a,b);
+      cash('Club cap room',capRoom(S,me),capRoom(S,me)+a-b);
+      const picks=trade.picks??(trade.round?[trade]:[]);
+      if(picks.length)row('Draft capital',seller?'Receive':'Send',picks.map(p=>'Round '+p.round+' · '+teamName(p.origin)).join(', '));
+      if(incoming)note('The incoming contract has '+incoming.contract.yearsLeft+' years left at '+money(incoming.contract.salary)+' in annual salary.');
+      if(P)note(tradeRead(S,trade).text);
+      note('The roster changes immediately. Draft picks also transfer when you accept.');
+    }else{
+      const pid=P?.playerId??N?.playerId??(key==='untag'?S.cap.tags[me]?.playerId:id),fa=['offer','withdraw'].includes(key)||N?.kind==='fa'||P?.kind==='fa';
+      const p=(fa?S.fa.pool:S.rosters[me]).find(x=>x.id===pid);if(!p)return null;
+      const c=p.contract,room=capRoom(S,me),payer=P?'club':contractsUi.funding;
+      title=p.name+' · '+p.pos;
+      if(key==='restructure'){
+        const r=restructureSavings(S,p);if(!r)return null;
+        action='Restructure';payment(r.amount,payer);cash('Cap room',room,room+r.savings);
+        cash('Annual bonus allocation',c.prorated,c.prorated+r.amount/c.yearsLeft);
+        row('Future bonus exposure',money(c.prorated*(c.yearsLeft-1)),money(round2(c.prorated+r.amount/c.yearsLeft)*(c.yearsLeft-1)));
+        note('Converts '+money(r.amount)+' of salary into a bonus paid now. More bonus money remains on the books if you release him early.');
+      }else if(['tag','untag','option'].includes(key)){
+        const amt=key==='option'?optionAmount(S,p):tagAmount(S,p.pos),undo=key==='untag';
+        const space=S.cap.limit-nextYearCommitted(S,me);
+        cash('Next year room before other new deals',space-(undo?amt:0),space-(undo?0:amt));
+        action=undo?'Remove tag':key==='tag'?'Apply tag':'Exercise option';
+        row('Next season',undo?money(amt):'Expiring',undo?'Expiring':money(amt));
+        note(key==='option'?'The extra season is guaranteed.':'You have one franchise tag. A tagged player stays for one season at the position rate.');
+      }else{
+        const old=fa?S.fa.offers[pid]:c,t=key==='withdraw'?null:(P?.terms??(N?(key==='negAccept'?N.counter:N.terms):fa?p.ask:extensionTerms(S,p)));
+        action=key==='withdraw'?'Withdraw offer':fa?'Submit offer':'Propose extension';
+        current=fa?'Existing offer':'Current contract';
+        row('Seasons',old?.years??old?.yearsLeft??'None',t?t.years+(fa?0:1):'None');
+        cash('Annual salary',old?.salary||0,t?.salary||0);
+        cash('New bonus · '+(payer==='owner'?'owner':'club'),fa?old?.bonus||0:0,t?.bonus||0);
+        if(t)row('Guaranteed years',old?.gYears||0,fa?t.gYears||0:Math.min(t.years+1,(t.gYears||0)+(c.gYears?1:0)));
+        const oldHit=fa?(old?termsHit(old):0):capHit(p),hit=t?(fa?termsHit(t):capHit({contract:{salary:t.salary,prorated:round2((t.bonus+c.prorated)/t.years)}})):0;
+        cash('Cap charge',oldHit,hit);const available=room-(fa?pendingOfferHits(S):0);
+        cash(fa?'Room after pending offers':'Cap room',available,available+oldHit-hit);
+        note(fa?'Free agents decide when the week advances. Pending bids reserve cap room. A bonus is due only on signing.':'Includes this season and remaining bonus allocations. A custom offer may draw a counter.');
+      }
+    }
+  }else if(key==='hire'){
+    const [role,cid]=id.split(':'),a=staffIn(S,role),b=S.staff.market[role].find(x=>x.id===cid);if(!b)return null;
+    title='Hire '+b.name;dept=capital(JOB_NAME[role]);action='Sign contract';
+    row('Staff',a.name,b.name);cash('Annual salary',a.contract.salary,b.contract.salary);
+    row('Years left',a.contract.years,b.contract.years);cash('Buyout today',staffBuyout(a),staffBuyout(b));
+    const others=S.staff.market[role].filter(c=>c.id!==cid).sort((x,y)=>x.contract.salary-y.contract.salary);
+    const n=b.interview?.asked?.length??0;
+    note('Search report · '+n+' of '+questionLimit(b)+' interview questions asked. '+(others.length?'Lowest other salary is '+money(others[0].contract.salary)+' for '+others[0].name+' over '+others[0].contract.years+' years.':'No other candidate is currently available.'));
+    note('An early dismissal costs the remaining salary. Go back to continue interviewing candidates.');
+  }else if(key==='prepay'){
+    title='Prepay future salary';const T=JSON.parse(JSON.stringify(S)),amt=prepayToFloor(T,me);
+    if(!amt)return null;
+    cash('Club cash',F.clubCash,T.finance.clubCash);cash('Current cap room',capRoom(S,me),capRoom(T,me));cash('Next year committed',nextYearCommitted(S,me),nextYearCommitted(T,me));
+    note('Shift '+money(amt)+' forward to meet the spending floor. Less cap room remains for other moves this year.');
+  }else if(['study','authorizeVisit','buyLand','sellland','cancelLand'].includes(key)){
+    const sid=key==='buyLand'?u.land.site:key==='cancelLand'?S.stadium.landBuy?.siteId:key==='authorizeVisit'?u.plan.site:id;
+    const o=offerById(S,sid);if(!o)return null;
+    title=o.name;dept=marketById(S,o.marketId).name;
+    if(key==='study'||key==='authorizeVisit'){
+      if(key==='authorizeVisit'){
+        const v=u.plan;
+        row('Delegation','None',VISIT_OPTIONS.who[v.who]);row('Message','None',VISIT_OPTIONS.signal[v.signal]);
+        row('Public schedule','None',VISIT_OPTIONS.discretion[v.discretion]);
+        row('Priority','None',VISIT_OPTIONS.ask[v.ask]);
+        note((v.ask==='listen'?'Listening verifies site work.':'Asking for improved terms can secure better parking and land concessions.')+' Attending personally helps rapport but increases the chance of a leak.');
+      }
+      row('Site work',money(o.infraKnown?o.infraTrue:o.infraEstimate)+(o.infraKnown?' verified':' estimate'),key==='study'?'Report in 2 weeks':'Visit this week');
+      action=key==='study'?'Order study':'Authorize visit';note('No direct fee. A wider circle learns of your interest. A leak can hurt support at home.');
+    }else{
+      const buy=key==='buyLand',cancel=key==='cancelLand',paid=buy?landPrice(S,o):cancel?S.stadium.landBuy.price:landHeld(S,sid).paid;
+      const amt=buy?paid:cancel?-paid:-round2(paid*LAND_RESALE);
+      action=buy?'Authorize purchase':cancel?'Cancel purchase':'Sell land';payment(amt,'owner');
+      note(buy?'Buying early reduces later land costs. A sale returns '+pct(LAND_RESALE)+' of the purchase price.':cancel?'Reserved cash returns to you.':'Original investment '+money(paid)+'. Selling gives up your stake in this site.');
+    }
+  }else if(key==='sitechoice'||key==='siterecover'||key==='sitePayer'){
+    const [pid,iid,k]=id.split(':'),P=projectById(S,pid);if(!P?.site)return null;
+    title=P.name;dept='Construction';
+    const a=P.site.payer;
+    if(key==='sitePayer'){row('Overruns',SITE_PAYERS[a],SITE_PAYERS[el.value]);note('Future overruns draw on the selected source. Debt incurs '+pct(F.rate)+' annual interest.');}
+    else if(key==='siterecover'){
+      const n=Math.min(recoverable(S,P),Math.floor(Number($('#siteWeeks-'+pid)?.value??u.site.weeks[pid])));
+      row('Weeks behind',P.site.behind,Math.max(0,P.site.behind-n));payment(round1(n*overtimeRate(P)),a);note('Overtime buys back lost time without increasing stadium capacity.');
+    }else{
+      const I=P.site.issues.find(x=>x.id===Number(iid)),D=WORK_ISSUES[I.kind],o=D.options.find(x=>x.key===k),t=issueTerms(S,P,I,o);
+      action=o.label;row('Response if deferred',D.options[0].label,o.label);payment(t.cost,a);
+      row('Added weeks',0,o.gamble&&!openingLocked(S,P)?o.gamble.join('–'):t.weeks);
+      if(o.seats)row('Capacity change',0,o.seats);if(o.mood)row('Fan reaction',0,choiceDelta(o.mood));note(o.note||D.text);
+    }
+  }else if(key==='devBuild'||key==='renoStart'){
+    const dev=key==='devBuild',x=dev?u.business:u.reno,plan=dev?devPlan(S,x.kind,x.model,x.funding):renovationTerms(S,renovationActionsOf(x),x.funding);
+    if(plan.error)return null;
+    title=dev?DEV_KINDS[x.kind].label:'Renovate '+st.name;action='Start work';payment(plan.cost,x.funding);note('Project budget '+money(plan.cost)+' · '+x.funding+' funding.');
+    if(dev){cash('Projected annual net',0,plan.net);row('Expected occupancy','—',pct(plan.occupancy));row('Annual yield before interest','—',pct(plan.yield));note('Opens next season. Returns depend on occupancy. '+plan.warnings.join(' '));}
+    else{const r=renovationReturns(S,plan.plan,plan.cost);
+      row('Work schedule','No new work',plan.plan.weeks+' weeks');row('Seats closed during work',0,num(plan.plan.closes));
+      row('Capacity',num(plan.plan.before),num(plan.plan.after));cash('Annual gain after upkeep',0,r.cases.expected);
+      note('Planner estimate · '+money(r.cases.pessimistic)+' to '+money(r.cases.optimistic)+' per year before financing. '+(r.payback?'Estimated payback in '+r.payback+' years.':'The expected gain does not cover this investment.')+' The budget is committed now.');}
+  }else if(key==='propdeal'||key==='former'||key==='withdrawHomeBuild'||key==='withdrawRelocation'){
+    const T=JSON.parse(JSON.stringify(S)),[a,b]=id.split(':');
+    const result=key==='propdeal'?propertyDeal(T,a,$('#propFunding-'+a)?.value??u.property.funding,b?Number(b):undefined):key==='former'?formerAction(T,a,b):key==='withdrawHomeBuild'?withdrawHomeBuild(T):withdrawRelocation(T);
+    if(typeof result==='string'&&result!=='ok')return null;
+    title=key==='former'?S.world.stadiums[a].name:key==='propdeal'?st.name:'Withdraw application';
+    action=el.textContent?.trim()||'Confirm';
+    for(const [k,l] of [['clubCash','Club cash'],['ownerCash','Owner cash'],['debt','Debt']])if(F[k]!==T.finance[k]||k==='clubCash')cash(l,F[k],T.finance[k]);
+    if(key==='former'){
+      const old=S.world.stadiums[a],terms=formerTerms(S,old);
+      row('Building',old.status,b==='demolish'?'Demolished':b==='sell'?'Sold':T.world.stadiums[a]?.status||b);
+      cash('Annual upkeep before share',buildingUpkeep(old)*(FORMER_UPKEEP[old.status]??1),['sell','demolish'].includes(b)?0:buildingUpkeep(old)*(FORMER_UPKEEP[T.world.stadiums[a]?.status]??1));
+      if(b==='demolish')note('Demolition costs '+money(terms.demolition)+'. Land returns '+money(terms.land)+'. Outstanding property debt of '+money(terms.debt)+' must be repaid.');
+    }
+    if(key==='propdeal'){
+      cash('Annual stadium charge',rentFor(S,me),rentFor(T,me));
+      row('Club ownership',pct(clubStake(S,st)),pct(clubStake(T,homeOf(T,me))));
+      cash('Building debt',propertyDebt(S,st.id),propertyDebt(T,st.id));note('Ownership changes your exposure to venue revenue, debt and upkeep.');
+    }
+    row('Local sentiment',S.stadium.homeMood,T.stadium.homeMood);
+    if(key.startsWith('withdraw'))note('Sunk campaign or filing costs stay spent. Withdrawing a move does not restore lost support.');
+    else if(key==='former')note('Selling or demolishing gives up control permanently. Mothballing leaves ongoing upkeep.');
+  }
+  else if(key==='bridge'){
+    const B=buildOf(S);if(!B||B.moved)return null;
+    const a=venueOf(S,me),b=B.temp;
+    title='Where to play during construction';current='Stay';future='Move early';
+    row('Ground',a.stadium,b.stadium);row('Seats',num(a.capacity),num(b.capacity));
+    cash('Annual stadium charge',rentFor(S,me),leaseRent({...b,temporary:true,owned:false}));
+    action=id==='stay'?'Stay in '+B.from.market:'Move to '+B.destination.name;
+    row('Welcome mood before modifiers',Math.min(S.stadium.homeMood,LAME_DUCK_MOOD),TEMP_MOOD);
+    note('During construction, ticket demand at a .500 record or worse is limited to '+pct(LIMBO_DEMAND)+' of normal in both cities.');
+    note('Staying means playing in front of a departing fan base. A temporary home starts building local support. You can revise the plan until the move.');
+  }else if(key==='claim'){
+    const [cid,how]=id.split(':'),c=S.stadium.claims.find(x=>x.id===cid);if(!c)return null;
+    title=c.name;dept='Demolition claim';action=how==='pay'?'Pay claim':'Contest claim';current='Pay now';future='Contest';
+    cash('Legal fees',0,CLAIM_LEGAL);cash('Best case cost',c.ask,CLAIM_LEGAL);
+    cash('Worst case cost',c.ask,CLAIM_LEGAL+c.ask*CLAIM_PENALTY);
+    row('Local sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood-CLAIM_MOOD));
+    note('Counsel estimates a '+pct(CLAIM_COURT)+' chance of losing. Legal fees apply either way in court. Staff will pay the claim if left unanswered at season turnover.');
+  }else if(key==='proposal'){
+    const [pid,how]=id.split(':'),p=S.stadium.proposals.find(x=>x.id===pid);if(!p)return null;
+    const o=S.world.orgs[p.orgId],t=leaseTerms(o,p.preset,p.years),v=tenancyTake(S,st,o,t);
+    title=o.name;dept='Venue management';action=how==='yes'?'Authorize offer':'Reject proposal';
+    future='If accepted';row('Lease','None',t.years+' years');cash('Annual rent',0,t.rent);cash('Estimated venue net / year',0,v.net);
+    note('Approval authorizes management to send terms. The tenant may decline. A signed lease reserves '+o.games+' dates each season.');
+  }else if(key==='honorStadium'){
+    const h=u.honor;if(!h?.name||!HONOR_FORMATS[h.format])return null;
+    title='Honor a local figure';action='Rename stadium';
+    row('Name',venueOf(S,me).stadium,honorName(h.name,h.format));row('Local sentiment',S.stadium.homeMood,Math.min(100,S.stadium.homeMood+HONOR_MOOD));
+    note('No naming revenue. Replacing a memorial name with a sponsor later costs an additional '+HONOR_MOOD+' points of goodwill.');
+  }else if(['draft','gmPick','gmFinish'].includes(key)){
+    const D=S.draft;if(D.status!=='live')return null;
+    const picks=D.order.slice(D.pick).filter(x=>x.owner===me).slice(0,key==='gmFinish'?undefined:1);
+    if(!picks.length)return null;
+    const ts=picks.map(x=>rookieTerms(S,x.overall)),sum=f=>ts.reduce((a,t)=>a+f(t),0),cap=capRoom(S,me);
+    title=key==='draft'?'Draft '+(D.prospects.find(p=>p.id===id)?.name||'prospect'):'Delegate '+picks.length+' pick'+(picks.length===1?'':'s');
+    dept='Rookie contracts';action=key==='draft'?'Draft player':'Delegate picks';
+    row('Draft slots','Unfilled',picks.map(x=>'#'+x.overall).join(', '));cash('Bonuses paid by club',0,sum(t=>t.bonus));
+    cash('Annual salary added',0,sum(t=>t.salary));cash('Cap room before roster cuts',cap,cap-sum(termsHit));
+    note('Rookie terms are set by draft position. Contracts run four years. First rounders carry a fifth-year option.');
+  }else if(['promote','fillPractice','psrelease'].includes(key)){
+    const ps=practiceOf(S,me),p=ps.find(x=>x.id===id),n=PRACTICE_LIMIT-ps.length;
+    if(!p&&key!=='fillPractice')return null;
+    const a=p?capHit(p):0,b=key==='fillPractice'?n*termsHit(practiceTerms(S)):key==='promote'?S.cap.minSalary:0;
+    title=p?.name||'Fill the practice squad';dept='Roster management';action=key==='promote'?'Promote player':key==='psrelease'?'Release player':'Fill vacancies';
+    cash('Cap charge',a,b);cash('Cap room',capRoom(S,me),capRoom(S,me)+a-b);
+    note(key==='fillPractice'?n+' open positions at '+money(practiceTerms(S).salary)+' each. Staff choose available players aged 25 or younger.':key==='promote'?'Promotion uses a spot on the 53 and replaces the practice contract with a one-year minimum deal.':'The player returns to free agency and can sign elsewhere.');
+  }
+  else if(key==='askCity'){
+    title='Ask for renovation funding';dept='City Hall';action='Open talks';
+    const v=u.city,a=CITY_APPROACH[v.approach],gross=renovationGross(venueOf(S,me));
+    if(!a)return null;
+    row('Approach','No talks',a.label);cash('Public contribution requested',0,round5(gross*v.ask));
+    row('Local sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood+a.mood));
+    note('This uses your request for the season. The city may refuse, offer less or require a longer lease.'+(a.mood?' Public pressure costs goodwill even if the city refuses.':''));
+  }else if(key==='brandUnveil'){
+    const p=brandPlan(S,brandDraft(S));if(p.error)return null;
+    title='Unveil the new identity';row('Club',p.was.market+' '+p.was.nickname,p.to.market+' '+p.to.nickname);payment(p.cost,'owner');
+    row('Immediate sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood-(p.kind==='nickname'?BRAND_MOOD_HIT:0)));
+    row('First season sponsorship boost','—',pct(BRAND_LIFT[p.kind]));action='Continue';note('The lift lasts one season. Changing the name costs goodwill among existing fans.');
+  }else if(key==='delegateNaming'||key==='delegatePatch'){
+    const naming=key==='delegateNaming',m=naming?financeUi.mandate:financeUi.patchMandate;
+    if(!m)return null;
+    title=naming?'Stadium naming instructions':'Jersey sponsor instructions';action='Start talks';
+    row('Minimum per year','Unsigned',money(m.minAnnual));row('Longest term','—',m.maxYears+' years');
+    row('Excluded industries','—',m.exclude.map(k=>CATEGORY_LABEL[k]).join(', ')||'None');
+    note(m.authority==='sign'?'Your negotiator can sign without further review. Controversial sponsors can cost goodwill. Choose final approval to compare competing offers.':'You retain final approval and can compare offers before signing.');
+  }else if(key==='policyPreset'){
+    const p=POLICY_PRESETS[id];if(!p)return null;
+    title='Replace venue policies';row('Maintenance',MAINTENANCE[policyOf(st)].label,MAINTENANCE[p.maintenance].label);
+    cash('Building upkeep / year',buildingUpkeep(st),buildingUpkeep({...st,maintenance:p.maintenance}));
+    row('Staffing',STAFFING[S.stadium.ops?.staffing||'standard'].label,STAFFING[p.staffing].label);
+    row('Bookings',VENUE_STRATEGIES[strategyOf(st)].label,VENUE_STRATEGIES[p.events].label);
+    const pol=policyOfClub(S),yn=x=>x?'Automatic':'Your call';
+    row('Tenants',yn(pol.autoTenants),yn(p.autoTenants));row('Partners',yn(pol.autoPartners),yn(p.autoPartners));
+    row('Allowed sports',pol.tenants.join(', ')||'None',p.tenants.join(', ')||'None');
+    note('This replaces the individual operating settings together. Automated agreements can commit future dates without another prompt.');
+  }else if(key.startsWith('policy')){
+    const p=policyOfClub(S),kind=key.slice(6),sport=el.dataset.policySport;
+    title='Venue contract authority';
+    row('Currently allowed',p.tenants.join(', ')||'No tenant sports','Existing leases stay');
+    note('Current limits · '+money(p.mandate.minRent)+' minimum annual rent, '+p.mandate.maxYears+' years maximum.');
+    if(kind==='MaxYears')row('Maximum lease',p.mandate.maxYears+' yr',id+' yr');
+    else if(kind==='MinRent')cash('Minimum annual rent',p.mandate.minRent,Number(id));
+    else{const prev=sport?p.tenants.includes(sport):kind==='AutoPartners'?p.autoPartners:p.autoTenants;
+      row(sport||kind.slice(4)+' on autopilot',prev?'Yes':'No',el.checked?'Yes':'No');}
+    note('Automatic deals can reserve dates or sell packages without a new prompt. Leave automation off for individual approval.');
+  }else if(key==='lockrights'){
+    const open=S.league.contests.filter(c=>lockable(S,c));
+    title='Broadcast rights';const pending=open.filter(c=>c.bid);
+    row('Live bids',pending.length,pending.length);row('Markets in review',open.filter(c=>!c.locked).length,id==='open'?open.length:open.filter(c=>!c.locked&&(id==='all'?c.holder===me&&!c.bid:c.marketId!==id)).length);
+      const annual=pending.reduce((total,c)=>total+c.bid.annual,0);
+      cash('Annual fees if all live bids win',annual,annual);note('Locking passes on unbid markets in the selection. Current bids stay live and can be revised until the station decides.');
+  }else if(['gmHandles','gmhandles','dir','dirApproval','dirTrades','rosterMoves'].includes(key)){
+    title='Front office authority';const d=S.staff.directives,k=key==='dir'?id:({dirApproval:'approvalOver',dirTrades:'tradeAuthority',rosterMoves:'rosterMoves'})[key];
+    if(k&&!['approvalOver','rosterMoves','tradeAuthority'].includes(k))return null;
+    const fmt=v=>k==='approvalOver'?(v==null||v===''?'No threshold':money(Number(v))):({owner:'Owner',gm:'General manager',all:'Ask on all trades',big:'Firsts or starters',none:'No trade approval'}[v]||optionLabel(v));
+    row(k==='approvalOver'?'Owner approval above':k==='tradeAuthority'?'Trades':'Roster authority',fmt(k==='tradeAuthority'?authority(S):k?d[k]:S.cap.gmHandles?'gm':'owner'),fmt(key==='dir'?el.dataset.dirv:id));
+    row('Existing proposals',S.staff.proposals.length,'Remain pending');note('Available cap room · '+money(capRoom(S,me))+'.');note('Delegated moves can commit payroll without individual review. Existing contracts remain in effect.');
+  }else return null;
+  return {title,dept,action,rows,notes,choices,problem,current,future};
+}
+const costButtons='bridge promote psrelease draft losspolicy cafq tenantOffer tenantEnd partnerSell majorBid majorWithdraw approve extend restructure offer withdraw tag untag option hire study sellland sitechoice siterecover propdeal former claim proposal dir gmhandles lockrights'.split(' ');
+const costIds='fillPractice honorStadium gmPick gmFinish askCity delegateNaming delegatePatch brandUnveil submitBid withdrawBid authorizeVisit buyLand cancelLand devBuild renoStart withdrawHomeBuild withdrawRelocation negSubmit negAccept accept prepay'.split(' ');
+const costInputs='lossPolicy cafQuality cafPrice opsStaffing opsMaintenance venueStrategy policyOperator policyPreset policyAutoPartners policyAutoTenants policyMinRent policyMaxYears gmHandles dirApproval dirTrades rosterMoves'.split(' ');
+function displayMoney(){
+  const p=pendingMoney,q=p.quote,dialog=$('#moneyReview');
+  const alternatives=q.choices.length?'<div class="money-picks">'+q.choices.map(c=>'<button data-moneychoice="'+esc(c.value)+'" aria-pressed="'+(String(p.id)===c.value)+'">'+esc(c.label)+'</button>').join('')+'</div>':'';
+  dialog.innerHTML='<header><small>'+esc(q.dept)+'</small><h2 id="moneyTitle">'+esc(q.title)+'</h2></header>'+alternatives+
+    briefTable(['',q.current,q.future],q.rows.map(r=>r.map(esc)))+
+    q.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+(q.problem?'<p role="alert">'+esc(q.problem)+'</p>':'')+
+    '<footer><button id="moneyBack">Go back</button><button class="primary" id="moneyApply"'+(q.problem?' disabled':'')+'>'+esc(q.action)+'</button></footer>';
+  if(!dialog.open)dialog.showModal();dialog.oncancel=e=>{e.preventDefault();finishMoney(false);};
+  $('#moneyBack').focus({preventScroll:true});
+}
+function finishMoney(ok){
+  const p=pendingMoney;if(!p)return;
+  pendingMoney=null;$('#moneyReview').close();
+  if(!ok||save!==p.source||save.revision!==p.revision||p.quote.problem){if(p.input)draw();return;}
+  if(p.input&&p.quote.choices.length)p.el.value=p.id;
+  if(p.key==='cafq')p.el.dataset.cafq=p.id;
+  p.run();
+}
+function startMoney(el,input,run){
+  if(!save?.club)return false;
+  const d=el.dataset||{},k=input?(d.gd?'gd':d.policySport?'policySport':el.id?.startsWith('sitePayer-')?'sitePayer':costInputs.includes(el.id)?el.id:null):costButtons.find(k=>d[k]!=null)||(costIds.includes(el.id)?el.id:null);
+  if(!k)return false;
+  const id=k==='sitePayer'?el.id.slice(10):input?el.value:d[k]??'';
+  if(k==='gd'&&d.gd.startsWith('menu:')){
+    const item=d.gd.split(':')[1],G=save.finance.gameDay??defaultGameDay(save);
+    ui.confirm={kind:'foodReview',key:G.supplier,item,menu:{...G.menu,[item]:Number(id)}};draw();return true;
+  }
+  const q=financialQuote(save,k,id,el);if(!q)return false;
+  pendingMoney={key:k,id,el,quote:q,input,source:save,revision:save.revision,run};displayMoney();return true;
+}
+
 const app=$('#app');
 
 function saveTeamEdit(){const res=customizeClub(save,teamsUi.club,teamDraft(save));teamsUi.notice=res==='ok'?'Saved. '+teamName(teamsUi.club)+' it is.':customText(res);if(res==='ok')commit();else draw();}
@@ -18322,7 +18718,7 @@ document.addEventListener('change',e=>{
   if(d?.officefilter){officeFilters[d.officefilter]=e.target.value;draw();$('#officeHistory').open=true;}
 });
 function doJump(target){officeMessage=officeJump(save,target);viewed=latestView();tab=save.draft.status==='live'?'draft':'desk';commit();window.scrollTo(0,0);}
-document.addEventListener('click',e=>{
+document.addEventListener('click',function ownerClick(e,reviewed=false){
   if((ui.jumpOpen||ui.settingsOpen)&&!e.target.closest?.('.menu,#jumpOpen,#settingsOpen')){ui.jumpOpen=ui.settingsOpen=false;draw();}
   if(!e.target.closest?.('.find')){const r=$('#findResults');if(r&&!r.hidden)r.hidden=true;}
   if(ui.confirm&&e.target.id==='confirmPane'){ui.confirm=null;draw();}
@@ -18330,6 +18726,14 @@ document.addEventListener('click',e=>{
   if(financeUi.fund&&e.target.id==='fundPane'){financeUi.fund=null;financeUi.notice='';draw();}
   if(e.target.id==='contractPane'){contractsUi.neg=null;contractsUi.confirm=null;draw();}
   const b=e.target.closest?.('button');if(!b)return;
+  if(pendingMoney){
+    if(b.id==='moneyBack'||b.id==='moneyApply')finishMoney(b.id==='moneyApply');
+    else if(b.dataset.moneychoice!=null){
+      const p=pendingMoney;p.id=b.dataset.moneychoice;p.quote=financialQuote(save,p.key,p.id,p.el);displayMoney();
+    }
+    return;
+  }
+  if(!reviewed&&startMoney(b,false,()=>ownerClick(e,true)))return;
   if(b.dataset.brief||b.dataset.dealsign){
     const topic=b.dataset.dealsign?'city':b.dataset.brief,site=b.dataset.dealsign||b.dataset.location;
     ui.confirm={kind:'brief',topic,site};
@@ -18715,7 +19119,8 @@ document.addEventListener('click',e=>{
   if(b.id==='gmFinish'){gmFinishDraft(save,false);commit();}
 });
 app.oninput=e=>{if(e.target.dataset?.kitname){kitInput(e.target.dataset.kitname,'name',e.target.value);return;}if(e.target.dataset?.kitcolor){kitInput(e.target.dataset.kitfor,e.target.dataset.kitcolor,e.target.value);return;}if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}brandInput(e.target.id,e.target.value)||teamInput(e.target.id,e.target.value);};
-app.onchange=e=>{
+app.onchange=function ownerChange(e,reviewed=false){
+  if(!reviewed&&startMoney(e.target,true,()=>ownerChange(e,true)))return;
   if(e.target.dataset?.kit){kitInput(e.target.dataset.kitfor,e.target.dataset.kit,e.target.value);return;}
   if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}
   if(e.target.dataset?.kitcolor){kitInput(e.target.dataset.kitfor,e.target.dataset.kitcolor,e.target.value);return;}
@@ -18872,6 +19277,7 @@ document.addEventListener('input',e=>{
   res.innerHTML=hits.length?hits.map(({p,club})=>'<button data-player="'+esc(p.id)+'">'+esc(p.pos+' '+p.name)+'<small>'+esc((club?byId.get(club).abbr:'Free agent')+' · '+p.rating+' · age '+p.age)+'</small></button>').join(''):'<p class="note">'+(q.length<2?'Keep typing…':'Nobody by that name.')+'</p>';
 });
 document.addEventListener('keydown',e=>{
+  if(pendingMoney)return;
   if(e.key!=='Escape'||!(ui.jumpOpen||ui.settingsOpen||ui.confirm||draftUi.profile||financeUi.fund||contractsUi.neg||contractsUi.confirm))return;
   if(ui.jumpOpen||ui.settingsOpen||ui.confirm){ui.jumpOpen=ui.settingsOpen=false;ui.confirm=null;}else if(draftUi.profile)draftUi.profile=null;else if(financeUi.fund){financeUi.fund=null;financeUi.notice='';}else{contractsUi.neg=null;contractsUi.confirm=null;}
   draw();

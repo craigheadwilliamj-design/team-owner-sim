@@ -35,6 +35,11 @@ function loadGame(htmlPath, { storage = memoryStorage(), embedded = null, export
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   const code = scripts[scripts.length - 1][1];
   const elements = new Map();
+  const clicks = [];
+  function clickButton(dataset = {}, id = '') {
+    const button = { dataset, id, closest: selector => selector.includes('button') ? button : null };
+    for (const fn of clicks) fn({target: button});
+  }
   const document = {
     querySelector(sel) {
       if (sel === '#seed') return { textContent: seed };
@@ -43,7 +48,7 @@ function loadGame(htmlPath, { storage = memoryStorage(), embedded = null, export
       return elements.get(sel);
     },
     createElement: () => stubElement(),
-    addEventListener() {},
+    addEventListener(event, fn) { if (event === 'click') clicks.push(fn); },
     documentElement: stubElement(),
   };
   const sandbox = { document, localStorage: storage, window: { scrollTo() {}, ...windowExtras }, confirm: () => false };
@@ -52,7 +57,7 @@ function loadGame(htmlPath, { storage = memoryStorage(), embedded = null, export
   // eslint-disable-next-line no-new-func
   const run = new Function(...Object.keys(sandbox), code + exportLine);
   const api = run(...Object.values(sandbox));
-  return { api, storage, elements, html };
+  return { api, storage, elements, html, clickButton };
 }
 
 // In-memory stand-in for the db and user capabilities, enforcing the 256 KiB document limit.

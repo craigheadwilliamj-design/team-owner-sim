@@ -5104,6 +5104,36 @@ test('buying a club: it comes with the facilities it already had, some seasons o
   assert(A.rank >= 1 && A.rank <= 32);
 });
 
+test('facility rights use the in-game review on both pages and sign only once', () => {
+  for (const viaDesk of [true, false]) {
+    const {api, clickButton} = loadWithArt({exportNames:['save','newSave','claimClub','advance','officeEntry','facilitiesView','facilityNamingOffer','ui','confirmHtml','navigate','validateSave','start:()=>menuOpen=false']});
+    const S = api.save;
+    Object.assign(S, api.newSave(11));
+    api.claimClub(S,'club-06',{name:'Test',fortune:'family'});
+    api.start();
+    for(let i=0;i<3;i++)api.advance(S);
+    const entry=api.officeEntry(S,'lead'),offer=api.facilityNamingOffer(S);
+    assert.equal(entry.key,'center');
+    api.navigate(viaDesk?'desk':'facilities');
+    const review=()=>clickButton(viaDesk?{officeaction:'lead:0',case:entry.id}:{fname:'sign'});
+    review();
+    assert.equal(api.ui.confirm.kind,'facilityName');
+    assert(api.confirmHtml(S,api.ui.confirm).includes('Sign agreement'));
+    clickButton({},'confirmBack');
+    assert.equal(S.finance.facilityNaming.status,'none');
+    review();
+    clickButton({},'confirmGo');
+    clickButton({},'confirmGo');
+    assert.equal(S.finance.facilityNaming.deal.newName,offer.newName);
+    assert.equal(S.office.lead,null);
+    assert.equal(S.office.log.filter(x=>x.title===offer.newName).length,1);
+    assert.equal(S.events.filter(x=>x.type==='facilityNamed').length,1);
+    api.advance(S);
+    assert.equal(S.finance.ledger.at(-1).lines.facilityNaming,Math.round(offer.annual/20*100)/100);
+    assert.deepEqual(api.validateSave(S),[]);
+  }
+});
+
 test('naming the training facility: an offer once it is built, steady through the season, paid weekly', () => {
   const { api } = load();
   const S = api.save; S.club = 'club-06';
@@ -5121,7 +5151,7 @@ test('naming the training facility: an offer once it is built, steady through th
   assert.equal(S.finance.facilityNaming.deal.company, o.company);
   api.playWeek(S);
   assert(Math.abs(S.finance.ledger.at(-1).lines.facilityNaming - Math.round(o.annual / 20 * 100) / 100) < 1e-9);
-  assert(api.facilitiesView().includes(api.esc('Named the ' + o.newName)));
+  assert(api.facilitiesView().includes('<h3>' + api.esc(o.newName) + '</h3>'));
   assert.deepEqual(api.validateSave(S), []);
 });
 

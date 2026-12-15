@@ -10302,17 +10302,49 @@ function facilityNamingOffer(S){
   const F=S.finance,N=F.facilityNaming,season=cur(S).number,tier=tierOf(S,'facility');
   if(!S.club||!N||N.status!=='none'||N.declinedSeason===season||tier<1)return null;
   const r=steadyRng(S,'facility-naming-'+season),pool=eligibleSponsors(S,['major','mid','local']);
+  if(!pool.length)return null;
   const x=pool[randInt(r,pool.length)],pick={company:x.company,category:x.category};
   return {...pick,annual:round1((.8+.7*tier)*(.8+.2*Math.sqrt(localMetro(byId.get(S.club))))*between(r,[.9,1.1])),years:FACILITY_NAMING_YEARS,
     newName:pick.company+' Performance Center'};
+}
+function reviewFacilityName(){
+  const offer=facilityNamingOffer(save);
+  if(!offer)return;
+  ui.confirm={kind:'facilityName',offer};
+  draw();$('#confirmGo')?.focus?.();
+}
+function facilityAgreementHtml(o){
+  return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Training facility naming rights</h2>'+
+    '<p>'+esc(o.company)+' wants to rename the training facility <strong>'+esc(o.newName)+'</strong>.</p>'+
+    statRow([[m1(o.annual),'Annual fee'],[o.years+' years','Term']])+
+    '<p>The club receives payments during the regular season. You can track them under Training facility naming rights in Finances. The stadium name stays the same.</p>'+
+    '<div class="controls"><button id="confirmBack">Go back</button><button id="confirmGo" class="primary">Sign agreement</button></div></div>';
+}
+function finishFacilityName(offer){
+  const current=facilityNamingOffer(save);
+  const valid=current&&['company','annual','years','newName'].every(k=>current[k]===offer[k]);
+  const signed=valid&&signFacilityNaming(save)==='ok';
+  const message=signed?offer.newName+' · Signed for '+m1(offer.annual)+' per year for '+offer.years+' years.':'This offer changed. Review the current terms in Facilities.';
+  officeMessage=message;
+  financeUi.notice=tab==='facilities'?message:'';
+  if(signed)commit();else draw();
 }
 function signFacilityNaming(S){
   const o=facilityNamingOffer(S);if(!o)return 'unavailable';
   S.finance.facilityNaming={status:'signed',deal:{...o,season:cur(S).number}};
   record(S,'facilityNamed',{deal:o});
+  const O=officeWrite(S);
+  if(O.lead?.key==='center')O.lead=null;
+  officeLog(S,'Agreement',o.newName,'Training facility naming rights · '+m1(o.annual)+' per year for '+o.years+' years.','facilities');
   return 'ok';
 }
-function declineFacilityNaming(S){if(facilityNamingOffer(S))S.finance.facilityNaming={status:'none',declinedSeason:cur(S).number};}
+function declineFacilityNaming(S){
+  const o=facilityNamingOffer(S);if(!o)return;
+  S.finance.facilityNaming={status:'none',declinedSeason:cur(S).number};
+  const O=officeWrite(S);
+  if(O.lead?.key==='center')O.lead=null;
+  officeLog(S,'Decision',o.company,'Declined training facility naming rights for this season.','facilities');
+}
 function namingValue(S,clubId=S.club){
   const lease=venueOf(S,clubId);
   const naming=homeLease(S,clubId).temporary?1:prestigeOf(homeOf(S,clubId).components).naming;
@@ -10671,14 +10703,15 @@ function projectParts(S){
         foot+='<button class="go alt" data-fundopen="'+d.id+':refresh">'+esc(d.ages.verb+' at tier '+lv+' · '+m1(projectCost(S,d,true)))+'</button>';
     }
     if(d.id==='facility')body+=facilityNaming();
-    return '<article class="fcard'+state+'"><header><h3>'+esc(d.name)+'</h3>'+pips+'</header><div class="fbody">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':'')+'</article>';
+    const title=d.id==='facility'&&F.facilityNaming?.status==='signed'?F.facilityNaming.deal.newName:d.name;
+    return '<article class="fcard'+state+'"><header><h3>'+esc(title)+'</h3>'+pips+'</header><div class="fbody">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':'')+'</article>';
   };
   const facilityNaming=()=>{
     const FN=F.facilityNaming,o=facilityNamingOffer(S);
-    if(FN?.status==='signed'){const d=FN.deal;return '<p><b>'+esc('Named the '+d.newName)+'.</b> '+esc(m1(d.annual)+' a year, '+d.years+' year'+(d.years===1?'':'s')+' left.')+'</p>';}
+    if(FN?.status==='signed'){const d=FN.deal;return '<p><b>'+esc('Training facility · '+d.company)+'</b> '+esc(m1(d.annual)+' a year, '+d.years+' year'+(d.years===1?'':'s')+' left.')+'</p>';}
     if(!o)return FN?.declinedSeason===s.number?'<small>You passed on naming rights this year. Another sponsor will call next league year.</small>':'';
     return '<div class="offer"><p>'+esc(o.company+' offers '+m1(o.annual)+' a year for '+o.years+' years to call it the '+o.newName+'.')+'</p>'+
-      '<div class="controls"><button data-fname="sign">Sign it</button><button data-fname="decline">Not this year</button></div></div>';
+      '<div class="controls"><button data-fname="sign">Review agreement</button><button data-fname="decline">Not this year</button></div></div>';
   };
   const group=(g,only=null)=>'<div class="fcards">'+PROJECTS.filter(d=>d.group===g&&(!only||only.includes(d.id))).map(d=>F.projects.find(p=>p.id===d.id)).filter(Boolean).map(card).join('')+'</div>';
   // The funding dialog: the project's numbers and three ways to pay, each showing where the money ends up.
@@ -16873,6 +16906,7 @@ function officeStep(S,before){
 function officeAnswer(S,slot,index){
   const x=officeEntry(S,slot);
   if(!x)return 'stale';
+  if(index<0&&x.key==='center'){declineFacilityNaming(S);return 'ok';}
   if(index<0){officeClose(S,slot,slot==='lead'?'Passed on the opportunity.':'Kept current arrangements.');return 'ok';}
   const choice=x.choices[index];if(!choice?.run)return 'invalid';
   const result=choice.run();
@@ -16970,7 +17004,7 @@ function officePanel(S,x){
   const date=x.deadline===now(S)+1?'Last chance this week':'Before advancing through '+weekLabel(x.deadline);
   return '<li class="item office-proposal '+urgency(S,x)+'"><div class="what"><span class="when">'+esc(date)+'</span><small>'+esc(x.source)+'</small><strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+officeEstimate(S,x)+'<small>'+(x.optional?'Without a reply, this suggestion leaves the Desk.':'Without a reply, current arrangements continue.')+'</small></div>'+
     '<div class="acts">'+x.choices.map((v,i)=>act(i,v.label,'class="primary"')).join('')+
-    act(-1,x.optional?'Pass':'Keep current terms')+'<button data-officeinspect="'+x.slot+'">Details ›</button></div></li>';
+    act(-1,x.key==='center'?'Not this year':x.optional?'Pass':'Keep current terms')+'<button data-officeinspect="'+x.slot+'">Details ›</button></div></li>';
 }
 function officeSummary(S,items,waiting){
   const O=officeState(S),a=officeStats(S),b=O.previous,fmt=(v,k)=>v==null?'—':k==='mood'?v+'/100':k==='attendance'?v.toLocaleString('en-US'):m1(v);
@@ -17738,6 +17772,7 @@ function scoreboardCells(S){
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){
+  if(c.kind==='facilityName')return facilityAgreementHtml(c.offer);
   if(c.kind==='relocate')return relocationConfirmHtml(S);
   if(c.kind==='wear')return wearPickerHtml(S);
   if(c.kind==='homeBuild')return homeBuildConfirmHtml(S);
@@ -18069,9 +18104,9 @@ document.addEventListener('click',e=>{
     const [slot,i]=b.dataset.officeaction.split(':'),x=officeEntry(save,slot);
     if(!x||b.dataset.case!==x.id)return;
     if(x.key.startsWith('fund-')&&+i>=0){financeUi.fund={id:x.key.slice(5)};financeUi.notice='';draw();return;}
-    if(x.key==='center'&&+i>=0&&!confirm('Sign the naming agreement? '+x.detail))return;
+    if(x.key==='center'&&+i>=0){reviewFacilityName();return;}
     const result=officeAnswer(save,slot,+i);
-    officeMessage=result==='ok'?officeState(save).log[0].title+' · '+(+i<0?'No changes made.':x.key==='center'?'Agreement signed.':x.choices[i].label+' confirmed.'):'Terms changed. Please review the current proposal.';
+    officeMessage=result==='ok'?officeState(save).log[0].title+' · '+(+i<0?(x.key==='center'?'Declined for this season.':'No changes made.'):x.choices[i].label+' confirmed.'):'Terms changed. Please review the current proposal.';
     commit();return;
   }
   if(b.dataset.officeinspect){
@@ -18258,7 +18293,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.losspolicy){setLossPolicy(save,b.dataset.losspolicy);commit();}
   if(b.dataset.cafq!==undefined){setCafeteria(save,Number(b.dataset.cafq));commit();}
   if(b.dataset.decline){declineProject(save,b.dataset.decline);financeUi.notice='';financeUi.fund=null;commit();}
-  if(b.dataset.fname){if(b.dataset.fname==='sign')signFacilityNaming(save);else declineFacilityNaming(save);commit();}
+  if(b.dataset.fname){
+    if(b.dataset.fname==='sign')reviewFacilityName();
+    else if(b.dataset.fname==='decline'){declineFacilityNaming(save);financeUi.notice='';officeMessage='';commit();}
+    return;
+  }
   if(b.dataset.reopen){reopenProject(save,b.dataset.reopen);financeUi.notice='';commit();}
   if(b.id==='rollHonoree'){const H=stadiumUi.honor??={name:'',format:'memorial',rolls:0};H.name=rollHonoree(save,H.rolls++);stadiumUi.honorNotice='';draw();}
   if(b.id==='honorStadium'){const H=stadiumUi.honor;const res=honorStadium(save,H?.name,H?.format);
@@ -18316,12 +18355,13 @@ document.addEventListener('click',e=>{
   if(b.id==='menuTeams')closeMenu('teams');
   if(b.id==='menuReturn'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'menu'};draw();$('#confirmGo')?.focus?.();}else{persist();openMenu();}} // no franchise yet: nothing to lose
   if(b.id==='confirmGo'&&ui.confirm){const c=ui.confirm;ui.confirm=null;
+    if(c.kind==='facilityName'){finishFacilityName(c.offer);return;}
     if(c.kind==='menu'){persist();openMenu();}
     else if(c.kind==='art'){if(c.via==='brand')unveilBrand();else saveTeamEdit();}
     else if(c.kind==='homeBuild'){const u=stadiumUi.home,res=announceHomeBuild(save,u);u.notice=res==='ok'?'':homeBuildBlockText(res);res==='ok'?commit():draw();}
     else if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
     else if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
-  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear'].includes(k)?draw():navigate('desk');}
+  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear','facilityName'].includes(k)?draw():navigate('desk');}
   if(b.closest?.('#settingsMenu')&&ui.settingsOpen){ui.settingsOpen=false;draw();}
   if(b.id==='newSave'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'newSave'};draw();$('#confirmGo')?.focus?.();}else applyImport(newSave());}
   if(b.id==='jumpOpen'){ui.jumpOpen=!ui.jumpOpen;ui.settingsOpen=false;draw();}

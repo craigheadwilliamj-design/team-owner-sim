@@ -17452,12 +17452,186 @@ function relocationConfirmHtml(S){
     '<div class="controls"><button id="confirmBack">Not yet</button><button id="confirmGo" class="primary">File the application</button></div></div>';
 }
 const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.',invalidCity:'Another club already plays under that city name.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
+// Banner scenery uses the existing 1440 x 218 artboard. Keep the focal point
+// between the wordmark and the matchup. All geometry is fixed, never save data.
+function clubScenery(id){
+  const art=clubLandscape(id);
+  if(!art)return '';
+  // Leave the center visible and keep the mark legible against busy, high-contrast scenery.
+  const shade='shade-'+id;
+  const deep=['club-04','club-08','club-21','club-26','club-28','club-31'].includes(id);
+  return art+'<defs><linearGradient id="'+shade+'"><stop stop-color="#060c1b" stop-opacity="'+(deep ? .57:.29)+'"/>'+
+    '<stop offset=".39" stop-color="#060c1b" stop-opacity="'+(deep ? .68:.29)+'"/>'+
+    '<stop offset=".49" stop-color="#060c1b" stop-opacity="0"/></linearGradient></defs>'+
+    '<rect width="1440" height="218" fill="url(#'+shade+')"/>';
+}
+function clubLandscape(id){
+  const many=(n,draw)=>Array.from({length:n},(_,j)=>draw(j)).join('');
+  const path=(d,fill,opacity=1)=>'<path d="'+d+'" fill="'+fill+'" opacity="'+opacity+'"/>';
+  const line=(d,color,width=2,opacity=1)=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" opacity="'+opacity+'"/>';
+  const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>';
+  const group=(transform,body)=>'<g transform="'+transform+'">'+body+'</g>';
+  const sky=(c)=>many(42,j=>dot(j*229%1440,j*71%153,1+j%3*.55,c,.55));
+  const glints=(c,y)=>many(48,j=>line('M'+(j*197%1440)+' '+(y+j*19%(216-y))+'h'+(10+j%7*8),c,2,.45));
+  const rays=(x,y,c)=>many(20,j=>group('rotate('+j*18+' '+x+' '+y+')',path('M'+x+' '+y+'l-44 -910h92Z',c,.18)));
+  const skyline=(c,y)=>many(55,j=>path('M'+j*27+' '+y+'v-'+(17+j*73%68)+'h'+(28+j%4*4)+'V'+y+'Z',c,.8));
+  const star=(x,y,r,c)=>group('translate('+x+' '+y+') scale('+r/100+')',path('M0 -100L23 -31 95 -31 37 12 59 81 0 38 -59 81 -37 12 -95 -31 -23 -31Z',c));
+  const palm=(x,y,k,c)=>group('translate('+x+' '+y+') scale('+k+')',
+    path('M-9 0Q10 -72 0 -132Q22 -70 6 0Z',c)+many(7,j=>group('translate(0 -128) rotate('+(j*40-115)+')',path('M0 0Q18 -45 69 -21Q40 -24 31 -13L28 -18L27 -11Z',c))));
+  const surf=(c,y,h)=>path('M0 '+y+many(12,()=> 'q30 -'+h+' 60 0t60 0')+'V220H0Z',c);
+  const ridge=(c,y)=>path('M0 '+y+'q120 -65 215 -20t220 5t226 -5t240 -5t230 12t309 -10V220H0Z',c);
+  const bridge=(c,x,y)=>group('translate('+x+' '+y+')',
+    line('M-7 154V3H7V154M-7 43H7M-7 76H7M-7 108H7',c,6)+
+    line('M-7 0V154M7 0V154',c,5));
+  switch(id){
+    case 'club-01': // Buffalo · lake-effect thunderstorm
+      return path('M0 43L240 11 350 46 560 19 690 35 850 2 1030 36 1360 4 1440 11V0H0Z','#071f52',.65)+
+        many(20,j=>line('M'+j*79+' 60l-65 104','#b4deff',2,.19))+
+        path('M835 0L714 112 780 101 694 215 877 73 805 83 903 0Z','#ffcd40')+
+        path('M831 0L752 97 803 88 717 192 848 84 789 94 881 0Z','#fff1b4')+skyline('#092859',236);
+    case 'club-02': // Miami · sunset over Biscayne Bay
+      return path('M0 0H1440V218H0Z','#00334b',.38)+dot(774,99,80,'#ff569a')+
+        many(6,j=>line('M691 '+(94+j*12)+'h166','#087c85',2+j))+
+        skyline('#055461',206)+palm(674,201,.94,'#092c43')+palm(875,202,1.21,'#092c43')+
+        surf('#062b43',183,8)+glints('#24c5bc',189);
+    case 'club-03': // New England · compass rose and nautical chart
+      return many(14,j=>line('M0 '+(j*21)+'Q540 -30 1440 '+(j*24),'#63958e',1,.42))+
+        group('translate(797 109)',line('M-89 0a89 89 0 1 0 178 0a89 89 0 1 0 -178 0','#c5a052',2)+
+        many(40,j=>group('rotate('+j*9+')',line('M0 -88v'+(j%5?6:14),'#dbbb74',2)))+
+        many(8,j=>group('rotate('+j*45+') scale('+(j%2 ? .59:1)+')',path('M0 -101L-19 -14 0 0Z','#dabc77')+path('M0 -101L19 -14 0 0Z','#73613e')))+dot(0,0,8,'#e4c47e'));
+    case 'club-04': // New York · elevated express
+      return skyline('#783826',192)+many(9,j=>line('M0 '+(18+j*19)+'L840 115','#ffd1a0',3,.32))+
+        path('M0 191L1440 121V142L0 220Z','#102e46')+group('translate(659 41) skewY(-3)',
+        path('M-680 12H142Q168 12 181 33L215 89Q222 114 190 115H-680Z','#133d55')+
+        path('M130 25H168L197 74H130Z','#ffb661')+many(15,j=>path('M'+(82-j*55)+' 26h38v41h-38Z','#a7c9d1',.83))+
+        line('M-660 83H196M-640 93H180','#ed7621',4)+dot(198,94,7,'#fff1bc'));
+    case 'club-05': // Baltimore · Inner Harbor
+      return dot(789,105,69,'#ed9e27')+skyline('#122a4a',188)+
+        many(3,j=>group('translate('+(664+j*97)+' 156) scale('+(j===1?1:.78)+')',
+        line('M0 0L13 -81H50L61 0M3 -35H57M-28 -79H123M5 -80L23 -126L88 -80M109 -80V-46','#07182f',6)+path('M97 -51h24v12H97Z','#cd323e')))+
+        path('M0 152H1440V220H0Z','#071c38')+glints('#5b94bb',159)+many(6,j=>line('M'+(748+j*6)+' '+(160+j*9)+'h'+(90-j*11),'#ffb81c',3,.7));
+    case 'club-07': // Cleveland · steelworks on the river
+      return path('M0 0H1440V218H0Z','#380d26',.3)+dot(808,124,77,'#cb5d50')+
+        many(4,j=>group('translate('+(693+47*j)+' '+(33+j%2*24)+')',path('M0 126L5 0H23L28 126Z','#321326')+line('M5 10H23M5 24H23','#cebfb8',5,.74)))+
+        many(13,j=>path('M'+j*115+' 219v-73l76 -37v37h40v73Z','#230c1b')+line('M'+(j*115+11)+' 166h47','#fa9666',6,.68))+
+        line('M0 201H1440','#c0c0c0',5,.55);
+    case 'club-08': // Pittsburgh · riveted truss
+      return path('M0 0H1440V218H0Z','#11171e',.53)+skyline('#222831',210)+
+        many(9,j=>group('translate('+j*180+' 0)',line('M0 182L90 39 180 182M90 41V182','#10161c',19)+line('M0 178L90 35 180 178M90 38V180','#ecaa25',10)+
+        many(3,k=>line('M'+(k*30+1)+' 180V'+(176-k*47),'#dda328',4))+dot(90,41,14,'#f9b933')+dot(90,41,6,'#3c4347')))+
+        line('M0 184H1440M0 34H1440','#f3b531',9)+many(39,j=>dot(j*38,184,3,'#19191a'));
+    case 'club-09': // Houston · lunar orbit
+      return path('M0 0H1440V218H0Z','#16122d',.63)+sky('#fff2b2')+dot(794,110,75,'#ffbb42')+
+        dot(817,92,57,'#d54c21')+group('rotate(-23 794 110)',line('M613 110a181 32 0 1 0 362 0a181 32 0 1 0 -362 0','#fff3cf',3)+dot(901,136,10,'#fff4c9'))+
+        line('M0 198Q600 253 942 5','#f99b38',3,.68)+star(695,40,12,'#fff');
+    case 'club-10': // Indianapolis · checkered finish line
+      return many(5,j=>line('M0 '+(165+j*15)+'L1440 '+(10+j*15),'#62ab91',4,.44))+
+        group('translate(657 47) skewX(-19) rotate(-8)',many(8,r=>many(11,k=>(r+k)%2?'':path('M'+(k*22)+' '+(r*22)+'h22v22h-22Z','#c3d1ce',.54)))+
+        line('M-11 0V199M252 0V199','#e0e6e5',5,.8));
+    case 'club-11': // Jacksonville · river marsh and cypress
+      return dot(788,114,70,'#dea936')+ridge('#394929',166)+
+        many(9,j=>group('translate('+(635+j*43)+' 166) scale('+(j===2||j===3 ? .45:.7+j%3*.19)+')',
+        path('M-23 10Q-2 -16 -5 -66L-35 -98 -9 -84 -3 -128 7 -129 5 -78 41 -99 8 -61Q3 -19 22 10Z','#172f23')+
+        many(5,k=>dot(k*17-32,-104-k%3*12,25,'#1d3525'))))+
+        surf('#2d3823',162,4)+glints('#b49c52',168);
+    case 'club-12': // Tennessee · winding highway in the Smokies
+      return path('M0 0H1440V218H0Z','#79b5d6',.36)+dot(798,73,42,'#f2e5cc')+ridge('#47697e',113)+ridge('#334857',152)+ridge('#422c29',203)+
+        path('M759 102Q916 121 781 151T937 220H601Q521 178 731 148T759 102','#cfb290')+
+        path('M759 102Q900 121 766 151T887 220H654Q555 180 744 149T759 102','#302f34')+
+        line('M790 108q70 16 4 32M749 152q-50 9 -61 22M690 192l52 26','#f4deb5',4);
+    case 'club-14': // Kansas City · fountain and prairie sun
+      return rays(795,168,'#ffd493')+dot(795,109,63,'#d18750')+
+        many(11,j=>line('M795 150Q'+(795+(j-5)*10)+' '+(-96+Math.abs(j-5)*37)+' '+(795+(j-5)*26)+' 165','#f4d5ae',4,.84))+
+        path('M774 185L789 102H801L816 185Z','#53202a')+
+        path('M730 91H860Q795 146 730 91M666 155H924Q795 239 666 155','#541722')+line('M0 193H1440','#d4af81',6,.75);
+    case 'club-15': // Las Vegas · neon marquee
+      return skyline('#451120',202)+many(4,j=>group('translate(783 103) scale('+(1+j*.32)+')',line('M-105 0L0 -76 105 0 0 76Z',j%2?'#f13558':'#86142e',4,.95-j*.16)))+
+        many(2,j=>group('translate('+(695+175*j)+' 103)',many(11,k=>dot(0,k*14-70,3,'#faca9b'))))+
+        group('translate(783 103)',many(10,j=>group('rotate('+j*36+')',path('M0 -64L6 0H-6Z','#ed264e')))+dot(0,0,13,'#fff1c4'))+
+        line('M0 193H620L658 218M930 218L960 193H1440','#db1a42',4);
+    case 'club-16': // Los Angeles · seismic trace
+      return path('M0 0H1440V218H0Z','#282528',.54)+
+        many(12,j=>line('M0 '+j*20+'H1440','#ecc51a',1,.29))+many(72,j=>line('M'+j*20+' 0V218','#ecc51a',1,.23))+
+        skyline('#191c23',250)+line('M0 119H416L439 107 450 129 460 119H591L619 90 636 141 654 117H690L705 65 722 160 747 29 771 193 788 9 813 166 830 73 845 132 867 96 882 119H901L914 85 926 137 943 118H1440','#ffe134',6);
+    case 'club-17': // Dallas · lone star belt buckle
+      return many(2,j=>group('translate(0 '+(16+186*j)+')',line('M0 0H1440','#a6222a',18)+many(41,k=>star(k*36,0,7,'#e0cbaa'))))+
+        group('translate(794 109)',line('M-145 0L-75 -72H75L145 0 75 72H-75Z','#fcf4dc',3,.54)+
+        star(0,0,84,'#e1cba5')+star(0,0,71,'#941b31')+many(5,j=>group('rotate('+j*72+')',path('M0 0V-71L17 -22Z','#f6e7c9',.65))));
+    case 'club-18': // New York · Art Deco city at night
+      return rays(789,174,'#c992f2')+skyline('#342145',185)+
+        many(11,j=>group('translate('+(535+j*51)+' 212) scale(1 '+(j===5?1:.3+j%5*.075)+')',
+          path('M-26 6V-83H-20V-116H-14V-147H-7V-166H7V-147H14V-116H20V-83H26V6Z','#180e30')+
+          line('M0 -165V-200','#efaec8',3)+many(5,k=>line('M'+(k*7-14)+' -8V-'+(95+(2-Math.abs(k-2))*22),'#aa859a',2))))+
+        path('M0 202H1440V218H0Z','#240b24');
+    case 'club-19': // Philadelphia · honeycomb
+      return many(10,k=>many(6,j=>group('translate('+(578+k*45)+' '+(j*52+k%2*26)+')',
+        line('M-30 0L-15 -26H15L30 0 15 26H-15Z','#fcbd15',3,.42)+
+        ((k*13+j*7)%5===0?path('M-27 0L-13 -23H13L27 0 13 23H-13Z','#ffc522',.76):''))))+
+        line('M0 178H491L547 209H1440M0 189H483L534 218','#ffd257',4,.63);
+    case 'club-20': // Washington · ceremonial stripes
+      return many(7,j=>path('M0 '+(116+j*16)+'L1440 '+(6+j*16)+'v13L0 '+(129+j*16)+'Z',j%2?'#e9e8dc':'#bf1433',.3))+
+        group('translate(790 106)',many(2,j=>group('scale('+(j?-1:1)+' 1)',many(4,k=>path('M29 '+(-27+k*16)+'l'+(112-k*16)+' -27 -15 17 -95 23Z','#e7e7e5',.8))))+
+        dot(0,0,62,'#041c34')+dot(0,0,54,'#be1838')+star(0,0,50,'#fff'));
+    case 'club-21': // Chicago · tiger stripes
+      return path('M0 0H1440V218H0Z','#262142',.62)+many(14,j=>group('translate('+j*115+' 0) skewX(-21)',
+        path('M-25 0H38L16 66 4 57 -22 156 -15 73Z','#17132b',.83)+
+        path('M20 218L69 96 62 164 82 148 76 218Z','#cac5d8',.68)))+skyline('#12112a',249);
+    case 'club-23': // Green Bay · lighthouse on the bay
+      return sky('#a8d7b2')+dot(847,52,31,'#b5d7bf')+path('M763 57L300 4V143L765 69Z','#daffca',.22)+
+        path('M735 174L752 70H784L800 174ZM747 68V48L768 31 789 48V68Z','#c6d7c9')+
+        path('M745 113H791L795 140H741ZM747 49H789V68H747Z','#112e5d')+dot(763,59,8,'#fff6ad')+
+        path('M622 193L741 150H825L912 188Z','#061f26')+surf('#04295d',176,10)+glints('#7eafaf',183);
+    case 'club-24': // Minnesota · glaciers and northern lights
+      return sky('#ddf4ff')+many(15,j=>line('M0 '+(119+j*5)+'Q497 -78 703 '+(25+j*4)+'T1107 '+(25+j*3)+'T1440 60','#84d4fc',5,.28-j*.012))+
+        path('M0 205L371 157 637 183 721 94 744 108 817 52 909 156 1195 163 1440 106V220H0Z','#b2d8e9')+
+        path('M0 218L637 183 721 94 686 171 755 113 817 52 778 155 817 139 909 156 1210 179 1440 128V220Z','#513047')+
+        path('M0 198L545 158 763 204 1040 151 1440 186V220H0Z','#361229');
+    case 'club-25': // Atlanta · rising feathers
+      return dot(792,121,77,'#f99a24')+dot(792,121,56,'#ffce69')+
+        many(2,k=>group('translate(792 205) scale('+(k?-1:1)+' 1)',many(9,j=>group('rotate('+j*10+')',path('M0 0Q68 -76 80 -203Q108 -47 0 0Z',j%2?'#fc7c04':'#85162b')))))+
+        skyline('#340424',248);
+    case 'club-26': // Carolina · copperhead hourglass markings
+      return many(8,k=>group('translate('+k*205+' 0)',many(2,j=>group('translate(0 '+(j?218:0)+') scale(1 '+(j?-1:1)+')',
+        path('M-80 0H80Q9 49 19 109H-19Q-9 49 -80 0','#b55b31',.76)+path('M-53 0H53Q-2 41 8 89H-8Q2 41 -53 0','#5a2b20')+
+        line('M-78 0Q-8 49 -18 109M78 0Q8 49 18 109','#eea060',3,.9)))+
+        path('M103 53L132 109 103 165 74 109Z','#27706a',.68)));
+    case 'club-27': // New Orleans · French Quarter ironwork
+      return path('M0 0H1440V218H0Z','#340434',.7)+dot(782,105,74,'#f2b82e',.78)+
+        many(14,j=>group('translate('+j*111+' 0)',line('M0 0V218M0 82Q55 -12 111 82M0 116Q55 206 111 116','#290e2b',8)+
+        many(2,k=>group('translate('+(k?111:0)+' 102) scale('+(k?-1:1)+' 1)',line('M0 0C61 -83 77 26 35 -2C25 -10 38 -24 45 -16M0 0C61 83 77 -26 35 2C25 10 38 24 45 16','#2e102f',5)))+
+        dot(0,102,8,'#f1c052')))+line('M0 19H1440M0 198H1440','#f2c968',5);
+    case 'club-28': // Tampa Bay · successive breakers
+      return dot(786,96,70,'#89dfca')+many(3,j=>group('translate('+(-125+j*62)+' '+(78+j*42)+')',
+        path('M0 0'+many(7,()=> 'q90 52 149 -26q51 -62 107 -17q-75 -17 -56 34q12 18 40 9')+'V218H0Z',['#087780','#00534e','#042c39'][j])+
+        line('M0 0'+many(7,()=> 'q90 52 149 -26q51 -62 107 -17q-75 -17 -56 34q12 18 40 9'),'#baf6e9',4,.65)));
+    case 'club-30': // Los Angeles · Hollywood Hills at dusk
+      return path('M0 112H1440V218H0Z','#e74f2a')+dot(795,107,78,'#ff852c')+dot(795,107,60,'#fcc43c')+
+        ridge('#963044',123)+ridge('#5b1b42',163)+skyline('#2d1036',226)+
+        palm(702,207,1.27,'#240d30')+palm(846,213,.84,'#240d30')+palm(892,202,1.14,'#240d30')+
+        path('M0 170Q330 148 654 189T1440 162V218H0Z','#1f0d2b');
+    case 'club-31': // San Francisco · Golden Gate
+      return dot(785,109,69,'#ffeab3')+ridge('#805024',185)+
+        line('M0 150H1440','#191821',12)+
+        many(3,k=>group('translate('+(416+245*k)+' 0)',line('M0 26Q122 222 245 26','#1f1b21',5)+
+        many(15,j=>{const t=(j+1)/16;return line('M'+245*t+' 150V'+(26+392*t*(1-t)),'#252023',2)})))+
+        bridge('#201820',661,19)+bridge('#201820',906,19)+
+        surf('#392d30',175,5)+glints('#ffb53a',181);
+    case 'club-32': // Seattle · Space Needle above Puget Sound
+      return dot(800,94,72,'#ffd7a2',.82)+ridge('#884243',139)+skyline('#1e493c',180)+
+        many(2,j=>group('translate(785 0) scale('+(j?-1:1)+' 1)',
+        path('M-30 188Q-5 118 -18 69L-49 57 -27 49 -23 42H0V71H-9Q-1 105 -18 188Z','#122f2a')))+
+        line('M785 43V9M785 67V185','#122f2a',5)+line('M750 57H820','#ffdbac',3)+
+        surf('#112c2a',178,6)+glints('#76b199',183)+many(38,j=>line('M'+j*41+' '+(j*29%119)+'l-16 44','#ffe4bb',1,.34));
+    default:return '';
+  }
+}
+
 // Only use city-specific artwork with the original identity. Custom teams retain their own mark and colors.
 function franchiseArt(id){
   const i=['club-06','club-22','club-13','club-29'].indexOf(id);
-  if(i<0||!defaultArt(id,'wordmark'))return '';
+  if(!defaultArt(id,'wordmark'))return '';
 
-let s='',repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('')
+let s=i<0?clubScenery(id):'',repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('')
 if(i===0)s='<g stroke="#ffde7e" opacity=".32" fill="none" stroke-width="3">'+[7,184].map(y=>'<g transform="translate(0 '+y+')">'+repeat(41,j=>'<path transform="translate('+j*36+' 0)" d="M0 0H36M0 23H36M0 18H29V5H7V12H21M36 5V18"/>')+'</g>').join('')+'</g><g transform="translate(842 174) scale(.68) rotate(180 0 -110)" fill="#ffd76c" opacity=".12">'+repeat(2,k=>'<g transform="scale('+(k?-1:1)+' 1)">'+repeat(13,j=>'<path transform="rotate('+(j*6-20)+' 0 -110) translate(-97 -110) scale(.6)" d="M0 0 Q-35 -15 -28 -48 Q-6 -37 0 0 M0 0 Q22 -6 22 -34 Q8 -28 0 0"/>')+'</g>')+'</g>'
 if(i===1)s='<path fill="#26767a" opacity=".42" d="M0 150Q330 110 510 145T1000 110L1440 170V220H0Z"/>'+repeat(80,j=>'<path fill="#104132" opacity=".85" transform="translate('+j*19+' 168) scale('+(0.32+(Math.sin(j*35)+1)*.31)+')" d="M-30 0L-13 -34H-23L-9 -67H-16L0 -116L16 -67H9L23 -34H13L30 0Z"/>')+'<rect y="168" width="1440" height="52" fill="#1c747c" opacity=".58"/>'+repeat(55,j=>'<path stroke="#cee8ed" opacity=".3" d="M'+(j*137%1440)+' '+(170+j*11%50)+'h'+(22+j%6*12)+'"/>')
 if(i===2)s='<path fill="#9082c6" opacity=".48" d="M0 125L187 64L360 160L590 95L680 129L845 22L970 115L1180 63L1440 180V220H0Z"/><path fill="#c5e9ff" opacity=".68" d="M738 91L845 22L948 99L866 65L879 83L834 55L818 78L810 62Z"/><path fill="#211841" opacity=".76" d="M0 146L120 93L314 199L592 139L705 177L806 121L846 144L970 84L1210 180L1440 82V220H0Z"/>'

@@ -104,7 +104,7 @@ NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
 NAMES.push('siteWeek', 'answerSiteIssue', 'recoverTime', 'recoverable', 'setSitePayer', 'constructionPanel', 'projectProgress', 'phaseIndex', 'phasesOf', 'WORK_ISSUES', 'slipBehindBuilds', 'openSiteIssues', 'overtimeRate', 'issueTerms', 'openingLocked', 'BUILD_FLOAT', 'ISSUE_WEEKS', 'SEASON_TICKS', 'workWeek', 'openHomeStadium');
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
-  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
+  'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'franchiseArt', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
   'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'CUP_WEEK', 'PRESEASON_TICKS', 'scheduleBody', 'makePreseason', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
   'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'liveSeason', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
@@ -6619,6 +6619,22 @@ test('club art: an uploaded logo wins, and the recolor prompt and the notes say 
   assert.equal(api.logoSrc('club-01', S), PNG, 'the uploaded logo, not the default');
   assert.deepEqual(api.artRetired(S, 'club-01', { ...api.brandOf('club-01'), primary: '#226622' }), ['wordmark'], 'only the wordmark is at stake');
   assert(api.artNoteHtml(S, 'club-01').includes('Thunder wordmark is'));
+});
+
+test('club art: all 32 original identities have distinct scenery and rebrands retire it', () => {
+  const { api } = loadWithArt();
+  const scenes = new Set();
+  for (const [id, team] of api.byId) {
+    const art = api.franchiseArt(id);
+    assert(art.startsWith('<svg') && art.endsWith('</svg>'), id);
+    assert(!/NaN|undefined|<script/i.test(art), id);
+    scenes.add(art.replaceAll(id, 'club'));
+    const nickname = team.nickname;
+    team.nickname = 'Custom';
+    assert.equal(api.franchiseArt(id), '');
+    team.nickname = nickname;
+  }
+  assert.equal(scenes.size, 32);
 });
 
 test('club art: the shipped list points at files beside the page, each path carrying its hash', () => {

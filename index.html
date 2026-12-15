@@ -1294,10 +1294,182 @@ svg.kit text{font-family:var(--display);font-weight:900}
   @keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 }
 @media (max-width:480px){.ts-frame{inset:8px}.ts-eyebrow{letter-spacing:.24em}.ts-motto{letter-spacing:.32em}.title-screen{padding-top:44px}}
+/* Franchise banner and owner dashboard. Keep menu and secondary headers independent. */
+#franchiseArt{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:-1}
+#franchiseArt svg{width:100%;height:100%;display:block}
+main>header:has(#clubChip:not([hidden])){
+  background:linear-gradient(110deg,color-mix(in srgb,var(--team),black 48%),color-mix(in srgb,var(--team),black 15%) 55%,#0a101a);
+  border-bottom:4px solid var(--team2);padding:22px 20px;color:white;isolation:isolate}
+main>header .brand:has(#clubChip:not([hidden])){flex:1 1 310px}
+main>header #clubChip[data-logo="1"]{width:clamp(60px,8vw,104px);height:clamp(60px,8vw,104px);border:0;flex:none}
+main>header #brandName img.wordmark{height:clamp(44px,6vw,82px);max-width:min(260px,53vw);filter:drop-shadow(0 2px 2px #0006)}
+main>header #scoreboard:not([hidden]){order:3;width:100%;background:#0a101ae6;border:0;padding:9px 0;gap:0;border-radius:3px}
+main>header #scoreboard div{flex:1;background:none;border-right:1px solid #ffffff30}
+main>header #scoreboard div:last-child{border:0}
+main>header #scoreboard dt{color:#c2ccda}
+main>header #scoreboard dd{color:white;font:700 1.2rem var(--body);letter-spacing:0}
+main>header:has(#clubChip:not([hidden])) .clock{background:#080f19d9;border-left:3px solid var(--team2);padding:12px}
+.owner-overview .dk-hero{grid-template-columns:1fr;background:linear-gradient(115deg,color-mix(in srgb,var(--c1),black 40%),#101720)}
+.owner-overview .dk-next{background:none;padding:16px}
+.owner-overview .dk-vs{gap:12px;justify-content:center}
+.owner-overview .dk-side{display:flex;flex-direction:column;align-items:center;gap:3px}
+.owner-overview .dk-side .crest.big{width:64px;height:58px}
+.owner-overview .dk-side b{font-size:1.4rem}
+.owner-overview .dk-next{text-align:center}
+.owner-overview .dk-last{padding:14px 16px 18px}
+.owner-overview .dk-tiles{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
+.owner-overview .dk-ladder{max-height:none;background:transparent;border:0}
+#app .owner-overview h2{font:700 1.35rem var(--body);letter-spacing:0;text-transform:none}
+@media(max-width:740px){
+  main>header:has(#clubChip:not([hidden])){padding:14px 10px}
+  main>header:has(#clubChip:not([hidden])) .clock{width:100%;box-sizing:border-box;padding:8px}
+  main>header #scoreboard dd{font-size:1rem}
+  .owner-overview>aside{flex-basis:100%}
+}
+/* Setup is separate from in-season navigation. Keep settings and save controls accessible. */
+main:has(.franchise-setup) :is(.navrow,#subtabs,#clockLabel,#advance,#jumpOpen,#watchLive){display:none}
+main:has(.franchise-setup)>header{padding:12px 18px}
+main:has(.franchise-setup) #app{padding-top:12px}
+.franchise-setup .csteps{border-bottom:1px solid var(--rule);gap:15px}
+.franchise-setup .csteps button,.conference-switch button,#subtabs button{font:600 1rem var(--body);letter-spacing:0;text-transform:none;background:transparent;color:var(--muted);border:0;border-radius:0;padding:9px 12px}
+.franchise-setup .csteps .on button,.conference-switch [aria-pressed=true],#subtabs [aria-current=page]{background:transparent;color:var(--fg);box-shadow:inset 0 -3px var(--team)}
+.franchise-setup .csteps .on i{background:var(--team);color:var(--team-fg)}
+.conference-switch{display:flex;gap:4px;margin-bottom:14px}
+.conference-switch button{width:auto;min-width:88px;border:1px solid var(--rule);border-radius:4px}
+.conference-switch [aria-pressed=true]{background:var(--team);color:var(--team-fg)}
+.franchise-setup .claim-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.franchise-setup .claim-cards{grid-template-columns:1fr;gap:8px}
+.franchise-setup .claim-grid h3{text-align:center;font:700 .84rem var(--body);letter-spacing:.09em;padding:7px;background:var(--rule-soft);color:var(--fg)}
+.franchise-setup .claim-card{display:grid;grid-template-columns:clamp(42px,4vw,62px) minmax(0,1fr);grid-template-rows:1fr 1fr;text-align:left;column-gap:8px;row-gap:1px;min-height:86px;padding:8px;width:100%;border-radius:4px}
+.franchise-setup .claim-card .chip.claim{grid-row:1/3;width:100%;height:auto;aspect-ratio:1;margin:0}
+.franchise-setup .claim-card small{align-self:end;font:600 .75rem var(--body);letter-spacing:.02em}
+.franchise-setup .claim-card strong{align-self:start;font-size:clamp(.96rem,1.33vw,1.24rem);overflow-wrap:anywhere}
+.franchise-setup .cdeal{border-top:1px solid var(--rule);box-shadow:none;margin:12px 0 0}
+.franchise-setup .cdeal b{font:600 1rem var(--body);text-transform:none}
+.owner-byline{color:var(--muted);font:600 .92rem var(--body)}
+#tabs button{font:700 1rem var(--body);letter-spacing:0;text-transform:none}
+#subtabs{gap:4px;padding-top:4px;border-bottom:1px solid var(--rule)}
+#subtabs button:hover,.conference-switch button:hover{background:var(--rule-soft);color:var(--fg)}
+@media(min-width:901px) and (max-width:1170px){
+ .franchise-setup .cpick{grid-template-columns:minmax(0,1fr) 290px}
+ .franchise-setup .claim-card{display:flex;text-align:center;min-height:116px;justify-content:center}
+ .franchise-setup .claim-card :is(small,strong){align-self:center}
+ .franchise-setup .claim-card .chip.claim{width:52px;height:52px}
+}
+@media(max-width:900px){.franchise-setup .claim-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .franchise-setup .csteps{gap:0}
+ .franchise-setup .csteps button{font-size:.89rem;padding:7px 5px}
+ .franchise-setup .claim-grid{gap:6px}
+ .franchise-setup .claim-card{grid-template-columns:36px minmax(0,1fr);padding:4px;column-gap:4px}
+ .franchise-setup .cdeal{flex-wrap:wrap;gap:5px;padding:8px}
+ .franchise-setup .cdeal .go{min-width:0}
+ #tabs button{font-size:.75rem}
+}
+.franchise-setup .fortunes.small:last-of-type{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+@media(min-width:1050px){.franchise-setup .fortunes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){
+ main:has(.franchise-setup)>header .brand{flex:1}
+ main:has(.franchise-setup) #brandName{font-size:1.55rem}
+ .franchise-setup .cdeal b{min-width:90px;font-size:.86rem}
+ .franchise-setup .cdeal button{width:auto}
+}
+@media(max-width:900px){
+ .franchise-setup .cscout{scroll-margin-bottom:90px}
+ .franchise-setup .cpick{gap:12px}
+}
+/* Owner overview: compact controls, franchise banner, then weekly business. */
+main:has(.dk-dashboard){padding-top:14px}
+main:has(.dk-dashboard)>header:has(#clubChip){background:#101824;color:white;border:0;padding:10px 16px;gap:10px}
+main:has(.dk-dashboard)>header .brand:has(#clubChip){flex:0 1 auto}
+main:has(.dk-dashboard)>header .clock{padding:0;background:none;border:0;display:flex;align-items:center;gap:14px;flex-flow:row wrap;justify-content:flex-end}
+main:has(.dk-dashboard) #brandName{font:900 1.6rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+main:has(.dk-dashboard) #clockLabel{color:#e0e6ed;font:600 .83rem var(--body)}
+main:has(.dk-dashboard) #app{padding-top:16px}
+.dk-dashboard{--panel:color-mix(in srgb,var(--team) 6%,var(--surface));font-variant-numeric:tabular-nums}
+.dk-dashboard .dk-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:175px;padding:26px 3%;margin:0;border-radius:5px 5px 0 0;background:linear-gradient(110deg,color-mix(in srgb,var(--c1),black 46%),color-mix(in srgb,var(--c1),black 16%) 58%,#101726);box-shadow:inset 0 -4px var(--c2)}
+.dk-hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.dk-identity,.dk-opponent{display:flex;gap:18px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.dk-identity>div,.dk-opponent>div{min-width:0}
+.dk-identity{text-align:center;color:white;text-shadow:0 1px 3px #0009}
+.dk-identity .crest.big{width:clamp(90px,12vw,152px);height:128px}
+.dk-identity .wordmark{width:clamp(210px,28vw,365px);height:95px;object-fit:contain;display:block;filter:drop-shadow(0 3px 2px #0005)}
+.dk-identity b{font:900 2.25rem var(--display);text-transform:uppercase}
+.dk-identity p{font:700 1rem var(--body);margin-top:4px}
+.dk-opponent{flex:0 1 32%;background:#090e19df;border-left:3px solid var(--c2);padding:16px 20px}
+.dk-opponent .crest.big{width:72px;height:72px}
+.dk-opponent b,.dk-opponent small,.dk-opponent span:not(.crest){display:block}
+.dk-opponent small,.dk-metrics dt,.dk-result small{font:700 .73rem var(--body);text-transform:uppercase;letter-spacing:.09em}
+.dk-opponent b{font:700 1.25rem var(--body);margin:5px 0}
+.dk-opponent span:not(.crest){font-size:.9rem;color:#dae2ed}
+.dk-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);margin:0 0 20px;border:1px solid var(--rule);border-top:0;padding:15px 0;border-radius:0 0 5px 5px}
+.dk-metrics div{padding:0 12px;text-align:center;border-right:1px solid var(--rule)}
+.dk-metrics div:last-child{border:0}
+.dk-metrics dt,.dk-result small{color:var(--muted)}
+.dk-metrics dd{margin:4px 0 0;font:700 clamp(1rem,1.8vw,1.45rem) var(--body);overflow-wrap:anywhere}
+.dk-dashboard .owner-overview{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(340px,1fr);gap:20px}
+.dk-panel{background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:18px 20px;margin-bottom:16px;overflow-wrap:anywhere}
+.dk-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;justify-content:space-between;margin-bottom:12px}
+#app .dk-heading h2{margin:0;font:700 1.3rem var(--body)}
+.dk-heading button,.dk-division button{background:none;border:0;color:var(--link);font:600 .9rem var(--body);padding:4px 0;min-height:30px;white-space:normal}
+.dk-heading button:hover,.dk-division button:hover{text-decoration:underline}
+#app .dk-panel h3.group{background:none;border:0;color:var(--muted);padding:0;margin:15px 0 6px;font:700 .75rem var(--body);letter-spacing:.08em}
+.dk-dashboard ul.inbox{gap:0;margin:0;padding:0}
+.dk-dashboard ul.inbox li.item{background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding:16px 0;gap:12px}
+.dk-dashboard li.item .what>strong{display:block;color:var(--fg);font:700 1.08rem var(--body);text-transform:none;letter-spacing:0;margin:6px 0}
+.dk-dashboard li.item .what>small{display:block;color:var(--muted);font:400 .95rem/1.45 var(--body)}
+.dk-dashboard li.item .when{font:700 .76rem var(--body);letter-spacing:.04em;padding:3px 6px}
+.dk-dashboard li.item.expire .when{background:var(--flag);color:#171717}
+.dk-dashboard li.item .acts button,.dk-dashboard .setup-note button{font:600 .92rem var(--body);letter-spacing:0;text-transform:none;min-height:40px}
+.dk-dashboard .setup-note{margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--muted)}
+.dk-dashboard .dk-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;margin:0 0 16px}
+.dk-dashboard .dk-tile{background:var(--panel);border-top:1px solid var(--rule)}
+.dk-dashboard .dk-tile b{font:700 1.22rem var(--body)}
+.dk-division{background:none;width:100%;min-width:0}
+.dk-division :is(th,td){padding:7px 5px;text-align:right;color:var(--fg);background:none;border-color:var(--rule);font:600 .92rem var(--body)}
+.dk-division thead th{font-size:.73rem;color:var(--muted);text-transform:uppercase}
+.dk-division th:first-child{text-align:left}
+.dk-division button{display:flex;align-items:center;gap:8px;color:inherit;text-align:left}
+.dk-division .crest{width:32px;height:27px}
+.dk-division abbr{display:none;text-decoration:none}
+.dk-division tr.me{background:color-mix(in srgb,var(--team) 16%,var(--panel));box-shadow:inset 3px 0 var(--team)}
+.dk-result{padding-top:14px}
+.dk-result>div{margin-top:7px;font-size:.95rem}
+.dk-result button{margin-top:10px}
+.dk-dashboard .dk-empty{color:var(--muted);margin:10px 0}
+@media(max-width:970px){
+ .dk-dashboard .owner-overview{grid-template-columns:1fr;gap:0}
+ .dk-opponent{padding:12px;gap:10px;flex-basis:40%}
+ .dk-opponent .crest.big{width:54px;height:54px}
+ .dk-metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+ .dk-metrics div:nth-child(3){border:0}
+}
+@media(max-width:740px){
+ main:has(.dk-dashboard)>header .clock{gap:8px;justify-content:space-between}
+ main:has(.dk-dashboard)>header .advance{justify-content:flex-start}
+ .dk-dashboard .dk-hero{flex-direction:column;gap:12px;padding:20px 12px}
+ .dk-identity{gap:12px}
+ .dk-identity .wordmark{width:51vw;height:64px}
+ .dk-identity .crest.big{height:74px;width:18vw}
+ .dk-identity b{font-size:1.5rem}
+ .dk-opponent{box-sizing:border-box;width:100%;justify-content:center;flex-basis:auto}
+ .dk-opponent b{font-size:1.05rem;margin:2px 0}
+ .dk-metrics div{padding:0 3px}
+ .dk-metrics dt{font-size:.65rem;letter-spacing:.025em}
+ .dk-panel{padding:14px 12px}
+ .dk-heading button,.dk-division button{width:auto}
+ .dk-dashboard .owner-overview{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:475px){
+ .dk-division :is(td,th){padding:6px 3px;font-size:.82rem}
+ .dk-division button>span:not(.crest){display:none}
+ .dk-division abbr{display:inline}
+ .dk-division .crest{width:24px}
+}
 </style>
 </head>
 <body>
-<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
+<main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
   "name": "National Gridiron Association",
   "teams": [
@@ -6781,34 +6953,34 @@ function brandInput(id,value){
 // design bible. Saves from before owner profiles have S.owner null: no effects.
 // ---------------------------------------------------------------------------
 const FORTUNES={
-  tech:{label:'Tech founder',cash:700,edge:'Analytics: one more scouting point a week.',catch:'The old guard finds you brash: every owner starts 6 points cooler.',
+  tech:{label:'Tech founder',cash:700,edge:'+1 scouting point per week.',catch:'Owner relations −6.',
     scouting:1,relation:-6},
-  energy:{label:'Oil and gas',cash:800,edge:'The deepest pockets in the league.',catch:'Fans see a checkbook, not a fan: home mood starts at 52.',
+  energy:{label:'Oil and gas',cash:800,edge:'Highest starting cash balance.',catch:'Starting fan approval 52.',
     mood:52},
-  realestate:{label:'Real estate developer',cash:550,edge:'Stadium and facility projects cost 10% less, and city halls listen: better odds of public money.',catch:'Less cash than most.',
+  realestate:{label:'Real estate developer',cash:550,edge:'Stadium and facility costs −10%. Better prospects for public funding.',catch:'Below-average starting cash.',
     projects:.9,city:.04},
-  finance:{label:'Private equity',cash:600,edge:'Your bankers lend to the club at 4.5% instead of 6%.',catch:'"Money guy": home mood starts at 55.',
+  finance:{label:'Private equity',cash:600,edge:'Team borrowing rate reduced from 6% to 4.5%.',catch:'Starting fan approval 55.',
     rate:.045,mood:55},
-  family:{label:'Old family money',cash:500,edge:'Your family has known these owners for decades: every owner starts 10 points warmer.',catch:'A modest fortune by league standards.',
+  family:{label:'Old family money',cash:500,edge:'Owner relations +10.',catch:'Second-lowest starting cash balance.',
     relation:10},
-  media:{label:'Media mogul',cash:600,edge:'You know how to sell a broadcast: local media money up 15%.',catch:'Rival owners do not trust a reporter at the table: every owner starts 4 points cooler.',
+  media:{label:'Media mogul',cash:600,edge:'Local media revenue +15%.',catch:'Owner relations −4.',
     localMedia:.15,relation:-4},
-  local:{label:'Hometown business',cash:320,edge:'The city loves one of its own: home mood starts at 72, and local sponsors pay 8% more.',catch:'The smallest fortune in the league by far.',
+  local:{label:'Hometown business',cash:320,edge:'Starting fan approval 72. Local sponsorship revenue +8%.',catch:'Lowest starting cash balance.',
     mood:72,sponsorship:.08}
 };
 const HOMETOWN_MOOD=8;   // owning your hometown club, or moving it home
 const HOMETOWN_LEAVE=10; // extra mood hit for filing to move out of your hometown
 // Where the owner's name stood the day they bought in. One-time effects at the claim, plus city goodwill for a philanthropist.
 const REPUTATIONS={
-  clean:{label:'Unknown quantity',text:'Nobody outside your industry knows your name. No edge, no baggage.'},
-  rags:{label:'Rags to riches',text:'The fans love the story: home mood +6. The old-guard owners see new money: 5 points cooler.',mood:6,oldGuard:-5},
-  giver:{label:'Philanthropist',text:'Your foundation is known around town: home mood +4 and city halls listen. The pledge costs $40M.',cash:-40,mood:4,city:.04},
-  scandal:{label:'Shadow of a scandal',text:'You came through it richer ($100M more) but marked: home mood −8, every owner 6 points cooler.',cash:100,mood:-8,relation:-6}
+  clean:{label:'Unknown quantity',text:'No changes to cash, fan approval or owner relations.'},
+  rags:{label:'Rags to riches',text:'Fan approval +6. Relations with old-guard owners −5.',mood:6,oldGuard:-5},
+  giver:{label:'Philanthropist',text:'Fan approval +4. Greater support from city officials. Starting cash −$40M.',cash:-40,mood:4,city:.04},
+  scandal:{label:'Shadow of a scandal',text:'Starting cash +$100M. Fan approval −8. Owner relations −6.',cash:100,mood:-8,relation:-6}
 };
 // How the owner plays it in public.
 const STANCES={
-  public:{label:'Public face',text:'You stand at the podium. Wins lift home mood and losses sink it.'},
-  silent:{label:'Silent owner',text:'You stay out of the papers, and results do not touch your standing at home. But a coach is shaken when a silent owner meddles: lineup changes cost more of the coach’s trust.'}
+  public:{label:'Public face',text:'Wins raise fan approval. Losses lower it.'},
+  silent:{label:'Silent owner',text:'Results have no direct effect on your approval. Overriding lineup decisions costs more coaching trust.'}
 };
 const OWNER_AGE={min:30,max:80,start:52};
 const SUCCESSION_AGE=70;     // health scares are possible from this age, at each new season
@@ -6873,15 +7045,15 @@ function ownerSetupHtml(){
     '<label>Your name <input id="ownerName" type="text" maxlength="40" autocomplete="off" placeholder="Pat Morgan" value="'+esc(u.name)+'"></label>'+
     '<label>Age <input id="ownerAge" type="number" min="'+OWNER_AGE.min+'" max="'+OWNER_AGE.max+'" value="'+esc(u.age)+'"></label>'+
     '<label>Hometown <select id="ownerHometown">'+option('','Somewhere else',!u.hometown)+hometownOptions().map(([id,name])=>option(id,name,u.hometown===id)).join('')+'</select></label></div>'+
-    '<p><small>'+esc('Buy your hometown club and the fans start warmer (mood +'+HOMETOWN_MOOD+'). If your hometown has no club, you could bring one there someday. From '+SUCCESSION_AGE+', age brings the question of who takes over.')+'</small></p>'+
-    '<h3 class="group">Where you made your fortune</h3><div class="fortunes" role="radiogroup" aria-label="Where you made your fortune">'+
+    '<p><small>'+esc('Owning your hometown team adds '+HOMETOWN_MOOD+' points to starting fan approval. Succession planning begins at age '+SUCCESSION_AGE+'.')+'</small></p>'+
+    '<h3 class="group">Source of wealth</h3><div class="fortunes" role="radiogroup" aria-label="Source of wealth">'+
     Object.entries(FORTUNES).map(([k,f])=>'<button role="radio" data-fortune="'+esc(k)+'" aria-checked="'+(u.fortune===k)+'"><strong>'+esc(f.label)+'</strong><b>'+esc(money(f.cash))+'</b>'+
       '<span class="fpro">'+esc(f.edge)+'</span><span class="fcon">'+esc(f.catch)+'</span></button>').join('')+'</div>'+
     '<h3 class="group">Your reputation</h3><div class="fortunes small" role="radiogroup" aria-label="Your reputation">'+
     Object.entries(REPUTATIONS).map(([k,x])=>'<button role="radio" data-reputation="'+esc(k)+'" aria-checked="'+(u.reputation===k)+'"><strong>'+esc(x.label)+'</strong><span>'+esc(x.text)+'</span></button>').join('')+'</div>'+
-    '<h3 class="group">In public</h3><div class="fortunes small" role="radiogroup" aria-label="How you play it in public">'+
+    '<h3 class="group">Public profile</h3><div class="fortunes small" role="radiogroup" aria-label="Public profile">'+
     Object.entries(STANCES).map(([k,x])=>'<button role="radio" data-stance="'+esc(k)+'" aria-checked="'+(u.stance===k)+'"><strong>'+esc(x.label)+'</strong><span>'+esc(x.text)+'</span></button>').join('')+'</div>'+
-    '<p><small>'+esc('One owner in your division will see you as a rival from day one.')+'</small></p></div>';
+    '<p><small>'+esc('One divisional owner starts as your rival.')+'</small></p></div>';
 }
 
 // A public owner wears the result: a win lifts home mood a point, a loss costs one, by 17 or more it is two.
@@ -6971,7 +7143,7 @@ function ownerView(S=save){
   const T=byId.get(S.club),initials=O.name.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
   const homeText=!town?'You did not grow up in a league city.':atHome?'Hometown: '+town+'. You own the club you grew up with, and the city knows it. Moving it away would cost you more at home.':
       clubs.some(t=>t.marketId===O.hometown)?'Hometown: '+town+'. Somebody else owns the club there.':'Hometown: '+town+'. It has no club. Bring one home and the city will be glad.';
-  let html=heading('OWNER','You')+
+  let html=heading('OWNERSHIP','Owner profile')+
     '<section class="ow-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="ow-face" aria-hidden="true">'+esc(initials)+'</div><div class="ow-id"><p class="dk-kick">'+esc('Owner of the '+teamName(S.club)+' · since season '+O.since)+'</p>'+
     '<p class="ow-name">'+esc(O.name)+'</p><div class="tagrow"><span class="tag info">'+esc(f.label)+'</span><span class="tag info">'+esc(R.label)+'</span><span class="tag info">'+esc(St.label)+'</span>'+(town?'<span class="tag info">'+esc('From '+town)+'</span>':'')+'</div></div>'+
     '<div class="st-figs"><div><small>Age</small><b>'+age+'</b><span>'+esc(age>=SUCCESSION_AGE?'succession age':'years old')+'</span></div><div><small>Seasons</small><b>'+(cur(S).number-O.since+1)+'</b><span>as owner</span></div></div></section>';
@@ -11987,8 +12159,8 @@ function pendingItems(S){
   if(unbid.length){
     const names=unbid.map(C=>openMarket(C.marketId).name),following=unbid.filter(C=>(L.markets[C.marketId].fans[S.club]??0)>=10).map(C=>openMarket(C.marketId).name);
     add({id:'rights-open',title:unbid.length+(unbid.length===1?' market is':' markets are')+' taking TV offers',
-      detail:'Optional. '+names.join(', ')+'. '+(following.length?'You already have a following in '+following.join(', ')+'. ':'')+'Holding a market’s rights puts your games on its station every week and grows your fans there.',
-      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['See the markets','tab','markets'],['Lock in my offers','lockrights','all']]});
+      detail:'Optional. '+names.join(', ')+'. '+(following.length?'Existing fan base in '+following.join(', ')+'. ':'')+'Weekly broadcasts build local fan support.',
+      route:'markets',deadline:Math.min(...unbid.map(C=>C.deadlineWeek)),fate:'The stations decide without an offer from you.',actions:[['Review markets','tab','markets'],['Lock in my offers','lockrights','all']]});
   }
   const V=L.meeting;
   if(V?.status==='scheduled'&&V.kind==='move'&&!V.playerVote){const P=V.proposal,auto=playerAiVote(S,P);
@@ -12048,7 +12220,7 @@ function passedRights(S){
   const names=xs.map(C=>openMarket(C.marketId).name),held=xs.filter(C=>C.holder===S.club).map(C=>openMarket(C.marketId).name);
   return [{id:'rights-passed',title:'Passing on '+(xs.length===1?names[0]+' TV rights':xs.length+' TV markets'),
     detail:'Your offers are locked in. '+(xs.length>1?names.join(', ')+'. ':'')+(held.length?'You let '+held.join(', ')+' go. ':'')+'The stations sign their deals without an offer from you.',
-    route:'markets',deadline:Math.min(...xs.map(C=>C.deadlineWeek)),actions:[['See the markets','tab','markets']]}];
+    route:'markets',deadline:Math.min(...xs.map(C=>C.deadlineWeek)),actions:[['Review markets','tab','markets']]}];
 }
 // Where a site's work is done: the New stadium section for the owner's own city, Relocation for anywhere else.
 const siteGo=(S,id)=>homeOfferOf(S,id)?['newstadium','New stadium']:['relocation','Relocation'];
@@ -12138,7 +12310,7 @@ function decidedHtml(S,list){
 // A dispute in an inbox row: the GM's and the coach's cases, in brief.
 const consultMini=x=>x.consult?'<div class="voices mini">'+[x.consult.gm,x.consult.hc].map(v=>'<div class="voice"><small>'+esc(v.role+' · '+v.name)+'</small><p>“'+esc(v.text)+'”</p></div>').join('')+'</div>':'';
 function waitingHtml(S,list){
-  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Decided when you advance':'Decided after '+weekLabel(x.deadline)))+'</span>'+
+  return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Due this week':'Decided after '+weekLabel(x.deadline)))+'</span>'+
     '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
     x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
 }
@@ -16410,7 +16582,7 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
 const eventTag=e=>EVENT_TAGS.find(([m])=>typeof m==='string'?m===e.type:m.test(e.type))??[null,'Report','league'];
 function deskFeedHtml(S){
   const list=[...S.events].reverse().slice(0,30);
-  if(!list.length)return '<p class="dk-empty">Your staff has no reports yet.</p>';
+  if(!list.length)return '<p class="dk-empty">No recent reports.</p>';
   let html='',when=null;
   for(const e of list){
     const w=eventWhen(S,e);
@@ -16438,24 +16610,27 @@ function championCardHtml(S,s=cur(S)){
     '<div><p class="ch-kicker">'+esc((2025+s.number)+' · '+league.name)+'</p><p class="ch-title">'+esc(finalName(s.number)+' champions')+'</p>'+
     '<h2>'+(wordmarkHtml(id)||esc(t.nickname))+'</h2><p class="ch-line">'+esc(t.market+' beat the '+teamName(other)+' '+hi+'–'+lo+(g.ot?' in overtime':'')+(row?', after a '+[row.w,row.l].join('–')+(row.t?'–'+row.t:'')+' regular season':'')+'.'+(S.club===id?' Your franchise, your trophy.':''))+'</p></div></section>';
 }
-// Choose your club: a card per club, logo and name, by division. Picking one does not redraw, so nothing typed above is lost.
+// Retain the current selection when browsing the other conference.
 function claimPickerHtml(){
   const pick=byId.has(ownerUi.club)?ownerUi.club:'';
-  return '<input type="hidden" id="claimTeam" value="'+esc(pick)+'"><div class="claim-grid">'+groups.map(g=>'<section><h3>'+esc(divisionName(g[0]))+'</h3><div class="claim-cards">'+
+  const conference=ownerUi.conference||byId.get(pick)?.conference||'AGC';
+  const choices=['AGC','NGC'].map(c=>'<button data-conference="'+c+'" aria-pressed="'+(conference===c)+'">'+c+'</button>').join('');
+  return '<input type="hidden" id="claimTeam" value="'+esc(pick)+'"><div class="conference-switch" role="group" aria-label="Conference">'+choices+'</div><div class="claim-grid">'+
+    groups.map(g=>'<section data-division="'+esc(g[0].conference)+'"'+(g[0].conference===conference?'':' hidden')+'><h3>'+esc(divisionName(g[0]))+'</h3><div class="claim-cards">'+
     g.map(t=>'<button class="claim-card" data-claimpick="'+esc(t.id)+'" aria-pressed="'+(t.id===pick)+'" style="--c1:'+esc(teamMark(t))+'">'+chipHtml(t.id,'claim')+
       '<small>'+esc(t.market)+'</small><strong>'+esc(t.nickname)+'</strong></button>').join('')+'</div></section>').join('')+'</div>';
 }
 function pickClaim(id){
-  ownerUi.club=id;ownerUi.notice='';
+  ownerUi.club=id;ownerUi.conference=byId.get(id)?.conference;ownerUi.notice='';
   ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;
   try{draw();}catch{}
   const input=$('#claimTeam');if(input)input.value=id;
   try{for(const x of document.querySelectorAll('[data-claimpick]'))x.setAttribute('aria-pressed',String(x.dataset.claimpick===id));}catch{}
-  const note=$('#claimPicked');if(note)note.textContent='Your pick: '+teamName(id);
+  const note=$('#claimPicked');if(note)note.textContent=teamName(id);
 }
 // A scouting card for the club you are looking at: how good the roster is, how big the market, what you would inherit.
 function claimScoutHtml(S,id){
-  if(!byId.has(id))return '<aside class="cscout empty"><b>Pick a club</b><p>Tap any club to scout it: roster, market, cap room and who you would be up against.</p></aside>';
+  if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its roster, cap space and division rivals.</p></aside>';
   const t=byId.get(id),all=clubs.map(c=>({id:c.id,...ovr(S,c.id)}));
   const rank=key=>[...all].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.id===id)+1;
   const off=rank('offense'),def=rank('defense'),both=[...all].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).findIndex(x=>x.id===id)+1;
@@ -16476,53 +16651,84 @@ function claimScoutHtml(S,id){
 }
 function claimFlowHtml(S){
   const u=ownerUi,step=u.step==='owner'?'owner':'club',pick=byId.has(u.club)?u.club:'',f=FORTUNES[u.fortune];
-  const steps='<ol class="csteps"><li'+(step==='club'?' class="on"':'')+'><button data-claimstep="club"><i>1</i>Pick your club</button></li><li'+(step==='owner'?' class="on"':'')+'><button data-claimstep="owner"'+(pick?'':' disabled')+'><i>2</i>Who are you?</button></li></ol>';
-  const deal='<div class="cdeal">'+(pick?chipHtml(pick)+'<b id="claimPicked">'+esc('Your pick: '+teamName(pick))+'</b>':'<b id="claimPicked">Pick a club above.</b>')+
-    (f?'<span class="tag soft">'+esc(f.label+' · '+money(f.cash))+'</span>':'')+
-    (step==='club'?'<button class="go" data-claimstep="owner"'+(pick?'':' disabled')+'>Next: who are you? →</button>':'<button data-claimstep="club">← Clubs</button><button id="claim" class="go">Take ownership</button>')+'</div>';
-  return heading('FRANCHISE OWNERSHIP','Choose your club')+steps+
+  const steps='<ol class="csteps"><li'+(step==='club'?' class="on"':'')+'><button data-claimstep="club"><i>1</i>Select franchise</button></li><li'+(step==='owner'?' class="on"':'')+'><button data-claimstep="owner"'+(pick?'':' disabled')+'><i>2</i>Create owner</button></li></ol>';
+  const deal='<div class="cdeal">'+(pick?chipHtml(pick)+'<b id="claimPicked">'+esc(teamName(pick))+'</b>':'<b id="claimPicked">32 franchises · 8 divisions</b>')+
+    (step==='owner'&&f?'<span class="tag soft">'+esc('Starting cash · '+money(f.cash+(REPUTATIONS[u.reputation]?.cash??0)))+'</span>':'')+
+    (step==='club'?'<button class="go" data-claimstep="owner"'+(pick?'':' disabled')+'>Continue →</button>':'<button data-claimstep="club">← Franchises</button><button id="claim" class="go">Take ownership</button>')+'</div>';
+  return '<div class="franchise-setup">'+steps+
     '<div class="cpane"'+(step==='club'?'':' hidden')+'><div class="cpick"><div>'+claimPickerHtml()+'</div>'+claimScoutHtml(S,pick)+'</div></div>'+
     '<div class="cpane"'+(step==='owner'?'':' hidden')+'>'+ownerSetupHtml()+'</div>'+
-    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal;
+    (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'')+deal+'</div>';
 }
-function ownershipDesk(){
-  const S=save,s=cur(),id=S.club;
-  if(!id)return claimFlowHtml(S);
-  const table=standings(S),ranking=table.find(group=>group.some(r=>r.id===id)),place=ranking.findIndex(r=>r.id===id),r=ranking[place];
-  const rowOf=new Map(table.flat().map(x=>[x.id,x])),rec=x=>x?[x.w,x.l].join('–')+(x.t?'–'+x.t:''):'';
-  const games=s.weeks.flatMap((week,i)=>week.filter(g=>g.home===id||g.away===id).map(g=>({g,label:'Week '+(i+1),w:i+1})));
-  const playoffGames=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(g=>g.home===id||g.away===id).map(g=>({g,label:round.name})));
-  const all=[...games,...playoffGames],last=all.filter(x=>x.g.score).pop(),next=all.find(x=>!x.g.score);
-  const week=s.completed+1,bye=s.completed<s.weeks.length&&!games.some(x=>x.w===week);
-  const side=(club,label)=>'<div class="dk-side">'+crestHtml(club,'big')+'<b>'+esc(byId.get(club).abbr)+'</b><small>'+esc(label)+'</small></div>';
-  // The next game, face to face; after the season, what comes next on the calendar.
+// Use the same schedule for next opponent, byes and the last available replay.
+function deskSchedule(S){
+  const s=cur(S),id=S.club,mine=g=>g.home===id||g.away===id;
+  const regular=s.weeks.flatMap((week,i)=>week.filter(mine).map(g=>({g,label:'Week '+(i+1)})));
+  const playoffs=(s.postseason?.rounds??[]).flatMap(round=>round.games.filter(mine).map(g=>({g,label:round.name})));
+  const all=[...regular,...playoffs];
+  return {last:all.filter(x=>x.g.score).pop(),next:all.find(x=>!x.g.score),
+    bye:s.completed<s.weeks.length&&!s.weeks[s.completed].some(mine)};
+}
+function deskBanner(S,ranking,{next,bye}){
+  const id=S.club,t=byId.get(id),r=ranking.find(x=>x.id===id);
+  const record=x=>x.w+'–'+x.l+(x.t?'–'+x.t:'');
   let ahead;
   if(next){
-    const home=next.g.home===id||next.g.neutral,opp=next.g.home===id?next.g.away:next.g.home;
-    ahead='<div class="dk-next"><p class="dk-kick">'+esc('Next opponent · '+(bye?'Bye this week · ':'')+next.label)+'</p>'+
-      '<div class="dk-vs">'+side(id,rec(rowOf.get(id)))+'<span class="dk-at">'+(home?'vs':'at')+'</span>'+side(opp,rec(rowOf.get(opp)))+'</div>'+
-      '<p class="dk-line">'+esc((next.g.neutral?'Neutral site · ':home?'Home · ':'Away · ')+teamName(opp))+'</p></div>';
+    const g=next.g,home=g.home===id,opp=home?g.away:g.home;
+    const venue=g.neutral?'Neutral site':homeOf(S,g.home)?.name||(home?'Home':'Away');
+    ahead=crestHtml(opp,'big')+'<div><small>'+esc((bye?'Bye this week · ':'Next opponent · ')+next.label)+'</small>'+
+      '<b>'+esc((home||g.neutral?'vs. ':'at ')+teamName(opp))+'</b><span>'+esc(venue)+'</span></div>';
   }else{
-    const [icon,label,big,detail,extra]=calendarNext(S);
-    ahead='<div class="dk-next dk-cal"><p class="dk-kick">'+esc(label)+'</p><p class="dk-big">'+esc(big)+'</p>'+(detail?'<p class="dk-line">'+esc(detail)+'</p>':'')+(extra||'')+'</div>';
+    const [,label,big,detail,extra]=calendarNext(S);
+    ahead='<div><small>'+esc(label)+'</small><b>'+esc(big)+'</b><span>'+esc(detail||'')+'</span>'+(extra||'')+'</div>';
   }
-  let behind='';
+  const mark=wordmarkHtml(id);
+  const units=clubs.map(c=>ovr(S,c.id)),mine=units[clubs.findIndex(c=>c.id===id)];
+  const rank=key=>'#'+(1+units.filter(u=>u[key]>mine[key]).length);
+  const cells=[['Team cash',m1(S.finance.clubCash)],['Owner cash',m1(S.finance.ownerCash)],['Cap space',m1(capRoom(S,id))],
+    ['Fan approval',Math.round(S.stadium.homeMood)+'%'],['Offense',rank('offense')],['Defense',rank('defense')]];
+  return '<section class="dk-hero" style="'+esc(teamVars(t.primary,t.secondary))+'">'+franchiseArt(id)+
+    '<div class="dk-identity">'+crestHtml(id,'big')+'<div>'+(mark||'<b>'+esc(teamName(id))+'</b>')+
+    '<p>'+esc(record(r)+' · '+(r.w+r.l+r.t?(ranking.indexOf(r)+1)+(['st','nd','rd','th'][ranking.indexOf(r)]||'th')+' in ':'')+divisionName(t))+'</p></div></div><div class="dk-opponent">'+ahead+'</div></section>'+
+    '<dl class="dk-metrics">'+cells.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
+}
+function deskStandings(S,ranking,last){
+  const id=S.club,played=cur(S).weeks.slice(0,cur(S).completed).flat().reverse();
+  const rows=ranking.map(x=>{
+    const results=played.filter(g=>g.home===x.id||g.away===x.id).map(g=>resultText(g,x.id)[0]);
+    const end=results.findIndex(w=>w!==results[0]);
+    const streak=results.length?results[0]+(end<0?results.length:end):'—';
+    const diff=x.pf-x.pa,t=byId.get(x.id);
+    return '<tr'+(x.id===id?' class="me"':'')+'><th scope="row"><button data-id="'+esc(x.id)+'">'+crestHtml(x.id)+
+      '<span>'+esc(t.market)+'</span><abbr title="'+esc(teamName(x.id))+'">'+esc(t.abbr)+'</abbr></button></th>'+
+      [x.w,x.l,x.t,(diff>0?'+':'')+diff,streak].map(n=>'<td>'+esc(String(n))+'</td>').join('')+'</tr>';
+  }).join('');
+  let previous='';
   if(last){
-    const opp=last.g.home===id?last.g.away:last.g.home,res=resultText(last.g,id),wl=res[0];
-    behind='<div class="dk-last"><small>Last game</small><div class="dk-res">'+crestHtml(opp)+'<span class="dk-wl '+(wl==='W'?'w':wl==='L'?'l':'t')+'">'+esc(wl)+'</span><b>'+esc(res.slice(2))+'</b></div>'+
-      '<p>'+esc(last.label+' · '+(last.g.home===id||last.g.neutral?'vs. ':'at ')+teamName(opp))+'</p>'+(broadcastGame?.season===s.number?'<button id="watchLast">Watch the broadcast</button>':'')+'</div>';
+    const g=last.g,opp=g.home===id?g.away:g.home,res=resultText(g,id),wl=res[0];
+    previous='<div class="dk-result"><small>Last game · '+esc(last.label)+'</small><div><span class="dk-wl '+(wl==='W'?'w':wl==='L'?'l':'t')+'">'+esc(wl)+'</span> '+
+      '<b>'+esc(res.slice(2))+'</b> '+esc((g.home===id||g.neutral?'vs. ':'at ')+teamName(opp))+'</div>'+
+      (broadcastGame?.season===cur(S).number?'<button id="watchLast">Watch the broadcast</button>':'')+'</div>';
   }
-  const hero='<section class="dk-hero" style="'+esc(teamVars(byId.get(id).primary,byId.get(id).secondary))+'">'+ahead+behind+'</section>';
-  const ladder='<ol class="dk-ladder">'+ranking.map(x=>'<li'+(x.id===id?' class="me"':'')+'>'+crestHtml(x.id)+'<b>'+esc(byId.get(x.id).abbr)+'</b><span>'+esc(rec(x))+'</span></li>').join('')+'</ol>';
-  const tiles='<div class="dk-tiles">'+deskTile('rank','Division standing','#'+(place+1),byId.get(id).division+' · '+[r.w,r.l,r.t].join('–'),ladder)+
-    gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
+  return '<section class="dk-panel"><div class="dk-heading"><h2>'+esc(divisionName(byId.get(id)))+'</h2><button data-tab="standings">Standings ›</button></div>'+
+    '<table class="dk-division" aria-label="Division standings"><thead><tr><th>Team</th><th>W</th><th>L</th><th>T</th><th>Diff</th><th>Strk</th></tr></thead><tbody>'+rows+'</tbody></table>'+previous+'</section>';
+}
+function ownershipDesk(){
+  const S=save,id=S.club;
+  if(!id)return claimFlowHtml(S);
+  const ranking=standings(S).find(group=>group.some(r=>r.id===id));
+  const schedule=deskSchedule(S);
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
-  return heading('OWNER’S DESK'+(S.owner?' · '+S.owner.name+' · '+FORTUNES[S.owner.fortune].label:''),n?n+(n===1?' thing needs':' things need')+' your call':'All clear this week')+championCardHtml(S)+hero+tiles+
-    (ownerSetupOpen(S)?'<p class="setup-note">'+esc('Make the club yours: until you play Week 1 you can rename it, recolor it and give it a logo, free, once.')+' <button id="teamsMine">Set up your club</button></p>':'')+
-    '<div class="desk"><section>'+(decided.length?'<h2>Just decided</h2>'+decidedHtml(S,decided):'')+
-    '<h2>Needs your decision</h2>'+(n?inboxHtml(S,items):'<div class="dk-clear"><b>All clear</b><p>Nothing is waiting on you. Advance when you’re ready.</p></div>')+
-    (waiting.length?'<h2>In the works</h2><p><small>Under way over the coming weeks. You have done your part; these finish on their own.</small></p>'+waitingHtml(S,waiting):'')+'</section>'+
-    '<aside><h2>Around your club</h2>'+deskFeedHtml(S)+'<div class="controls"><button data-tab="news">League news</button><button data-tab="standings">Standings</button></div></aside></div>';
+  const tiles='<div class="dk-tiles">'+gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
+  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+championCardHtml(S)+
+    '<div class="desk owner-overview"><section><section class="dk-panel"><div class="dk-heading"><h2>Pending decisions · '+n+'</h2>'+
+    (S.owner?'<button data-tab="owner">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</button>':'')+'</div>'+
+    (n?inboxHtml(S,items):'<p class="dk-empty">No pending decisions.</p>')+
+    (ownerSetupOpen(S)?'<p class="setup-note">One free name, color or logo update before Week 1. <button id="teamsMine">Edit franchise</button></p>':'')+'</section>'+
+    (waiting.length?'<section class="dk-panel"><h2>In progress</h2>'+waitingHtml(S,waiting)+'</section>':'')+
+    (decided.length?'<section class="dk-panel"><h2>Recent decisions</h2>'+decidedHtml(S,decided)+'</section>':'')+
+    tiles+'</section><aside>'+deskStandings(S,ranking,schedule.last)+
+    '<section class="dk-panel"><div class="dk-heading"><h2>Franchise news</h2><button data-tab="news">League news ›</button></div>'+deskFeedHtml(S)+'</section></aside></div></div>';
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
 function tradesView(){
@@ -17105,7 +17311,7 @@ function playerView(){
 // Navigation: five sections, each with its own pages. A page's route is its id; the address bar shows section/page
 // (#football/depth) so back, forward and refresh work. The game broadcast is a page with no tab of its own.
 const SECTIONS=[
-  {id:'desk',label:'Desk',views:[['desk','Owner desk'],['history','Club history'],['owner','You']]},
+  {id:'desk',label:'Desk',views:[['desk','Overview'],['history','Franchise history'],['owner','Owner profile']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
   {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
@@ -17254,18 +17460,31 @@ function relocationConfirmHtml(S){
     '<div class="controls"><button id="confirmBack">Not yet</button><button id="confirmGo" class="primary">File the application</button></div></div>';
 }
 const relocationNotice=(S,code)=>({short:'You cannot cover that. Your cash and the league’s borrowing limit fall short of the total.',unavailable:'That offer is no longer open.',invalid:'That nickname is not available.',invalidCity:'Another club already plays under that city name.'}[code]??(code==='ok'?'':relocationBlockText(S,code)));
+// Only use city-specific artwork with the original identity. Custom teams retain their own mark and colors.
+function franchiseArt(id){
+  const i=['club-06','club-22','club-13','club-29'].indexOf(id);
+  if(i<0||!defaultArt(id,'wordmark'))return '';
+
+let s='',repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('')
+if(i===0)s='<g stroke="#ffde7e" opacity=".32" fill="none" stroke-width="3">'+[7,184].map(y=>'<g transform="translate(0 '+y+')">'+repeat(41,j=>'<path transform="translate('+j*36+' 0)" d="M0 0H36M0 23H36M0 18H29V5H7V12H21M36 5V18"/>')+'</g>').join('')+'</g><g transform="translate(842 174) scale(.68) rotate(180 0 -110)" fill="#ffd76c" opacity=".12">'+repeat(2,k=>'<g transform="scale('+(k?-1:1)+' 1)">'+repeat(13,j=>'<path transform="rotate('+(j*6-20)+' 0 -110) translate(-97 -110) scale(.6)" d="M0 0 Q-35 -15 -28 -48 Q-6 -37 0 0 M0 0 Q22 -6 22 -34 Q8 -28 0 0"/>')+'</g>')+'</g>'
+if(i===1)s='<path fill="#26767a" opacity=".42" d="M0 150Q330 110 510 145T1000 110L1440 170V220H0Z"/>'+repeat(80,j=>'<path fill="#104132" opacity=".85" transform="translate('+j*19+' 168) scale('+(0.32+(Math.sin(j*35)+1)*.31)+')" d="M-30 0L-13 -34H-23L-9 -67H-16L0 -116L16 -67H9L23 -34H13L30 0Z"/>')+'<rect y="168" width="1440" height="52" fill="#1c747c" opacity=".58"/>'+repeat(55,j=>'<path stroke="#cee8ed" opacity=".3" d="M'+(j*137%1440)+' '+(170+j*11%50)+'h'+(22+j%6*12)+'"/>')
+if(i===2)s='<path fill="#9082c6" opacity=".48" d="M0 125L187 64L360 160L590 95L680 129L845 22L970 115L1180 63L1440 180V220H0Z"/><path fill="#c5e9ff" opacity=".68" d="M738 91L845 22L948 99L866 65L879 83L834 55L818 78L810 62Z"/><path fill="#211841" opacity=".76" d="M0 146L120 93L314 199L592 139L705 177L806 121L846 144L970 84L1210 180L1440 82V220H0Z"/>'
+if(i===3)s=repeat(10,j=>'<rect x="704" y="'+(22+j*17)+'" width="194" height="'+(16-j*.95)+'" clip-path="url(#franchise-sun)" fill="#ffe0cb" opacity=".45"/>')+'<path fill="#480c28" d="M0 171L480 190L645 166L687 156L701 116L708 113L712 93L741 93L749 132L756 134L768 164L811 177L882 159L894 119L911 117L920 74L965 74L986 154L1440 130V220H0Z"/><path fill="#220d21" d="M0 177L367 205L707 183L861 195L1080 149L1440 176V220H0Z"/>'
+return '<svg viewBox="0 0 1440 218" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="franchise-sun"><circle cx="801" cy="116" r="94"/></clipPath></defs>'+s+'</svg>'}
 function drawHeader(){
+  const overview=tab==='desk'&&!!save.club;
+  $('#franchiseArt').innerHTML=overview?'':franchiseArt(save.club);
   const S=save,s=cur(),t=S.club&&byId.get(S.club);
   $('#brandSmall').textContent=t?t.market:league.name;
-  const name=$('#brandName'),wm=t?wordmarkHtml(S.club):'';
-  if(wm)name.innerHTML=wm;else name.textContent=t?t.nickname:'Gridiron Empire';
+  const name=$('#brandName'),wm=t&&!overview?wordmarkHtml(S.club):'';
+  if(wm)name.innerHTML=wm;else name.textContent=t&&!overview?t.nickname:'Gridiron Empire';
   if(name.dataset)name.dataset.wordmark=wm?'1':'';
-  $('#brandSmall').hidden=!!wm; // the wordmark already spells out the city
-  const chip=$('#clubChip');chip.hidden=!t;
+  $('#brandSmall').hidden=overview||!!wm; // the wordmark already spells out the city
+  const chip=$('#clubChip');chip.hidden=overview||!t;
   if(t){chip.style.backgroundColor=color(t.primary);chip.style.borderColor=color(t.secondary);}
   const logo=t?logoSrc(S.club,S):null;chip.innerHTML=logo?'<img src="'+esc(logo)+'" alt="">':'';chip.dataset.logo=logo?'1':'';
-  const board=$('#scoreboard');board.hidden=!t;
-  board.innerHTML=t?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
+  const board=$('#scoreboard');board.hidden=overview||!t;
+  board.innerHTML=t&&!overview?scoreboardCells(S).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join(''):'';
   $('#clockLabel').textContent=(2025+s.number)+': Year '+s.number+' · '+(s.tick?capital(weekLabel(s.tick)):'Preseason');
   const due=t?dueBy(S,now(S)+1).length:0,next=$('#advance');
   next.disabled=!t;
@@ -17360,7 +17579,17 @@ document.addEventListener('click',e=>{
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
   if(b.dataset.rconf){ratingsConf=b.dataset.rconf;draw();}
   if(b.dataset.rsort){ratingsSort=b.dataset.rsort;draw();}
-  if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club)pickClaim(b.dataset.claimpick);
+  if(!save.club&&['AGC','NGC'].includes(b.dataset.conference)){
+    ownerUi.conference=b.dataset.conference;
+    for(const x of document.querySelectorAll('[data-division]'))x.hidden=x.dataset.division!==ownerUi.conference;
+    for(const x of document.querySelectorAll('[data-conference]'))x.setAttribute('aria-pressed',String(x===b));
+    return;
+  }
+  if(b.dataset.claimpick&&byId.has(b.dataset.claimpick)&&!save.club){
+    pickClaim(b.dataset.claimpick);
+    document.querySelector('[data-claimpick="'+b.dataset.claimpick+'"]')?.focus?.({preventScroll:true});
+    if(window.matchMedia?.('(max-width:900px)').matches)document.querySelector('.cscout')?.scrollIntoView?.({block:'nearest'});
+  }
   if(b.dataset.claimstep&&!save.club){ownerUi.name=$('#ownerName')?.value??ownerUi.name;ownerUi.age=$('#ownerAge')?.value??ownerUi.age;ownerUi.hometown=$('#ownerHometown')?.value??ownerUi.hometown;
     ownerUi.step=b.dataset.claimstep==='owner'&&byId.has(ownerUi.club)?'owner':'club';draw();try{scrollTo(0,0);}catch{}}
   if(b.id==='claim'&&!save.club){

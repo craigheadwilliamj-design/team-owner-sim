@@ -5105,7 +5105,7 @@ test('buying a club: it comes with the facilities it already had, some seasons o
 });
 
 function decisionSetup(){
-  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw']});
+  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids']});
   const S=api.save;
   Object.assign(S,api.newSave(11));api.claimClub(S,'club-23',{name:'Test',fortune:'family'});api.start();api.draw();
   return {api,S,click:clickButton,html:()=>api.confirmHtml(S,api.ui.confirm)};
@@ -5132,6 +5132,59 @@ test('decision review shows the combined historic name and sponsor cost before s
   click({},'confirmBack');assert.equal(S.stadium.homeMood,before);assert.equal(S.finance.naming.status,'awaiting');
   click({reviewdeal:'naming'});click({},'confirmGo');
   assert.equal(S.stadium.homeMood,before-10);assert.equal(S.finance.naming.deal.moodChange,-10);
+});
+
+test('decision review changes only the roof draft until saved',()=>{
+  const {api,S,click,html}=decisionSetup();api.navigate('newstadium');
+  const site=api.focusSite(S,'home'),before=JSON.stringify([S.finance,S.stadium.designs]);
+  click({brief:'roof',location:site.id});assert(html().includes('Retractable roof'));
+  click({briefroof:'retractable'});assert.equal(api.stadiumUi.designer.draft.roof,'retractable');
+  assert.equal(JSON.stringify([S.finance,S.stadium.designs]),before);
+});
+test('decision review compares relocation sites without filing or revealing true costs',()=>{
+  const {api,S,click,html}=decisionSetup();api.navigate('relocation');
+  const first=api.focusSite(S,'away'),other=api.offersOf(S).find(o=>o.status==='open'&&o.id!==first.id);
+  const before=JSON.stringify([S.finance,S.stadium.application,S.stadium.homeMood,S.rng]);
+  click({brief:'markets',location:first.id});const view=html();assert(view.includes('Nonrefundable filing'));
+  if(!first.infraKnown){const land=S.world.sites[first.siteId],old=land.infraTrue;land.infraTrue+=700;assert.equal(html(),view);land.infraTrue=old;}
+  click({briefsite:other.id});click({briefpage:'terms'});
+  assert.equal(api.stadiumUi.focus,other.id);assert.equal(api.projectPages.away,'terms');
+  assert.equal(JSON.stringify([S.finance,S.stadium.application,S.stadium.homeMood,S.rng]),before);
+});
+test('decision review city sheet signs the offer, honors a walk and sends a separate counter',()=>{
+  const {api,S,click,html}=decisionSetup(),site=api.focusSite(S,'away');
+  assert.equal(api.openTalks(S,site.id),'ok');const D=api.dealOf(S,site.id);
+  click({dealsign:site.id});assert(html().includes('Your draft'));assert.equal(D.status,'open');
+  click({briefdeal:'sign'});assert.equal(D.status,'signed');assert.equal(site.publicOffer,D.sheet.amount);
+  const C=api.cityMood(S,site.marketId),trust=C.trust;
+  click({brief:'city',location:site.id});assert(html().includes('Tear up agreement'));click({briefdeal:'walk'});assert(C.trust<trust);
+  const other=api.offersOf(S).find(o=>o.status==='open'&&o.marketId!==site.marketId);
+  assert.equal(api.openTalks(S,other.id),'ok');click({brief:'city',location:other.id});click({briefdeal:'counter'});
+  assert.equal(api.dealOf(S,other.id).status,'waiting');
+});
+test('decision review facility comparison opens funding without spending',()=>{
+  const {api,S,click,html}=decisionSetup();api.navigate('facilities');
+  const before=S.finance.clubCash;click({brief:'capital'});assert(html().includes('Expected benefit'));
+  const id=html().match(/data-briefproject="([^"]+)"/)[1];click({briefproject:id});
+  assert.equal(api.financeUi.fund.id,id);assert(api.facilitiesView().includes('id="fundPane"'));assert.equal(S.finance.clubCash,before);
+});
+test('decision review lets the owner choose a different live sponsor',()=>{
+  const {api,S,click,html}=decisionSetup();
+  assert.equal(api.startPatch(S,{authority:'report',maxYears:8,minAnnual:1,exclude:[]}),'ok');api.processPatch(S);
+  const bids=api.competingBids(S,'patch'),other=bids.at(-1);assert(bids.length>1);
+  click({reviewdeal:'patch'});assert(html().includes('Failure risk'));click({choosebid:other.company});
+  click({},'confirmBack');assert.equal(S.finance.patch.offer.company,bids[0].company);
+  click({reviewdeal:'patch'});click({choosebid:other.company});click({},'confirmGo');
+  assert.equal(S.finance.patch.deal.company,other.company);assert.equal(S.finance.patch.deal.annual,other.annual);
+  assert.deepEqual(api.validateSave(S),[]);
+});
+
+test('decision review city renovation can be deferred or accepted',()=>{
+  const {S,click,html}=decisionSetup();
+  S.stadium.city={...S.stadium.city,status:'offer',offer:{expiresWeek:3,amount:25,extraYears:5,share:.25}};
+  click({brief:'renovation'});assert(html().includes('$25.0M'));click({},'confirmBack');
+  assert.equal(S.stadium.city.status,'offer');click({brief:'renovation'});click({},'acceptCity');
+  assert.equal(S.stadium.city.status,'agreed');
 });
 
 test('facility rights use the in-game review on both pages and sign only once', () => {

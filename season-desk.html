@@ -1468,7 +1468,12 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 .dk-dashboard .inbox .office-proposal{display:block}.dk-dashboard .office-proposal .acts{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;margin-top:12px;gap:6px}.office-proposal .what small:last-child{margin-top:5px}
 @media(max-width:760px){.dk-dashboard .office-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.office-stats button{padding:10px;border-bottom:1px solid var(--rule)}.office-stats button:last-child{grid-column:span 2}.office-stats small:empty{display:none}}
 .office-forecast{padding:9px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:5px;margin:10px 0}.office-forecast div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:.9rem;padding-top:6px}.office-forecast>small{color:var(--muted)}
-#confirmPane>div.decision-wide{max-width:760px}
+#confirmPane>div.decision-wide{max-width:900px}
+#confirmPane .market-grid .decision-scroll{max-height:30vh}
+#confirmPane .market-grid thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+#confirmPane .market-grid thead th:first-child{z-index:2}
+#confirmPane .decision-scroll tbody th:first-child{max-width:175px}
+#confirmPane .decision-wide .controls{position:sticky;bottom:0;background:var(--surface);padding:10px 0;z-index:3;display:flex;flex-wrap:wrap;gap:8px}
 #confirmPane .decision-note{background:var(--bg);border-left:4px solid var(--team);padding:12px 14px;margin:12px 0}
 #confirmPane .decision-note strong,#confirmPane .decision-note small,#confirmPane th small{display:block}
 #confirmPane .decision-note strong+small{margin-top:10px}
@@ -4649,7 +4654,7 @@ function projectWorkspace(S,scope,finance){
   const directory='<div class="wide"><table class="compare"><thead><tr>'+[['market','Market & site'],['seats','Max seats'],['offer','Public offer'],['cost','Site work']].map(([k,l])=>'<th><button data-psort="'+k+'">'+l+(projectOrder[scope]===k?(['offer','seats'].includes(k)?' ↓':' ↑'):'')+'</button></th>').join('')+'<th>Expires</th></tr></thead><tbody>'+
     rows.map(({o,market,cost})=>'<tr><td><button data-psite="'+esc(o.id)+'">'+(o.id===site.id?'✓ ':'')+esc(market+' · '+o.name)+'</button></td><td>'+o.maxSeats.toLocaleString('en-US')+'</td><td>'+m1(o.publicOffer)+'</td><td>'+m1(cost)+(o.infraKnown?' verified':' est.')+'</td><td>'+esc(o.expiresWeek==null?'—':weekLabel(o.expiresWeek))+'</td></tr>').join('')+'</tbody></table></div>';
   const bodies={sites:directory+comparePanel(S,scope),scout:focusPanel(S,scope)+'<h3>Scout the site</h3><div class="fcards rcards">'+visitPanel(S,scope)+'</div>'+stadiumParts(S).knows,terms:'<div class="fcards rcards">'+talksPanel(S,scope)+landPanel(S,scope)+'</div>',design:designerPanel(S,site),finance};
-  return summary+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
+  return summary+(home?'':'<button class="primary" data-brief="markets" data-location="'+esc(site.id)+'">Compare relocation costs & risks</button>')+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
     pages.map(([k,l])=>'<section class="projpage" aria-label="'+l+'"'+(k===projectPages[scope]?'':' hidden')+'>'+bodies[k]+'</section>').join('');
 }
 function relocationView(){
@@ -4933,7 +4938,7 @@ function designerPanel(S,site=null){
     '<tr><th>'+esc('Local building costs ×'+E.index+(E.ground!==1?', ground ×'+E.ground:''))+'</th><td>'+esc('included')+'</td></tr></tbody></table></div></details>';
   return '<div class="grouphead" id="stadium-designs"><h2>Stadium designs</h2>'+whyBox('Every part has a price: the stands by level, the seats and their finish, concourses, suites and lounges, the roof, the field, the video boards, the plaza and parking. Quality multiplies the price of its part. The ground and the local building market scale the whole bill; land and the city’s site work are priced with the site. A roof adds a season to the build. Finishes and the roof are what fans and sponsors notice.')+'</div>'+
     '<div class="fcards rcards">'+rcard('Saved designs',saved)+
-    rcard('Designer',fields+estimate+checks,'<button id="designSave"'+(errors.length?' disabled':'')+'>Keep this design</button>'+(u.notice?' <span class="fnotice">'+esc(u.notice)+'</span>':''))+'</div>';
+    rcard('Designer',(site?'<button class="primary" data-brief="roof" data-location="'+esc(site.id)+'">Compare roof options</button>':'')+fields+estimate+checks,'<button id="designSave"'+(errors.length?' disabled':'')+'>Keep this design</button>'+(u.notice?' <span class="fnotice">'+esc(u.notice)+'</span>':''))+'</div>';
 }
 // A change in the designer. Returns false for ids it does not know.
 function designerChange(id,v){
@@ -5036,7 +5041,7 @@ function cityPanel(S){
   if(C.status==='offer'){const o=C.offer;
     return rcard(title,'<span class="tag info">'+esc(capital(cityMayor(S))+' answered')+'</span>'+statRow([['$'+o.amount+'M','City pays','pos'],['$'+(gross-o.amount)+'M','Left for us'],[o.extraYears?'+'+o.extraYears+' yrs':'—','Extra lease']])+
       whyBox(cityMayor(S)+' offers $'+o.amount+'M, '+pct(o.share)+' of the cost'+(o.extraYears?', if we add '+o.extraYears+' years to the lease beyond the usual '+RENOVATION_LEASE_YEARS:'')+'. That leaves $'+(gross-o.amount)+'M for us. The offer stands through '+weekLabel(o.expiresWeek)+'.'),
-      '<button id="acceptCity" class="go">Accept the city’s money</button><button id="declineCity">Turn it down</button>');}
+      '<button data-brief="renovation" class="go">Review city funding</button>');}
   if(C.status==='agreed')return rcard(title,statRow([['$'+C.offer.amount+'M','City pays','pos'],[C.offer.extraYears?'+'+C.offer.extraYears+' yrs':'—','Extra lease']])+'<p>'+esc('The city has agreed to put $'+C.offer.amount+'M into the renovation'+(C.offer.extraYears?', for '+C.offer.extraYears+' more lease years':'')+'. Fund the rest from the renovation card.')+'</p>','',' done');
   if(C.status==='committed')return rcard(title,'<p>'+esc('The city is paying $'+C.offer.amount+'M of the renovation now under way.')+'</p>','',' done');
   if(block==='season')return rcard(title,'<p>'+esc(cityMayor(S)[0].toUpperCase()+cityMayor(S).slice(1)+' will not reopen the question this season. You can ask again next season.')+'</p>');
@@ -5072,7 +5077,7 @@ function talksPanel(S,scope='away'){
   const notice=u.notice&&u.noticeFor===site.id?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
   if(D?.status==='waiting')return rcard(title,meters+sheet(D.sheet)+tagRow(['~Waiting on '+o.title+' '+o.name,'Answer after '+weekLabel(D.dueWeek)]),'',' busy');
   if(D?.status==='signed')return rcard(title,meters+sheet(D.sheet)+tagRow(['Signed','Held to '+weekLabel(D.lapseAt-SEASON_TICKS)+', '+(2026+cur(S).number+(D.lapseAt-SEASON_TICKS>=18?1:0))])+notice,
-    '<button data-dealwalk="'+esc(site.id)+'">Tear it up</button>');
+    '<button data-brief="city" data-location="'+esc(site.id)+'">Review agreement</button>');
   if(D?.status!=='open'){
     const closed=C.closedUntil>cur(S).number;
     return rcard(title,meters+statRow([[money(site.publicOffer),'Their opening money','pos']])+(closed?tagRow(['!Not talking until next season']):'')+notice,
@@ -5095,7 +5100,7 @@ function talksPanel(S,scope='away'){
     rfield('Revenue share',pick('dealShare',DEAL_SHARES.map(x=>[x,x?pct(x)+' of naming and events':'None']),v('share')))+
     rfield('Pitch',pick('dealApproach',[['partner','As partners'],['rival','One option among others']],v('approach')))+
     rfield('Who goes',pick('dealWho',[['president',S.staff.president.name],['owner','You, in person']],v('inPerson')?'owner':'president'))+'</div>'+notice,
-    '<button class="go" data-dealsign="'+esc(site.id)+'">Sign this sheet</button><button data-dealcounter="'+esc(site.id)+'">Counter</button><button data-dealwalk="'+esc(site.id)+'">Walk away</button>');
+    '<button class="go" data-brief="city" data-location="'+esc(site.id)+'">Review offer & counter</button>');
 }
 // Buying land ahead of a move, on the Stadium tab.
 function landPanel(S,scope='away'){
@@ -10764,7 +10769,7 @@ function namingPanel(S){
   }else if(N.status==='awaiting'){
     const o=N.offer;
     naming+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms'])+
-      '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'. The stadium would become '+o.company+' '+(['Stadium','Field','Coliseum'].find(w=>lease.stadium.endsWith(w))??'Stadium')+'.')+'</p><div class="controls"><button id="signNaming" class="primary">Review agreement</button><button id="declineNaming">Turn it down</button></div>';
+      '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'. The stadium would become '+sponsoredName(o.company,lease.stadium)+'.')+'</p><div class="controls"><button id="signNaming" class="primary">Compare offers</button></div>';
   }else{
     const value=namingValue(S);
     financeUi.mandate??={minAnnual:Math.max(4,Math.round(value*.9)),maxYears:15,exclude:[],authority:'report'};
@@ -10821,7 +10826,7 @@ function patchPanel(S){
   }else if(N.status==='awaiting'){
     const o=N.offer,shady=sponsorOf(o.company)?.reputation==='shady';
     h+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
-      '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'.')+'</p><div class="controls"><button id="signPatch" class="primary">Review agreement</button><button id="declinePatch">Turn it down</button></div>';
+      '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'.')+'</p><div class="controls"><button id="signPatch" class="primary">Compare offers</button></div>';
   }else{
     const value=patchValue(S);
     financeUi.patchMandate??={minAnnual:Math.max(1,Math.round(value*.9)),maxYears:5,exclude:[],authority:'report'};
@@ -10840,7 +10845,7 @@ function facilitiesView(){
   const S=save;
   if(!S.club)return heading('FACILITIES','Choose a club first')+'<p>Take ownership on the Owner desk to see the club’s facilities.</p>';
   const PP=projectParts(S);
-  return heading('BUSINESS','Facilities')+PP.notice+'<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays.</span></div>'+PP.group('team')+
+  return heading('BUSINESS','Facilities')+PP.notice+'<button class="primary" data-brief="capital">Compare facility investments</button>'+'<div class="grouphead"><h2>Team facilities</h2><span>Go with the club wherever it plays.</span></div>'+PP.group('team')+
     '<div class="grouphead"><h2>Where players rank us</h2></div><div class="flife">'+appealPanel(S)+'</div>'+PP.fundDialog();
 }
 function financesView(){
@@ -12189,8 +12194,8 @@ function pendingItems(S){
       route:'contracts',deadline:P.kind==='fa'?P.week+1:null,fate:'The proposal lapses.',actions:[['Approve','approve',P.id],['Decline','reject',P.id]]});
   }
   const N=S.finance.naming;
-  if(N.status==='awaiting')add({id:'naming',title:'Naming-rights offer from '+N.offer.company,detail:'Your negotiator has terms for you to sign or turn down.',
-    route:'stadium',deadline:N.expiresWeek,fate:'The offer lapses.',actions:[['Review the deal','reviewdeal','naming']]});
+  if(N.status==='awaiting')add({id:'naming',title:'Naming-rights offer from '+N.offer.company,detail:'Review competing bids and the effect on local sentiment.',
+    route:'stadium',deadline:N.expiresWeek,fate:'The offer lapses.',actions:[['Compare offers','reviewdeal','naming']]});
   const CD=S.stadium.city;
   if(CD?.status==='offer')add({id:'city',title:CD.offer.retention?byId.get(S.club).market+' offers $'+CD.offer.amount+'M to keep the club':'City offer: $'+CD.offer.amount+'M toward the renovation',
     detail:CD.offer.retention?'Mayor '+CD.mayor+' will fund '+Math.round(CD.offer.share*100)+'% of a renovation if you sign '+CD.offer.extraYears+' more years and stay. Taking it '+(S.stadium.application?.status==='pending'?'withdraws your application and ':'')+'rules out a move for '+STAY_SEASONS+' seasons.':
@@ -12202,7 +12207,7 @@ function pendingItems(S){
     const [go]=siteGo(S,id),x=D.sheet;
     add({id:'deal-'+id,title:marketById(S,site.marketId).name+' answered: $'+x.amount+'M for the '+site.name,
       detail:[x.leaseYears+' years',OWNERSHIP[x.ownership].label,x.fund?'$'+x.fund+'M fund':''].filter(Boolean).join(' · '),
-      route:go,deadline:null,fate:'',actions:[['Sign','dealsign',id],['Counter','dealgo',id]]});
+      route:go,deadline:null,fate:'',actions:[['Review offer','dealsign',id],['Counter','dealgo',id]]});
   }
   const B=buildOf(S);
   if(B&&B.bridge===null)add({id:'bridge',title:'Where we play until '+B.stadium+' opens',
@@ -16939,7 +16944,7 @@ function officePending(S){
   if(x)out.push({id:x.id,title:x.title,route:x.route,deadline:x.deadline,fate:'Current arrangements continue.',office:x,
     detail:x.source+' · '+x.detail+' No reply keeps current terms.',actions:[]});
   const p=S.finance.patch;
-  if(p?.status==='awaiting')out.push({id:'patch',title:'Jersey patch offer from '+p.offer.company,detail:m1(p.offer.annual)+' per year for '+p.offer.years+' years. Review before it lapses.',route:'brand',deadline:p.expiresWeek,fate:'The offer lapses.',actions:[['Review offer','reviewdeal','patch']]});
+  if(p?.status==='awaiting')out.push({id:'patch',title:'Jersey patch offer from '+p.offer.company,detail:m1(p.offer.annual)+' per year for '+p.offer.years+' years. Review before it lapses.',route:'brand',deadline:p.expiresWeek,fate:'The offer lapses.',actions:[['Compare offers','reviewdeal','patch']]});
   return out;
 }
 function officeWaiting(S){
@@ -17026,22 +17031,100 @@ function agreementSummary(S,k,o){
     (o.category==='crypto'?'<p>Crypto sponsors carry higher failure risk. A collapse ends payments and can further damage local sentiment.</p>':'')+
     '<small>Payments begin during the regular season. Actual receipts depend on the signing date and how long the sponsor stays in business.</small>';
 }
+// Owner reviews use current site quotes, project tiers and live bids. Draft choices stay outside the save.
+const briefTable=(columns,rows)=>'<div class="decision-scroll"><table><thead><tr>'+columns.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>i?'<td>'+x+'</td>':'<th scope="row">'+x+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const briefButton=(key,val,label,active=false)=>'<button data-'+key+'="'+esc(String(val))+'" class="'+(active?'primary':'')+'">'+esc(label)+'</button>';
+const briefNote=(who,line)=>'<div class="decision-note"><small>'+esc(who)+'</small>'+esc(line)+'</div>';
+const briefPct=x=>round1(100*x)+'%';
+function decisionBrief(S,c){
+  const box=(dept,title,body,actions='')=>'<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>'+esc(dept)+'</small><h2 id="confirmTitle">'+esc(title)+'</h2>'+body+'<div class="controls"><button id="confirmBack">'+(actions?'Go back':'Close')+'</button>'+actions+'</div></div>';
+  const F=S.finance,lease=venueOf(S,S.club),home=byId.get(S.club),mood=S.stadium.homeMood;
+  if(c.topic==='renovation'){
+    const o=S.stadium.city.offer,gross=renovationGross(lease);
+    if(S.stadium.city.status!=='offer'||!o)return box('City Hall','Offer closed','');
+    return box('City Hall · through '+weekLabel(o.expiresWeek),'Renovate '+lease.stadium+'?',
+      briefTable(['Renovation','Private','With city'],[['City contribution',m1(0),m1(o.amount)],['Remaining cost',m1(gross),m1(gross-o.amount)],['Extra lease years beyond the usual '+RENOVATION_LEASE_YEARS,'0',o.extraYears||0]])+
+      briefNote('Legal',o.retention?'Accepting commits us to stay for '+STAY_SEASONS+' seasons. Any pending move is withdrawn. Local sentiment rises from '+mood+' to '+Math.min(100,mood+RETAIN_MOOD)+'.':'Accepting reserves city funds. The renovation still needs separate approval.'),
+      '<button id="declineCity">Decline offer</button><button class="primary" id="acceptCity">Accept terms</button>');
+  }
+  if(c.topic==='capital'){
+    const choices=PROJECTS.filter(d=>d.group==='team').map(d=>{
+      const p=projectOf(S,d.id),lv=levelOf(S,d.id),t=tierFor(S,d),available=t&&p&&(p.status==='proposed'||(p.status==='active'&&d.tiers));
+      const next=available?briefButton('briefproject',d.id,t.name||d.name):esc(p?.status==='active'?'Fully built':p?.status||'Unavailable');
+      return [esc(d.name)+'<br><small>'+(lv?'Tier '+lv:'No investment')+' · '+m1(recurringOf(S,d))+'/yr</small>',next,available?m1(projectCost(S,d)):'—',available?m1(t.recurring)+'/yr':'—',available?t.build+' wk':'—',available?esc(t.effect):'—'];
+    });
+    return box('Football operations','Where should we invest?',statRow([[m1(F.clubCash),'Club cash'],[m1(F.ownerCash),'Owner cash'],[m1(debtRoom(S)),'Borrowing room']])+
+      briefTable(['Department','Next investment','Cost','New upkeep','Time','Expected benefit'],choices)+briefNote('Finance','Upkeep shows the new annual total for each department. Select a project to compare funding sources before approving it.')+'<p>Injury and development effects are estimates. You can fund departments separately.</p>');
+  }
+  const site=offerById(S,c.site);
+  if(!site)return box('Development','This site is unavailable','');
+  const market=marketById(S,site.marketId),place=market.name+' · '+site.name;
+  if(c.topic==='roof'){
+    const P=stadiumUi.designer.draft,current=costEstimate(P,site),base=designOf(P);
+    const rows=Object.entries(ROOFS).map(([roof,r])=>{
+      const plan={...P,roof},E=costEstimate(plan,site),d=designOf(plan),check=stadiumChecks({components:E.parts},site.acres);
+      const label=roof===P.roof?'✓ '+esc(r.label):check.errors.length?esc(r.label):briefButton('briefroof',roof,r.label);
+      return [label+(check.errors.length?'<br><small>'+esc(check.errors.join(' '))+'</small>':''),m1(E.total),(E.total>current.total?'+':'')+m1(E.total-current.total),BUILD_SEASONS+d.seasons+' yr',choiceDelta(d.mood),briefPct(d.naming-1)];
+    });
+    return box('Stadium design · '+place,'Choose a roof', '<p>'+esc(P.name||'Draft')+' · '+current.seats.toLocaleString('en-US')+' seats · '+esc(ROOFS[P.roof].label)+' in draft</p>'+
+      briefTable(['Roof','Build','Change','Work','Opening mood¹','Naming premium'],rows)+
+      briefNote('Finance','The draft build alone costs '+m1(current.total)+'. Owner cash and borrowing room total '+m1(round2(F.ownerCash+debtRoom(S)))+' before public funding.')+briefNote('Development','Selecting a roof changes the draft only. Keep the design to use it in your project. Land, site work and financing are separate.')+
+      '<small>¹ Design contribution to opening sentiment, including finishes. Naming premiums affect future bids. Current draft premium is '+briefPct(base.naming-1)+'.</small>');
+  }
+  if(c.topic==='markets'){
+    const u=stadiumUi.reloc,D=designChoice(S,u.design)||'standard',A=relocationCosts(S,site,true,S.club,D),b=u.nickname&&u.nickname!=='keep'?REBRAND_COST:0;
+    const hit=FILED_MOOD_HIT+(S.owner?.hometown===home.marketId?HOMETOWN_LEAVE:0);
+    const rows=offersOf(S).filter(o=>o.status==='open').sort((a,b)=>Number(b.id===site.id)-Number(a.id===site.id)||marketById(S,a.marketId).name.localeCompare(marketById(S,b.marketId).name)).map(o=>{
+      const m=marketById(S,o.marketId),q=relocationCosts(S,o,true,S.club,D);
+      return [o.id===site.id?'✓ '+esc(m.name):briefButton('briefsite',o.id,m.name),esc(o.name),round2(m.metro)+'M',designSeats(o,D).toLocaleString('en-US'),m1(q.publicMoney),m1(round2(q.total+RELOCATION_FILING+b))+(o.infraKnown?'':' est.')];
+    });
+    return box('Relocation · '+designOf(D).label,'Stay in '+home.market+' or move?',briefNote('Current home',lease.stadium+' · '+homeMetro(home.marketId)+'M metro · '+lease.yearsLeft+' lease years remaining · local sentiment '+mood+'/100')+
+      '<div class="market-grid">'+briefTable(['Market','Site','Metro','Seats','City funds','Your total'],rows)+'</div>'+
+      '<h3>'+esc(place)+'</h3>'+briefTable(['Moving costs','Estimate'],[['Stadium after public funds, including land, site work and commitments',m1(A.stadium)],['League fee',m1(A.fee)],['Lease exit',m1(A.exit)],['Rebrand',m1(b)],['Nonrefundable filing',m1(RELOCATION_FILING)],['Total including filing',m1(round2(A.total+RELOCATION_FILING+b))]])+
+      briefNote('League affairs','Filing goes public immediately. Home sentiment falls from '+mood+' to '+Math.max(0,mood-hit)+' even if you withdraw. Approval requires '+VOTE_THRESHOLD+' of 32 votes.')+
+      '<p>Switch markets to compare sites. Estimates use the same design and identity choice. A site study can verify costs. No application is filed here.</p>',
+      briefButton('briefpage','scout','Scout site')+briefButton('briefpage','terms','Negotiate')+briefButton('briefpage','finance','Review application',true));
+  }
+  const D=dealOf(S,site.id),x=D?.sheet,C=cityMood(S,site.marketId);
+  if(!x)return box('City negotiations','Talks have closed','');
+  const v=c.counter,terms=[['Public money',m1(x.amount),m1(round5(v.ask))],['Lease',x.leaseYears+' yrs',v.leaseYears+' yrs'],['Ownership',esc(OWNERSHIP[x.ownership].short),esc(OWNERSHIP[v.ownership].short)],['Community fund',m1(x.fund),m1(v.fund)],['Local camp and HQ',x.local?'Yes':'No',v.local?'Yes':'No'],['City share of naming and events',briefPct(x.share),briefPct(v.share)],['Funding less community fund',m1(x.amount-x.fund),m1(round5(v.ask)-v.fund)]];
+  const signed=D.status==='signed';
+  return box('City negotiations · '+place,signed?'End the agreement?':'Review the city’s terms',
+    statRow([[m1(D.base),'Opening funding'],[C.trust+'/100','Trust'],[C.patience+'/100','Patience']])+
+    briefTable(signed?['Term','Signed']:['Term','City offer','Your draft'],signed?terms.map(r=>r.slice(0,2)):terms)+
+    (signed?briefNote('Legal','Walking away restores the opening funding and costs up to '+DEAL_TRUST.walk+' points of trust.'):briefNote('Government relations',(v.inPerson?'You':'Your representative')+' will '+(v.approach==='rival'?'present this as one of several options. '+(talkCredible(S,site)?'You have evidence of another site.':'You have no documented alternative. The city could call your bluff.'):'approach the city as a partner.')+' Expect a reply in '+DEAL_WEEKS+(DEAL_WEEKS===1?' week.':' weeks.')+(v.inPerson?' Attending builds trust but the press may hear about the meeting.':''))+'<p>Signing locks in the city column. You still need to approve the project. Go back to edit your draft or walk away to end talks.</p>'),
+    briefButton('briefdeal','walk',signed?'Tear up agreement':'End talks')+(signed?'':briefButton('briefdeal','counter','Send counter')+briefButton('briefdeal','sign','Sign city offer',true)));
+}
+function competingBids(S,k){
+  const N=S.finance[k];
+  if(N.status!=='awaiting')return [];
+  const bids=N.bidders?.length&&N.mandate?namingOffers(N):[N.offer];
+  return bids.filter(o=>!S.league.collapsed?.[o.company]&&!clubSponsors(S).includes(o.company));
+}
 function sponsorReview(S,c){
-  const k=c.sponsor,N=S.finance[k],o=c.offer;
-  return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">'+(k==='naming'?'Stadium naming rights':'Jersey sponsorship')+'</h2><p>'+esc(o.company+' · '+CATEGORY_LABEL[o.category]+' · through '+weekLabel(N.expiresWeek))+'</p>'+
-    (N.outside?'<p>'+esc('Outside your instructions · '+o.reason)+'</p>':'')+agreementSummary(S,k,o)+
-    '<div class="controls"><button id="confirmBack">Decide later</button><button data-sponsorpass="1">Decline offer</button><button class="primary" id="confirmGo">Sign agreement</button></div></div>';
+  const k=c.sponsor,N=S.finance[k],o=c.offer,bids=competingBids(S,k);
+  const rows=bids.map(v=>{
+    const b=brandImpact(S,k,v),rep=sponsorOf(v.company)?.reputation;
+    return [briefButton('choosebid',v.company,(o.company===v.company?'✓ ':'')+v.company,o.company===v.company)+(v.reason?'<br><small>Outside instructions</small>':''),esc(CATEGORY_LABEL[v.category]),m1(v.annual),v.years+' yr',m1(round2(v.annual*v.years)),choiceDelta(b.change),v.category==='crypto'?'High':rep==='shady'?'Elevated':rep==='clean'?'Low':'Moderate'];
+  });
+  return '<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>Commercial operations · through '+esc(weekLabel(N.expiresWeek))+'</small><h2 id="confirmTitle">'+(k==='naming'?'Stadium naming rights':'Jersey sponsorship')+'</h2>'+
+    (rows.length>1?briefTable(['Bidder','Industry','Annual','Term','Gross','Mood','Failure risk'],rows):'')+
+    (rows.length>1?briefNote('Commercial operations','Highest annual bid · '+bids[0].company+'. Smallest immediate fan backlash · '+[...bids].sort((a,b)=>brandImpact(S,k,b).change-brandImpact(S,k,a).change)[0].company+'.'):'')+'<h3>'+esc(o.company+' · '+CATEGORY_LABEL[o.category])+'</h3>'+
+    (o.reason?briefNote('Outside your instructions',o.reason):'')+agreementSummary(S,k,o)+
+    '<div class="controls"><button id="confirmBack">Decide later</button><button data-sponsorpass="1">Decline all offers</button><button class="primary" id="confirmGo">'+(o.reason?'Override and sign':'Sign agreement')+'</button></div></div>';
 }
 function showSponsor(k){
   const N=save.finance[k];if(N.status!=='awaiting')return;
-  ui.confirm={kind:'sponsor',sponsor:k,offer:{...N.offer}};draw();$('#confirmBack')?.focus?.();
+  const bids=competingBids(save,k);ui.confirm={kind:'sponsor',sponsor:k,offer:{...(bids.find(o=>o.company===N.offer.company)||bids[0]||N.offer)}};draw();$('#confirmBack')?.focus?.();
 }
 function resolveSponsor(c,accept){
   const k=c.sponsor,N=save.finance[k];ui.confirm=null;
-  if(N.status!=='awaiting'||!['company','annual','years','category'].every(key=>N.offer[key]===c.offer[key])){draw();return;}
-  const b=brandImpact(save,k,N.offer);
-  if(accept)approveSponsorTalks(save,k);else declineSponsorTalks(save,k);
-  officeMessage=accept?b.next+' · local sentiment '+b.before+' → '+b.after+'.':c.offer.company+' offer declined.';
+  const offer=competingBids(save,k).find(o=>['company','annual','years','category','reason'].every(key=>o[key]===c.offer[key]));
+  if(!accept){declineSponsorTalks(save,k);officeMessage='All offers declined.';commit();return;}
+  if(!offer){draw();return;}
+  const b=brandImpact(save,k,offer);
+  signSponsorTalks(save,k,offer,false);
+  officeMessage=b.next+' · local sentiment '+b.before+' → '+b.after+'.';
   commit();
 }
 function foodReaction(G,foodRatio){
@@ -17907,6 +17990,7 @@ function scoreboardCells(S){
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){
+  if(c.kind==='brief')return decisionBrief(S,c);
   if(c.kind==='foodReview')return foodReview(S,c);
   if(c.kind==='proposal')return proposalReview(S,c);
   if(c.kind==='sponsor')return sponsorReview(S,c);
@@ -18238,6 +18322,41 @@ document.addEventListener('click',e=>{
   if(financeUi.fund&&e.target.id==='fundPane'){financeUi.fund=null;financeUi.notice='';draw();}
   if(e.target.id==='contractPane'){contractsUi.neg=null;contractsUi.confirm=null;draw();}
   const b=e.target.closest?.('button');if(!b)return;
+  if(b.dataset.brief||b.dataset.dealsign){
+    const topic=b.dataset.dealsign?'city':b.dataset.brief,site=b.dataset.dealsign||b.dataset.location;
+    ui.confirm={kind:'brief',topic,site};
+    if(topic==='city'){
+      const D=dealOf(save,site),u=stadiumUi.talks;
+      if(!D){ui.confirm=null;return;}
+      ui.confirm.counter={...D.sheet,ask:dealAskDefault(D),approach:'partner',inPerson:false,...(u.for===site?u:{})};
+    }
+    draw();$('#confirmBack')?.focus?.();return;
+  }
+  if(ui.confirm?.kind==='brief'){
+    const c=ui.confirm;
+    if(b.dataset.briefroof&&c.topic==='roof'){
+      stadiumUi.designer.draft.roof=b.dataset.briefroof;ui.confirm=null;draw();$('#designRoof')?.focus?.();return;
+    }
+    if(b.dataset.briefsite&&c.topic==='markets'){
+      c.site=b.dataset.briefsite;draw();return;
+    }
+    if(b.dataset.briefpage&&c.topic==='markets'){
+      stadiumUi.focus=c.site;projectPages.away=b.dataset.briefpage;ui.confirm=null;draw();return;
+    }
+    if(b.dataset.briefproject&&c.topic==='capital'){
+      financeUi.fund={id:b.dataset.briefproject,mode:''};financeUi.notice='';ui.confirm=null;draw();return;
+    }
+    if(b.dataset.briefdeal&&c.topic==='city'){
+      const id=c.site,u=stadiumUi.talks,action=b.dataset.briefdeal;
+      const res=action==='sign'?signDeal(save,id):action==='counter'?counterDeal(save,id,c.counter):walkDeal(save,id);
+      u.noticeFor=id;u.notice=res==='ok'?'':res==='invalid'?'Check the draft. Funding must be between zero and three times the opening amount.':'Terms are no longer available.';
+      ui.confirm=null;if(res==='ok'){u.for='';commit();}else draw();return;
+    }
+  }
+  if(b.dataset.choosebid&&ui.confirm?.kind==='sponsor'){
+    const c=ui.confirm,o=competingBids(save,c.sponsor).find(v=>v.company===b.dataset.choosebid);
+    if(o){c.offer={...o};draw();}return;
+  }
   if(b.dataset.reviewcase){
     const x=officeEntry(save,b.dataset.reviewcase);if(!x)return;
     if(x.key==='center'){reviewFacilityName();return;}
@@ -18355,7 +18474,7 @@ document.addEventListener('click',e=>{
   }
   if(b.id==='cancelVisit'){cancelVisit(save);commit();}
   if(b.id==='askCity'){const res=askCity(save,stadiumUi.city);stadiumUi.city.notice={busy:'Talks with the city are already under way.',season:'The city will not hear it again this season.',nothing:'There is no renovation to pay for.',agreed:'The city has already agreed.',invalid:'Choose an ask and an approach.'}[res]??'';res==='ok'?commit():draw();}
-  if(b.id==='acceptCity'){acceptCity(save);commit();}
+  if(b.id==='acceptCity'){ui.confirm=null;acceptCity(save);commit();}
   if(b.id==='homeBuild'){const u=stadiumUi.home,T=homeBuildTerms(save,u);u.notice=typeof T==='string'?homeBuildBlockText(T):'';if(typeof T!=='string'){ui.confirm={kind:'homeBuild'};draw();$('#confirmGo')?.focus?.();}else draw();}
   if(b.dataset?.propdeal){const [kind,share]=b.dataset.propdeal.split(':'),u=stadiumUi.property,r=propertyDeal(save,kind,$('#propFunding-'+kind)?.value??u.funding,share?Number(share):undefined);
     u.notice={ok:propertyEventText(save.events.at(-1)??{})||'Done.',clubShort:'The club account is short.',ownerShort:'You do not have that much.',debtLimit:'That would take the club over the league debt limit.',blocked:'That deal is closed for now.',unavailable:'That deal is no longer open.'}[r]??r;r==='ok'?commit():draw();}
@@ -18389,7 +18508,7 @@ document.addEventListener('click',e=>{
   if(b.dataset?.designEdit){const x=save.stadium.designs.find(y=>y.id===b.dataset.designEdit);if(x){stadiumUi.designer.draft=draftOf(x);stadiumUi.designer.base='saved:'+x.id;stadiumUi.designer.notice='';}draw();}
   if(b.dataset?.designDelete){const id=b.dataset.designDelete;deleteDesign(save,id);for(const u of [stadiumUi.home,stadiumUi.reloc])if(u.design===id)u.design='standard';stadiumUi.designer.notice='';commit();}
   if(b.id==='withdrawHomeBuild'){withdrawHomeBuild(save);stadiumUi.home.notice='';commit();}
-  if(b.id==='declineCity'){declineCity(save);commit();}
+  if(b.id==='declineCity'){ui.confirm=null;declineCity(save);commit();}
   if(b.id==='fileRelocation'){
     const u=stadiumUi.reloc,T=relocationTerms(save,u.site,u);
     u.notice=typeof T==='string'?relocationNotice(save,T):'';
@@ -18402,10 +18521,7 @@ document.addEventListener('click',e=>{
   if(b.id==='cancelLand'){cancelLand(save);commit();}
   {const dealNotice=(id,res)=>{const u=stadiumUi.talks;u.noticeFor=id;u.notice={busy:'Talks are already open there.',closedCity:'They will not talk again until next season.',moving:'You are already moving.',unavailable:'That offer is no longer open.',invalid:'Pick an option in every box.'}[res]??'';};
     if(b.dataset.dealopen&&save.club){const res=openTalks(save,b.dataset.dealopen);dealNotice(b.dataset.dealopen,res);res==='ok'?commit():draw();}
-    if(b.dataset.dealcounter&&save.club){const id=b.dataset.dealcounter,D=dealOf(save,id),u=stadiumUi.talks,pick=k=>u.for===id?u[k]:k==='ask'?dealAskDefault(D):k==='approach'?'partner':k==='inPerson'?false:D?.sheet[k];
-      const res=counterDeal(save,id,Object.fromEntries(['ask','leaseYears','ownership','fund','local','share','approach','inPerson'].map(k=>[k,pick(k)])));dealNotice(id,res);if(res==='ok')u.for='';res==='ok'?commit():draw();}
-    if(b.dataset.dealsign&&save.club){const res=signDeal(save,b.dataset.dealsign);dealNotice(b.dataset.dealsign,res);res==='ok'?commit():draw();}
-    if(b.dataset.dealwalk&&save.club){const res=walkDeal(save,b.dataset.dealwalk);dealNotice(b.dataset.dealwalk,res);res==='ok'?commit():draw();}}
+}
   if(b.dataset.movevote&&save.club){setPlayerVote(save,b.dataset.movevote);commit();}
   if(b.dataset.sellland&&save.club){if(sellLand(save,b.dataset.sellland)==='ok')commit();}
   if(b.dataset.bridge&&save.club){if(setBridge(save,b.dataset.bridge)==='ok')commit();}
@@ -18521,7 +18637,7 @@ document.addEventListener('click',e=>{
     else if(c.kind==='homeBuild'){const u=stadiumUi.home,res=announceHomeBuild(save,u);u.notice=res==='ok'?'':homeBuildBlockText(res);res==='ok'?commit():draw();}
     else if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
     else if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
-  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear','facilityName','sponsor','foodReview','proposal'].includes(k)?draw():navigate('desk');}
+  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear','facilityName','sponsor','foodReview','proposal','brief'].includes(k)?draw():navigate('desk');}
   if(b.closest?.('#settingsMenu')&&ui.settingsOpen){ui.settingsOpen=false;draw();}
   if(b.id==='newSave'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'newSave'};draw();$('#confirmGo')?.focus?.();}else applyImport(newSave());}
   if(b.id==='jumpOpen'){ui.jumpOpen=!ui.jumpOpen;ui.settingsOpen=false;draw();}

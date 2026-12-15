@@ -813,6 +813,19 @@ button.go.alt{background:var(--surface);color:var(--fg);border:1px solid var(--c
 .flife{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .flife.narrow{grid-template-columns:minmax(0,640px)}
 /* Game day: one row a price, a slider with the typical price marked, and what sold last home game. */
+.owner-record{border:1px solid var(--rule);border-top:4px solid var(--team);padding:18px;background:var(--surface);margin:16px 0;border-radius:8px}
+.owner-record h2,.owner-record p{margin:0 0 12px}
+.standing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.standing-grid>div{background:var(--bg);border-radius:6px;padding:14px}
+.standing-grid b{display:block;font-size:1.7rem;margin-top:6px}
+.standing-grid small,.standing-grid span,.owner-record li small{font-size:.87rem;color:var(--muted)}
+.standing-grid meter{width:100%;height:14px;display:block;margin:6px 0}
+.standing-grid meter::-webkit-meter-optimum-value{background:var(--team)}
+.owner-record ol{list-style:none;padding:0;margin:12px 0}
+.owner-record li{display:grid;grid-template-columns:120px 1fr minmax(110px,28%);gap:10px;align-items:center;border-bottom:1px solid var(--rule);padding:10px 0}
+.owner-record li b{font-size:.84rem;text-align:right}
+.owner-record summary{cursor:pointer;font-weight:700;margin:10px 0}
+@media(max-width:660px){.standing-grid{grid-template-columns:1fr}.standing-grid>div{padding:10px}.standing-grid b{float:right;font-size:1rem;margin:0}.owner-record li{display:flex;align-items:flex-start;flex-direction:column;gap:4px}.owner-record li b{text-align:left}}
 .ticket-plan,.ticket-bar{font-variant-numeric:tabular-nums}
 .ticket-bar,#ticketStats,.ticket-buttons{display:flex;gap:12px;align-items:center}
 .ticket-bar{background:var(--surface);border-top:2px solid var(--turf);box-shadow:0 -3px 12px #0001;padding:12px 16px;position:sticky;bottom:0;z-index:2}
@@ -2695,6 +2708,7 @@ function record(S,type,data){
   const s=cur(S);
   S.events.push({id:S.nextEventId++,season:s.number,week:s.tick,type,...data});
   countLegacy(S,type,data);
+  reputationEvent(S,type,data??{});
   if(S.club&&S.office){
     if(['patchSigned','namingSigned'].includes(type))officeLog(S,'Agreement',data.deal.company,m1(data.deal.annual)+' a year for '+data.deal.years+' years · '+(type==='patchSigned'?'jersey patch':'stadium naming rights')+' · mood '+choiceDelta(data.deal.moodChange),type==='patchSigned'?'brand':'stadium');
     if(type==='dealSigned')officeLog(S,'Agreement',data.marketName+' · '+data.siteName,m1(data.amount)+' public contribution · '+data.leaseYears+' years',data.home?'newstadium':'relocation');
@@ -4160,7 +4174,7 @@ function walkDeal(S,siteId){
   const site=offerById(S,siteId),D=dealOf(S,siteId);
   if(!D||!['open','waiting','signed'].includes(D.status))return 'unavailable';
   const C=cityMood(S,site.marketId);
-  if(D.status==='signed'){C.trust=Math.max(0,C.trust-DEAL_TRUST.walk);site.terms=null;site.publicOffer=D.base;site.raised=0;}
+  if(D.status==='signed'){addStanding(S,standingItem(S,'break-'+siteId,'Walked away from signed terms in '+marketById(S,site.marketId).name,0,-6,-2));C.trust=Math.max(0,C.trust-DEAL_TRUST.walk);site.terms=null;site.publicOffer=D.base;site.raised=0;}
   D.status='walked';
   return 'ok';
 }
@@ -5653,6 +5667,7 @@ function relocationLean(S,clubId,A=S.stadium.application){
   if(L.markets[dest.id]?.holder===clubId)x-=.5;
   if(A.realign?.swap===clubId)x-=.6;
   if(milesBetween(A.fromCoords,marketCoords(t.marketId))<250)x+=A.vacates?.25:.3;
+  if(mine)x+=standingEffects(S).vote;
   if(mine&&clubId===S.owner?.rival)x-=RIVAL_VOTE;
   return round2(x+(mine?S.league.meeting?.lobby?.[clubId]??0:0));
 }
@@ -7201,6 +7216,101 @@ function ownerEventText(S,e){
 }
 const ownerText=code=>({name:'Give the heir a name.',same:'The heir needs a name of their own.',young:'Too young to think about that: you can plan a handover from '+STEP_DOWN_AGE+'.',
   none:'',season:'You have already reached out this season.',rebuffed:'They did not take the call. Try again next season.'}[code]??'');
+// Earned reputation belongs to the current owner. Starting traits and local sentiment remain separate.
+const STANDING_KEYS=['fans','city','league'],STANDING_NAMES=['Fan trust','City confidence','League standing'];
+const memoryWeight=age=>[1,.75,.5,.25][age]??0;
+function ownerStanding(S,extra=null){
+  const year=cur(S).number,log=S.owner?.standingLog??[],score={};
+  for(const k of STANDING_KEYS){
+    const raw=log.reduce((total,e)=>total+e[k]*memoryWeight(year-e.year),0)+(extra?.[k]??0);
+    score[k]=Math.max(0,Math.min(100,Math.round(50+raw)));
+  }
+  return score;
+}
+function standingEffects(S){
+  const r=ownerStanding(S);
+  return {bid:round2((r.fans-50)*.2),aid:round2((r.city-50)*.1),vote:round2((r.league-50)*.004)};
+}
+function standingItem(S,key,reason,fans=0,city=0,league=0){
+  if(!S.owner||!S.club)return null;
+  const s=cur(S),log=S.owner.standingLog??[];
+  if(log.some(x=>x.year===s.number&&x.week===s.tick&&x.key===key))return null;
+  return {key,year:s.number,week:s.tick,reason:String(reason).slice(0,180),fans,city,league};
+}
+function addStanding(S,e){
+  if(!e)return;
+  const O=S.owner;
+  O.standingLog=[...(O.standingLog??[]).filter(x=>x.year>e.year-4),e].slice(-128);
+}
+function validStanding(log){
+  return log===undefined||(Array.isArray(log)&&log.length<=128&&log.every(e=>e&&typeof e.key==='string'&&e.key.length<=100&&typeof e.reason==='string'&&e.reason.length<=180&&isInt(e.year,1,1000000)&&isInt(e.week,0,SEASON_TICKS+1)&&STANDING_KEYS.every(k=>isInt(e[k],-30,30))));
+}
+function reputationLine(S,e){
+  if(!e)return '';
+  const a=ownerStanding(S),b=ownerStanding(S,e);
+  return STANDING_KEYS.map((k,i)=>e[k]?STANDING_NAMES[i]+' '+a[k]+' → '+b[k]:'').filter(Boolean).join(' · ');
+}
+function crowdVerdict(S,D,G=S.finance.gameDay){
+  if(!S.owner||!G||!D?.attendance)return null;
+  const food=foodReaction(G,D.foodRatio),issues=[],wins=[];
+  if(D.ticketRatio>=1.18)issues.push('high ticket prices');
+  else if(D.ticketRatio<=.9)wins.push('affordable tickets');
+  if(D.parking?.spaces&&D.parkRatio>=1.3)issues.push('expensive parking');
+  else if(D.parking?.spaces&&D.parkRatio<=.8)wins.push('lower parking prices');
+  if(food.cut)issues.push('a food downgrade without a price cut');
+  else if(food.budget||D.foodRatio>=1.25)issues.push('poor value at the stands');
+  else if(food.points>0||D.foodRatio<=.85)wins.push('good value at the stands');
+  if(D.lost>Math.max(1,D.wanted)*.08)issues.push('long concession lines');
+  const bad=issues.length>0;
+  if(!bad&&!wins.length)return null;
+  const key=bad?'gameBad':'gameGood',s=cur(S);
+  const repeat=(S.owner.standingLog??[]).filter(x=>x.year===s.number&&x.key===key).length;
+  const score=bad?-Math.min(4,issues.length+(repeat>=2?1:0)):Math.min(2,wins.length);
+  return standingItem(S,key,(bad?'Fans objected to ':'Fans appreciated ')+(bad?issues:wins).join(' and ')+(bad&&repeat>=2?' · repeated complaints':''),score);
+}
+function sponsorVerdict(S,k,o,b){
+  const concern=b.shady||b.memorial||b.reasons.length;
+  if(!concern)return null;
+  const points=b.reasons.reduce((a,x)=>a+x.points,0);
+  const reason=(k==='naming'?b.old+' renamed for ':k==='patch'?'Jersey deal with ':'Training facility named for ')+o.company;
+  return standingItem(S,'sponsor-'+k,reason,-points,b.memorial?-3:0,b.shady?-4:0);
+}
+function reputationEvent(S,type,d){
+  if(!S.owner)return;
+  const entry=(why,f,c,l)=>addStanding(S,standingItem(S,type,why,f,c,l));
+  switch(type){
+    case 'stadiumHonored':return entry('Dedicated '+d.now,3,1,0);
+    case 'rebranded':if(d.kind==='nickname')entry('Retired the '+d.from+' name',-4,0,0);break;
+    case 'relocationFiled':return entry('Filed to move from '+d.homeMarket+' to '+d.marketName,-10,-8,0);
+    case 'cityStay':return entry('Committed to stay in '+d.market,5,6,2);
+    case 'cityRefused':case 'cityOffer':if(d.bluff)entry('City Hall called your relocation bluff',-2,-4,-1);break;
+    case 'dealAnswer':if(d.bluff)entry(d.marketName+' saw through a competing-site claim',0,-3,-1);break;
+    case 'homeStadiumOpened':return entry('Opened '+d.stadium+' in the home market',5,5,3);
+    case 'stadiumOpened':return entry('Delivered '+d.stadium+' in '+d.marketName,3,3,2);
+    case 'renovationDone':return entry('Completed '+d.name,2,2,1);
+    case 'rivalryEnded':return entry('Settled a feud with another owner',0,0,4);
+    case 'sponsorCollapsed':if(d.scandal&&d.lost?.some(x=>!x.offer))entry(d.company+' collapsed amid a fraud scandal',-3,0,-5);break;
+    case 'claimSettled':if(d.choice==='contest')entry('Contested the demolition claim for '+d.stadium,0,-2,0);break;
+    case 'succession':delete S.owner.standingLog;break;
+  }
+}
+function standingDesk(S){
+  if(!S.owner)return '';
+  const r=ownerStanding(S),e=S.owner.standingLog?.at(-1),recent=e&&memoryWeight(cur(S).number-e.year);
+  return '<section class="dk-panel"><div class="dk-heading"><h2>Owner reputation</h2><button data-tab="owner">View record ›</button></div>'+
+    statRow([[r.fans,'Fan trust'],[r.city,'City'],[r.league,'League']])+
+    '<p class="dk-empty">'+(recent?esc('S'+e.year+' · '+weekLabel(e.week)+' · '+e.reason):'Your decisions build a track record over four seasons.')+'</p></section>';
+}
+function ownerRecordHtml(S){
+  const r=ownerStanding(S),fx=standingEffects(S),log=(S.owner?.standingLog??[]).filter(e=>memoryWeight(cur(S).number-e.year)).slice().reverse();
+  const impacts=[choiceDelta(fx.bid)+'% on new stadium and jersey bids',choiceDelta(fx.aid)+' percentage points on city funding willingness',choiceDelta(fx.vote)+' to each owner’s relocation vote score'];
+  const cards=STANDING_KEYS.map((k,i)=>'<div><strong>'+STANDING_NAMES[i]+'</strong><b>'+r[k]+'<small> / 100</small></b><meter min="0" max="100" value="'+r[k]+'" aria-label="'+STANDING_NAMES[i]+'"></meter><span>'+esc(impacts[i])+'</span></div>').join('');
+  const line=e=>'<li><small>'+esc('S'+e.year+' · '+weekLabel(e.week))+'</small><span>'+esc(e.reason)+'</span><b>'+esc(STANDING_KEYS.map((k,i)=>e[k]?STANDING_NAMES[i]+' '+choiceDelta(e[k]):'').filter(Boolean).join(' · '))+'</b></li>';
+  const history=log.length?'<ol>'+log.slice(0,4).map(line).join('')+'</ol>'+(log.length>4?'<details><summary>Earlier decisions ('+(log.length-4)+')</summary><ol>'+log.slice(4).map(line).join('')+'</ol></details>':''):'<p>No decisions recorded yet. Fans judge prices and service after each home game.</p>';
+  return '<section class="owner-record"><h2>Ownership record</h2><p>Local mood is '+S.stadium.homeMood+'/100 today. These scores track how people view your decisions across seasons.</p><div class="standing-grid">'+cards+'</div>'+history+
+    '<details><summary>How to rebuild trust</summary><p>Compared with local benchmarks, weighted ticket prices at least 18% higher or parking at least 30% higher draw complaints. Tickets at least 10% cheaper or parking at least 20% cheaper help when there are no complaints. Fans also notice food quality, high menu prices and lost orders. Starting with the third poorly received home game in a season, complaints carry an extra point of backlash. Completed renovations and keeping the team in town build confidence. A controversial sponsor can hurt your standing with other owners.</p><p>Scores start at 50. The log shows original points. Each season trims their weight by a quarter until they expire after four seasons. A successor starts a fresh record.</p></details></section>';
+}
+
 function ownerView(S=save){
   const O=S.owner;
   if(!S.club)return heading('OWNER','Choose your club first')+'<p>Set up your owner on the Owner desk when you take a club.</p>';
@@ -7214,9 +7324,10 @@ function ownerView(S=save){
     '<section class="ow-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="ow-face" aria-hidden="true">'+esc(initials)+'</div><div class="ow-id"><p class="dk-kick">'+esc('Owner of the '+teamName(S.club)+' · since season '+O.since)+'</p>'+
     '<p class="ow-name">'+esc(O.name)+'</p><div class="tagrow"><span class="tag info">'+esc(f.label)+'</span><span class="tag info">'+esc(R.label)+'</span><span class="tag info">'+esc(St.label)+'</span>'+(town?'<span class="tag info">'+esc('From '+town)+'</span>':'')+'</div></div>'+
     '<div class="st-figs"><div><small>Age</small><b>'+age+'</b><span>'+esc(age>=SUCCESSION_AGE?'succession age':'years old')+'</span></div><div><small>Seasons</small><b>'+(cur(S).number-O.since+1)+'</b><span>as owner</span></div></div></section>';
+  html+=ownerRecordHtml(S);
   html+='<div class="fcards rcards">'+
     rcard('Fortune',statRow([[f.label,'Where the money came from']])+tagRow([f.edge,'!'+f.catch]))+
-    rcard('In public','<span class="tag info">'+esc(St.label)+'</span><span class="tag info">'+esc('Reputation: '+R.label)+'</span><p>'+esc(St.text)+'</p>')+
+    rcard('In public','<span class="tag info">'+esc(St.label)+'</span><span class="tag info">'+esc('Starting reputation · '+R.label)+'</span><p>'+esc(St.text)+'</p>')+
     rcard('Hometown',statRow([[town??'—','Where you grew up']])+'<p>'+esc(homeText)+'</p>');
   if(O.rival){const o=L.owners[O.rival];
     html+=rcard('Your rival','<div class="ow-riv">'+crestHtml(O.rival,'big')+'<div><b>'+esc(o.name??teamName(O.rival))+'</b><small>'+esc(teamName(O.rival))+'</small></div></div>'+'<div class="rmood"><span>Relations</span><span class="rmeter" role="img" aria-label="'+esc(o.relation+' on a scale from −100 to 100')+'"><span class="'+(o.relation>=0?'pos':'neg')+'" style="width:'+Math.max(2,Math.min(100,(o.relation+100)/2))+'%"></span></span><b>'+esc(o.relation)+'</b></div>'+
@@ -7748,6 +7859,7 @@ function afterHomeGame(S,G){
   const GD=S.finance.gameDay??=defaultGameDay(S);
   const s=cur(S);
   // Each line: how many sold, and the money it made ($M; food after what it cost).
+  addStanding(S,crowdVerdict(S,D,GD));
   GD.last={season:s.number,week:s.tick,attendance:D.attendance,mood:D.mood,food:{supplier:GD.supplier,hotdog:GD.menu.hotdog,ratio:D.foodRatio,profit:D.concessions},
     seats:Object.fromEntries(D.seats.map(x=>[x.id,[x.sold,round2(x.revenue)]])),menu:Object.fromEntries(D.menu.map(x=>[x.id,[x.sold,round2(x.profit)]])),
     parking:{general:[D.parking.genSold,round2(D.parking.genSold*GD.parking.general/1e6)],premium:[D.parking.premSold,round2(D.parking.premSold*GD.parking.premium/1e6)]},
@@ -10262,7 +10374,7 @@ function cityWillingness(S,approach,r,credible=cityLeverage(S).credible){
   const L=cityLeverage(S),a=CITY_APPROACH[approach];
   // Comparing cities without having looked at any is weak; a threat nobody believes backfires.
   const push=credible?a.push:approach==='threat'?-.05:a.push*.35;
-  return Math.max(0,Math.min(CITY_MAX_SHARE,.12+L.lease+L.worn+L.mood+L.small+push+(fortuneOf(S)?.city??0)+(repOf(S)?.city??0)+politicsEdge(S)+between(r,[-.06,.06])));
+  return Math.max(0,Math.min(CITY_MAX_SHARE,.12+L.lease+L.worn+L.mood+L.small+push+(fortuneOf(S)?.city??0)+(repOf(S)?.city??0)+standingEffects(S).aid/100+politicsEdge(S)+between(r,[-.06,.06])));
 }
 function cityBlock(S){
   if(!S.club)return 'closed';
@@ -10281,6 +10393,7 @@ function askCity(S,terms){
   C.mayor??=personName(r);
   Object.assign(C,{status:'talks',ask,approach,dueWeek:s.tick+CITY_TALK_WEEKS,lastSeason:s.number,credible:cityLeverage(S).credible}); // as it stood when we asked
   delete C.offer;
+  if(approach==='threat')addStanding(S,standingItem(S,'threat','Threatened to move during renovation talks',-3,-3,-1));
   st.homeMood=Math.max(0,st.homeMood+CITY_APPROACH[approach].mood);
   if(approach==='threat'){st.homeAware=true;learn(S,{kind:'cityThreat'},['owner','president','home','press']);}
   else learn(S,{kind:'cityTalks'},['owner','president','home']);
@@ -10362,7 +10475,7 @@ function finishFacilityName(offer){
 }
 function signFacilityNaming(S){
   const o=facilityNamingOffer(S);if(!o)return 'unavailable';
-  const impact=brandImpact(S,'facility',o);S.stadium.homeMood=impact.after;
+  const impact=brandImpact(S,'facility',o);addStanding(S,sponsorVerdict(S,'facility',o,impact));S.stadium.homeMood=impact.after;
   S.finance.facilityNaming={status:'signed',deal:{...o,season:cur(S).number,moodChange:impact.change}};
   record(S,'facilityNamed',{deal:o});
   const O=officeWrite(S);
@@ -10446,6 +10559,7 @@ function sponsoredName(company,old){
 function signSponsorTalks(S,kind,offer,delegated){
   const T=SPONSOR_TALKS[kind],s=cur(S),fact=S.stadium.knowledge.find(x=>x.id===S.finance[T.state].factId);
   const impact=brandImpact(S,kind,offer);
+  addStanding(S,sponsorVerdict(S,kind,offer,impact));
   const deal={company:offer.company,category:offer.category,annual:offer.annual,years:offer.years,season:s.number,week:s.tick,delegated,moodChange:impact.change};
   if(kind==='naming'){
     const lease=venueOf(S,S.club);
@@ -13498,7 +13612,7 @@ const gmTradeEdge=g=>traitsOf(g).includes('connected')?-.02:traitsOf(g).includes
 // The president's effect, neutral at 70: sponsor money, City Hall, leaks, and his picks when he must hire.
 const presidentOf=S=>S.staff?.president;
 const presEff=(S,k)=>effRating(presidentOf(S),k);
-const sponsorFactor=S=>1+(presEff(S,'business')-70)*.004;
+const sponsorFactor=S=>(1+(presEff(S,'business')-70)*.004)*(1+standingEffects(S).bid/100);
 const politicsEdge=S=>(presEff(S,'politics')-70)*.0015;
 const leakFactor=S=>Math.max(.4,Math.min(1.8,1-(presEff(S,'discretion')-70)*.015));
 
@@ -16244,6 +16358,7 @@ function validateSave(S){
   const brandOk=b=>b&&byId.has(b.club)&&isInt(b.season,1)&&isInt(b.week,0,SEASON_TICKS)&&['nickname','look','uniform','custom'].includes(b.kind)&&Number.isFinite(b.cost)&&b.to&&
     typeof b.to.nickname==='string'&&(b.to.market===undefined||typeof b.to.market==='string'&&b.to.market.length>0)&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary)&&(b.to.kits===undefined||kitsOk(b.to.kits));
   if(!Array.isArray(S.brands)||!S.brands.every(brandOk))fail('The brand record is invalid.');
+  if(!validStanding(S.owner?.standingLog))fail('Invalid ownership record.');
   if(S.owner!==null&&(typeof S.owner!=='object'||typeof S.owner?.name!=='string'||!S.owner.name||S.owner.name.length>40||!Object.hasOwn(FORTUNES,S.owner.fortune)||(S.owner.hometown!==null&&typeof S.owner.hometown!=='string')||!isInt(S.owner.age,OWNER_AGE.min,OWNER_AGE.max)||!isInt(S.owner.ageSeason,1)||!isInt(S.owner.since,1)||
     !Object.hasOwn(REPUTATIONS,S.owner.reputation)||!Object.hasOwn(STANCES,S.owner.stance)||(S.owner.rival!==null&&!byId.has(S.owner.rival))||!Array.isArray(S.owner.past)||
     (S.owner.succession!==null&&!['due','planned'].includes(S.owner.succession?.status))))fail('The owner profile is invalid.');
@@ -17052,11 +17167,12 @@ function brandImpact(S,kind,o){
   return {old,next,before,after,change:after-before,reasons,shady,memorial};
 }
 function agreementSummary(S,k,o){
-  const b=brandImpact(S,k,o);
+  const b=brandImpact(S,k,o),rep=reputationLine(S,sponsorVerdict(S,k,o,b));
   return '<div class="decision-note"><small>Current</small><strong>'+esc(b.old)+'</strong><small>Proposed</small><strong>'+esc(b.next)+'</strong></div>'+
     statRow([[m1(o.annual),'Per year'],[o.years+' years','Term'],[m1(round2(o.annual*o.years)),'Full years at this rate']])+
     '<p><b>Local sentiment · '+b.before+' → '+b.after+' / 100</b></p>'+
     (b.reasons.length?b.reasons.map(r=>'<div class="decision-line"><span>'+esc(r.why)+'</span><b>−'+r.points+'</b></div>').join(''):'<p>No immediate change expected.</p>')+
+    (rep?briefNote('Ownership record',rep):'')+
     (o.category==='crypto'?'<p>Crypto sponsors carry higher failure risk. A collapse ends payments and can further damage local sentiment.</p>':'')+
     '<small>Payments begin during the regular season. Actual receipts depend on the signing date and how long the sponsor stays in business.</small>';
 }
@@ -17073,7 +17189,7 @@ function decisionBrief(S,c){
     if(S.stadium.city.status!=='offer'||!o)return box('City Hall','Offer closed','');
     return box('City Hall · through '+weekLabel(o.expiresWeek),'Renovate '+lease.stadium+'?',
       briefTable(['Renovation','Private','With city'],[['City contribution',m1(0),m1(o.amount)],['Remaining cost',m1(gross),m1(gross-o.amount)],['Extra lease years beyond the usual '+RENOVATION_LEASE_YEARS,'0',o.extraYears||0]])+
-      briefNote('Legal',o.retention?'Accepting commits us to stay for '+STAY_SEASONS+' seasons. Any pending move is withdrawn. Local sentiment rises from '+mood+' to '+Math.min(100,mood+RETAIN_MOOD)+'.':'Accepting reserves city funds. The renovation still needs separate approval.'),
+      briefNote('Legal',o.retention?reputationLine(S,standingItem(S,'cityStay','Stayed',5,6,2))+' · Accepting commits us to stay for '+STAY_SEASONS+' seasons. Any pending move is withdrawn. Local sentiment rises from '+mood+' to '+Math.min(100,mood+RETAIN_MOOD)+'.':'Accepting reserves city funds. The renovation still needs separate approval.'),
       '<button id="declineCity">Decline offer</button><button class="primary" id="acceptCity">Accept terms</button>');
   }
   if(c.topic==='capital'){
@@ -17121,7 +17237,7 @@ function decisionBrief(S,c){
   return box('City negotiations · '+place,signed?'End the agreement?':'Review the city’s terms',
     statRow([[m1(D.base),'Opening funding'],[C.trust+'/100','Trust'],[C.patience+'/100','Patience']])+
     briefTable(signed?['Term','Signed']:['Term','City offer','Your draft'],signed?terms.map(r=>r.slice(0,2)):terms)+
-    (signed?briefNote('Legal','Walking away restores the opening funding and costs up to '+DEAL_TRUST.walk+' points of trust.'):briefNote('Government relations',(v.inPerson?'You':'Your representative')+' will '+(v.approach==='rival'?'present this as one of several options. '+(talkCredible(S,site)?'You have evidence of another site.':'You have no documented alternative. The city could call your bluff.'):'approach the city as a partner.')+' Expect a reply in '+DEAL_WEEKS+(DEAL_WEEKS===1?' week.':' weeks.')+(v.inPerson?' Attending builds trust but the press may hear about the meeting.':''))+'<p>Signing locks in the city column. You still need to approve the project. Go back to edit your draft or walk away to end talks.</p>'),
+    (signed?briefNote('Legal',reputationLine(S,standingItem(S,'break-'+site.id,'Walked away',0,-6,-2))+' · Walking away restores the opening funding and costs up to '+DEAL_TRUST.walk+' points of trust.'):briefNote('Government relations',(v.inPerson?'You':'Your representative')+' will '+(v.approach==='rival'?'present this as one of several options. '+(talkCredible(S,site)?'You have evidence of another site.':'You have no documented alternative. The city could call your bluff.'):'approach the city as a partner.')+' Expect a reply in '+DEAL_WEEKS+(DEAL_WEEKS===1?' week.':' weeks.')+(v.inPerson?' Attending builds trust but the press may hear about the meeting.':''))+'<p>Signing locks in the city column. You still need to approve the project. Go back to edit your draft or walk away to end talks.</p>'),
     briefButton('briefdeal','walk',signed?'Tear up agreement':'End talks')+(signed?'':briefButton('briefdeal','counter','Send counter')+briefButton('briefdeal','sign','Sign city offer',true)));
 }
 function competingBids(S,k){
@@ -17169,7 +17285,7 @@ function foodQuote(S,key,menu,item){
   const T={...S,finance:{...S.finance,gameDay:{...G,menu,supplier:key}}};
   const D=gate(T,S.club).detail,m=D.menu.find(x=>x.id===item);
   const mood=Math.min(100,S.stadium.homeMood+D.mood); 
-  return {key,m,total:D.concessions,lost:D.lost,mood:Math.max(0,mood)-S.stadium.homeMood,food:foodReaction(T.finance.gameDay,D.foodRatio)};
+  return {key,m,trust:ownerStanding(S,crowdVerdict(S,D,T.finance.gameDay)).fans,total:D.concessions,lost:D.lost,mood:Math.max(0,mood)-S.stadium.homeMood,food:foodReaction(T.finance.gameDay,D.foodRatio)};
 }
 function openFood(key,entry){
   const G=save.finance.gameDay??defaultGameDay(save);
@@ -17189,7 +17305,7 @@ function foodReview(S,c){
     (old?'<small>Last home game · '+esc(SUPPLIERS[old.supplier].name)+' · hot dogs '+unitCash(old.hotdog)+' · '+eventCash(old.profit)+' menu profit</small>':'')+
     '<div class="decision-line"><select aria-label="Menu item" id="foodItem">'+MENU.map(m=>option(m.id,m.name,m.id===c.item)).join('')+'</select><div><button data-foodstep="-1" aria-label="Lower price by 25 cents">−</button> <b>'+unitCash(c.menu[c.item])+'</b> <button data-foodstep="1" aria-label="Raise price by 25 cents">+</button></div><button data-foodreset="1">Reset prices</button></div>'+
     '<small>Choose one supplier for the entire menu. Test prices in 25¢ steps.</small><div class="decision-scroll"><table><thead><tr><th>Supplier</th>'+quotes.map(q=>'<th><button data-foodpick="'+q.key+'" aria-pressed="'+(c.key===q.key)+'">'+esc(SUPPLIERS[q.key].name)+'</button>'+(q.key===G.supplier?'<small>Current</small>':'')+'</th>').join('')+'</tr></thead><tbody>'+
-    row('Unit cost',q=>unitCash(q.m.cost))+row('Profit each',q=>unitCash(q.m.price-q.m.cost))+row('Gross margin',q=>Math.round(100*(1-q.m.cost/q.m.price))+'%')+row('Units sold',q=>q.m.sold.toLocaleString('en-US'))+row('Item profit',q=>eventCash(q.m.profit))+row('Whole menu',q=>eventCash(q.total))+row('vs. current',q=>diff(q.total-base.total))+row('Unfilled orders',q=>q.lost.toLocaleString('en-US'))+row('Fan mood',q=>choiceDelta(q.mood))+'</tbody></table></div>'+
+    row('Unit cost',q=>unitCash(q.m.cost))+row('Profit each',q=>unitCash(q.m.price-q.m.cost))+row('Gross margin',q=>Math.round(100*(1-q.m.cost/q.m.price))+'%')+row('Units sold',q=>q.m.sold.toLocaleString('en-US'))+row('Item profit',q=>eventCash(q.m.profit))+row('Whole menu',q=>eventCash(q.total))+row('vs. current',q=>diff(q.total-base.total))+row('Unfilled orders',q=>q.lost.toLocaleString('en-US'))+row('Fan mood',q=>choiceDelta(q.mood))+(S.owner?row('Fan trust after game',q=>q.trust):'')+'</tbody></table></div>'+
     '<small>Estimates for one home game at current demand. Profit excludes fixed costs. Mood includes tickets, parking, staffing and lines.</small>'+
     '<div class="decision-note" aria-live="polite"><strong>'+esc(SUPPLIERS[c.key].name)+' · '+diff(draft.total-base.total)+' · mood '+choiceDelta(draft.mood)+' (current forecast '+choiceDelta(base.mood)+')</strong>'+
     (draft.food.cut?'<p>Fans remember better food at similar prices. Cut the hot dog price or average menu price by at least 10% from the last home game to avoid an extra one-game penalty.</p>':'')+
@@ -17333,7 +17449,7 @@ function ownershipDesk(){
     (lead?'<section class="dk-panel"><h2>Opportunities</h2><ul class="inbox">'+officePanel(S,lead)+'</ul></section>':'')+
     (waiting.length?'<section class="dk-panel"><h2>In progress</h2>'+waitingHtml(S,waiting)+'</section>':'')+
     (decided.length?'<section class="dk-panel"><h2>Recent decisions</h2>'+decidedHtml(S,decided)+'</section>':'')+
-    tiles+officeHistory(S)+'</section><aside>'+deskStandings(S,ranking,schedule.last)+officeControls(S)+
+    tiles+officeHistory(S)+'</section><aside>'+deskStandings(S,ranking,schedule.last)+standingDesk(S)+officeControls(S)+
     '<section class="dk-panel"><div class="dk-heading"><h2>Franchise news</h2><button data-tab="news">League news ›</button></div>'+deskFeedHtml(S)+'</section></aside></div></div>'+projectParts(S).fundDialog();
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
@@ -18058,6 +18174,7 @@ function relocationConfirmHtml(S){
   if(typeof T==='string')return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Cannot file</h2><p>'+esc(relocationNotice(S,T))+'</p><div class="controls"><button id="confirmBack" class="primary">Back</button></div></div>';
   const home=byId.get(S.club),dest=marketById(S,T.site.marketId),money=n=>'$'+round2(n)+'M';
   const lines=[
+    ['Ownership record',reputationLine(S,standingItem(S,'relocationFiled','Filed',-10,-8,0))+' · League vote adjustment '+choiceDelta(standingEffects(S).vote)],
     ['Today','The news breaks in '+home.market+'. Fans there turn on the club, and withdrawing later will not win them back.'],
     ['The name','The club would play as the '+(T.marketName??dest.name)+' '+(T.nickname??home.nickname)+'.'],
     ['Spent for good',money(RELOCATION_FILING)+' in filing and lobbying costs.'],
@@ -18356,7 +18473,8 @@ function ticketForecast(S,prices){
     stat('Attendance',fmt(b.attendance),diff(b.attendance-a.attendance,fmt))+
     stat('Fan mood',choiceDelta(b.detail.mood),'Current '+choiceDelta(a.detail.mood));
   const pricesChanged=changed.map(t=>[t.name,'$'+G.seats[t.id],'$'+prices[t.id]]);
-  return {summary,count:changed.length,details:briefTable(['Per home game','Current','Draft'],[...pricesChanged,...q.rows].map(r=>r.map(esc)))+
+  const verdict=crowdVerdict(S,b.detail,{...G,seats:prices});
+  return {summary,count:changed.length,details:(verdict?'<p>'+esc('At the next home game · '+reputationLine(S,verdict))+'</p>':'')+briefTable(['Per home game','Current','Draft'],[...pricesChanged,...q.rows].map(r=>r.map(esc)))+
     '<p>Estimates use current demand. Net includes premium sales and deducts the visitor share and event costs. Prices lock when the season starts.</p>'};
 }
 function ticketPanel(S,prices){
@@ -18413,6 +18531,7 @@ function financialQuote(S,key,id,el={}){
     for(const [field,label] of [['tickets','Tickets'],['parking','Parking'],['concessions','Concession profit'],['eventCost','Event costs']])if(a[field]!==b[field])cash(label,a[field],b[field]);
     row('Unfilled orders',num(a.detail.lost),num(b.detail.lost));
     row('Fan mood per game',choiceDelta(a.detail.mood),choiceDelta(b.detail.mood));
+    if(S.owner)row('Fan trust after next game',ownerStanding(S,crowdVerdict(S,a.detail,G)).fans,ownerStanding(S,crowdVerdict(S,b.detail,T.finance.gameDay)).fans);
     if(a.tickets!==b.tickets)cash('Visitors’ 34% share',.34*a.tickets,.34*b.tickets);
     row('Net after split and event costs',eventCash(net(a)),eventCash(net(b)));
     const diff=net(b)-net(a);note((Math.abs(diff)<.0000005?'No projected change':eventCash(Math.abs(diff))+(diff>0?' more':' less'))+' per home game at current demand. Attendance and sales can change.'+(kind==='seat'?' Prices lock when the season starts.':''));
@@ -18647,6 +18766,7 @@ function financialQuote(S,key,id,el={}){
     cash('Legal fees',0,CLAIM_LEGAL);cash('Best case cost',c.ask,CLAIM_LEGAL);
     cash('Worst case cost',c.ask,CLAIM_LEGAL+c.ask*CLAIM_PENALTY);
     row('Local sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood-CLAIM_MOOD));
+    if(how==='contest')note(reputationLine(S,standingItem(S,'claimSettled','Contested claim',0,-2,0)));
     note('Counsel estimates a '+pct(CLAIM_COURT)+' chance of losing. Legal fees apply either way in court. Staff will pay the claim if left unanswered at season turnover.');
   }else if(key==='proposal'){
     const [pid,how]=id.split(':'),p=S.stadium.proposals.find(x=>x.id===pid);if(!p)return null;
@@ -18658,6 +18778,7 @@ function financialQuote(S,key,id,el={}){
     const h=u.honor;if(!h?.name||!HONOR_FORMATS[h.format])return null;
     title='Honor a local figure';action='Rename stadium';
     row('Name',venueOf(S,me).stadium,honorName(h.name,h.format));row('Local sentiment',S.stadium.homeMood,Math.min(100,S.stadium.homeMood+HONOR_MOOD));
+    note(reputationLine(S,standingItem(S,'stadiumHonored','Dedicated',3,1,0)));
     note('No naming revenue. Replacing a memorial name with a sponsor later costs an additional '+HONOR_MOOD+' points of goodwill.');
   }else if(['draft','gmPick','gmFinish'].includes(key)){
     const D=S.draft;if(D.status!=='live')return null;
@@ -18683,11 +18804,14 @@ function financialQuote(S,key,id,el={}){
     if(!a)return null;
     row('Approach','No talks',a.label);cash('Public contribution requested',0,round5(gross*v.ask));
     row('Local sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood+a.mood));
+    note('City confidence adjusts funding willingness by '+choiceDelta(standingEffects(S).aid)+' percentage points.');
+    if(v.approach==='threat')note(reputationLine(S,standingItem(S,'threat','Threat',-3,-3,-1)));
     note('This uses your request for the season. The city may refuse, offer less or require a longer lease.'+(a.mood?' Public pressure costs goodwill even if the city refuses.':''));
   }else if(key==='brandUnveil'){
     const p=brandPlan(S,brandDraft(S));if(p.error)return null;
     title='Unveil the new identity';row('Club',p.was.market+' '+p.was.nickname,p.to.market+' '+p.to.nickname);payment(p.cost,'owner');
     row('Immediate sentiment',S.stadium.homeMood,Math.max(0,S.stadium.homeMood-(p.kind==='nickname'?BRAND_MOOD_HIT:0)));
+    if(p.kind==='nickname')note(reputationLine(S,standingItem(S,'rebranded','Renamed',-4,0,0)));
     row('First season sponsorship boost','—',pct(BRAND_LIFT[p.kind]));action='Continue';note('The lift lasts one season. Changing the name costs goodwill among existing fans.');
   }else if(key==='delegateNaming'||key==='delegatePatch'){
     const naming=key==='delegateNaming',m=naming?financeUi.mandate:financeUi.patchMandate;
@@ -18695,6 +18819,7 @@ function financialQuote(S,key,id,el={}){
     title=naming?'Stadium naming instructions':'Jersey sponsor instructions';action='Start talks';
     row('Minimum per year','Unsigned',money(m.minAnnual));row('Longest term','—',m.maxYears+' years');
     row('Excluded industries','—',m.exclude.map(k=>CATEGORY_LABEL[k]).join(', ')||'None');
+    note('Fan trust adjusts new bids by '+choiceDelta(standingEffects(S).bid)+'%.');
     note(m.authority==='sign'?'Your negotiator can sign without further review. Controversial sponsors can cost goodwill. Choose final approval to compare competing offers.':'You retain final approval and can compare offers before signing.');
   }else if(key==='policyPreset'){
     const p=POLICY_PRESETS[id];if(!p)return null;

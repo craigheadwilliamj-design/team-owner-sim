@@ -810,7 +810,7 @@ test('the city pays part of a renovation: leverage gets money, strings come atta
   assert.equal(C.offer.extraYears, 10);
   assert(S.events.some(e => e.type === 'cityOffer'));
   assert(api.pendingItems(S).some(x => x.id === 'city'));
-  assert(stadiumAll(api).includes('Accept the city’s money'));
+  assert(stadiumAll(api).includes('Review city funding'));
   assert.equal(api.acceptCity(S), 'ok');
   assert.equal(api.projectCost(S, api.projectDef('renovation')), 120);
   S.finance.ownerCash = 500;
@@ -5218,11 +5218,60 @@ test('financial boundary displays upkeep and financing in the funding window',()
 });
 
 function decisionSetup(){
-  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids']});
+  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids','ownerStanding','standingEffects','cityWillingness','ownerView','ownershipDesk','sponsorFactor','ticketForecast','cur','handOver','record']});
   const S=api.save;
   Object.assign(S,api.newSave(11));api.claimClub(S,'club-23',{name:'Test',fortune:'family'});api.start();api.draw();
   return {api,S,click:clickButton,html:()=>api.confirmHtml(S,api.ui.confirm)};
 }
+test('earned reputation starts neutral in existing saves and pricing previews are read only',()=>{
+  const {api:a,S}=decisionSetup(),before=JSON.stringify(S);
+  assert.deepEqual(a.ownerStanding(S),{fans:50,city:50,league:50});
+  const seats=Object.fromEntries(Object.entries(S.finance.gameDay.seats).map(([k,v])=>[k,Math.round(v*1.5)]));
+  const preview=a.ticketForecast(S,seats);
+  assert(preview.details.includes('Fan trust 50 → 49'));assert.equal(JSON.stringify(S),before);
+  assert(a.ownerView(S).includes('Ownership record'));assert(a.ownershipDesk().includes('Owner reputation'));
+  assert.equal(S.owner.standingLog,undefined);
+});
+test('earned reputation repeated home complaints compound, a cheaper game can repair trust',()=>{
+  const {api:a,S}=decisionSetup(),G=S.finance.gameDay,base={...G.seats};
+  for(const k in base)G.seats[k]=Math.round(base[k]*1.5);
+  const home=()=>a.afterHomeGame(S,a.gate(S,S.club));
+  home();home();assert.equal(a.ownerStanding(S).fans,49);
+  a.cur(S).tick++;home();a.cur(S).tick++;home();
+  assert.equal(a.ownerStanding(S).fans,46);
+  for(const k in base)G.seats[k]=Math.round(base[k]*.75);
+  a.cur(S).tick++;home();assert.equal(a.ownerStanding(S).fans,47);
+});
+test('earned reputation sponsor preview equals signing, future bid influence fades',()=>{
+  const {api:a,S,click,html}=decisionSetup();
+  const o={company:'CoinHarbor Exchange',category:'crypto',annual:22,years:12};
+  S.finance.naming={status:'awaiting',offer:o,expiresWeek:5};
+  const factor=a.sponsorFactor(S);click({reviewdeal:'naming'});
+  assert(html().includes('Fan trust 50 → 40'));assert.equal(a.ownerStanding(S).fans,50);
+  click({},'confirmGo');assert.deepEqual(a.ownerStanding(S),{fans:40,city:50,league:46});
+  assert(Math.abs(a.sponsorFactor(S)-factor*.98)<.00001);
+  const saved=JSON.parse(JSON.stringify(S));assert.deepEqual(a.ownerStanding(saved),a.ownerStanding(S));
+  const year=a.cur(S).number;a.cur(S).number=year+2;assert.equal(a.ownerStanding(S).fans,45);
+  a.cur(S).number=year+4;assert.equal(a.ownerStanding(S).fans,50);
+});
+test('earned reputation breaking a signed agreement costs city and league confidence',()=>{
+  const {api:a,S,click}=decisionSetup(),site=a.focusSite(S,'away');
+  const city=()=>a.cityWillingness(S,'partner',()=>.5);
+  const old=city();assert.equal(a.openTalks(S,site.id),'ok');
+  click({dealsign:site.id});click({briefdeal:'sign'});
+  click({brief:'city',location:site.id});click({briefdeal:'walk'});
+  assert.equal(a.ownerStanding(S).city,44);assert(a.standingEffects(S).vote<0);assert(city()<old);
+  assert.deepEqual(a.validateSave(S),[]);
+});
+test('earned reputation belongs to the owner and invalid history is rejected',()=>{
+  const {api:a,S}=decisionSetup();a.record(S,'stadiumHonored',{now:'Memorial Stadium'});
+  assert.equal(a.ownerStanding(S).fans,53);
+  const saved=JSON.parse(JSON.stringify(S));saved.owner.standingLog[0].fans=999;
+  assert(a.validateSave(saved).includes('Invalid ownership record.'));
+  S.owner.succession={status:'planned',heir:'Robin Morgan'};a.handOver(S);
+  assert.equal(S.owner.name,'Robin Morgan');assert.equal(a.ownerStanding(S).fans,50);
+});
+
 test('decision review compares suppliers without mutating the menu and remembers the last home game',()=>{
   const {api,S,click,html}=decisionSetup(),G=S.finance.gameDay;
   const before=JSON.stringify([S.finance,S.rng]);

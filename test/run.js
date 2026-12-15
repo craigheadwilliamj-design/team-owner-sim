@@ -5104,6 +5104,36 @@ test('buying a club: it comes with the facilities it already had, some seasons o
   assert(A.rank >= 1 && A.rank <= 32);
 });
 
+function decisionSetup(){
+  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw']});
+  const S=api.save;
+  Object.assign(S,api.newSave(11));api.claimClub(S,'club-23',{name:'Test',fortune:'family'});api.start();api.draw();
+  return {api,S,click:clickButton,html:()=>api.confirmHtml(S,api.ui.confirm)};
+}
+test('decision review compares suppliers without mutating the menu and remembers the last home game',()=>{
+  const {api,S,click,html}=decisionSetup(),G=S.finance.gameDay;
+  const before=JSON.stringify([S.finance,S.rng]);
+  click({gdsupplier:'local'});click({foodstep:'-1'});
+  for(const label of ['Budget','Standard','Local premium','Gross margin','Fan mood','$6.75'])assert(html().includes(label),label);
+  click({},'confirmBack');assert.equal(JSON.stringify([S.finance,S.rng]),before);
+  click({gdsupplier:'local'});click({},'confirmGo');api.afterHomeGame(S,api.gate(S,S.club));
+  assert.equal(G.last.food.supplier,'local');
+  const q=api.foodQuote(S,'budget',G.menu,'hotdog');
+  assert(q.mood<api.foodQuote(S,'standard',G.menu,'hotdog').mood);
+  click({gdsupplier:'budget'});assert(html().includes('Last home game'));click({},'confirmGo');
+  assert.equal(G.supplier,'budget');assert.deepEqual(api.validateSave(S),[]);
+});
+test('decision review shows the combined historic name and sponsor cost before signing',()=>{
+  const {api,S,click,html}=decisionSetup(),offer={company:'CoinHarbor Exchange',category:'crypto',annual:22,years:12};
+  S.finance.naming={status:'awaiting',offer,expiresWeek:5};
+  const before=S.stadium.homeMood;
+  click({reviewdeal:'naming'});
+  for(const label of ['Fox River Stadium','historic name','controversial sponsor','landmark','$264.0M'])assert(html().includes(label),label);
+  click({},'confirmBack');assert.equal(S.stadium.homeMood,before);assert.equal(S.finance.naming.status,'awaiting');
+  click({reviewdeal:'naming'});click({},'confirmGo');
+  assert.equal(S.stadium.homeMood,before-10);assert.equal(S.finance.naming.deal.moodChange,-10);
+});
+
 test('facility rights use the in-game review on both pages and sign only once', () => {
   for (const viaDesk of [true, false]) {
     const {api, clickButton} = loadWithArt({exportNames:['save','newSave','claimClub','advance','officeEntry','facilitiesView','facilityNamingOffer','ui','confirmHtml','navigate','validateSave','start:()=>menuOpen=false']});
@@ -5596,7 +5626,7 @@ test('owner desk 06 price previews leave the original ledger, prices and random 
   const x=api.officeOptions(S).find(o=>o.key==='menu');
   api.officeWrite(S).due={key:x.key,title:x.title,pane:x.pane,season:api.cur(S).number,start:0,deadline:2};
   const before=JSON.stringify([S.finance,S.rng]);
-  assert(api.ownershipDesk().includes('Per home game'));
+  assert(api.ownershipDesk().includes('Compare suppliers & prices'));
   assert.equal(JSON.stringify([S.finance,S.rng]),before);
   const old=S.finance.gameDay.menu.water;
   api.officeAnswer(S,'due',0);

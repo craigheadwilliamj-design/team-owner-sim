@@ -1460,6 +1460,7 @@ main:has(.dk-dashboard) #app{padding-top:16px}
  .dk-division abbr{display:inline}
  .dk-division .crest{width:24px}
 }
+.proj{border:1px solid var(--line);padding:16px;border-radius:8px;background:var(--surface);scroll-margin-top:100px}.proj h2,.proj p{margin:5px 0}.projnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.projnav [aria-selected=true]{font-weight:800;border-bottom:3px solid currentColor}.projpage[hidden]{display:none!important}.projpage{min-width:0}.projpage .wide{overflow:auto;max-height:55vh}
 </style>
 <main><section id="mainMenu" class="title-screen" aria-labelledby="titleName" hidden><div class="ts-sky" aria-hidden="true"></div><div class="ts-field" aria-hidden="true"></div><div class="ts-frame" aria-hidden="true"></div><div class="ts-inner"><p class="ts-eyebrow">National Gridiron Association</p><h1 id="titleName" class="ts-title"><span>Gridiron</span> <span>Empire</span></h1><p class="ts-sub">Franchise Ownership Simulator</p><div class="ts-ornament" aria-hidden="true"><span></span><i></i><span></span></div><p class="ts-tagline">The game is played on the field. The empire is built in the boardroom.</p><nav id="menuActions" class="ts-actions" aria-label="Main menu"></nav><div id="menuPanel" class="ts-panel" aria-live="polite" hidden></div><p class="ts-motto">Build. Own. Dominate.</p></div><p class="ts-foot">32 franchises · American Gridiron Conference · National Gridiron Conference</p></section><header><div id="franchiseArt" aria-hidden="true"></div><div class="brand"><span class="chip" id="clubChip" hidden></span><div><p id="brandSmall">National Gridiron Association</p><h1 id="brandName">Gridiron Empire</h1></div></div><dl class="scoreboard" id="scoreboard" hidden></dl><div class="clock"><small id="clockLabel"></small><div class="advance"><button id="advance"></button><button id="watchLive" hidden>Watch live</button><button id="jumpOpen" class="outline" aria-expanded="false" aria-controls="jumpMenu" hidden>Jump ahead</button><button id="settingsOpen" class="outline icon" aria-expanded="false" aria-controls="settingsMenu" aria-label="Save and settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl-set">Settings</span></button><div id="jumpMenu" class="menu" hidden></div><div id="settingsMenu" class="menu" hidden><button id="copy" hidden title="Save this season as a file you can load later, here or in a newer build.">Save a copy</button><button id="loadSeason" title="Open a season file saved with Save a copy, or a cgl-week file from an older build.">Load save</button><input id="seasonFile" type="file" accept=".json,.html,.htm" hidden><button id="teamsOpen" title="Rename and recolor the other clubs, and add club logos. Free.">Customize teams</button><button id="newSave" title="Throw this season away and begin a fresh league.">Start new save</button><button id="menuReturn" title="Leave the desk for the title screen. Your season stays saved.">Return to main menu</button><button id="save" hidden>Export league JSON</button><label>Theme <select id="themePick"><option value="system">Match this device</option><option value="day">Day game</option><option value="night">Night game</option></select></label></div></div></div></header><div id="confirmPane" hidden></div><div class="navrow"><nav id="tabs" aria-label="Sections"></nav><div class="find"><input id="findPlayer" type="search" placeholder="Find any player" aria-label="Find any player, any club" autocomplete="off"><div id="findResults" class="menu" hidden></div></div></div><nav id="subtabs" hidden></nav><div id="app"></div><footer><span id="status" role="status"></span><div id="importPrompt" hidden></div></footer></main><script id="initialSeason" type="application/json">null</script><script id="seed" type="application/json">{
   "version": 1,
@@ -4394,6 +4395,7 @@ function stadiumView(view=stadiumUi.view){
     newstadium:()=>B||A?'<p class="dk-empty">'+esc(B?'The club is moving; a new stadium here is off the table.':'We have applied to move. A new stadium here waits on the league’s answer.')+'</p>'+designerPanel(S):newStadiumSection(S),
     history:()=>historyPanel(S)+rivalBuildingsPanel(S),
   }[v]();
+  if(v==='newstadium')return heading('BUSINESS','New stadium')+body;
   return heading('BUSINESS','Stadium')+P.summary+leaving+tabs+body+(B?'':projectParts(S).fundDialog());
 }
 // Relocation reads like Finances: the target site in big numbers, then one card per move you can make (visit, talks,
@@ -4607,15 +4609,32 @@ function buildingPanel(S){
       '<ul class="plain">'+(C.outside.plaza?'<li>'+esc('Fan plaza, '+C.outside.plaza+' acres')+'</li>':'')+'<li>'+esc(FOUNDATIONS[C.structure.foundation].label+' foundation, carries up to '+fmt(C.structure.maxSeats)+' seats')+'</li>'+
       (site?'<li>'+esc(site.name+', '+site.municipality)+'</li>':'')+'</ul>'+(warnings.length?'<ul class="plain">'+warnings.map(w=>'<li class="neg">'+esc(w)+'</li>').join('')+'</ul>':''))+'</div>';
 }
+const projectPages={home:'sites',away:'sites'},projectOrder={home:'market',away:'market'};
+function projectWorkspace(S,scope,finance){
+  const home=scope==='home',site=focusSite(S,scope),u=home?stadiumUi.home:stadiumUi.reloc;
+  if(!site)return focusPanel(S,scope)+finance;
+  const D=designChoice(S,u.design)||'standard',d=designOf(D),m=marketById(S,site.marketId);
+  const c=home?homeBuildCosts(S,u,true):relocationCosts(S,site,true,S.club,D);
+  const share=home?c.owner:round2(c.total+RELOCATION_FILING+(u.nickname!=='keep'?REBRAND_COST:0));
+  const pages=[['sites',home?'Site selection':'Markets'],['scout','Scouting'],['terms','Negotiations'],['design','Design'],['finance',home?'Financing & approval':'Costs & application']];
+  const summary='<section class="proj"><small>'+esc(m.name)+' · '+(site.infraKnown?'Site costs verified':'Site costs estimated')+(site.expiresWeek==null?'':' · Offer expires after '+esc(weekLabel(site.expiresWeek)))+'</small><h2>'+esc(site.name)+'</h2><p>'+esc(d.label)+' · '+designSeats(site,D).toLocaleString('en-US')+' seats · '+(home?c.seasons:BUILD_SEASONS+d.seasons)+' seasons to build</p>'+
+    statRow([[m1(share),'Estimated share'],[m1(c.publicMoney),'Public funding'],[m1(S.finance.ownerCash),'Owner cash'],[m1(debtRoom(S)),'Borrowing room']])+'</section>';
+  const rows=(home?homeOffersOf(S):offersOf(S)).filter(o=>o.status==='open').map(o=>({o,market:marketById(S,o.marketId).name,cost:o.infraKnown?o.infraTrue:o.infraEstimate}));
+  rows.sort((a,b)=>projectOrder[scope]==='offer'?b.o.publicOffer-a.o.publicOffer:projectOrder[scope]==='cost'?a.cost-b.cost:projectOrder[scope]==='seats'?b.o.maxSeats-a.o.maxSeats:a.market.localeCompare(b.market));
+  const directory='<div class="wide"><table class="compare"><thead><tr>'+[['market','Market & site'],['seats','Max seats'],['offer','Public offer'],['cost','Site work']].map(([k,l])=>'<th><button data-psort="'+k+'">'+l+(projectOrder[scope]===k?(['offer','seats'].includes(k)?' ↓':' ↑'):'')+'</button></th>').join('')+'<th>Expires</th></tr></thead><tbody>'+
+    rows.map(({o,market,cost})=>'<tr><td><button data-psite="'+esc(o.id)+'">'+(o.id===site.id?'✓ ':'')+esc(market+' · '+o.name)+'</button></td><td>'+o.maxSeats.toLocaleString('en-US')+'</td><td>'+m1(o.publicOffer)+'</td><td>'+m1(cost)+(o.infraKnown?' verified':' est.')+'</td><td>'+esc(o.expiresWeek==null?'—':weekLabel(o.expiresWeek))+'</td></tr>').join('')+'</tbody></table></div>';
+  const bodies={sites:directory+comparePanel(S,scope),scout:focusPanel(S,scope)+'<h3>Scout the site</h3><div class="fcards rcards">'+visitPanel(S,scope)+'</div>'+stadiumParts(S).knows,terms:'<div class="fcards rcards">'+talksPanel(S,scope)+landPanel(S,scope)+'</div>',design:designerPanel(S,site),finance};
+  return summary+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
+    pages.map(([k,l])=>'<section class="projpage" aria-label="'+l+'"'+(k===projectPages[scope]?'':' hidden')+'>'+bodies[k]+'</section>').join('');
+}
 function relocationView(){
   const S=save;
   if(!S.club)return heading('RELOCATION','Choose a club first')+'<p>Take ownership on the Owner desk to open your relocation file.</p>';
   const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S);
   // Once the club is going, the scouting is over: the page is the move itself.
-  if(B||A)return heading('RELOCATION',B?'Moving to '+B.destination.name:'Applied to move to '+A.destination.name)+relocationPanel(S)+'<div class="fcards rcards">'+landPanel(S)+'</div>'+P.knows;
-  return heading('RELOCATION','Looking elsewhere')+focusPanel(S)+
-    '<div class="grouphead"><h2>Your moves</h2><span>Each one acts on the site you are working on.</span></div><div class="fcards rcards">'+P.visit+talksPanel(S)+landPanel(S)+'</div>'+
-    relocationPanel(S)+P.compare+P.knows;
+  if(B||A)return heading('RELOCATION',B?'Moving to '+B.destination.name:'Applied to move to '+A.destination.name)+relocationPanel(S)+(B?constructionPanel(S,true):'')+'<div class="fcards rcards">'+landPanel(S)+'</div>'+P.knows;
+  focusSite(S);
+  return projectWorkspace(S,'away',relocationPanel(S));
 }
 function stadiumParts(S){
   const id=S.club;
@@ -4722,14 +4741,15 @@ function projectsPanel(S){
 }
 // The Construction section (William, Dec 11): every project of the club's, where it stands, the phases, the money,
 // the problems waiting on the owner, overtime, and the site diary.
-function constructionPanel(S){
-  const mine=Object.values(S.world.projects??{}).filter(P=>P.sponsor===S.club);
+function constructionPanel(S,newOnly=false){
+  const mine=Object.values(S.world.projects??{}).filter(P=>P.sponsor===S.club&&(!newOnly||P.kind==='new'));
   const live=mine.filter(P=>P.stage==='approval'||P.stage==='construction').sort((a,b)=>(a.kind==='new'?0:1)-(b.kind==='new'?0:1)||a.id.localeCompare(b.id));
   const done=mine.filter(P=>P.stage==='complete'||P.stage==='cancelled').sort((a,b)=>b.ended-a.ended||b.id.localeCompare(a.id));
   const u=stadiumUi.site;
   const head='<div class="grouphead" id="construction"><h2>Construction</h2>'+whyBox('Every project goes through its phases on the way to the handover. Things go wrong or change on site: when they do, the problem waits here for your answer for '+ISSUE_WEEKS+' weeks, and then the staff take the first answer, which never costs money but often costs time. Money beyond the budget comes from the account you choose for each project. A renovation that loses weeks finishes later. A new stadium that is '+BUILD_FLOAT+' or more weeks behind at the league year before it opens opens a season late; after that league year the date is fixed, and lost weeks are made up with overtime. You can buy lost weeks back with overtime at any time.')+'</div>';
   const notice=u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
   const empty=live.length?'':'<p class="dk-empty">Nothing is being built. <button data-stview="renovate">Renovate</button> <button data-stview="newstadium">New stadium</button></p>';
+  if(newOnly)return live.length?head+notice+live.map(P=>siteCard(S,P)).join(""):"";
   return head+notice+empty+live.map(P=>siteCard(S,P)).join('')+
     (done.length?'<details class="fullreport"><summary>Finished and called off</summary><ul class="plain">'+done.map(P=>'<li>'+esc(P.name+': '+(P.stage==='complete'?'finished':'called off')+' in '+(2025+P.ended)+', '+m1(P.spent+(P.site?.extra??0))+' spent'+(P.site?.extra?', '+m1(P.site.extra)+' of it beyond the budget':'')+'.')+'</li>').join('')+'</ul></details>':'');
 }
@@ -4759,7 +4779,7 @@ function siteCard(S,P){
       const terms=[t.cost?m1(t.cost):'No extra cost',gamble?o.gamble[0]+' to '+o.gamble[1]+' weeks':t.weeks?weeksText(t.weeks)+' lost':o.weeks&&locked?'overtime':'',o.seats?n(-o.seats)+' fewer seats':'',o.mood?(o.mood>0?'fans warm to it':'fans sour on it'):''].filter(Boolean).join(' · ');
       return '<div class="siteopt"><button'+(i?'':' class="go alt"')+' data-sitechoice="'+esc(P.id+':'+I.id+':'+o.key)+'"'+(ok?'':' disabled')+'>'+esc(o.label)+'</button><small>'+esc([terms,o.note?.replace(/\.$/,''),ok?'':sitePayerShort(P).replace(/\.$/,''),i?'':'Staff pick if you do not answer'].filter(Boolean).join('. ')+'.')+'</small></div>';
     }).join('');
-    return '<div class="siteissue"><b>'+esc(d.title)+'</b><p>'+esc(d.text)+'</p><small>'+esc('Decide by '+(dueTick<=SEASON_TICKS?weekLabel(Math.max(0,dueTick)):'the new season'))+'</small>'+opts+'</div>';
+    return '<div class="siteissue" tabindex="-1" id="'+esc('site-'+P.id+'-'+I.id)+'"><b>'+esc(d.title)+'</b><p>'+esc(d.text)+'</p><small>'+esc('Decide by '+(dueTick<=SEASON_TICKS?weekLabel(Math.max(0,dueTick)):'the new season'))+'</small>'+opts+'</div>';
   }).join('');
   const rc=recoverable(S,P),u=stadiumUi.site,pick=Math.min(rc,Math.max(1,Number(u.weeks?.[P.id])||rc));
   const payer='<label class="rfield"><span>Pay anything beyond the budget from</span><select id="sitePayer-'+esc(P.id)+'">'+Object.entries(SITE_PAYERS).map(([k,l])=>option(k,l,k===X.payer)).join('')+'</select></label>';
@@ -4770,7 +4790,7 @@ function siteCard(S,P){
   const past=settled.length?'<p class="setup-note">'+esc(settled.length+' problem'+(settled.length===1?'':'s')+' so far: '+settled.map(I=>WORK_ISSUES[I.kind].title.toLowerCase()).join(', ')+'.')+'</p>':'';
   return '<article class="fcard sitecard busy"><header><h3>'+esc(P.name)+'</h3>'+(open.length?'<span class="badge">'+open.length+'</span>':'')+'</header><div class="fbody">'+tagRow(tags)+
     buildBar(1-f,1,Math.round(f*100)+'% done · '+sched)+phases+stats+plan+
-    (open.length?'<h4>Needs your decision</h4>'+issues:'')+past+payer+overtime+diary+'</div></article>';
+    (open.length?'<h4>Pending decisions</h4>'+issues:'')+past+payer+overtime+diary+'</div></article>';
 }
 const actionLabel=a=>{const d=RENOVATION_ACTIONS[a.type];if(!d)return a.type;
   return a.to===undefined?d.label:d.label+': '+(a.type==='suites'?a.to+' suites':a.type==='seating'?QUALITY[a.to]?.label.toLowerCase()+' seats':a.type==='roof'?ROOFS[a.to]?.label.toLowerCase():SURFACES[a.to]?.label.toLowerCase());};
@@ -4858,10 +4878,10 @@ function designerPlaces(S){
   if(o&&!out.some(x=>x.key==='offer:'+o.id))out.push({key:'offer:'+o.id,label:marketById(S,o.marketId).name+': '+o.name,site:o,marketId:o.marketId,acres:o.acres??null});
   return out;
 }
-function designerPanel(S){
+function designerPanel(S,site=null){
   const u=stadiumUi.designer;
   if(!u.draft||!specOk(u.draft))u.draft=draftOf('standard');
-  const P=u.draft,places=designerPlaces(S),at=places.find(x=>x.key===u.at)??places[0];u.at=at.key;
+  const P=u.draft,places=designerPlaces(S).filter(x=>!site||x.site.id===site.id),at=places.find(x=>x.key===u.at)??places[0];u.at=at.key;
   const E=costEstimate(P,at.site,at.marketId),d=designOf(P),{errors,warnings}=stadiumChecks({components:E.parts},at.acres);
   const sel=(id,opts,v)=>'<select id="'+id+'">'+opts.map(([k,l])=>option(k,l,String(v)===String(k))).join('')+'</select>';
   const seatOpts=[['fill','Fill the site'],...Array.from({length:(MAX_DESIGN_SEATS-40000)/2500+1},(_,i)=>40000+i*2500).map(n=>[n,n.toLocaleString('en-US')+' seats'])];
@@ -4880,7 +4900,7 @@ function designerPanel(S){
     rfield('Concessions',sel('designConcessions',[['standard','Standard'],['expanded','Expanded']],P.concessions))+
     rfield('Fan plaza',sel('designPlaza',[['no','No'],['yes','Yes, '+PLAZA_ACRES+' acres']],P.plaza?'yes':'no'))+
     QUALITY_PARTS.map(k=>rfield(k[0].toUpperCase()+k.slice(1)+' quality',sel('designQ-'+k,qual,P.quality[k]))).join('')+
-    rfield('Price it at',sel('designAt',places.map(x=>[x.key,x.label]),at.key))+'</div>';
+    rfield('Price it at',site?esc(at.label):sel('designAt',places.map(x=>[x.key,x.label]),at.key))+'</div>';
   const line=(label,v)=>'<tr><th>'+esc(label)+'</th><td>'+esc(money(v))+'</td></tr>';
   const checks=errors.length||warnings.length?'<ul class="plain">'+errors.map(x=>'<li><span class="tag neg">Will not work</span> '+esc(x)+'</li>').join('')+warnings.map(x=>'<li><span class="tag info">Note</span> '+esc(x)+'</li>').join('')+'</ul>':'<p class="dk-empty">The architects see no problems on this site.</p>';
   const estimate=statRow([[E.seats.toLocaleString('en-US'),'Seats'],[money(E.total),'To build'],[(1+BUILD_SEASONS+d.seasons)+' seasons','To open'],[(d.mood>0?'+':'')+d.mood,'Fans on opening'],['×'+d.naming.toFixed(2),'Naming value']])+
@@ -4919,7 +4939,7 @@ function newStadiumSection(S){
     hero('Under construction',H.stadium,designOf(H.design).label+' build, '+homePlanPlace(S,H)+' · '+was,
       [['Season '+H.opens,H.delayed?'Opens (a season late)':'Opens'],[H.seats.toLocaleString('en-US'),'Seats'],[m1(H.costs.owner),'Our share'],H.costs.publicMoney?[m1(H.costs.publicMoney),'Public money','pos']:['None','Public money']],
       [H.share&&H.ownership!=='club'?'!'+OWNERSHIP[H.ownership??'city'].label+', '+H.leaseYears+'-year lease':'The club owns it',H.share&&H.ownership!=='club'?'!No move for '+HOME_BOND_SEASONS+' seasons after it opens':'No strings'])+
-    build('<p>'+esc(H.stadium+' is going up'+(H.share?', with $'+H.costs.publicMoney+'M of public money':', on our own money')+'. We play in '+lease.stadium+' until it opens for season '+H.opens+'. Nothing more goes into the old building.')+'</p>','',' busy');
+    build('<p>'+esc(H.stadium+' is going up'+(H.share?', with $'+H.costs.publicMoney+'M of public money':', on our own money')+'. We play in '+lease.stadium+' until it opens for season '+H.opens+'. Nothing more goes into the old building.')+'</p>','',' busy')+constructionPanel(S,true);
   if(H?.status==='vote'){const lean=ballotLean(S,H.share,H.campaign,H.siteId);
     return head('On the ballot. The voters decide.')+
       hero('On the ballot',H.stadium,designOf(H.design).label+' build, '+homePlanPlace(S,H)+' · '+H.seats.toLocaleString('en-US')+' seats',
@@ -4929,11 +4949,8 @@ function newStadiumSection(S){
         (u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),'<button id="withdrawHomeBuild">Take it off the ballot</button>',' busy')+designerPanel(S);}
   const block=homeBuildBlock(S);
   if(block)return head('Replace the building without leaving town.')+build('<span class="tag info">Locked</span><p class="rlock">'+esc(homeBuildBlockText(block))+'</p>'+rules,'',' off')+designerPanel(S);
-  const scouting=focusPanel(S,'home')+
-    '<div class="grouphead"><h2>Scout the site</h2><span>Each one acts on the site you are working on.</span></div><div class="fcards rcards">'+visitPanel(S,'home')+talksPanel(S,'home')+landPanel(S,'home')+'</div>'+
-    comparePanel(S,'home');
   const site=focusSite(S,'home');
-  if(!site)return head('Replace the building without leaving town.')+scouting+designerPanel(S);
+  if(!site)return head('Replace the building without leaving town.')+focusPanel(S,'home')+designerPanel(S);
   if(!designChoice(S,u.design))u.design='standard';
   if(!(u.campaign in HOME_CAMPAIGNS))u.campaign='modest';
   u.ballot=u.ballot!==false;
@@ -4953,8 +4970,8 @@ function newStadiumSection(S){
       [[m1(c.owner),'Our share'],[m1(c.publicMoney),'Public money','pos'],[c.seats.toLocaleString('en-US'),'Seats'],['Season '+(cur(S).number+c.seasons),u.ballot?'Opens, if voters agree':'Opens']],
       [u.ballot?'Goes on the ballot':'No vote needed',c.seats>lease.capacity?(c.seats-lease.capacity).toLocaleString('en-US')+' more seats':c.seats<lease.capacity?'!'+(lease.capacity-c.seats).toLocaleString('en-US')+' fewer seats':'~Same seats',
         site.infraKnown?'Site work verified':'!Site work is the city’s estimate']);
-  return head('Replace the building without leaving town: scout the city’s sites, then build.')+scouting+designerPanel(S)+
-    '<div class="grouphead" id="home-plan"><h2>The plan</h2><span>'+esc('At the '+site.name+'. Change the site under Working on.')+'</span></div>'+plan+
+  return projectWorkspace(S,'home',
+    '<div class="grouphead" id="home-plan"><h2>The plan</h2><span>'+esc('At the '+site.name+'. Select a different site under Site selection.')+'</span></div>'+plan+
     '<div class="fcards rcards">'+kind+pub+'</div>'+
     build('<div class="rfields">'+rfield('Funding','<select id="homeFunding">'+option('mix','Borrow what the league allows, then your cash',u.funding!=='owner'&&u.funding!=='loan')+option('owner','Entirely from your cash',u.funding==='owner')+(u.ballot?'':option('loan','A stadium loan for '+Math.round(PROPERTY_LTV*100)+'% of the building, the rest as above',u.funding==='loan'))+'</select>')+'</div>'+
       statRow([[m1(c.owner),'Our share'],[m1(F.ownerCash),'Your cash'],[m1(room),'Room to borrow']])+
@@ -4968,7 +4985,7 @@ function newStadiumSection(S){
       (c.campaign?line('Campaign',money(c.campaign),'Spent whatever the voters decide'):'')+
       line('Our share',m1(c.owner))+
       '</tbody></table></div></details>'+(why?'<p class="fnotice">'+esc(why)+'</p>':'')+(u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':''),
-      '<button class="go" id="homeBuild">'+(u.ballot?'Put it to the voters':'Break ground')+'</button>');
+      '<button class="go" id="homeBuild">'+(u.ballot?'Put it to the voters':'Break ground')+'</button>'));
 }
 // The last look before announcing a new stadium at home.
 function homeBuildConfirmHtml(S){
@@ -12222,16 +12239,16 @@ function relocationWorks(S){
   const go=id=>siteGo(S,id),soon=(d,what)=>d<=t+1?what+' when you advance':what+' after '+weekLabel(d);
   const v=plannedVisit(S);
   if(v){const site=offerById(S,v.siteId);
-    out.push({id:'visit',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
+    out.push({id:'visit',projectTarget:v.siteId,stage:'scout',title:'Visit to the '+where(site),detail:'The visit happens while the week plays. The report reaches your desk afterward.',
       route:go(v.siteId)[0],deadline:t+1,when:'Report when you advance',actions:[[go(v.siteId)[1],'tab',go(v.siteId)[0]]]});}
   for(const [id,D] of Object.entries(st.deals??{}).filter(([,D])=>D.status==='waiting')){const site=offerById(S,id);if(!site)continue;
-    out.push({id:'deal-'+id,title:'Talks over the '+where(site),detail:'Waiting on their answer.',
+    out.push({id:'deal-'+id,projectTarget:id,stage:'terms',title:'Talks over the '+where(site),detail:'Waiting on their answer.',
       route:go(id)[0],deadline:D.dueWeek,when:soon(D.dueWeek,'Answer'),actions:[[go(id)[1],'tab',go(id)[0]]]});}
   if(st.landBuy){const site=offerById(S,st.landBuy.siteId);
-    out.push({id:'land',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
+    out.push({id:'land',projectTarget:site.id,stage:'terms',title:'Land at the '+where(site),detail:'Your holding company closes on the next quarter of the site ($'+st.landBuy.price+'M) while the week plays.',
       route:go(site.id)[0],deadline:t+1,when:'Closes when you advance',actions:[[go(site.id)[1],'tab',go(site.id)[0]]]});}
   for(const x of st.studies.filter(x=>x.status==='underway')){const site=offerById(S,x.siteId);
-    out.push({id:'study-'+x.siteId,title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
+    out.push({id:'study-'+x.siteId,projectTarget:x.siteId,stage:'scout',title:'Feasibility study: '+where(site),detail:'Consultants are checking the true infrastructure cost and any hidden problems.',
       route:go(x.siteId)[0],deadline:x.due,when:soon(x.due,'Report'),actions:[[go(x.siteId)[1],'tab',go(x.siteId)[0]]]});}
   if(A?.status==='pending'&&V?.kind==='relocation'&&V.status==='scheduled'){
     const read=Object.keys(V.revealed).length,leaning=Object.values(V.revealed).filter(x=>x>.15).length;
@@ -12301,10 +12318,15 @@ function decidedHtml(S,list){
 }
 // A dispute in an inbox row: the GM's and the coach's cases, in brief.
 const consultMini=x=>x.consult?'<div class="voices mini">'+[x.consult.gm,x.consult.hc].map(v=>'<div class="voice"><small>'+esc(v.role+' · '+v.name)+'</small><p>“'+esc(v.text)+'”</p></div>').join('')+'</div>':'';
+function projectLink(x){
+  if(x.route==='construction')return ' data-issue="'+esc(x.id)+'"';
+  if(!x.projectTarget)return '';
+  return ' data-project-target="'+esc(x.projectTarget)+'" data-stage="'+x.stage+'"';
+}
 function waitingHtml(S,list){
   return '<ul class="inbox">'+list.map(x=>'<li class="item waiting"><div class="what"><span class="when">'+esc(x.when??(x.deadline<=now(S)+1?'Due this week':'Decided after '+weekLabel(x.deadline)))+'</span>'+
     '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
-    x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
+    x.actions.map(([label,attr,val])=>'<button data-'+attr+'="'+esc(val)+'"'+(attr==='tab'?projectLink(x):'')+'>'+esc(label)+'</button>').join('')+'</div></li>').join('')+'</ul>';
 }
 // What is decided before the clock reaches horizon (now+1 for one advance).
 const dueBy=(S,horizon)=>pendingItems(S).filter(x=>x.deadline!=null&&x.deadline<=horizon);
@@ -12314,9 +12336,9 @@ function itemHtml(S,x,{where=true}={}){
   const u=urgency(S,x),sec=sectionOf(pageOf(x.route)),page=sec?.views.find(([id])=>id===pageOf(x.route))?.[1];
   const due=x.deadline==null?'':u==='expire'?'This week':'After '+weekLabel(x.deadline);
   return '<li class="item '+u+'"><div class="what">'+(due?'<span class="when">'+esc(due)+'</span>':'')+
-    (where&&sec?'<button class="where" data-tab="'+esc(x.route)+'">'+esc(sec.label+(sec.views.length>1?' › '+page:''))+'</button>':'')+
+    (where&&sec?'<button class="where" data-tab="'+esc(x.route)+'"'+projectLink(x)+'>'+esc(sec.label+(sec.views.length>1?' › '+page:''))+'</button>':'')+
     '<strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+'</small>'+consultMini(x)+'</div><div class="acts">'+
-    x.actions.map(([label,attr,val],k)=>'<button class="'+(k?'':'primary')+'" data-'+attr+'="'+esc(val)+'">'+esc(label)+'</button>').join('')+'</div></li>';
+    x.actions.map(([label,attr,val],k)=>'<button class="'+(k?'':'primary')+'" data-'+attr+'="'+esc(val)+'"'+(attr==='tab'?projectLink(x):'')+'>'+esc(label)+'</button>').join('')+'</div></li>';
 }
 function inboxHtml(S,list){
   return URGENCY.map(([u,label])=>{const xs=list.filter(x=>urgency(S,x)===u);
@@ -17305,19 +17327,19 @@ function playerView(){
 const SECTIONS=[
   {id:'desk',label:'Desk',views:[['desk','Overview'],['history','Franchise history'],['owner','Owner profile']]},
   {id:'football',label:'Football',views:[['depth','Depth chart'],['trades','Trades'],['contracts','Contracts'],['draft','Draft'],['staff','Staff']]},
-  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['facilities','Facilities'],['relocation','Relocation'],['brand','Brand']]},
+  {id:'business',label:'Business',views:[['finances','Finances'],['stadium','Stadium'],['newstadium','New stadium'],['relocation','Relocation'],['facilities','Facilities'],['brand','Brand']]},
   {id:'office',label:'League office',short:'Office',views:[['owners','Owners & votes'],['markets','Broadcast rights'],['news','News']]},
   {id:'around',label:'Around the league',short:'League',views:[['scoreboard','Scoreboard'],['playoffs','Playoffs'],['standings','Standings'],['ratings','Ratings'],['clubs','Clubs']],more:['club']}
 ];
 const SECTION_ICONS={desk:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',football:'M5 18C3 14 7 5 15 4c3-.4 5 1 4.4 4C18 14 11 19 7 19c-1 0-1.6-.4-2-1zM9.5 14.5l5-5M10 11l3 3M12 9l3 3',
   business:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',office:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',around:'M4 20V10M10 20V4M16 20v-7M21 20H3'};
 const VIEWS={desk:()=>ownershipDesk(),history:()=>ownHistoryView(save),owner:()=>ownerView(save),depth:()=>depthView(),trades:()=>tradesView(),contracts:()=>contractsView(),draft:()=>draftView(),staff:()=>staffView(),
-  finances:()=>financesView(),stadium:()=>stadiumView(),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
+  finances:()=>financesView(),stadium:()=>stadiumView(),newstadium:()=>stadiumView('newstadium'),facilities:()=>facilitiesView(),relocation:()=>relocationView(),brand:()=>brandView(),teams:()=>teamsView(),owners:()=>ownersView(),markets:()=>marketsView(),news:()=>newsView(),
   scoreboard:()=>scoreboard(),playoffs:()=>bracketView(),standings:()=>standingsView(),ratings:()=>ratingsView(),clubs:()=>clubsView(),club:()=>clubView(),game:()=>broadcastView(),player:()=>playerView()};
-const pageOf=route=>route==='newstadium'||route==='construction'?'stadium':route; // routes that open a section of a page
+const pageOf=route=>route==='construction'?'stadium':route; // routes that open a section of a page
 const sectionOf=route=>SECTIONS.find(x=>x.views.some(([id])=>id===route)||x.more?.includes(route))??null;
 // Tab names from builds before sections, still found in page snapshots and old links.
-const LEGACY_TABS={newstadium:'stadium','Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
+const LEGACY_TABS={'Owner desk':'desk','Depth chart':'depth',Staff:'staff',Stadium:'stadium',Finances:'finances',Contracts:'contracts',League:'markets',Draft:'draft',
   Scoreboard:'scoreboard',Standings:'standings','Team schedule':'club',Rosters:'club','Club directory':'clubs',Game:'game',schedule:'club',rosters:'club'};
 const routeOf=v=>typeof v!=='string'?null:Object.hasOwn(VIEWS,v)?v:Object.hasOwn(LEGACY_TABS,v)?LEGACY_TABS[v]:null;
 const hashOf=(route,pid=cardPlayer)=>{if(route==='player')return '#player/'+encodeURIComponent(pid??'');if(route==='club')return '#club/'+encodeURIComponent(selected??'');const sec=sectionOf(route);return '#'+(!sec||sec.id===route?route:sec.id+'/'+route);};
@@ -17342,7 +17364,7 @@ function navHtml(route,items=[]){
 }
 // Go to a page. Clicks add a history entry; the hashchange that follows finds the page already open.
 function navigate(route){
-  if(route==='newstadium'||route==='construction'){stadiumUi.view=route;route='stadium';} // a section of the Stadium page
+  if(route==='construction'){stadiumUi.view=route;route='stadium';} // a section of the Stadium page
   route=routeOf(route);if(!route)return;
   tab=route;financeUi.fund=null;
   const sec=sectionOf(route);if(sec)lastPage[sec.id]=route;
@@ -17736,10 +17758,30 @@ document.addEventListener('click',e=>{
   if(b.dataset.pquote){const [club,pid]=b.dataset.pquote.split('/');tradeQuote(save,club,pid);if(save.offer)tab='trades';commit();}
   if(tab==='player'&&(b.dataset.negotiate||b.dataset.release))setTimeout(()=>navigate('contracts'));
   if(b.dataset.section){const sec=SECTIONS.find(x=>x.id===b.dataset.section);if(sec)navigate(lastPage[sec.id]??sec.views[0][0]);}
-  if(b.dataset.tab)navigate(b.dataset.tab);
+  if(b.dataset.tab){
+    const scope=b.dataset.tab==='newstadium'?'home':'away';
+    if(b.dataset.projectTarget){
+      stadiumUi[scope==='home'?'homeFocus':'focus']=b.dataset.projectTarget;
+      projectPages[scope]=b.dataset.stage;
+    }
+    navigate(b.dataset.tab);
+    if(b.dataset.issue)document.getElementById(b.dataset.issue)?.focus?.();
+  }
   if(b.dataset.focus){stadiumUi.focus=b.dataset.focus;stadiumUi.notice='';draw();}
   if(b.dataset.homefocus){stadiumUi.homeFocus=b.dataset.homefocus;stadiumUi.notice=stadiumUi.home.notice='';draw();}
-  if(b.dataset.dealgo){const home=!!homeOfferOf(save,b.dataset.dealgo);stadiumUi[home?'homeFocus':'focus']=b.dataset.dealgo;stadiumUi.notice='';navigate(home?'newstadium':'relocation');}
+  if(b.dataset.ppage||b.dataset.psite||b.dataset.psort){
+    const home=tab==='newstadium',scope=home?'home':'away';
+    if(b.dataset.psort)projectOrder[scope]=b.dataset.psort;
+    else {
+      if(b.dataset.psite){
+        stadiumUi[home?'homeFocus':'focus']=b.dataset.psite;
+        stadiumUi.notice=stadiumUi.home.notice=stadiumUi.reloc.notice=stadiumUi.land.notice=stadiumUi.talks.notice='';
+      }
+      projectPages[scope]=b.dataset.ppage||'scout';
+    }
+    draw();if(!b.dataset.psort)document.querySelector('.proj')?.scrollIntoView?.();return;
+  }
+  if(b.dataset.dealgo){projectPages[homeOfferOf(save,b.dataset.dealgo)?'home':'away']='terms';const home=!!homeOfferOf(save,b.dataset.dealgo);stadiumUi[home?'homeFocus':'focus']=b.dataset.dealgo;stadiumUi.notice='';navigate(home?'newstadium':'relocation');}
   if(b.dataset.id&&byId.has(b.dataset.id)){selected=b.dataset.id;clubTab='schedule';navigate('club');window.scrollTo(0,0);}
   if(b.dataset.ctab){clubTab=b.dataset.ctab;draw();}
   if(b.dataset.conf){clubsConf=b.dataset.conf;draw();}
@@ -17789,6 +17831,7 @@ document.addEventListener('click',e=>{
     u.notice={ok:propertyEventText(save.events.at(-1)??{})||'Done.',clubShort:'The club account is short.',ownerShort:'You do not have that much.',debtLimit:'That would take the club over the league debt limit.',blocked:'That deal is closed for now.',unavailable:'That deal is no longer open.'}[r]??r;r==='ok'?commit():draw();}
   if(b.dataset?.tenantOffer){const id=b.dataset.tenantOffer,u=stadiumUi.tenants,r=offerLease(save,id,$('#tenantPreset-'+id)?.value??u.preset);
     u.notice=r.result==='signed'?tenancyEventText(save.events.at(-1)??{})||'Signed.':(r.why??'That did not work.')+(r.ask?' They would talk on '+LEASE_PRESETS[r.ask].label.toLowerCase()+' terms.':'');r.result==='signed'||r.result==='declined'?commit():draw();}
+  if(b.dataset?.stview==='newstadium'){navigate('newstadium');return;}
   if(b.dataset?.stview){stadiumUi.view=b.dataset.stview;draw();return;}
   if(b.dataset?.sitechoice){const [pid,iid,key]=b.dataset.sitechoice.split(':'),P=projectById(save,pid),r=answerSiteIssue(save,pid,iid,key);
     stadiumUi.site.notice=r==='ok'?siteEventText(save.events.at(-1)??{}):r==='short'?sitePayerShort(P):'That problem is already settled.';r==='ok'?commit():draw();return;}
@@ -17806,7 +17849,13 @@ document.addEventListener('click',e=>{
   if(b.id==='devBuild'){const u=stadiumUi.business,r=startDevelopment(save,u.kind,u.model,u.funding);u.devNotice=r==='ok'?'Work has started. It opens next season.':r;r==='ok'?commit():draw();return;}
   if(b.dataset?.tenantEnd){const r=terminateLease(save,b.dataset.tenantEnd);stadiumUi.tenants.notice=r==='ok'?'The lease is ended.':'That lease cannot be ended here.';r==='ok'?commit():draw();}
   if(b.id==='renoStart'){const u=stadiumUi.reno,r=startRenovation(save,renovationActionsOf(u),u.funding);if(r==='ok'){u.actions={};u.notice='Work has started.';commit();}else{u.notice=r;draw();}}
-  if(b.id==='designSave'){const u=stadiumUi.designer,r=saveDesign(save,u.draft);u.notice=r==='invalid'?'Give the design a name first.':r==='full'?'You can keep '+MAX_DESIGNS+' designs. Delete one first.':'Kept. It is in every Build picker now.';if(r.startsWith('design-'))commit();else draw();}
+  if(b.id==='designSave'){const u=stadiumUi.designer,r=saveDesign(save,u.draft);u.notice=r==='invalid'?'Give the design a name first.':r==='full'?'You can keep '+MAX_DESIGNS+' designs. Delete one first.':'Kept. It is in every Build picker now.';if(r.startsWith('design-')){
+    if(tab==='newstadium'||tab==='relocation'){
+      (tab==='newstadium'?stadiumUi.home:stadiumUi.reloc).design=r;
+      u.notice='Saved and selected for this project. Review the updated estimate above.';
+    }
+    commit();
+  }else draw();}
   if(b.dataset?.designEdit){const x=save.stadium.designs.find(y=>y.id===b.dataset.designEdit);if(x){stadiumUi.designer.draft=draftOf(x);stadiumUi.designer.base='saved:'+x.id;stadiumUi.designer.notice='';}draw();}
   if(b.dataset?.designDelete){const id=b.dataset.designDelete;deleteDesign(save,id);for(const u of [stadiumUi.home,stadiumUi.reloc])if(u.design===id)u.design='standard';stadiumUi.designer.notice='';commit();}
   if(b.id==='withdrawHomeBuild'){withdrawHomeBuild(save);stadiumUi.home.notice='';commit();}

@@ -887,8 +887,8 @@ test('home stadium: built privately it breaks ground now, holds the club home, a
   const html = stadiumAll(api);
   assert(html.indexOf('Full renovation') < html.indexOf('id="new-stadium"'), 'a section of the Stadium page, after the renovation');
   assert(html.includes('Break ground') && html.includes('Replacing ' + L.stadium));
-  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'facilities', 'relocation', 'brand'], 'no tab of its own');
-  assert.equal(api.routeOf('newstadium'), 'stadium', 'an old link lands on the Stadium page');
+  assert.deepEqual(api.SECTIONS.find(x => x.id === 'business').views.map(([id]) => id), ['finances', 'stadium', 'newstadium', 'relocation', 'facilities', 'brand']);
+  assert.equal(api.routeOf('newstadium'), 'newstadium');
   const T = api.homeBuildTerms(S, homePlan(api, S));
   assert.equal(typeof T, 'object');
   assert.equal(T.costs.publicMoney, 0);
@@ -5529,6 +5529,22 @@ test('the desk wears the owner club colors until it is renamed', () => {
   assert.match(api.setTeamColors(S)['--club'], /^#[0-9a-f]{6}$/, 'the official name back, the colors come back');
 });
 
+test('project workspace keeps separate sites for home and relocation estimates', () => {
+  const { api } = load(), S = api.save, u = api.stadiumUi();
+  assert.equal(api.claimClub(S, 'club-06', {name:'Test Owner',fortune:'tech'}), 'ok');
+  u.homeFocus = api.homeOffersOf(S).filter(o=>o.status==='open').at(-1).id;
+  u.focus = api.offersOf(S).filter(o=>o.status==='open').at(-1).id;
+  for (const route of ['newstadium','relocation','newstadium']) {
+    api.navigate(route);
+    const home = route==='newstadium', id = home?u.homeFocus:u.focus;
+    const html = home?api.stadiumView(route):api.relocationView();
+    assert.equal(u.designer.at,'offer:'+id);
+    assert.equal(u.talks.site,id);
+    assert.equal((home?u.home:u.reloc).site,id);
+    assert.equal((html.match(/class="projpage"[^>]* hidden/g)||[]).length,4);
+  }
+});
+
 test('navigation: every page belongs to one section, routes round-trip through the address bar, old tab names still work', () => {
   const { api } = load();
   const pages = api.SECTIONS.flatMap(x => x.views.map(([id]) => id));
@@ -9531,10 +9547,10 @@ test('home stadium work is filed under New stadium, not Relocation (William, Dec
     assert.deepEqual(x.actions, [['New stadium', 'tab', 'newstadium']]);
   }
   assert.equal(other.route, 'relocation', 'a site in another city stays under Relocation');
-  // The link opens the Stadium page on its New stadium section.
+  // The link opens the dedicated New stadium page.
   api.stadiumUi().view = 'overview';
   api.navigate('newstadium');
-  assert.equal(api.stadiumUi().view, 'newstadium');
+  assert.equal(api.tab(), 'newstadium');
   // Results come back the same way, and the visit report reads as a home site.
   api.playWeek(G);
   const rep = G.events.find(e => e.type === 'visitReport' && e.siteId === site.id);

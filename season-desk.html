@@ -813,6 +813,21 @@ button.go.alt{background:var(--surface);color:var(--fg);border:1px solid var(--c
 .flife{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .flife.narrow{grid-template-columns:minmax(0,640px)}
 /* Game day: one row a price, a slider with the typical price marked, and what sold last home game. */
+.ticket-plan,.ticket-bar{font-variant-numeric:tabular-nums}
+.ticket-bar,#ticketStats,.ticket-buttons{display:flex;gap:12px;align-items:center}
+.ticket-bar{background:var(--surface);border-top:2px solid var(--turf);box-shadow:0 -3px 12px #0001;padding:12px 16px;position:sticky;bottom:0;z-index:2}
+#ticketStats{flex:1;display:grid;grid-template-columns:1.25fr 1fr .85fr}
+#ticketStats strong,#ticketStats small{display:block}
+#ticketStats strong{font-size:1.15rem;margin:3px 0}
+#ticketStats small{font-size:.79rem}
+.ticket-plan details{background:var(--surface);padding:10px 16px}
+.ticket-plan summary{cursor:pointer;font-weight:700}
+.ticket-plan table{width:100%;border-collapse:collapse;font-size:.9rem}
+.ticket-plan :is(th,td){text-align:right;padding:7px 3px;border-bottom:1px solid var(--rule)}
+.ticket-plan th:first-child{text-align:left}
+.ticket-plan .decision-scroll{overflow:auto}
+#fp-tickets input{scroll-margin-bottom:155px}
+@media(max-width:740px){.ticket-bar{flex-direction:column;align-items:stretch;padding:10px}.ticket-buttons{justify-content:flex-end}#ticketStats{gap:5px}#ticketStats strong{font-size:1rem}#ticketStats small{font-size:.72rem}.ticket-plan details{padding:10px}.ticket-plan table{font-size:.8rem}}
 .gdrows{background:var(--surface);border-top:4px solid var(--turf);border-radius:0 0 8px 8px;padding:4px 16px}
 .gdrow{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(140px,2fr) 72px minmax(90px,.9fr);gap:14px;align-items:center;padding:10px 0}
 .gdrow+.gdrow{border-top:1px solid var(--rule-soft)}
@@ -10923,11 +10938,12 @@ function financesView(){
   const legend='<div class="cm-legend gdlegend"><span><i class="typ"></i>Typical in '+esc(byId.get(id).market)+'</span>'+(lastGame?'<span>'+esc(lastLabel)+'</span>':'')+'</div>';
   let tickets='',food='',parking='';
   if(GD){
-    const open=ticketsOpen(S),seatsN=SEAT_TIERS.map(T=>Math.round(lease.capacity*T.share));
+    const prices=ticketState(S)?.prices??GD.seats,open=ticketsOpen(S),seatsN=SEAT_TIERS.map(T=>Math.round(lease.capacity*T.share));
     tickets=statRow([[lastGame?k(lastGame.attendance):'—','Attendance, last home game'],[lastGame?(lastGame.mood>0?'+':'')+lastGame.mood:'—','City mood from prices'],[open?'Open':'Locked',open?'Set before week 1':'Until the offseason']])+legend+
       '<div class="gdrows">'+SEAT_TIERS.map((T,i)=>{const typ=typicalSeat(id,T),[lo,hi]=range(typ,1);
-        return '<div class="gdrow"><div class="gdname"><b>'+esc(T.name)+'</b><small>'+esc(seatsN[i].toLocaleString('en-US')+' seats')+'</small></div>'+
-          slider('seat:'+T.id,T.name+' ticket price',GD.seats[T.id],typ,1,lo,hi,'d',!open)+lastCell(lastGame?.seats[T.id],seatsN[i])+'</div>';}).join('')+'</div>';
+        return '<div class="gdrow"><div class="gdname"><b>'+esc(T.name)+'</b><small>'+esc(seatsN[i].toLocaleString('en-US')+' seats')+'</small><small>Current $'+GD.seats[T.id]+' · Market $'+typ+'</small></div>'+
+          slider('seat:'+T.id,T.name+' ticket price',prices[T.id],typ,1,lo,hi,'d',!open)+lastCell(lastGame?.seats[T.id],seatsN[i])+'</div>';}).join('')+'</div>';
+    if(open&&pane==='tickets')tickets+=ticketPanel(S,prices);
     const sup=SUPPLIERS[GD.supplier];
     food='<div class="fpolicy"><b>Supplier</b><div class="seg" role="group" aria-label="Supplier">'+Object.entries(SUPPLIERS).map(([key,x])=>'<button data-gdsupplier="'+key+'" aria-pressed="'+(key===GD.supplier)+'">'+esc(x.name)+'</button>').join('')+'</div></div>'+
       legend+'<div class="gdrows">'+MENU.map(M=>{const [lo,hi]=range(M.typical,.25),cost=round2(M.cost*sup.cost);
@@ -18320,9 +18336,63 @@ resetView();
 function homeGateNet(g){
   return round2([g.tickets,g.premium,g.parking,g.concessions,-g.eventCost,-.34*g.tickets].reduce((total,v)=>total+round2(v),0));
 }
+// Stage all ticket tiers together. A preview never changes the live ledger.
+let stagedTickets=null;
+function ticketState(S){
+  const p=stagedTickets;
+  if(p&&(p.source!==S||p.revision!==S.revision||p.club!==S.club||!ticketsOpen(S)))stagedTickets=null;
+  return stagedTickets;
+}
+function ticketForecast(S,prices){
+  const q=financialQuote(S,'seatPlan',prices);
+  if(q.problem)return {summary:esc(q.problem),details:'',count:0};
+  const {a,b}=q.projection,delta=round2(homeGateNet(b)-homeGateNet(a));
+  const G=S.finance.gameDay??defaultGameDay(S);
+  const changed=SEAT_TIERS.filter(t=>prices[t.id]!==G.seats[t.id]);
+  const stat=(label,val,extra='')=>'<div><small>'+label+'</small><strong>'+esc(val)+'</strong><small>'+esc(extra)+'</small></div>';
+  const fmt=n=>n.toLocaleString('en-US');
+  const diff=(n,f)=>n?(n>0?'+':'−')+f(Math.abs(n)):'No change';
+  const summary=stat('Net / home game',eventCash(homeGateNet(b)),diff(delta,eventCash))+
+    stat('Attendance',fmt(b.attendance),diff(b.attendance-a.attendance,fmt))+
+    stat('Fan mood',choiceDelta(b.detail.mood),'Current '+choiceDelta(a.detail.mood));
+  const pricesChanged=changed.map(t=>[t.name,'$'+G.seats[t.id],'$'+prices[t.id]]);
+  return {summary,count:changed.length,details:briefTable(['Per home game','Current','Draft'],[...pricesChanged,...q.rows].map(r=>r.map(esc)))+
+    '<p>Estimates use current demand. Net includes premium sales and deducts the visitor share and event costs. Prices lock when the season starts.</p>'};
+}
+function ticketPanel(S,prices){
+  const f=ticketForecast(S,prices),dis=f.count?'':' disabled';
+  return '<div class="ticket-bar" aria-label="Ticket pricing forecast"><div id="ticketStats" role="status">'+f.summary+'</div>'+
+    '<div class="ticket-buttons"><button id="ticketReset"'+dis+'>Reset</button><button class="primary" id="ticketApply"'+dis+'>Apply prices</button></div></div>'+
+    '<div class="ticket-plan"><small>Adjust any section, then apply all changes together before advancing. Prices lock when the season starts.</small><details><summary>Forecast breakdown</summary><div id="ticketDetail">'+f.details+'</div></details></div>';
+}
+function previewTickets(el){
+  const S=save,key=el.dataset.gd.slice(5),v=Number(el.value),G=S.finance?.gameDay??defaultGameDay(S);
+  if(!G||!ticketsOpen(S)||!SEAT_TIERS.some(t=>t.id===key))return;
+  if((ticketState(S)?.prices??G.seats)[key]===v)return;
+  const prices={...(ticketState(S)?.prices||G.seats),[key]:v},f=ticketForecast(S,prices);
+  stagedTickets=f.count?{source:S,club:S.club,revision:S.revision,prices}:null;
+  // Only update the readout, leaving the thumb, focus and expanded details intact.
+  if($('#ticketStats')){
+    $('#ticketStats').innerHTML=f.summary;
+    $('#ticketDetail').innerHTML=f.details;
+    $('#ticketApply').disabled=$('#ticketReset').disabled=!f.count;
+  }
+  const out=el.closest?.('.gdrow')?.querySelector('.gdval');
+  if(out)out.textContent=gdFmt('d',v);
+}
+function finishTickets(apply){
+  const p=ticketState(save);stagedTickets=null;
+  if(!p||!apply){draw();return;}
+  const q=financialQuote(save,'seatPlan',p.prices);
+  if(q.problem){draw();return;}
+  (save.finance.gameDay??=defaultGameDay(save)).seats={...p.prices};
+  commit();
+}
+
 let pendingMoney=null;
 function financialQuote(S,key,id,el={}){
   const F=S.finance,me=S.club,st=homeOf(S,me),u=stadiumUi,G=F.gameDay??defaultGameDay(S);
+  let projection;
   const rows=[],notes=[],choices=[],money=n=>eventCash(round2(n)),pct=n=>round2(100*n)+'%',num=n=>Number(n).toLocaleString('en-US');
   let title='',dept='Finance',action='Apply change',problem='',current='Current',future='Proposed';
   const row=(name,a,b)=>rows.push([name,String(a),String(b)]),cash=(name,a,b)=>row(name,money(a),money(b));
@@ -18335,9 +18405,10 @@ function financialQuote(S,key,id,el={}){
   const optionLabel=(v)=>Array.from(el.options||[]).find(o=>o.value===String(v))?.textContent||String(v);
   const game=(kind,k,val)=>{
     const T={...S,finance:{...F,gameDay:JSON.parse(JSON.stringify(G))},stadium:{...S.stadium,ops:{...S.stadium.ops}}};
-    const res=kind==='staff'?setStaffing(T,val):setGameDay(T,kind,k,val);
+    const res=kind==='seatPlan'?(SEAT_TIERS.every(t=>setGameDay(T,'seat',t.id,val[t.id])==='ok')?'ok':'invalid'):kind==='staff'?setStaffing(T,val):setGameDay(T,kind,k,val);
     if(res!=='ok'){problem=res==='locked'?'Ticket prices are locked until the offseason.':'This setting is unavailable.';return;}
     const a=gate(S,me),b=gate(T,me),net=homeGateNet;
+    if(kind==='seatPlan')projection={a,b};
     row('Attendance',num(a.attendance),num(b.attendance));
     for(const [field,label] of [['tickets','Tickets'],['parking','Parking'],['concessions','Concession profit'],['eventCost','Event costs']])if(a[field]!==b[field])cash(label,a[field],b[field]);
     row('Unfilled orders',num(a.detail.lost),num(b.detail.lost));
@@ -18346,7 +18417,8 @@ function financialQuote(S,key,id,el={}){
     row('Net after split and event costs',eventCash(net(a)),eventCash(net(b)));
     const diff=net(b)-net(a);note((Math.abs(diff)<.0000005?'No projected change':eventCash(Math.abs(diff))+(diff>0?' more':' less'))+' per home game at current demand. Attendance and sales can change.'+(kind==='seat'?' Prices lock when the season starts.':''));
   };
-  if(key==='gd'){
+  if(key==='seatPlan'){game('seatPlan','',id);}
+  else if(key==='gd'){
     const [kind,k]=el.dataset.gd.split(':'),a=kind==='seat'?G.seats[k]:kind==='menu'?G.menu[k]:G.parking[kind==='share'?'premiumShare':kind];
     title=el.getAttribute('aria-label');dept='Game day';row('Setting',gdFmt(el.dataset.fmt,a),gdFmt(el.dataset.fmt,id));
     const typical=kind==='seat'?typicalSeat(me,SEAT_TIERS.find(t=>t.id===k)):kind==='share'?.15:kind==='menu'?MENU.find(t=>t.id===k).typical:typicalParking(me)[kind];
@@ -18657,7 +18729,7 @@ function financialQuote(S,key,id,el={}){
     row(k==='approvalOver'?'Owner approval above':k==='tradeAuthority'?'Trades':'Roster authority',fmt(k==='tradeAuthority'?authority(S):k?d[k]:S.cap.gmHandles?'gm':'owner'),fmt(key==='dir'?el.dataset.dirv:id));
     row('Existing proposals',S.staff.proposals.length,'Remain pending');note('Available cap room · '+money(capRoom(S,me))+'.');note('Delegated moves can commit payroll without individual review. Existing contracts remain in effect.');
   }else return null;
-  return {title,dept,action,rows,notes,choices,problem,current,future};
+  return {title,dept,action,rows,notes,choices,problem,current,future,projection};
 }
 const costButtons='bridge promote psrelease draft losspolicy cafq tenantOffer tenantEnd partnerSell majorBid majorWithdraw approve extend restructure offer withdraw tag untag option hire study sellland sitechoice siterecover propdeal former claim proposal dir gmhandles lockrights'.split(' ');
 const costIds='fillPractice honorStadium gmPick gmFinish askCity delegateNaming delegatePatch brandUnveil submitBid withdrawBid authorizeVisit buyLand cancelLand devBuild renoStart withdrawHomeBuild withdrawRelocation negSubmit negAccept accept prepay'.split(' ');
@@ -18725,6 +18797,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     }
     return;
   }
+  if(b.id==='ticketReset'||b.id==='ticketApply'){finishTickets(b.id==='ticketApply');return;}
   if(!reviewed&&startMoney(b,false,()=>ownerClick(e,true)))return;
   if(b.dataset.brief||b.dataset.dealsign){
     const topic=b.dataset.dealsign?'city':b.dataset.brief,site=b.dataset.dealsign||b.dataset.location;
@@ -19112,6 +19185,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
 });
 app.oninput=e=>{if(e.target.dataset?.kitname){kitInput(e.target.dataset.kitname,'name',e.target.value);return;}if(e.target.dataset?.kitcolor){kitInput(e.target.dataset.kitfor,e.target.dataset.kitcolor,e.target.value);return;}if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}brandInput(e.target.id,e.target.value)||teamInput(e.target.id,e.target.value);};
 app.onchange=function ownerChange(e,reviewed=false){
+  if(e.target.dataset?.gd?.startsWith('seat:')){previewTickets(e.target);return;}
   if(!reviewed&&startMoney(e.target,true,()=>ownerChange(e,true)))return;
   if(e.target.dataset?.kit){kitInput(e.target.dataset.kitfor,e.target.dataset.kit,e.target.value);return;}
   if(e.target.dataset?.kitaccent){kitInput(e.target.dataset.kitaccent,'accent',e.target.value);return;}
@@ -19258,6 +19332,7 @@ function start(data){
   draw();
 }
 document.addEventListener('input',e=>{
+  if(e.target.dataset?.gd?.startsWith('seat:')){previewTickets(e.target);return;}
   if(e.target.dataset?.gd){const out=e.target.closest('.gdrow')?.querySelector('.gdval');if(out)out.textContent=gdFmt(e.target.dataset.fmt,Number(e.target.value));return;}
   if(e.target.id==='draftFind'){draftUi.q=e.target.value;draw();const el=$('#draftFind');if(el){el.focus();const n=el.value.length;el.setSelectionRange?.(n,n);}return;}
   if(e.target.id==='honorName'&&stadiumUi.honor){

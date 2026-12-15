@@ -12,7 +12,7 @@ The baseline is commit 1bfbdf7 on owner-dashboard. These ratings describe the pl
 
 | Decision and entry points | Before | 06.4 | What the player can check |
 |---|---|---|---|
-| Ticket prices, all sections, including Desk | Yellow | Green | Current and proposed price, local benchmark, attendance, visitor share, event costs, mood and lock date |
+| Ticket prices, all sections, including Desk | Yellow | Green | 06.4.1 · All tier edits share one inline forecast with market prices, attendance, visitor share, event costs and mood. Apply together or reset before advancing. |
 | General and premium parking, premium allocation | Yellow | Green | Rate or share, home game receipts, attendance, service and sentiment |
 | Concessions, all menu prices and suppliers | Yellow | Green | Sliders now open the same supplier comparison as the Desk. Costs, volume, margins, last home game and mood |
 | Player dining, kitchen and meal charges | Red | Green | Annual bill, player contributions, net result, recruiting and injury modifiers |

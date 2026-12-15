@@ -5105,7 +5105,7 @@ test('buying a club: it comes with the facilities it already had, some seasons o
 });
 
 function financialSetup(){
-  const {api:a,clickButton:click,elements}=loadWithArt({exportNames:['app','ui','save','newSave','claimClub','navigate','open:()=>menuOpen=false','financialQuote','pending:()=>pendingMoney','validateSave','weekLines','homeGateNet','gate','homeOf','capRoom','restructureSavings','policyOfClub','officeOptions','officeEstimate','venueOf','financeUi','cur','projectParts','offersOf','startDraft','simToMyPick','fireStaff','staffIn','clubStake','propertyDeals','stadiumUi','focusSite','draftAvailable']});
+  const {api:a,clickButton:click,elements}=loadWithArt({exportNames:['app','ui','save','newSave','claimClub','navigate','open:()=>menuOpen=false','financialQuote','pending:()=>pendingMoney','playWeek','ticketState','ticketForecast','previewTickets','financesView','validateSave','weekLines','homeGateNet','gate','homeOf','capRoom','restructureSavings','policyOfClub','officeOptions','officeEstimate','venueOf','financeUi','cur','projectParts','offersOf','startDraft','simToMyPick','fireStaff','staffIn','clubStake','propertyDeals','stadiumUi','focusSite','draftAvailable']});
   const S=a.save;Object.assign(S,a.newSave(11));a.claimClub(S,'club-06',{name:'Test',fortune:'family'});a.open();a.navigate('finances');
   const change=(id,value,dataset={})=>a.app.onchange({target:{id,dataset,value,getAttribute:()=>id}});
   return {S,a,click,change,html:()=>elements.get('#moneyReview').innerHTML};
@@ -5113,13 +5113,37 @@ function financialSetup(){
 test('financial boundary compares all ticket and parking edits against the weekly ledger',()=>{
   const {S,a,click,change,html}=financialSetup(),G=S.finance.gameDay;
   const before=JSON.stringify(S),v=G.seats.lower-5;
-  change('',v,{gd:'seat:lower',fmt:'d'});assert(html().includes('Visitors'));assert.equal(JSON.stringify(S),before);
-  const q=a.pending().quote;click({},'moneyApply');assert.equal(G.seats.lower,v);
+  change('',v,{gd:'seat:lower',fmt:'d'});assert.equal(a.pending(),null);assert.equal(JSON.stringify(S),before);
+  const q=a.financialQuote(S,'seatPlan',a.ticketState(S).prices);assert(q.rows.some(r=>r[0].includes('Visitors')));
+  click({},'ticketApply');assert.equal(G.seats.lower,v);
   const L=a.weekLines(S,{home:S.club}),total=['tickets','premium','parking','concessions','gameDay','visitorShare'].reduce((n,k)=>n+L[k],0);
   assert.equal(q.rows.at(-1)[2],'$'+Math.round(total*1e6).toLocaleString('en-US'));
   const old=G.parking.general;change('',old+1,{gd:'general:lot',fmt:'d'});click({},'moneyBack');assert.equal(G.parking.general,old);
   const price=G.menu.beer;change('',price+.25,{gd:'menu:beer',fmt:'c'});assert.equal(a.ui.confirm.item,'beer');assert.equal(G.menu.beer,price);click({},'confirmBack');
 });
+test('financial boundary ticket sliders preview multiple sections without committing or opening a dialog',()=>{
+  const {a,S,click,change}=financialSetup(),G=S.finance.gameDay;
+  a.financeUi.pane='tickets';
+  const before=JSON.stringify(S),old={...G.seats},rev=S.revision??0;
+  for(let i=1;i<=8;i++)a.previewTickets({dataset:{gd:'seat:lower'},value:old.lower+i});
+  change('',old.upper-3,{gd:'seat:upper',fmt:'d'});
+  assert.equal(a.pending(),null);assert.equal(JSON.stringify(S),before);
+  const draft=a.ticketState(S).prices,q=a.ticketForecast(S,draft);
+  assert.equal(q.count,2);assert.equal(draft.lower,old.lower+8);assert.equal(draft.upper,old.upper-3);
+  assert(a.financesView().includes('Forecast breakdown'));assert(q.details.includes('Visitors'));
+  click({},'ticketReset');assert.equal(a.ticketState(S),null);assert.equal(JSON.stringify(S),before);
+  for(const k of ['lower','upper'])change('',draft[k],{gd:'seat:'+k,fmt:'d'});
+  click({},'ticketApply');assert.deepEqual(G.seats,draft);assert.equal(S.revision,rev+1);
+  assert.equal(a.ticketState(S),null);assert.deepEqual(a.validateSave(S),[]);
+});
+test('financial boundary ignores stale drafts and locked ticket edits',()=>{
+  const {a,S,click,change}=financialSetup(),v=S.finance.gameDay.seats.lower;
+  change('',v+1,{gd:'seat:lower',fmt:'d'});S.revision=(S.revision??0)+1;
+  click({},'ticketApply');assert.equal(S.finance.gameDay.seats.lower,v);
+  change('',v+3,{gd:'seat:lower',fmt:'d'});a.playWeek(S);
+  click({},'ticketApply');assert.equal(S.finance.gameDay.seats.lower,v);assert.equal(a.ticketState(S),null);
+});
+
 test('financial boundary lets the owner compare kitchens and choose another option or cancel',()=>{
   const {S,a,click,change,html}=financialSetup(),before=JSON.stringify(S);
   click({cafq:'1'});click({moneychoice:'3'});assert(html().includes('nutritionist'));assert.equal(JSON.stringify(S),before);

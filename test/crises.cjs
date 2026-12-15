@@ -1,0 +1,74 @@
+// node test/crises.cjs
+const {loadGame}=require('./harness');
+const page=require('path').join(__dirname,'..','Gridiron-Empire-08.html');
+const exportNames='save newSave claimClub start:()=>menuOpen=false cur draw ui confirmHtml validateSave upgrade advance officeJump officeQueue crisisWeek crisisRoll crisisPool crisisResolve CRISES newProject workWeek storageKey record'.split(' ');
+const game=loadGame(page,{exportNames}),a=game.api,S=a.save;
+Object.assign(S,a.newSave(11));
+a.claimClub(S,'club-28',{name:'William',fortune:'family'});
+a.start();
+function check(ok,msg){if(!ok)throw Error(msg)}
+const valid=s=>check(!a.validateSave(s).length,a.validateSave(s).join(', '));
+const active=(s,kind,project=null)=>s.crisis={kind,project,week:s.lastCrisis=a.workWeek(s),...(kind==='sponsor'?{company:'Example',annual:5}:{})};
+valid(S);
+check(a.crisisPool('miami',3).includes('hurricane')&&!a.crisisPool('miami',22).length,'storm season');
+check(a.crisisPool('washington',20).includes('flood'),'DC');
+check(a.crisisPool('los-angeles',3).length===2,'LA');
+check(a.crisisPool('buffalo',18).includes('snow')&&!a.crisisPool('buffalo',45).includes('snow'),'Buffalo');
+const tick=a.cur(S);
+tick.tick=1;
+for(let n=0;n<10000;n++){
+  S.saveId='trial'+n;
+  if(a.crisisRoll(S)?.kind==='hurricane')break;
+}
+tick.tick=0;
+a.officeJump(S,8);
+check(S.crisis?.kind==='hurricane'&&tick.tick===1,'pause at storm');
+a.draw();
+check(a.ui.confirm?.kind==='crisis','automatic dialog');
+game.clickButton({},'confirmBack');
+check(S.crisis&&a.officeQueue(S)[0].id==='crisis','review later');
+game.clickButton({crisisopen:'yes'});
+const raw=JSON.stringify(S);
+const restored=loadGame(page,{exportNames,embedded:raw}).api;
+check(restored.save.crisis?.kind==='hurricane','restore pending');
+const t=a.crisisResolve(restored.save,2);
+game.clickButton({crisischoice:'2'});
+check(a.ui.confirm.result.cost===t.cost&&a.ui.confirm.result.hit===t.hit,'stable outcome');
+check(!a.crisisResolve(S,2)&&!a.crisisRoll(S),'one charge and cooldown');
+valid(S);
+const old=JSON.parse(raw);
+old.crisis.kind='missing';
+check(a.validateSave(old).length,'reject bad kind');
+active(S,'recall');
+a.advance(S);
+check(!S.crisis&&S.office.log.some(e=>e.kind==='Crisis'&&e.detail.includes('Staff chose')),'staff fallback');
+const seq=S.nextEventId;
+a.record(S,'sponsorCollapsed',{company:'Example',lost:[{annual:5},{offer:true}]});
+a.crisisWeek(S,seq);
+check(S.crisis?.annual===5,'lost signed revenue only');
+a.crisisResolve(S,0);
+valid(S);
+const P=a.newProject(S,{kind:'new',sponsor:S.club,marketId:'los-angeles',name:'Channel',stage:'construction',budget:1290,opens:4});
+P.site.payer='owner';
+S.finance.ownerCash=500;
+const base=JSON.stringify(S);
+let count=0;
+for(const kind of Object.keys(a.CRISES))for(let i=0;i<3;i++){
+ const X=JSON.parse(base),site= !['recall','outage','insurance','security','access','sponsor'].includes(kind);
+ active(X,kind,site?P.id:null);
+ const before=JSON.stringify(X),html=a.confirmHtml(X,{kind:'crisis'});
+ check(!/undefined|NaN|Infinity/.test(html)&&html.split('data-crisischoice').length===4&&before===JSON.stringify(X),kind+' preview');
+ const result=a.crisisResolve(X,i),p=X.world.projects[P.id];
+ if(site)check(p.site.extra===result.cost&&p.site.behind===result.weeks&&Math.abs(500-X.finance.ownerCash-result.cost)<.001,kind+' accounting');
+ valid(X);count++;
+}
+P.schedule.opens=2;a.cur(S).tick=42;
+active(S,'hurricane',P.id);
+const locked=a.crisisResolve(S,0);
+check(locked.cost>12&&!locked.weeks,'locked opening');
+S.finance.clubCash=0;S.finance.lossPolicy='borrow';P.site.payer='club';
+const debt=S.finance.debt;
+active(S,'flood',P.id);
+const short=a.crisisResolve(S,1);
+check(Math.abs(S.finance.debt-debt-short.cost)<.001&&S.finance.ledger.at(-1).lines.crisisCost===-short.cost,'shortfall');
+console.log(count+' response paths, calendar, reload, delegation, sponsor, overtime and funding passed');

@@ -1509,6 +1509,18 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 #moneyReview footer{justify-content:flex-end;background:var(--surface);position:sticky;bottom:-20px;padding:12px 0 6px}
 #moneyReview p{line-height:1.5;margin:14px 0}
 @media(max-width:520px){#moneyReview{padding:12px}#moneyReview table{font-size:.85rem}#moneyReview footer{bottom:-12px}}
+#confirmPane .crisis-window>small{color:var(--link);font-weight:700}
+#confirmPane .crisis-window .risk-key{display:none}
+#confirmPane .crisis-window h2{margin-top:6px}
+#confirmPane .crisis-window [data-crisischoice]{white-space:normal}
+@media(max-width:620px){
+  #confirmPane .crisis-window .decision-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #confirmPane .crisis-window .decision-scroll :is(table,tbody,tr,th){display:block;position:static}
+  #confirmPane .crisis-window .decision-scroll tr{border:1px solid var(--rule);border-radius:6px;margin-bottom:8px;padding:4px 8px}
+  #confirmPane .crisis-window .decision-scroll td{display:flex;justify-content:space-between;align-items:baseline;gap:10px;white-space:normal;border:none}
+  #confirmPane .crisis-window .risk-key{display:block;text-align:left;font-size:inherit;flex-shrink:0}
+  #confirmPane .decision-wide.crisis-window .controls{position:static;display:grid;grid-template-columns:1fr}
+}
 #confirmPane>div.decision-wide{max-width:900px}
 #confirmPane .market-grid .decision-scroll{max-height:30vh}
 #confirmPane .market-grid thead th{position:sticky;top:0;background:var(--surface);z-index:1}
@@ -4818,7 +4830,7 @@ function constructionPanel(S,newOnly=false){
   const live=mine.filter(P=>P.stage==='approval'||P.stage==='construction').sort((a,b)=>(a.kind==='new'?0:1)-(b.kind==='new'?0:1)||a.id.localeCompare(b.id));
   const done=mine.filter(P=>P.stage==='complete'||P.stage==='cancelled').sort((a,b)=>b.ended-a.ended||b.id.localeCompare(a.id));
   const u=stadiumUi.site;
-  const head='<div class="grouphead" id="construction"><h2>Construction</h2>'+whyBox('Every project goes through its phases on the way to the handover. Things go wrong or change on site: when they do, the problem waits here for your answer for '+ISSUE_WEEKS+' weeks, and then the staff take the first answer, which never costs money but often costs time. Money beyond the budget comes from the account you choose for each project. A renovation that loses weeks finishes later. A new stadium that is '+BUILD_FLOAT+' or more weeks behind at the league year before it opens opens a season late; after that league year the date is fixed, and lost weeks are made up with overtime. You can buy lost weeks back with overtime at any time.')+'</div>';
+  const head=(S.crisis?.project?'<p class="fnotice">'+esc(CRISES[S.crisis.kind].title)+' <button data-crisisopen="yes">Review responses</button></p>':'')+'<div class="grouphead" id="construction"><h2>Construction</h2>'+whyBox('Every project goes through its phases on the way to the handover. Things go wrong or change on site: when they do, the problem waits here for your answer for '+ISSUE_WEEKS+' weeks, and then the staff take the first answer, which never costs money but often costs time. Money beyond the budget comes from the account you choose for each project. A renovation that loses weeks finishes later. A new stadium that is '+BUILD_FLOAT+' or more weeks behind at the league year before it opens opens a season late; after that league year the date is fixed, and lost weeks are made up with overtime. You can buy lost weeks back with overtime at any time.')+'</div>';
   const notice=u.notice?'<p class="fnotice">'+esc(u.notice)+'</p>':'';
   const empty=live.length?'':'<p class="dk-empty">Nothing is being built. <button data-stview="renovate">Renovate</button> <button data-stview="newstadium">New stadium</button></p>';
   if(newOnly)return live.length?head+notice+live.map(P=>siteCard(S,P)).join(""):"";
@@ -7734,6 +7746,7 @@ const SHADY_MOOD_HIT=4;
 
 const NAMING_ROUNDS=3;
 const LINE_LABELS={
+  crisisCost:'Crisis response and recovery',
   propertyIncome:'Property income (our share of the building’s surplus)',nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',jerseyPatch:'Jersey patch',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions (after food costs)',parking:'Parking',visitorShare:'Gate sharing (34% goes to the visitor)',
   payroll:'Player salaries',signingBonuses:'Signing bonuses',releasePay:'Guaranteed pay to released players',staffBuyout:'Staff contract buyouts',floorShortfall:'Salary floor shortfall',footballOps:'Coaches, scouting and medical (incl. head coach and GM)',businessOps:'Business operations',travel:'Team travel',
@@ -7741,8 +7754,8 @@ const LINE_LABELS={
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
 const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','jerseyPatch','tickets','premium','concessions','parking','visitorShare','propertyIncome','events','developments','otherProperty'];
 // Lines that appear only when they carry money, so books without them look as they always did.
-const CONDITIONAL_LINES=['propertyIncome','events','developments','otherProperty'];
-const EXPENSE_LINES=['payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
+const CONDITIONAL_LINES=['crisisCost','propertyIncome','events','developments','otherProperty'];
+const EXPENSE_LINES=['crisisCost','payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
@@ -12398,6 +12411,10 @@ function pendingItems(S){
       fate:'The staff decide: '+d.options[0].label.toLowerCase()+'.',when:due<=SEASON_TICKS?'Decide by '+weekLabel(Math.max(0,due)):'Decide by the new season',
       actions:[...d.options.map(o=>[o.label,'sitechoice',P.id+':'+I.id+':'+o.key]),['Construction','tab','construction']]});
   }
+  if(S.crisis){
+    const d=CRISES[S.crisis.kind],fate='Staff will choose “'+d.choices[1].label+'”.';
+    items.unshift({id:'crisis',title:d.title,route:S.crisis.project?'construction':'finances',deadline:t+1,fate,detail:d.story+' '+fate,actions:[['Review responses','crisisopen','yes']]});
+  }
   return items.concat(officePending(S));
 }
 // One line on a rights contest: what the station expects and who else is likely to bid.
@@ -16243,6 +16260,13 @@ function propertyProblems(S){
 function validateSave(S){
   const errors=[],fail=m=>{if(errors.length<10)errors.push(m);};
   if(!S||typeof S!=='object')return ['The save is empty.'];
+  if(S.lastCrisis!==undefined&&!isInt(S.lastCrisis,0))fail('Invalid crisis date.');
+  if(S.crisis){
+    const x=S.crisis,p=S.world?.projects?.[x.project],s=S.seasons?.[S.seasonIndex];
+    if(!Object.hasOwn(CRISES,x.kind)||!isInt(x.week,0)||x.week!==S.lastCrisis||x.week!==s?.number*SEASON_TICKS+s?.tick||
+       (x.project!==null&&(!p?.site||p.stage!=='construction'||p.sponsor!==S.club))||
+       (x.kind==='sponsor'&&(typeof x.company!=='string'||!Number.isFinite(x.annual))))fail('Invalid pending crisis.');
+  }
   if(S.schemaVersion!==SCHEMA_VERSION)fail('Unexpected save format '+S.schemaVersion+'.');
   if(typeof S.saveId!=='string'||!S.saveId)fail('The save has no id.');
   if(!S.rng||!isInt(S.rng.seed,0,4294967295)||!isInt(S.rng.state,0,4294967295))fail('The random generator state is missing.');
@@ -17068,7 +17092,130 @@ function officeAnswer(S,slot,index){
   officeClose(S,slot,(x.key==='center'?'Signed. ':choice.label+'. ')+x.detail);
   return 'ok';
 }
+// Build 08. Independent weekly draws keep football results and crisis previews reproducible.
+// Each choice lists immediate cash, delay, residual risk and immediate mood.
+const response=(label,cash,weeks,risk,mood=0)=>({label,cash,weeks,risk,mood});
+const incident=(title,story,advice,miss,hit,loss,delay,mood,...choices)=>({title,story,advice,miss,hit,loss,delay,mood,choices});
+const CRISES={
+ hurricane:incident('Hurricane watch','A hurricane could make landfall near the stadium. Crews have one shift to move equipment before evacuation.','Move the equipment inland if a long shutdown could cost us opening day. The track could still shift.','The storm turned offshore.','Storm surge destroyed electrical equipment.',90,9,5,
+ response('Move equipment inland',12,3,5),response('Protect critical systems',5,1,24),response('Secure and evacuate',1.5,0,55)),
+ quake:incident('Earthquake rattles the district','The site is closed for inspection. Engineers disagree on whether to open up the concrete around the joints.','A full survey costs time today. Finding hidden damage after reopening would cost far more.','Inspectors cleared the joints.','Crews found cracks during the final load test.',46,8,4,
+ response('Survey every joint',8,3,4),response('Scan the supports',3,1,18),response('Run required checks',.8,0,44)),
+ fire:incident('Wildfire closes the access road','Everyone is clear of the site. Smoke is moving toward the air intakes and a second evacuation zone could cut off deliveries.','Reserve filters locally. Overnight freight gets expensive when the whole county needs them.','The wind shifted and the road reopened.','Smoke contaminated the ventilation equipment.',22,5,4,
+ response('Reserve sealed storage',4,2,4),response('Stock spare filters',1.4,1,19),response('Wait for clearance',0,0,46)),
+ flood:incident('River flood warning','Water could reach the service tunnels overnight. Pumps are available until the county calls them back.','Protect the switchgear first. It takes weeks to source replacements.','The river crested below the loading dock.','Water reached the switchgear.',32,6,4,
+ response('Install barriers and pumps',5,2,4),response('Protect electrical rooms',2,1,17),response('Use existing drains',0,0,49)),
+ snow:incident('Heavy snow threatens the stadium','Wet snow is piling up over the concourses. The stadium is closed until engineers clear the structure.','Bring in the roof crews early. We still pay for the callout if the snow turns to rain.','The snow melted without damage.','Part of the concourse roof buckled.',27,6,5,
+ response('Book specialist crews',3,2,3),response('Bring in a local crew',1,1,15),response('Wait out the storm',0,0,38)),
+ heat:incident('Heat wave strains the cooling plant','The utility expects peak demand through the weekend. Rental chillers are almost gone.','A backup unit will cover the busiest areas if the grid cuts power.','The grid held through the heat wave.','A compressor failed under load.',9,3,4,
+ response('Rent a full backup plant',2,1,3),response('Cover critical zones',.7,0,18),response('Rely on current capacity',0,0,42)),
+ cleanup:incident('Contamination in the excavation','A crew uncovered fuel tanks under a former parking lot. The city requires a cleanup before work resumes.','A fixed price protects the budget. Paying by the truckload wins if the spill is small.','The spill stayed inside the pit.','Fuel had seeped beyond the property line.',24,7,0,
+ response('Guarantee the cleanup price',9,2,0),response('Sample the perimeter',3,3,16),response('Pay by the truckload',1,4,47)),
+ shortage:incident('Shipment stuck at the port','A missing shipment is holding up installation. A second supplier has matching parts but wants a rush premium.','If the schedule has room, resequence the work and keep the premium.','The original order cleared customs.','The next delivery slot slipped by a month.',8,4,0,
+ response('Buy local replacements',4,0,0),response('Reschedule the crews',1,2,12),response('Wait for delivery',0,3,38)),
+ accident:incident('Crane accident stops work','A crane struck an empty trailer. Everyone is accounted for. An independent safety review is mandatory before the crew returns.','The contractor can cover the review. A replacement crane keeps the rest of the site moving.','The review cleared the remaining fleet.','A second crane needed repairs.',12,5,0,
+ response('Lease a replacement fleet',5,1,3),response('Replace one crane',1.8,2,17),response('Wait for certification',0,4,35)),
+ recall:incident('Supplier recalls a shipment','The concessions team pulled every affected item before it went on sale. The next home crowd will expect a full menu.','A smaller menu keeps the lines moving. Tell ticket holders before they arrive.','The replacement shipment arrived on time.','Shortages led to refunds and long lines.',1.8,0,5,
+ response('Buy locally and offer vouchers',1,0,3,2),response('Announce a limited menu',.3,0,15),response('Close affected stands',0,0,36,-2)),
+ outage:incident('Turnstile network fails','The entry scanners failed a stadium test. The vendor has a patch ready but cannot guarantee it under a full crowd.','Hire extra gate staff if we keep the existing scanners.','The gates opened on time.','Entry delays forced the club to issue credits.',4,0,6,
+ response('Rent new scanners',1.4,0,2,1),response('Add staffed lanes',.5,0,14),response('Try the patch alone',0,0,42,-1)),
+ insurance:incident('Insurer raises the deductible','Our renewal quote jumped. The insurer will hold the old rate if we take on more risk during the coming inspection.','The insurer has yet to inspect the building. Keep the deductible small if cash is tight.','The insurer covered the disputed repairs.','The adjuster assigned the repairs to the club.',7,0,0,
+ response('Buy full coverage',2,0,0),response('Split coverage',.8,0,17),response('Take the higher deductible',0,0,39)),
+ security:incident('Crowd control review','A near miss outside the gates has the city asking for a revised pedestrian plan.','Fans have complained about that crossing for years. Give them a dedicated route.','The new traffic pattern passed inspection.','The city required additional closures and shuttle buses.',3,0,4,
+ response('Open a pedestrian plaza',1.6,0,3,2),response('Hire crossing staff',.4,0,14),response('Reroute foot traffic',0,0,40,-1)),
+ access:incident('New accessibility requirements','The city has updated its access rules. Several routes from the parking lots need changes before the next permit review.','A permanent path is easier for fans to use. Temporary ramps still need city approval.','The city signed off on the routes.','Inspectors ordered additional paving.',5,0,3,
+ response('Rebuild the paths',2,0,0,2),response('Adapt existing ramps',.7,0,14),response('Rent temporary ramps',.2,0,40,-1)),
+ sponsor:incident('Sponsor goes under','The contract is gone. Fans are asking what happens to merchandise bearing the old brand.','Offer exchanges now if the sponsor left a bad taste. We can pursue a replacement separately.','The changeover passed quietly.','A wave of returns forced an emergency print run.',3,0,4,
+ response('Offer free exchanges',1.2,0,2,3),response('Issue store credits',.4,0,15,1),response('Retire stock as it sells',0,0,42,-2))
+};
+function crisisPool(mid,t){
+  const pool=[];
+  if((t<=12||t>=41)&&['miami','tampa-bay','jacksonville','new-orleans','houston','orlando','carolina','hampton-roads','raleigh','honolulu'].includes(mid))pool.push('hurricane');
+  if(['san-francisco','los-angeles','seattle','portland','san-diego','oakland','anchorage','vancouver','mexico-city','guadalajara','salt-lake-city','honolulu'].includes(mid))pool.push('quake');
+  if((t<=10||t>=39)&&['los-angeles','san-francisco','denver','san-diego','sacramento','oakland','portland'].includes(mid))pool.push('fire');
+  if(['washington','baltimore','pittsburgh','cincinnati','houston','new-orleans','st-louis','tennessee','memphis'].includes(mid))pool.push('flood');
+  if(t>=12&&t<=26&&['buffalo','new-england','green-bay','chicago','detroit','minnesota','denver','cleveland','pittsburgh','new-york','anchorage','toronto','montreal','calgary','halifax','edmonton','ottawa','milwaukee','columbus'].includes(mid))pool.push('snow');
+  if((t<=4||t>=38)&&['arizona','las-vegas','dallas','houston','austin','san-antonio','atlanta','monterrey','oklahoma-city','kansas-city'].includes(mid))pool.push('heat');
+  return pool;
+}
+function crisisRoll(S){
+  const t=now(S),w=workWeek(S);
+  if(!t||w-(S.lastCrisis??-100)<14||openSiteIssues(S).length)return;
+  const r=steadyRng(S,'crisis-week-'+w),pick=list=>list[Math.floor(r()*list.length)];
+  const P=pick(liveProjects(S,p=>p.sponsor===S.club&&p.stage==='construction'&&p.site&&!p.site.calm));
+  const st=S.world.stadiums[homeLease(S,S.club)?.stadiumId],u=r();
+  if(u<.006&&st){
+    const kind=pick(crisisPool(P?.marketId??st.marketId,t));
+    if(kind)return {kind,project:P?.id??null};
+  }
+  if(u>=.006&&u<.011&&P){
+    const phase=phasesOf(P)[phaseIndex(S,P)].key;
+    if(phase!=='handover')return {kind:pick(['site','foundations','demo'].includes(phase)?['cleanup','shortage','accident']:['shortage','accident']),project:P.id};
+  }
+  if(u>=.011&&u<.018)return {kind:pick(['recall','outage','insurance','security','access']),project:null};
+}
+function crisisWeek(S,seq){
+  if(S.crisis||!S.owner)return;
+  const loss=S.events.slice(-100).find(e=>e.id>=seq&&e.type==='sponsorCollapsed'&&e.lost.some(d=>!d.offer));
+  const x=loss?{kind:'sponsor',project:null,company:loss.company,annual:round2(loss.lost.reduce((sum,d)=>sum+(d.annual??0),0))}:crisisRoll(S);
+  if(!x)return;
+  S.lastCrisis=workWeek(S);
+  S.crisis={...x,week:S.lastCrisis};
+}
+function crisisTerms(S,x,i){
+  const d=CRISES[x.kind],o=d.choices[i],p=projectById(S,x.project);
+  const locked=p&&openingLocked(S,p);
+  // Small renovation crews have far less equipment exposed than a full stadium build.
+  const scale=p?.kind==='renovation'?Math.min(1,Math.max(.05,p.budget/200)):1;
+  const quote=(cash,weeks)=>({cash:round1(cash*scale+(locked?weeks*overtimeRate(p):0)),weeks:p&&!locked?weeks:0});
+  return {o,p,base:quote(o.cash,o.weeks),extra:quote(d.loss,d.delay)};
+}
+function crisisResolve(S,i,staff=false){
+  const x=S.crisis;
+  if(!x||![0,1,2].includes(i))return;
+  const d=CRISES[x.kind],{o,p,base,extra}=crisisTerms(S,x,i);
+  const hit=steadyRng(S,'crisis-result-'+x.week+'-'+x.kind)()*100<o.risk;
+  const cost=round1(base.cash+(hit?extra.cash:0)),weeks=base.weeks+(hit?extra.weeks:0);
+  const F=S.finance,before=F.clubCash,debt=F.debt,owner=F.ownerCash,m=S.stadium.homeMood;
+  const capital=p&&sitePayerOk(S,p,cost);
+  if(capital)payOverrun(S,p,cost);
+  else if(cost){
+    postCash(S,'crisisCost',-cost);
+    if(p)p.site.extra=round2(p.site.extra+cost);
+  }
+  if(p)loseWeeks(S,p,weeks);
+  const mood=o.mood-(hit?d.mood:0);
+  S.stadium.homeMood=Math.min(100,Math.max(0,m+mood));
+  const trust=o.mood?Math.sign(o.mood):0;
+  if(trust)addStanding(S,standingItem(S,'crisis-'+x.kind,d.title+' · '+o.label,trust));
+  const detail=(staff?'Staff chose ':'')+o.label+'. '+(hit?d.hit:d.miss)+' '+m1(cost)+' total ('+(capital?SITE_PAYERS[p.site.payer]:'club operations')+'). '+
+    (p?weeks+' weeks lost. ':'')+'Fan mood '+m+' → '+S.stadium.homeMood+'. '+(trust?'Fan trust '+choiceDelta(trust)+'. ':'')+'Club cash '+m1(before)+' → '+m1(F.clubCash)+'.'+(F.debt>debt?' Borrowed '+m1(F.debt-debt)+'.':'')+(owner>F.ownerCash?' Owner paid '+m1(owner-F.ownerCash)+'.':'');
+  if(p)siteLog(S,p,d.title+'. '+detail);
+  officeLog(S,'Crisis',d.title+(x.company?' · '+x.company:p?' · '+p.name:''),detail,p?'construction':'finances');
+  delete S.crisis;
+  return {title:d.title,detail,hit,cost,weeks};
+}
+let crisisShown=null;
+function crisisHtml(S,c){
+  const shell=(label,title,content,buttons)=>'<div class="decision-wide crisis-window" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>'+esc(label)+'</small><h2 id="confirmTitle">'+esc(title)+'</h2>'+content+'<div class="controls"><button id="confirmBack">'+(buttons?'Review later':'Close')+'</button>'+buttons+'</div></div>';
+  const x=S.crisis;
+  if(c.result)return shell('Ownership log · Crisis',c.result.title,'<p>'+esc(c.result.detail)+'</p>','');
+  if(!x)return shell('Ownership log','Resolved','','');
+  const d=CRISES[x.kind],p=projectById(S,x.project),F=S.finance;
+  const terms=d.choices.map((_,i)=>crisisTerms(S,x,i));
+  const price=q=>m1(q.cash)+(q.weeks?' · '+q.weeks+' wk':'');
+  const place=p?p.name+' · '+String(p.marketId??'local').replace(/-/g,' ').toUpperCase():x.company??venueOf(S,S.club).stadium;
+  const baseline=p?'Budget '+m1(p.budget)+' · Overruns '+m1(p.site.extra)+' · '+p.site.behind+' weeks behind':x.company?m1(x.annual)+' in annual revenue lost':'Fan mood '+S.stadium.homeMood+'/100';
+  const schedule=p?(openingLocked(S,p)?'Opening day is fixed. Prices include overtime.':p.kind==='new'?'At '+BUILD_FLOAT+' weeks behind, the opening can slip a season at the league year review.':'Lost weeks extend the renovation.'):'';
+  const rows=terms.map(({o,base,extra})=>[o.label,price(base),o.risk?o.risk+'% · +'+price(extra)+(d.mood?' · −'+d.mood+' mood':''):'None',choiceDelta(o.mood)+' / '+choiceDelta(Math.sign(o.mood))]);
+  return shell('Owner decision · '+place,d.title,'<p>'+esc(d.story)+'</p><strong>'+esc(baseline+' · Club cash '+m1(F.clubCash))+'</strong>'+
+    briefTable(['Response','Committed','Additional risk','Mood / trust'],rows.map(row=>row.map((v,i)=>i?'<small class="risk-key">'+['','Committed','Additional risk','Mood / trust'][i]+'</small>'+v:v)))+
+    '<p>'+esc((p?'Overrun funding · '+SITE_PAYERS[p.site.payer]+' ('+m1(p.site.payer==='owner'?F.ownerCash:p.site.payer==='debt'?debtRoom(S):F.clubCash)+' available). If short, club operations cover the full bill. '+schedule+' ':'')+'Operating shortfalls use your loss policy. '+(F.lossPolicy==='owner'?'You cover the shortfall if you can afford it. Otherwise the club borrows.':'The club borrows the shortfall.'))+'</p>'+
+    briefNote('Team president',d.advice)+'<p>Decide before advancing. Staff will choose “'+esc(d.choices[1].label)+'” if you advance without answering.</p>',
+    d.choices.map((o,i)=>briefButton('crisischoice',i,o.label)).join(''));
+}
 function officeAdvance(S){
+  if(S.crisis)crisisResolve(S,1,true);
   const before=officeStats(S),last=S.finance.gameDay?.last,seq=S.nextEventId;
   const result=advanceClock(S);
   if(!S.club)return result;
@@ -17080,7 +17227,7 @@ function officeAdvance(S){
   for(const e of S.events.slice(-80).filter(e=>e.id>=seq&&Object.hasOwn(DECIDED,e.type))){
     const row=DECIDED[e.type](e);if(row)officeLog(S,'Result',row[0],row[1],row[3]);
   }
-  officeStep(S,before);return result;
+  officeStep(S,before);crisisWeek(S,seq);return result;
 }
 function advance(S){return S.club?officeAdvance(S):advanceClock(S);}
 function officePending(S){
@@ -17121,6 +17268,7 @@ function officeJump(S,target){
     if(officeYear(S)!==n||(!next&&!game&&now(S)>=target))break;
     const last=game?deskSchedule(S).last?.g:null;
     advance(S);
+    if(S.crisis)return 'Paused for '+CRISES[S.crisis.kind].title;
     const items=officeQueue(S);
     const stop=items.find(x=>{
       if(x.optional&&next)return false;
@@ -18140,6 +18288,7 @@ function scoreboardCells(S){
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){
+  if(c.kind==='crisis')return crisisHtml(S,c);
   if(c.kind==='brief')return decisionBrief(S,c);
   if(c.kind==='foodReview')return foodReview(S,c);
   if(c.kind==='proposal')return proposalReview(S,c);
@@ -18415,6 +18564,9 @@ function draw(){
   drawMenu();
   if(menuOpen){stopBroadcastTimer();return;}
   const s=cur();
+  if(save.crisis&&save.crisis!==crisisShown&&!ui.confirm&&!pendingImport){
+    crisisShown=save.crisis;ui.confirm={kind:'crisis'};
+  }
   setTeamColors(save);
   const nav=navHtml(tab,pendingItems(save));
   $('#tabs').innerHTML=nav.top;
@@ -18991,6 +19143,12 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     ui.confirm=null;
     const x=officeEntry(save,b.dataset.officeinspect);if(x)officeGo(x.route,x.pane);return;
   }
+  if(b.dataset.crisisopen&&save.crisis){ui.confirm={kind:'crisis'};draw();$('#confirmBack')?.focus?.();return;}
+  if(b.dataset.crisischoice!=null&&ui.confirm?.kind==='crisis'&&save.crisis){
+    const result=crisisResolve(save,Number(b.dataset.crisischoice));
+    if(result){officeMessage='';ui.confirm={kind:'crisis',result};commit();$('#confirmBack')?.focus?.();}
+    return;
+  }
   if(b.dataset.officeview&&Object.hasOwn(officeNav,b.dataset.officeview)){officeGo(...officeNav[b.dataset.officeview]);return;}
   if(b.id==='officePinAdd'||b.dataset.officepin){
     const O=officeWrite(save),key=b.dataset.officepin||$('#officePinList').value;
@@ -19239,7 +19397,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     else if(c.kind==='homeBuild'){const u=stadiumUi.home,res=announceHomeBuild(save,u);u.notice=res==='ok'?'':homeBuildBlockText(res);res==='ok'?commit():draw();}
     else if(c.kind==='relocate'){const u=stadiumUi.reloc,res=fileRelocation(save,u.site,u);u.notice=relocationNotice(save,res);res==='ok'?commit():draw();}
     else if(c.kind==='newSave')applyImport(newSave());else if(c.kind==='jump')doJump(c.target);else doAdvance();}
-  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear','facilityName','sponsor','foodReview','proposal','brief'].includes(k)?draw():navigate('desk');}
+  if(b.id==='confirmBack'){const k=ui.confirm?.kind;ui.confirm=null;['relocate','homeBuild','menu','art','wear','facilityName','sponsor','foodReview','proposal','brief','crisis'].includes(k)?draw():navigate('desk');}
   if(b.closest?.('#settingsMenu')&&ui.settingsOpen){ui.settingsOpen=false;draw();}
   if(b.id==='newSave'){ui.settingsOpen=false;if(save.club){ui.confirm={kind:'newSave'};draw();$('#confirmGo')?.focus?.();}else applyImport(newSave());}
   if(b.id==='jumpOpen'){ui.jumpOpen=!ui.jumpOpen;ui.settingsOpen=false;draw();}

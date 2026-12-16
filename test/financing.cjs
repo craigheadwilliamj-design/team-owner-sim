@@ -1,5 +1,5 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
-const exportNames='save newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf signDeal openTalks announceHomeBuild validateSave stadiumView financesView siteDecision signVenue stadiumOffers venueReview offerDialog venueYear venueDebtWeek serviceVenue changeVenueLoan venueOptions processHomeBuild syncNewProjects openProject weekLines'.split(' ');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-13.html');
+const exportNames='save submitPermit permitScope permitStep designOptionsFinal workWeek newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf signDeal openTalks announceHomeBuild validateSave stadiumView financesView siteDecision signVenue stadiumOffers venueReview offerDialog venueYear venueDebtWeek serviceVenue changeVenueLoan venueOptions processHomeBuild syncNewProjects openProject weekLines'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded});
 function ok(x,msg){if(!x)throw Error(msg)}
 function valid(a){const errors=a.validateSave(a.save);ok(!errors.length,errors.join())}
@@ -26,6 +26,8 @@ for(const offer of q.offers){
  ok(b.signVenue(R,offer.key)&&!b.signVenue(R,offer.key),'one contract');
  ok(Math.abs(before-F.ownerCash-offer.cash)<.01&&proj.funding.owner+proj.funding.venue===q.share,'cash matches');
  valid(b);ok(!b.stadiumView('newstadium').includes('NaN'),'project view');
+ ok(!b.siteDecision(R,'start')&&b.submitPermit(R,'keep')&&b.submitPermit(R,'normal'),'file');
+ b.cur(R).tick+=12;ok(b.siteDecision(R,'start'),'break ground');
  if(!offer.n.principal){ok(!F.venueNotes,'all cash');continue}
  const n=F.venueNotes[0];ok(n.drawn>0&&n.drawn<n.principal&&!b.venueDebtWeek(R),'first draw');
  for(let i=b.cur(R).number;i<T.opens;i++){
@@ -43,7 +45,26 @@ for(const offer of q.offers){
 }
 const game=load(snap),c=game.api,Z=c.save;c.start();c.navigate('newstadium');
 game.clickButton({sitecheck:'open'});game.clickButton({venuepick:'long'});game.clickButton({venuesign:'long'});
-ok(Z.finance.venueNotes?.length===1,'signed via UI');valid(c);
+ok(Z.stadium.homeBuild.permit?.note&&!Z.finance.venueNotes,'signed via UI');valid(c);
 const d=load(JSON.stringify(Z)).api;valid(d);
-ok(d.financesView().includes('Undrawn'),'construction portfolio');
+ok(d.financesView().includes('undrawn'),'construction portfolio');
 console.log('Financing checks passed');
+
+const W=d.save,B=W.stadium.homeBuild,project=W.world.projects[B.projectId],F=W.finance;
+const original=JSON.stringify(W),draft=d.designOptionsFinal(W,B).find(x=>x.key==='suites');
+ok(draft.spec.suites===150&&JSON.stringify(W)===original,'preview read-only');
+const money=F.ownerCash;F.ownerCash=0;
+ok(!d.submitPermit(W,'suites'),'no overdraft');F.ownerCash=money;
+ok(d.submitPermit(W,'suites')&&!d.submitPermit(W,'suites')&&B.design.suites===150,'final design');
+ok(Math.abs(money-F.ownerCash-draft.extra)<.001&&project.funding.public===490&&project.funding.venue===720,'fixed terms');
+d.cur(W).tick=50;
+ok(d.submitPermit(W,'normal')&&!d.siteDecision(W,'start'),'waiting');
+const due=B.permit.siteDue;
+d.venueYear(W);d.cur(W).number++;d.cur(W).tick=1;d.syncNewProjects(W);
+ok(!F.venueNotes&&project.spent===0&&B.permit.note.balance===0&&!d.siteDecision(W,'start'),'no early interest');
+B.landPlan.due=d.workWeek(W)-1;
+ok(d.siteDecision(W,'extend')&&B.permit.siteDue===due,'extension keeps review');
+d.cur(W).tick=12;
+ok(d.siteDecision(W,'start')&&!d.siteDecision(W,'start'),'release once');
+ok(F.venueNotes.length===1&&F.venueNotes[0].approved===d.cur(W).number&&F.venueNotes[0].buildInterest===0,'current year loan');
+console.log('Permits, rollover, extension and groundbreaking passed');

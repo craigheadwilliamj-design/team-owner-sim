@@ -1,4 +1,4 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-13.html');
 const exportNames='save newSave claimClub advance cur SEASON_TICKS homeOffersOf signDeal openTalks homeBuildTerms announceHomeBuild validateSave ballotDate stadiumView'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded}).api;
 const a=load(),S=a.save;

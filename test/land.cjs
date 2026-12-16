@@ -1,5 +1,5 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
-const exportNames='save signVenue newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf offersOf signDeal openTalks announceHomeBuild validateSave stadiumView relocationView buyLand sellLand siteDecision landRecord stadiumFunding breakGround landActions workWeek syncNewProjects relocationTerms fileRelocation resolveRelocationVote processBuilds hostReady hostTick'.split(' ');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-13.html');
+const exportNames='save submitPermit signVenue newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf offersOf signDeal openTalks announceHomeBuild validateSave stadiumView relocationView buyLand sellLand siteDecision landRecord stadiumFunding breakGround landActions workWeek syncNewProjects relocationTerms fileRelocation resolveRelocationVote processBuilds hostReady hostTick'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded});
 function ok(x,msg){if(!x)throw Error(msg)}
 function valid(a){const errors=a.validateSave(a.save);ok(!errors.length,errors.join())}
@@ -45,9 +45,9 @@ function setup(){
  const B=a.landRecord(S);ok(B?.destination&&a.relocationView().includes('LAND ACQUISITION'),'league approval');
  a.processBuilds(S,()=>0);a.syncNewProjects(S);ok(!B.moved&&B.opens===null&&S.world.projects[B.projectId].spent===0,'move on hold');
  valid(a);
- while(B.status==='land'){
+ for(let tries=0;tries<75&&B.status==='land';tries++){
   const q=a.landActions(S,B);
-  if(q.options[0]?.[0]==='finance')ok(a.signVenue(S,'long'),'sign');else if(q.options.length)ok(a.siteDecision(S,q.options[0][0]),'site');else a.advance(S);
+  if(q.key==='design')ok(a.submitPermit(S,'keep'),'design');else if(q.key==='file')ok(a.submitPermit(S,'study'),'file');else if(q.options[0]?.[0]==='finance')ok(a.signVenue(S,'long'),'sign');else if(q.options.length)ok(a.siteDecision(S,q.options[0][0]),'site');else a.advance(S);
  }
  ok(B.opens>a.cur(S).number&&B.status==='building','move cleared');valid(a);
 }

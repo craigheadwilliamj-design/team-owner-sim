@@ -1,5 +1,5 @@
 // node test/stadium-agreements.cjs
-const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-09.html');
+const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-10.html');
 const exportNames='save newSave claimClub start:()=>menuOpen=false ui cur homeOffersOf offersOf stadiumUi projectPages homeBuildTerms homeBuildBlock openTalks signDeal walkDeal cityBlock askCity retentionOffer acceptCity processCity processTalks processHomeBuild validateSave waitingItems navigate stadiumView ownershipDesk relocationView financesView advance upgrade venueOf'.split(' ');
 const load=(embedded=null)=>loadGame(page,{exportNames,embedded});
 let checks=0;

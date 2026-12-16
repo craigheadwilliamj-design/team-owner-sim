@@ -2,7 +2,7 @@ const {loadGame}=require('./harness')
 const names='save newSave claimClub financialQuote start:()=>menuOpen=false navigate POLICY_PRESETS'.split(' ');
 let checks=0;
 for(let i=1;i<=32;i++){
- const {api:a}=loadGame(require('path').join(__dirname,'..','Gridiron-Empire-09.html'),{exportNames:names}),S=a.save;
+ const {api:a}=loadGame(require('path').join(__dirname,'..','Gridiron-Empire-10.html'),{exportNames:names}),S=a.save;
  Object.assign(S,a.newSave(11));a.claimClub(S,'club-'+String(i).padStart(2,'0'),{name:'William',fortune:'family'});a.start();a.navigate('finances')
  const before=JSON.stringify(S),G=S.finance.gameDay;
  function check(k,v,el={}){const q=a.financialQuote(S,k,v,el);if(!q||/NaN|undefined|\[object |Infinity/.test(JSON.stringify(q)))throw Error([S.club,k,JSON.stringify(q)]);checks++}

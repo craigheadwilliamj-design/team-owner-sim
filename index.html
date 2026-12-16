@@ -7342,6 +7342,7 @@ function standingItem(S,key,reason,fans=0,city=0,league=0){
 }
 function addStanding(S,e){
   if(!e)return;
+  conductEvidence(S,e);
   const O=S.owner;
   O.standingLog=[...(O.standingLog??[]).filter(x=>x.year>e.year-4),e].slice(-128);
 }
@@ -7394,7 +7395,7 @@ function reputationEvent(S,type,d){
     case 'rivalryEnded':return entry('Settled a feud with another owner',0,0,4);
     case 'sponsorCollapsed':if(d.scandal&&d.lost?.some(x=>!x.offer))entry(d.company+' collapsed amid a fraud scandal',-3,0,-5);break;
     case 'claimSettled':if(d.choice==='contest')entry('Contested the demolition claim for '+d.stadium,0,-2,0);break;
-    case 'succession':delete S.owner.standingLog;break;
+    case 'succession':delete S.owner.standingLog;delete S.owner.conduct;break;
   }
 }
 function standingDesk(S){
@@ -7427,7 +7428,7 @@ function ownerView(S=save){
     '<section class="ow-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="ow-face" aria-hidden="true">'+esc(initials)+'</div><div class="ow-id"><p class="dk-kick">'+esc('Owner of the '+teamName(S.club)+' · since season '+O.since)+'</p>'+
     '<p class="ow-name">'+esc(O.name)+'</p><div class="tagrow"><span class="tag info">'+esc(f.label)+'</span><span class="tag info">'+esc(R.label)+'</span><span class="tag info">'+esc(St.label)+'</span>'+(town?'<span class="tag info">'+esc('From '+town)+'</span>':'')+'</div></div>'+
     '<div class="st-figs"><div><small>Age</small><b>'+age+'</b><span>'+esc(age>=SUCCESSION_AGE?'succession age':'years old')+'</span></div><div><small>Seasons</small><b>'+(cur(S).number-O.since+1)+'</b><span>as owner</span></div></div></section>';
-  html+=ownerRecordHtml(S);
+  html+=conductPanel(S)+ownerRecordHtml(S);
   html+='<div class="fcards rcards">'+
     rcard('Fortune',statRow([[f.label,'Where the money came from']])+tagRow([f.edge,'!'+f.catch]))+
     rcard('In public','<span class="tag info">'+esc(St.label)+'</span><span class="tag info">'+esc('Starting reputation · '+R.label)+'</span><p>'+esc(St.text)+'</p>')+
@@ -7836,7 +7837,7 @@ const sponsorOf=company=>SPONSOR_POOL.find(x=>x.company===company);
 const SHADY_MOOD_HIT=4;
 
 const NAMING_ROUNDS=3;
-const LINE_LABELS={
+const LINE_LABELS={conductCost:'League discipline and corrective action',
   crisisCost:'Crisis response and recovery',
   propertyIncome:'Property income (our share of the building’s surplus)',nationalTV:'National TV share',localMedia:'Local media',marketRights:'Out-of-market broadcast rights (net)',sponsorship:'Sponsorship',namingRights:'Naming rights',facilityNaming:'Training facility naming rights',jerseyPatch:'Jersey patch',
   tickets:'Tickets',premium:'Suites and club seats',concessions:'Concessions (after food costs)',parking:'Parking',visitorShare:'Gate sharing (34% goes to the visitor)',
@@ -7845,8 +7846,8 @@ const LINE_LABELS={
   stadiumRent:'Stadium rent',gameDay:'Game-day operations',projects:'Project running costs',cafeteria:'Player cafeteria (net of what players pay)',debtService:'Debt payments'};
 const RECEIPT_LINES=['nationalTV','localMedia','marketRights','sponsorship','namingRights','facilityNaming','jerseyPatch','tickets','premium','concessions','parking','visitorShare','propertyIncome','events','developments','otherProperty'];
 // Lines that appear only when they carry money, so books without them look as they always did.
-const CONDITIONAL_LINES=['crisisCost','propertyIncome','events','developments','otherProperty'];
-const EXPENSE_LINES=['crisisCost','payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
+const CONDITIONAL_LINES=['conductCost','crisisCost','propertyIncome','events','developments','otherProperty'];
+const EXPENSE_LINES=['conductCost','crisisCost','payroll','signingBonuses','releasePay','floorShortfall','staffBuyout','footballOps','businessOps','travel','stadiumRent','gameDay','projects','cafeteria','debtService'];
 
 function makeFinance(r){
   return {ownerCash:350+randInt(r,401),distributionAnnual:90+randInt(r,71),clubCash:25+randInt(r,41),debt:150+randInt(r,151),rate:.06,
@@ -7926,7 +7927,7 @@ function gameDaySales(S,interest,attendanceBoost,capacity=operatingCapacity(S,S.
   const st=homeLease(S,S.club).temporary?null:homeOf(S,S.club),inv=st?ticketInventory(st,capacity):null,staff=STAFFING[S.stadium?.ops?.staffing]??STAFFING.standard;
   const seats=SEAT_TIERS.map(T=>{
     const n=inv?inv[T.id]:Math.round(capacity*T.share),price=G.seats[T.id],typ=typicalSeat(S.club,T);
-    const sold=Math.round(n*Math.min(1,interest*Math.pow(price/typ,-T.e)));
+    const sold=Math.round(n*Math.min(1,interest*Math.pow(price/typ,-T.e))*(fallout(S,'crowd')?.92:1));
     return {id:T.id,seats:n,sold,price,typical:typ,revenue:sold*price/1e6};
   });
   const attendance=seats.reduce((a,x)=>a+x.sold,0);
@@ -13726,7 +13727,7 @@ const gmTradeEdge=g=>traitsOf(g).includes('connected')?-.02:traitsOf(g).includes
 // The president's effect, neutral at 70: sponsor money, City Hall, leaks, and his picks when he must hire.
 const presidentOf=S=>S.staff?.president;
 const presEff=(S,k)=>effRating(presidentOf(S),k);
-const sponsorFactor=S=>(1+(presEff(S,'business')-70)*.004)*(1+standingEffects(S).bid/100);
+const sponsorFactor=S=>(fallout(S,'sponsor')?.9:1)*(1+(presEff(S,'business')-70)*.004)*(1+standingEffects(S).bid/100);
 const politicsEdge=S=>(presEff(S,'politics')-70)*.0015;
 const leakFactor=S=>Math.max(.4,Math.min(1.8,1-(presEff(S,'discretion')-70)*.015));
 
@@ -16479,6 +16480,7 @@ function validateSave(S){
   const brandOk=b=>b&&byId.has(b.club)&&isInt(b.season,1)&&isInt(b.week,0,SEASON_TICKS)&&['nickname','look','uniform','custom'].includes(b.kind)&&Number.isFinite(b.cost)&&b.to&&
     typeof b.to.nickname==='string'&&(b.to.market===undefined||typeof b.to.market==='string'&&b.to.market.length>0)&&/^[A-Z]{2,3}$/.test(b.to.abbr)&&/^#[0-9a-f]{6}$/i.test(b.to.primary)&&/^#[0-9a-f]{6}$/i.test(b.to.secondary)&&(b.to.kits===undefined||kitsOk(b.to.kits));
   if(!Array.isArray(S.brands)||!S.brands.every(brandOk))fail('The brand record is invalid.');
+  if(!conductValid(S.owner?.conduct))fail('Invalid conduct record.');
   if(!validStanding(S.owner?.standingLog))fail('Invalid ownership record.');
   if(S.owner!==null&&(typeof S.owner!=='object'||typeof S.owner?.name!=='string'||!S.owner.name||S.owner.name.length>40||!Object.hasOwn(FORTUNES,S.owner.fortune)||(S.owner.hometown!==null&&typeof S.owner.hometown!=='string')||!isInt(S.owner.age,OWNER_AGE.min,OWNER_AGE.max)||!isInt(S.owner.ageSeason,1)||!isInt(S.owner.since,1)||
     !Object.hasOwn(REPUTATIONS,S.owner.reputation)||!Object.hasOwn(STANCES,S.owner.stance)||(S.owner.rival!==null&&!byId.has(S.owner.rival))||!Array.isArray(S.owner.past)||
@@ -17312,7 +17314,157 @@ function crisisHtml(S,c){
     briefNote('Team president',d.advice)+'<p>Decide before advancing. Staff will choose “'+esc(d.choices[1].label)+'” if you advance without answering.</p>',
     d.choices.map((o,i)=>briefButton('crisischoice',i,o.label)).join(''));
 }
+// 09. Personal conduct follows the current owner. No retroactive cases on import.
+function fallout(S,k){return (S.owner?.conduct?.[k]??0)>workWeek(S);}
+function falloutText(k){return k==='crowd'?'8% fewer ticket sales for six weeks.':k==='sponsor'?'New sponsor bids fall 10% for six weeks.':'City confidence falls by two points.';}
+const CONDUCT_TOPICS={
+ crowd:['Season ticket holders organize a boycott','A supporters’ group has collected complaints from three home games. Local partners want to know how you will bring families back.','Issue ticket credits','Meet the supporters','Dismiss the boycott'],
+ city:['City Hall questions your word','City officials are asking the league to review your negotiating record. Other markets are asking for written assurances.','Fund a community agreement','Publish the correspondence','Attack the mayor'],
+ sponsor:['Sponsors demand an explanation','Commercial partners want a review of your sponsorship decisions before they approve the next campaign.','Commission an independent audit','Disclose the contract','Dismiss partner concerns'],
+ inquiry:['The commissioner opens a formal investigation','The league wants your correspondence and a plan to repair the damage. The other owners will receive the findings.','Accept independent oversight','Comply with the inquiry','Withhold the records']
+};
+function conductEvidence(S,e){
+  const kind=e.key==='gameBad'?'crowd':e.key.startsWith('break-')||['dealAnswer','cityOffer','cityRefused'].includes(e.key)?'city':e.key==='sponsorCollapsed'||(e.key.startsWith('sponsor-')&&e.league<0)?'sponsor':null;
+  if(!kind)return;
+  const C=S.owner.conduct??={marks:[],strikes:[],history:[],until:0};
+  const t=workWeek(S);
+  if(C.repair)C.flagged=true;
+  C.marks=C.marks.filter(x=>t-x.t<52);
+  C.marks.push({kind,t,why:e.reason,weight:e.key.startsWith('break-')?2:1});
+  C.marks=C.marks.slice(-20);
+}
+function conductNote(S,title,text){
+  const C=S.owner.conduct;
+  C.history.unshift({title,text,week:now(S),season:cur(S).number});
+  C.history.length=Math.min(12,C.history.length);
+  officeLog(S,'Conduct',title,text,'owner');
+  news(S,teamName(S.club)+' · '+title+'. '+text);
+}
+function conductWeek(S){
+  const C=S.owner?.conduct;if(!C||C.sold)return;
+  const t=workWeek(S);
+  C.strikes=C.strikes.filter(x=>t-x.t<208);
+  C.marks=C.marks.filter(x=>t-x.t<52);
+  if(C.ban){
+    if(--C.ban===0)conductNote(S,'Suspension lifted','The president returns control of the club to you.');
+    return;
+  }
+  if(C.repair&&t>=C.repair){
+    delete C.repair;
+    if(!C.flagged&&!C.pending){
+      C.strikes.shift();
+      addStanding(S,standingItem(S,'conduct-repair','Completed a clean quarter under oversight',2,2,5));
+      conductNote(S,'Oversight completed','Thirteen weeks without a new complaint. The league credited your corrective work and cleared up to one finding.');
+    }else conductNote(S,'Oversight review','New complaints prevented early relief. Prior findings still expire after four seasons.');
+  }
+  if(C.pending||S.crisis||t<C.until)return;
+  const group=['city','sponsor','crowd'].find(k=>C.marks.filter(x=>x.kind===k).reduce((a,x)=>a+x.weight,0)>=(k==='crowd'?3:k==='city'?2:1));
+  if(!group)return;
+  const evidence=C.marks.filter(x=>x.kind===group);
+  C.marks=C.marks.filter(x=>x.kind!==group);
+  C.pending={kind:group,why:evidence.map(x=>x.why).join(' · ').slice(0,540)};
+  conductNote(S,CONDUCT_TOPICS[group][0],C.pending.why);
+}
+function conductRisk(S){
+  const C=S.owner.conduct,n=C.strikes.length;
+  const loss=5*(n+1),fine=2*(n+1);
+  const vote=n>=2&&C.strikes[0].season<cur(S).number&&C.strikes.reduce((a,x)=>a+x.loss,loss)>=30&&ownerStanding(S).league<=35;
+  return {loss,fine,vote,ban:n?4:0};
+}
+function conductOptions(S){
+  const C=S.owner.conduct,k=C.pending.kind,labels=CONDUCT_TOPICS[k],{fine,loss,vote,ban}=conductRisk(S);
+  const formal=k==='inquiry';
+  return [
+    {name:labels[2],cost:formal?5:k==='crowd'?2:3,fans:formal?1:4,city:k==='city'?4:1,league:formal?3:1,note:formal?'Close inquiry. Earn relief after 13 clean weeks.':'Close the complaint and repair trust.'},
+    {name:labels[3],cost:formal?1:0,fans:0,city:k==='city'?-2:0,league:0,note:formal?'Pay a compliance fee. No additional finding.':falloutText(k)},
+    {name:labels[4],cost:formal?fine+loss:0,fans:-3,city:k==='city'?-2:-1,league:formal?-10:-3,note:formal?m1(fine)+' fine and '+m1(loss)+' to reimburse league sponsors. '+(vote?'Forced sale vote. 24 yes votes end your career.':ban?'Four-week suspension.':'Formal finding on file for four seasons.'):falloutText(k)+' Formal inquiry follows.'}
+  ];
+}
+function conductResolve(S,i,staff=false){
+  const C=S.owner?.conduct,p=C?.pending;
+  if(!p||![0,1,2].includes(i))return;
+  const o=conductOptions(S)[i],formal=p.kind==='inquiry',risk=conductRisk(S);
+  delete C.pending;
+  if(i!==0&&['sponsor','crowd'].includes(p.kind))C[p.kind]=workWeek(S)+6;
+  if(o.cost)postCash(S,'conductCost',-o.cost);
+  const title=(staff?'President · ':'')+o.name;
+  addStanding(S,standingItem(S,'conduct-'+p.kind,title,o.fans,o.city,o.league));
+  let result=(o.cost?m1(o.cost)+' charged to the club. ':'')+o.note;
+  if(!formal&&i===2){
+    C.pending={kind:'inquiry',why:p.why,source:p.kind};
+  }else{
+    C.until=workWeek(S)+10;
+    if(formal&&i===0){C.repair=workWeek(S)+13;C.flagged=false;}
+    if(formal&&i===2){
+      C.strikes.push({t:workWeek(S),season:cur(S).number,loss:risk.loss});
+      C.ban=risk.ban;
+      for(const t of clubs)if(t.id!==S.club)remember(S,t.id,'Withheld records in a league inquiry',-8);
+      if(risk.vote){
+        const r=steadyRng(S,'conduct-vote-'+workWeek(S)),votes={};
+        for(const t of clubs)if(t.id!==S.club){
+          const rel=S.league.owners[t.id].relation;
+          votes[t.id]=r()<Math.min(.98,.68+.07*(C.strikes.length-3)-rel/320+(35-ownerStanding(S).league)/200);
+        }
+        const yes=Object.values(votes).filter(Boolean).length;
+        C.vote={yes,votes};C.sold=yes>=VOTE_THRESHOLD;
+        result='Owners voted '+yes+'–'+(31-yes)+' for removal. '+(C.sold?'The league forced a sale. Your ownership career is over.':'You retained the club and must serve four weeks away.')+' '+m1(o.cost)+' charged.';
+        if(C.sold)C.ban=0;
+      }
+    }
+  }
+  conductNote(S,title,result);
+  return {title,detail:result};
+}
+function conductValid(c){
+  if(c===undefined)return true;
+  const kinds=['crowd','city','sponsor'];
+  return !!c&&['crowd','sponsor'].every(k=>c[k]===undefined||isInt(c[k],0))&&isInt(c.until,0)&&Array.isArray(c.marks)&&c.marks.length<=20&&c.marks.every(x=>x&&kinds.includes(x.kind)&&isInt(x.t,0)&&isInt(x.weight,1,2)&&typeof x.why==='string')&&
+    Array.isArray(c.strikes)&&c.strikes.every(x=>x&&isInt(x.t,0)&&isInt(x.season,1)&&Number.isFinite(x.loss))&&
+    Array.isArray(c.history)&&c.history.length<=12&&c.history.every(x=>x&&typeof x.title==='string'&&typeof x.text==='string'&&isInt(x.season,1)&&isInt(x.week,0))&&
+    (!c.pending||([...kinds,'inquiry'].includes(c.pending.kind)&&typeof c.pending.why==='string'))&&isInt(c.ban??0,0,4)&&(!c.vote||(isInt(c.vote.yes,0,31)&&c.vote.votes&&Object.values(c.vote.votes).filter(x=>x===true).length===c.vote.yes))&&
+    (c.repair===undefined||isInt(c.repair,0))&&(!c.sold||c.vote?.yes>=VOTE_THRESHOLD);
+}
+function canRepair(C){
+  return C?.strikes?.length&&!C.sold&&!C.ban&&!C.pending&&!C.repair;
+}
+function oversightHtml(S){
+  return '<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>NGA · Voluntary oversight</small><h2 id="confirmTitle">Open the books to an independent monitor?</h2><p>Club cash '+m1(S.finance.clubCash)+' · Cost $5M from club operations. Shortfalls follow your loss policy.</p><p>Complete 13 weeks without a new complaint to clear your oldest finding and earn +2 fan trust, +2 city confidence and +5 league standing. Another complaint forfeits relief and the fee.</p><div class="controls"><button id="confirmBack">Cancel</button><button data-monitor="start" class="primary">Commit $5M</button></div></div>';
+}
+function startOversight(S){
+  const C=S.owner?.conduct;
+  if(!canRepair(C))return;
+  postCash(S,'conductCost',-5);
+  C.repair=workWeek(S)+13;C.flagged=false;
+  conductNote(S,'Independent monitor appointed','The club committed $5M to a 13-week review.');
+}
+function conductPanel(S){
+  const C=S.owner?.conduct,p=C?.pending;
+  const loss=(C?.strikes??[]).reduce((a,x)=>a+x.loss,0);
+  return '<section class="dk-panel"><div class="dk-heading"><h2>League conduct</h2>'+
+    (p?'<button class="primary" data-conductopen="yes">Review case</button>':'')+'</div>'+
+    '<p>'+esc(p?CONDUCT_TOPICS[p.kind][0]:C?.sold?'Sale completed':C?.ban?'President in control':C?.repair?(C.flagged?'Oversight · relief forfeited · ':'Oversight · ')+(C.repair-workWeek(S))+' weeks left':C?.strikes.length?'Under league scrutiny':'No open case')+'</p>'+
+    (['sponsor','crowd'].filter(k=>fallout(S,k)).map(k=>'<p>'+esc(falloutText(k)+' '+(C[k]-workWeek(S))+' weeks left.')+'</p>').join(''))+
+    statRow([[C?.strikes.length??0,'Active findings'],[m1(loss),'Sponsor losses'],[ownerStanding(S).league+'/100','League standing']])+
+    '<p>Findings expire after four seasons. Obstructing three investigations across multiple seasons can trigger a sale vote once losses reach $30M and league standing is 35 or lower. Removal takes 24 votes.</p>'+
+    (canRepair(C)?'<button data-monitor="review">Review voluntary oversight · $5M</button>':'')+
+    (C?.vote?.votes?'<details><summary>Last removal vote · '+C.vote.yes+' in favor</summary>'+clubs.filter(t=>t.id!==S.club).map(t=>'<p>'+esc(teamName(t.id))+' · '+(C.vote.votes[t.id]?'Remove':'Retain')+'</p>').join('')+'</details>':'')+
+    (C?.history??[]).slice(0,5).map(x=>'<p><strong>'+esc('S'+x.season+' · '+weekLabel(x.week)+' · '+x.title)+'</strong><br>'+esc(x.text)+'</p>').join('')+'</section>';
+}
+let conductShown=null;
+function conductHtml(S,c){
+  const p=S.owner.conduct.pending,opts=p?conductOptions(S):[];
+  if(p?.kind==='inquiry'&&c.warn)return '<div role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Risk losing the franchise?</h2><p>Withholding the records will trigger a removal vote. A vote of 24 owners ends this career permanently. Your club will pay '+m1(opts[2].cost)+' regardless of the vote.</p><div class="controls"><button data-conductopen="yes">Review alternatives</button><button data-conductchoice="2">Proceed to removal vote</button></div></div>';
+  const title=p?CONDUCT_TOPICS[p.kind][0]:c.result.title;
+  return '<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>NGA · Owner conduct</small><h2 id="confirmTitle">'+esc(title)+'</h2>'+
+    (p?'<p>'+esc(CONDUCT_TOPICS[p.kind][1])+'</p>'+briefNote('Evidence',p.why)+
+      '<p>Club cash '+m1(S.finance.clubCash)+' · League standing '+ownerStanding(S).league+'/100. Shortfalls follow your loss policy.</p>'+
+      briefTable(['Response','Club cost','Fans / city / league','Outcome'],opts.map(o=>[o.name,m1(o.cost),[o.fans,o.city,o.league].map(choiceDelta).join(' / '),esc(o.note)]))+
+      briefNote('President','If you advance, I will choose “'+opts[1].name+'”.'):'<p>'+esc(c.result.detail)+'</p>')+
+    '<div class="controls"><button id="confirmBack">'+(p?'Review later':'Close')+'</button>'+opts.map((o,i)=>briefButton('conductchoice',i,o.name)).join('')+'</div></div>';
+}
 function officeAdvance(S){
+  if(S.owner?.conduct?.sold)return;
+  if(S.owner?.conduct?.pending)conductResolve(S,1,true);
   if(S.crisis)crisisResolve(S,1,true);
   const before=officeStats(S),last=S.finance.gameDay?.last,seq=S.nextEventId;
   const result=advanceClock(S);
@@ -17325,11 +17477,16 @@ function officeAdvance(S){
   for(const e of S.events.slice(-80).filter(e=>e.id>=seq&&Object.hasOwn(DECIDED,e.type))){
     const row=DECIDED[e.type](e);if(row)officeLog(S,'Result',row[0],row[1],row[3]);
   }
-  officeStep(S,before);crisisWeek(S,seq);return result;
+  officeStep(S,before);conductWeek(S);
+  const C=S.owner?.conduct;
+  if(!C?.pending&&!C?.ban)crisisWeek(S,seq);
+  return result;
 }
 function advance(S){return S.club?officeAdvance(S):advanceClock(S);}
 function officePending(S){
   const out=[],x=officeEntry(S,'due');
+  {const p=S.owner?.conduct?.pending;
+  if(p)out.push({id:'conduct',title:CONDUCT_TOPICS[p.kind][0],route:'owner',detail:p.why,deadline:now(S)+1,fate:'The president will '+conductOptions(S)[1].name.toLowerCase()+'.',actions:[['Review case','conductopen','yes']]});}
   if(x)out.push({id:x.id,title:x.title,route:x.route,deadline:x.deadline,fate:'Current arrangements continue.',office:x,
     detail:x.source+' · '+x.detail+' No reply keeps current terms.',actions:[]});
   const p=S.finance.patch;
@@ -17366,6 +17523,7 @@ function officeJump(S,target){
     if(officeYear(S)!==n||(!next&&!game&&now(S)>=target))break;
     const last=game?deskSchedule(S).last?.g:null;
     advance(S);
+    if(S.owner?.conduct?.pending||S.owner?.conduct?.ban||S.owner?.conduct?.sold)return 'Paused for league conduct.';
     if(S.crisis)return 'Paused for '+CRISES[S.crisis.kind].title;
     const items=officeQueue(S);
     const stop=items.find(x=>{
@@ -18386,6 +18544,7 @@ function scoreboardCells(S){
   return [['Record',r.w+'-'+r.l+(r.t?'-'+r.t:'')],['Week',week],['Cap room',m1(capRoom(S,id))],['Cash',m1(S.finance.ownerCash)]];
 }
 function confirmHtml(S,c){
+  if(c.kind==='monitor')return oversightHtml(S);if(c.kind==='conduct')return conductHtml(S,c);
   if(c.kind==='crisis')return crisisHtml(S,c);
   if(c.kind==='brief')return decisionBrief(S,c);
   if(c.kind==='foodReview')return foodReview(S,c);
@@ -18662,7 +18821,11 @@ function draw(){
   drawMenu();
   if(menuOpen){stopBroadcastTimer();return;}
   const s=cur();
-  if(save.crisis&&save.crisis!==crisisShown&&!ui.confirm&&!pendingImport){
+  const discipline=save.owner?.conduct;
+  if(discipline?.pending&&discipline.pending!==conductShown&&!ui.confirm&&!pendingImport){
+    conductShown=discipline.pending;ui.confirm={kind:'conduct'};
+  }
+if(save.crisis&&save.crisis!==crisisShown&&!ui.confirm&&!pendingImport){
     crisisShown=save.crisis;ui.confirm={kind:'crisis'};
   }
   setTeamColors(save);
@@ -18682,6 +18845,13 @@ function draw(){
   live.hidden=!canWatch(save);
   if(tab!=='game')stopBroadcastTimer();
   drawHeader();
+  if(discipline?.sold||discipline?.ban){
+    stopBroadcastTimer();
+    $('#advance').disabled=!!discipline.sold;$('#jumpOpen').hidden=true;$('#watchLive').hidden=true;
+    app.innerHTML=heading('NGA',discipline.sold?'Forced sale · Career ended':'Suspended · '+discipline.ban+' weeks remaining')+
+      '<p>'+esc(discipline.sold?teamName(save.club)+' has passed to new ownership. You can save this record or return to the main menu.':'The president is running the club. Advance one week at a time. Unanswered matters follow the usual staff deadlines.')+'</p>'+conductPanel(save);
+    return;
+  }
   app.innerHTML=(VIEWS[tab]??VIEWS.desk)();
   if(tab==='game')scheduleBroadcast();
   if(tab==='markets'){try{const canvas=$('#marketMap');if(canvas?.getContext)drawMap(canvas,save);}catch{}}
@@ -19243,6 +19413,18 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
   if(b.dataset.officeinspect){
     ui.confirm=null;
     const x=officeEntry(save,b.dataset.officeinspect);if(x)officeGo(x.route,x.pane);return;
+  }
+  if(b.dataset.monitor&&canRepair(save.owner?.conduct)){
+    if(b.dataset.monitor==='review'){ui.confirm={kind:'monitor'};draw();}
+    else if(ui.confirm?.kind==='monitor'){startOversight(save);ui.confirm=null;commit();}
+    return;
+  }
+  if(b.dataset.conductopen&&save.owner?.conduct?.pending){ui.confirm={kind:'conduct'};draw();$('#confirmBack')?.focus?.();return;}
+  if(b.dataset.conductchoice!=null&&ui.confirm?.kind==='conduct'&&save.owner?.conduct?.pending){
+    if(b.dataset.conductchoice==='2'&&save.owner.conduct.pending.kind==='inquiry'&&conductRisk(save).vote&&!ui.confirm.warn){ui.confirm.warn=true;draw();return;}
+    const result=conductResolve(save,Number(b.dataset.conductchoice));
+    if(result){officeMessage='';conductShown=save.owner.conduct.pending;ui.confirm={kind:'conduct',result};commit();$('#confirmBack')?.focus?.();}
+    return;
   }
   if(b.dataset.crisisopen&&save.crisis){ui.confirm={kind:'crisis'};draw();$('#confirmBack')?.focus?.();return;}
   if(b.dataset.crisischoice!=null&&ui.confirm?.kind==='crisis'&&save.crisis){

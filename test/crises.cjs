@@ -1,6 +1,6 @@
 // node test/crises.cjs
 const {loadGame}=require('./harness');
-const page=require('path').join(__dirname,'..','Gridiron-Empire-08.1.html');
+const page=require('path').join(__dirname,'..','Gridiron-Empire-09.html');
 const exportNames='save newSave claimClub start:()=>menuOpen=false cur draw ui confirmHtml validateSave upgrade advance officeJump officeQueue crisisWeek crisisRoll crisisPool crisisResolve CRISES newProject workWeek storageKey record'.split(' ');
 const game=loadGame(page,{exportNames}),a=game.api,S=a.save;
 Object.assign(S,a.newSave(11));

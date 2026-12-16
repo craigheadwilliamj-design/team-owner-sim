@@ -1,5 +1,5 @@
 // node test/conduct.cjs
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-13.html');
 const exportNames='save start:()=>menuOpen=false newSave claimClub cur ui draw conductWeek conductOptions conductResolve conductRisk validateSave standingItem addStanding ownerStanding advance officeJump officeQueue ownerView sponsorFactor gameDaySales workWeek walkDeal signDeal homeOffersOf openTalks'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded}),g=load(),a=g.api,S=a.save;
 let n=0;

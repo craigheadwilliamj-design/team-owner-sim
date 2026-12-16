@@ -627,7 +627,7 @@ test('the relocation page acts on one site, picked under Working on; Compare is 
   for (const old of ['visitSite', 'talkSite', 'landSite', 'relocSite']) assert(!html.includes('id="' + old + '"'), old + ' is gone');
   assert.equal(ui.plan.site, pick.id); assert.equal(ui.talks.site, pick.id); assert.equal(ui.reloc.site, pick.id); assert.equal(ui.land.site, pick.id);
   assert(html.includes('Filing for the') && html.includes('only for comparing') && html.includes('data-focus='));
-  assert(html.indexOf('Working on') < html.indexOf('Compare sites'));
+  assert(html.indexOf('Compare sites') < html.indexOf('Working on'), 'the comparison table sits above the site you are working on');
   // A site that has gone falls back to an open one.
   ui.focus = 'nowhere';
   api.relocationView();
@@ -1942,7 +1942,7 @@ test('finances page renders every state without raw markup', () => {
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + stadiumAll(api) + api.facilitiesView() + api.ownershipDesk();
-  assert(html.includes('Sign the deal') && html.includes('Pending decisions'));
+  assert(html.includes('Pending decisions') && html.includes('Naming-rights offer from') && html.includes('Compare offers'));
   assert(!/<script|onerror/i.test(html));
 });
 
@@ -2129,7 +2129,7 @@ test('casting your vote on first refusal moves the meeting off the desk to In pr
   api.setPlayerVote(S, 'yes');
   assert(!api.pendingItems(S).some(x => x.id === 'vote'));
   const w = api.waitingItems(S).find(x => x.id === 'vote');
-  assert(w && w.title === 'League vote on first refusal' && w.detail.startsWith('You vote yes.'));
+  assert(w && w.title === 'League vote on first refusal' && w.detail.includes('You vote yes.')); // any political deadline comes first
   const other = Object.keys(S.league.owners).find(id => id !== V.sponsor && id !== 'club-06' && S.league.owners[id].relation !== 0);
   const before = api.ownerLean(S, other);
   api.setPlayerVote(S, 'no');

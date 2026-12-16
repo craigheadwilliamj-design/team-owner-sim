@@ -1,4 +1,4 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-11.html');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
 const exportNames='save newSave claimClub start:()=>menuOpen=false ui advance cur navigate ownersView politicalState allied owes politicalDeadline actPolitical validateSave callOwner rallyOwners ownerLean scheduleMeeting setPlayerVote resolveVote ownerStanding whipTargets'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded}),g=load(),a=g.api,S=a.save;
 Object.assign(S,a.newSave(11));a.claimClub(S,'club-28',{name:'William',fortune:'family'});a.start();a.navigate('owners');

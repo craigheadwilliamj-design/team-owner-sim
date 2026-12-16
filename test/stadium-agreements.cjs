@@ -1,5 +1,5 @@
 // node test/stadium-agreements.cjs
-const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-11.html');
+const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
 const exportNames='save newSave claimClub start:()=>menuOpen=false ui cur homeOffersOf offersOf stadiumUi projectPages homeBuildTerms homeBuildBlock openTalks signDeal walkDeal cityBlock askCity retentionOffer acceptCity processCity processTalks processHomeBuild validateSave waitingItems navigate stadiumView ownershipDesk relocationView financesView advance upgrade venueOf'.split(' ');
 const load=(embedded=null)=>loadGame(page,{exportNames,embedded});
 let checks=0;
@@ -76,10 +76,13 @@ check(b.stadiumView('newstadium').includes('Public access agreement')&&b.waiting
 const funds=R.finance.ownerCash;
 for(const choice of ['fast','fast','start']){
  restored.clickButton({sitecheck:'open'});check(b.ui.confirm?.kind==='sitecheck','review');
- restored.clickButton({siteact:choice});
+ if(choice==='start'){
+   check(R.finance.ownerCash===funds-6&&H.landPlan.extra===6,'only extras charged');
+   restored.clickButton({venuepick:'middle'});restored.clickButton({venuesign:'middle'});
+ }else restored.clickButton({siteact:choice});
  if(choice!=='start')b.advance(R);
 }
-check(R.finance.ownerCash===funds-6&&H.landPlan.extra===6,'only extras charged');
+check(R.finance.venueNotes.length===1,'one stadium loan');
 check(H.status==='building'&&R.stadium.deals[id].status==='used','approved project consumes agreement');
 check(R.world.projects[H.projectId].funding.public===490&&b.stadiumView('newstadium').includes('approved'),'funds follow construction');
 check(!b.validateSave(R).length,b.validateSave(R).join(', '));

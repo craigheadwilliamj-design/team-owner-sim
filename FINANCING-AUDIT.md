@@ -1,26 +1,28 @@
-# Stadium financing after Build 11
+# Build 12 · Stadium financing
 
-## What the owner should see
+## Owner decisions
 
-Keep this on the stadium project page. Once the site is secured, let the owner compare three offers before authorizing construction. Lead with cash left, annual payments, the first payment date, and what a bad season would mean. Show the president’s recommendation and why. Put rates, exact draws, repayment schedules and custom terms behind Details.
+For new home and relocation projects, the application reserves 10% of the venue cost left after public funding, plus fees. A failed home ballot returns everything except campaign costs. A denied move returns the reservation while the league keeps its filing fee. Existing commitments from older saves continue under their original terms.
 
-For a $1.29B Tampa venue with $490M approved, the club and owner cover $800M before extras. A $4M walkway raises that share to $804M. If the owner paid for the walkway during acquisition, only $800M remains to finance. Never add the land allowance a second time. Show filing fees, lease exit costs, campaigns and community payments separately.
+Once the site is secured, compare plans on the project page. The owner contributes the remaining cash at groundbreaking. Land extras, the original deposit and separately charged fees never enter the loan twice.
 
-## What exists today
+| Plan | Borrowed share after city funding | Term | Fixed rate |
+| --- | ---: | ---: | --- |
+| Pay in full | 0% | — | — |
+| Lower interest | 35% | 12 years | Team rate less 1 point |
+| Balanced | 65% | 20 years | Team rate |
+| Keep more cash | 90% | 30 years | Team rate plus 1.25 points |
 
-- homeBuildTerms and announceHomeBuild reserve owner cash at submission. A failed vote returns the refundable portion. Relocation reserves cash at filing and keeps the filing fee. Approvals and land acquisition still use those rules.
-- stadiumFunding reads the current project budget, public commitment, paid land extras, owner cash, debt allocation and unused credit. The budget breakdown excludes non-venue fees. The original paid fields include other obligations, so do not sum them as a second venue budget.
-- debtRoom subtracts debt and undrawn commitments from the $450M club limit. processFinance can add operating shortfalls to debt. The limit alone does not ensure solvency. The weekly charge includes interest and a fixed $12M annual principal pace. Cap the last installment to the remaining balance.
-- Private home builds can borrow 60% against the property over 25 years at the club rate plus one percentage point. Build 11 registers the borrower before creating the loan. drawProject adds drawn debt proportionally. accrueConstructionLoans adds interest to outstanding balances each year. startRepaying sets the payment at opening.
-- Relocation currently splits club borrowing across immediate fees and future construction. Its project owner allocation can overlap the debt allocation. Reconcile this before using project funding fields to generate offers.
-- The two-season land deadline pauses progress until an extension. Acquisition extras come directly from the owner and stay on the land record. Construction draws wait for groundbreaking.
+The president looks for the lowest borrowing that leaves at least $50M in owner cash and covers a weak season. The comparison uses recent regular-season results or a current-cost estimate. Weak attendance reduces ticket, premium, parking and concessions revenue by 25%. Future stadium revenue growth is excluded.
 
-## Next implementation
+## Accounts and timing
 
-1. Separate the preliminary affordability estimate from the binding loan. Reserve only immediate costs and deposits when the proposal is filed. Track available personal cash separately from club operating reserves. Preserve old reservations on existing saves.
-2. Add a single funding ledger per project. Record each source, limit, amount drawn, cash paid and remaining obligation. Reconcile gross costs against city money, cash and borrowing on every change. Restrict property loans to eligible ownership structures.
-3. Quote three feasible plans using the same calculation as the simulation. Compare using more cash, balancing cash and debt, and keeping more cash. Explain unavailable plans in dollars. Project club cash after payments using an ordinary season and a poor season. Avoid counting stadium income before opening.
-4. Let the owner lock a plan, revise the design within city terms or wait. Reveal any new vote requirement before changing the plan. Charge by milestones, show interest during delays and ask how to cover overruns. Post payments automatically with warnings only when action is useful.
-5. Test at the debt ceiling, near zero cash, on a rejected vote, with a delayed opening, on a relocation and after a save reload. Verify that quotes are read-only, draws cannot exceed commitments, and the last payment closes the loan exactly.
+Personal wealth estimates include personal cash plus an assumed outside asset value of ten times annual distributions. This excludes the franchise and does not increase spendable cash. Club reserves pay stadium debt.
 
-Build 11 includes the budget view and data preparation. New loan choices and repayment rules remain future work.
+New loans draw at groundbreaking, season changes and opening. Interest accrues on funds drawn at each season boundary. Delays change the projected annual bill. Stadium loans sit outside the general borrowing limit and remain with the club even if the city owns the building. Prior property mortgages retain their existing terms.
+
+Regular-season reports debit 20 installments per season starting in the opening season. Finances → Money shows the remaining balance and term. Use club reserves to pay 25%, pay off the balance or refinance once per season at the team rate plus 0.25 points for 25 years with a 1% fee. Early payments and refinancing fees appear in the loan history and office log.
+
+## Test fixture
+
+The Tampa test sets site work to reach $1.29B in venue costs. The $490M public contribution leaves $800M and the $80M deposit leaves $720M. Balanced requires another $200M from the owner and borrows $520M. Run node test/financing.cjs for the comparison, approvals, payment schedules, refinancing and reload checks.

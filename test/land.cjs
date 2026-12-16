@@ -1,5 +1,5 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-11.html');
-const exportNames='save newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf offersOf signDeal openTalks announceHomeBuild validateSave stadiumView relocationView buyLand sellLand siteDecision landRecord stadiumFunding breakGround landActions workWeek syncNewProjects relocationTerms fileRelocation resolveRelocationVote processBuilds hostReady hostTick'.split(' ');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
+const exportNames='save signVenue newSave claimClub start:()=>menuOpen=false navigate advance cur homeOffersOf offersOf signDeal openTalks announceHomeBuild validateSave stadiumView relocationView buyLand sellLand siteDecision landRecord stadiumFunding breakGround landActions workWeek syncNewProjects relocationTerms fileRelocation resolveRelocationVote processBuilds hostReady hostTick'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded});
 function ok(x,msg){if(!x)throw Error(msg)}
 function valid(a){const errors=a.validateSave(a.save);ok(!errors.length,errors.join())}
@@ -23,9 +23,9 @@ function setup(){
  }
  a.syncNewProjects(S);ok(P.spent===0&&P.stage==='approval'&&L.extra===4,'unspent');valid(a);
  const snap=JSON.stringify(S),f=a.stadiumFunding(S,H);
- ok(f.allIn===P.budget+4&&f.city===0&&f.propertyLoan>0&&JSON.stringify(S)===snap,'finance snapshot');
+ ok(f.allIn===P.budget+4&&f.city===0&&f.reservedCash===H.paid.deposit+H.paid.fees&&JSON.stringify(S)===snap,'finance snapshot');
  const b=load(snap).api;
- ok(b.siteDecision(b.save,'start')&&!b.siteDecision(b.save,'start'),'start once');valid(b);
+ ok(b.signVenue(b.save,'short')&&!b.signVenue(b.save,'short'),'start once');valid(b);
 }
 {
  const g=setup(),a=g.api,S=a.save;
@@ -47,7 +47,7 @@ function setup(){
  valid(a);
  while(B.status==='land'){
   const q=a.landActions(S,B);
-  if(q.options.length)ok(a.siteDecision(S,q.options[0][0]),'site');else a.advance(S);
+  if(q.options[0]?.[0]==='finance')ok(a.signVenue(S,'long'),'sign');else if(q.options.length)ok(a.siteDecision(S,q.options[0][0]),'site');else a.advance(S);
  }
  ok(B.opens>a.cur(S).number&&B.status==='building','move cleared');valid(a);
 }

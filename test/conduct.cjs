@@ -1,0 +1,77 @@
+// node test/conduct.cjs
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-12.html');
+const exportNames='save start:()=>menuOpen=false newSave claimClub cur ui draw conductWeek conductOptions conductResolve conductRisk validateSave standingItem addStanding ownerStanding advance officeJump officeQueue ownerView sponsorFactor gameDaySales workWeek walkDeal signDeal homeOffersOf openTalks'.split(' ');
+const load=embedded=>loadGame(file,{exportNames,embedded}),g=load(),a=g.api,S=a.save;
+let n=0;
+function ok(v,msg){if(!v)throw Error(msg);n++}
+const valid=s=>ok(!a.validateSave(s).length,a.validateSave(s).join(', '));
+Object.assign(S,a.newSave(11));a.claimClub(S,'club-28',{name:'William',fortune:'family'});a.start();a.draw();
+ok(!S.owner.conduct,'clean start');
+const site=a.homeOffersOf(S)[0].id;
+a.openTalks(S,site);a.signDeal(S,site);a.walkDeal(S,site);
+ok(a.officeJump(S,8).includes('conduct')&&a.cur(S).tick===1,'jump stops on broken contract');
+a.draw();ok(a.ui.confirm.kind==='conduct'&&a.officeQueue(S).some(x=>x.id==='conduct'),'inbox and popup');
+g.clickButton({},'confirmBack');g.clickButton({conductopen:'yes'});
+g.clickButton({conductchoice:'2'});
+ok(S.owner.conduct.pending.kind==='inquiry','inquiry');
+valid(S);
+const restored=load(JSON.stringify(S)).api;
+ok(restored.save.owner.conduct.pending.kind==='inquiry','reload');
+const cash=S.finance.clubCash;
+g.clickButton({conductchoice:'2'});
+const C=S.owner.conduct;
+ok(C.strikes.length===1&&!C.ban&&!C.sold,'first finding');
+ok(Math.abs(cash-S.finance.clubCash-7)<.01,'one fine');
+ok(!a.conductResolve(S,2),'cannot charge twice');valid(S);
+ok(a.ownerView(S).includes('League conduct'),'record');
+const clone=()=>JSON.parse(JSON.stringify(S));
+const good=clone();a.advance(good);
+ok(!good.owner.conduct.pending,'cooldown');
+function inquiry(X){
+ X.owner.conduct.pending={kind:'inquiry',why:'Unanswered complaints'};
+}
+const rehab=load(JSON.stringify(S));
+rehab.api.start();rehab.clickButton({monitor:'review'});rehab.clickButton({monitor:'start'});
+const V=rehab.api.save;
+ok(V.owner.conduct.repair===a.workWeek(V)+13&&V.finance.clubCash===S.finance.clubCash-5,'voluntary oversight');
+a.addStanding(V,a.standingItem(V,'gameBad','complaint',-1));
+ok(V.owner.conduct.flagged,'complaint forfeits relief');
+const clean=clone();inquiry(clean);a.conductResolve(clean,0);
+for(let j=0;j<13;j++)a.advance(clean);
+ok(clean.owner.conduct.strikes.length===0,'rehabilitation');valid(clean);
+const staff=clone();inquiry(staff);a.advance(staff);
+ok(!staff.owner.conduct.pending&&staff.owner.conduct.strikes.length===1,'staff compliance');
+const sponsor=clone(),factor=a.sponsorFactor(sponsor);
+sponsor.owner.conduct.pending={kind:'sponsor',why:'Sponsor'};
+a.conductResolve(sponsor,1);ok(a.sponsorFactor(sponsor)<factor,'commercial consequence');
+const fan=clone();fan.owner.conduct.until=0;
+for(let i=0;i<3;i++){
+ a.addStanding(fan,a.standingItem(fan,'gameBad','high prices',-2));a.conductWeek(fan);
+ if(i<2)ok(!fan.owner.conduct.pending,'single price decision');a.cur(fan).tick++;
+}
+const gate=a.gameDaySales(fan,1,1).attendance;
+a.conductResolve(fan,1);
+ok(a.gameDaySales(fan,1,1).attendance<gate,'boycott');
+a.advance(S);inquiry(S);a.conductResolve(S,2);
+ok(C.ban===4&&!C.sold,'suspended');a.draw();
+for(let i=0;i<4;i++)a.advance(S);
+ok(C.ban===0,'return to office');valid(S);
+ok(!a.conductRisk(S).vote,'cannot force sale in one season');
+const severe=clone();
+a.cur(severe).number++;
+for(const o of Object.values(severe.league.owners))o.relation=-100;
+inquiry(severe);
+ok(a.conductRisk(severe).vote&&a.conductOptions(severe)[2].note.includes('24'),'advance warning');
+a.conductResolve(severe,2);
+ok(severe.owner.conduct.sold&&severe.owner.conduct.vote.yes>=24,'forced sale');
+const end=JSON.stringify(severe);a.advance(severe);ok(end===JSON.stringify(severe),'career ended');
+const vote=load(JSON.stringify(S));
+const B=vote.api,X=B.save;
+B.start();
+B.cur(X).number++;
+for(const o of Object.values(X.league.owners))o.relation=100;
+inquiry(X);B.draw();vote.clickButton({conductchoice:'2'});
+ok(B.ui.confirm.warn&&!X.owner.conduct.vote,'confirmation before removal');
+vote.clickButton({conductchoice:'2'});
+ok(X.owner.conduct.vote.yes<24&&!X.owner.conduct.sold&&X.owner.conduct.ban===4,'failed removal vote');
+console.log(n+' conduct checks passed');

@@ -627,7 +627,7 @@ test('the relocation page acts on one site, picked under Working on; Compare is 
   for (const old of ['visitSite', 'talkSite', 'landSite', 'relocSite']) assert(!html.includes('id="' + old + '"'), old + ' is gone');
   assert.equal(ui.plan.site, pick.id); assert.equal(ui.talks.site, pick.id); assert.equal(ui.reloc.site, pick.id); assert.equal(ui.land.site, pick.id);
   assert(html.includes('Filing for the') && html.includes('only for comparing') && html.includes('data-focus='));
-  assert(html.indexOf('Working on') < html.indexOf('Compare sites'));
+  assert(html.indexOf('Compare sites') < html.indexOf('Working on'), 'the comparison table sits above the site you are working on');
   // A site that has gone falls back to an open one.
   ui.focus = 'nowhere';
   api.relocationView();
@@ -810,7 +810,7 @@ test('the city pays part of a renovation: leverage gets money, strings come atta
   assert.equal(C.offer.extraYears, 10);
   assert(S.events.some(e => e.type === 'cityOffer'));
   assert(api.pendingItems(S).some(x => x.id === 'city'));
-  assert(stadiumAll(api).includes('Accept the city’s money'));
+  assert(stadiumAll(api).includes('Review city funding'));
   assert.equal(api.acceptCity(S), 'ok');
   assert.equal(api.projectCost(S, api.projectDef('renovation')), 120);
   S.finance.ownerCash = 500;
@@ -1942,7 +1942,7 @@ test('finances page renders every state without raw markup', () => {
   api.startNaming(S, mandate({ minAnnual: 60 }));
   for (let i = 0; i < 3; i++) api.playWeek(S);
   html = api.financesView() + stadiumAll(api) + api.facilitiesView() + api.ownershipDesk();
-  assert(html.includes('Sign the deal') && html.includes('Pending decisions'));
+  assert(html.includes('Pending decisions') && html.includes('Naming-rights offer from') && html.includes('Compare offers'));
   assert(!/<script|onerror/i.test(html));
 });
 
@@ -2129,7 +2129,7 @@ test('casting your vote on first refusal moves the meeting off the desk to In pr
   api.setPlayerVote(S, 'yes');
   assert(!api.pendingItems(S).some(x => x.id === 'vote'));
   const w = api.waitingItems(S).find(x => x.id === 'vote');
-  assert(w && w.title === 'League vote on first refusal' && w.detail.startsWith('You vote yes.'));
+  assert(w && w.title === 'League vote on first refusal' && w.detail.includes('You vote yes.')); // any political deadline comes first
   const other = Object.keys(S.league.owners).find(id => id !== V.sponsor && id !== 'club-06' && S.league.owners[id].relation !== 0);
   const before = api.ownerLean(S, other);
   api.setPlayerVote(S, 'no');
@@ -5105,7 +5105,7 @@ test('buying a club: it comes with the facilities it already had, some seasons o
 });
 
 function financialSetup(){
-  const {api:a,clickButton:click,elements}=loadWithArt({exportNames:['app','ui','save','newSave','claimClub','navigate','open:()=>menuOpen=false','financialQuote','pending:()=>pendingMoney','validateSave','weekLines','homeGateNet','gate','homeOf','capRoom','restructureSavings','policyOfClub','officeOptions','officeEstimate','venueOf','financeUi','cur','projectParts','offersOf','startDraft','simToMyPick','fireStaff','staffIn','clubStake','propertyDeals','stadiumUi','focusSite','draftAvailable']});
+  const {api:a,clickButton:click,elements}=loadWithArt({exportNames:['app','ui','save','newSave','claimClub','navigate','open:()=>menuOpen=false','financialQuote','pending:()=>pendingMoney','playWeek','ticketState','ticketForecast','previewTickets','financesView','validateSave','weekLines','homeGateNet','gate','homeOf','capRoom','restructureSavings','policyOfClub','officeOptions','officeEstimate','venueOf','financeUi','cur','projectParts','offersOf','startDraft','simToMyPick','fireStaff','staffIn','clubStake','propertyDeals','stadiumUi','focusSite','draftAvailable']});
   const S=a.save;Object.assign(S,a.newSave(11));a.claimClub(S,'club-06',{name:'Test',fortune:'family'});a.open();a.navigate('finances');
   const change=(id,value,dataset={})=>a.app.onchange({target:{id,dataset,value,getAttribute:()=>id}});
   return {S,a,click,change,html:()=>elements.get('#moneyReview').innerHTML};
@@ -5113,13 +5113,37 @@ function financialSetup(){
 test('financial boundary compares all ticket and parking edits against the weekly ledger',()=>{
   const {S,a,click,change,html}=financialSetup(),G=S.finance.gameDay;
   const before=JSON.stringify(S),v=G.seats.lower-5;
-  change('',v,{gd:'seat:lower',fmt:'d'});assert(html().includes('Visitors'));assert.equal(JSON.stringify(S),before);
-  const q=a.pending().quote;click({},'moneyApply');assert.equal(G.seats.lower,v);
+  change('',v,{gd:'seat:lower',fmt:'d'});assert.equal(a.pending(),null);assert.equal(JSON.stringify(S),before);
+  const q=a.financialQuote(S,'seatPlan',a.ticketState(S).prices);assert(q.rows.some(r=>r[0].includes('Visitors')));
+  click({},'ticketApply');assert.equal(G.seats.lower,v);
   const L=a.weekLines(S,{home:S.club}),total=['tickets','premium','parking','concessions','gameDay','visitorShare'].reduce((n,k)=>n+L[k],0);
   assert.equal(q.rows.at(-1)[2],'$'+Math.round(total*1e6).toLocaleString('en-US'));
   const old=G.parking.general;change('',old+1,{gd:'general:lot',fmt:'d'});click({},'moneyBack');assert.equal(G.parking.general,old);
   const price=G.menu.beer;change('',price+.25,{gd:'menu:beer',fmt:'c'});assert.equal(a.ui.confirm.item,'beer');assert.equal(G.menu.beer,price);click({},'confirmBack');
 });
+test('financial boundary ticket sliders preview multiple sections without committing or opening a dialog',()=>{
+  const {a,S,click,change}=financialSetup(),G=S.finance.gameDay;
+  a.financeUi.pane='tickets';
+  const before=JSON.stringify(S),old={...G.seats},rev=S.revision??0;
+  for(let i=1;i<=8;i++)a.previewTickets({dataset:{gd:'seat:lower'},value:old.lower+i});
+  change('',old.upper-3,{gd:'seat:upper',fmt:'d'});
+  assert.equal(a.pending(),null);assert.equal(JSON.stringify(S),before);
+  const draft=a.ticketState(S).prices,q=a.ticketForecast(S,draft);
+  assert.equal(q.count,2);assert.equal(draft.lower,old.lower+8);assert.equal(draft.upper,old.upper-3);
+  assert(a.financesView().includes('Forecast breakdown'));assert(q.details.includes('Visitors'));
+  click({},'ticketReset');assert.equal(a.ticketState(S),null);assert.equal(JSON.stringify(S),before);
+  for(const k of ['lower','upper'])change('',draft[k],{gd:'seat:'+k,fmt:'d'});
+  click({},'ticketApply');assert.deepEqual(G.seats,draft);assert.equal(S.revision,rev+1);
+  assert.equal(a.ticketState(S),null);assert.deepEqual(a.validateSave(S),[]);
+});
+test('financial boundary ignores stale drafts and locked ticket edits',()=>{
+  const {a,S,click,change}=financialSetup(),v=S.finance.gameDay.seats.lower;
+  change('',v+1,{gd:'seat:lower',fmt:'d'});S.revision=(S.revision??0)+1;
+  click({},'ticketApply');assert.equal(S.finance.gameDay.seats.lower,v);
+  change('',v+3,{gd:'seat:lower',fmt:'d'});a.playWeek(S);
+  click({},'ticketApply');assert.equal(S.finance.gameDay.seats.lower,v);assert.equal(a.ticketState(S),null);
+});
+
 test('financial boundary lets the owner compare kitchens and choose another option or cancel',()=>{
   const {S,a,click,change,html}=financialSetup(),before=JSON.stringify(S);
   click({cafq:'1'});click({moneychoice:'3'});assert(html().includes('nutritionist'));assert.equal(JSON.stringify(S),before);
@@ -5194,11 +5218,60 @@ test('financial boundary displays upkeep and financing in the funding window',()
 });
 
 function decisionSetup(){
-  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids']});
+  const {api,clickButton}=loadWithArt({exportNames:['ui','start:()=>menuOpen=false','save','newSave','claimClub','confirmHtml','gate','afterHomeGame','validateSave','foodQuote','brandImpact','draw','navigate','focusSite','offersOf','stadiumUi','financeUi','projectPages','openTalks','dealOf','cityMood','facilitiesView','startPatch','processPatch','competingBids','ownerStanding','standingEffects','cityWillingness','ownerView','ownershipDesk','sponsorFactor','ticketForecast','cur','handOver','record']});
   const S=api.save;
   Object.assign(S,api.newSave(11));api.claimClub(S,'club-23',{name:'Test',fortune:'family'});api.start();api.draw();
   return {api,S,click:clickButton,html:()=>api.confirmHtml(S,api.ui.confirm)};
 }
+test('earned reputation starts neutral in existing saves and pricing previews are read only',()=>{
+  const {api:a,S}=decisionSetup(),before=JSON.stringify(S);
+  assert.deepEqual(a.ownerStanding(S),{fans:50,city:50,league:50});
+  const seats=Object.fromEntries(Object.entries(S.finance.gameDay.seats).map(([k,v])=>[k,Math.round(v*1.5)]));
+  const preview=a.ticketForecast(S,seats);
+  assert(preview.details.includes('Fan trust 50 → 49'));assert.equal(JSON.stringify(S),before);
+  assert(a.ownerView(S).includes('Ownership record'));assert(a.ownershipDesk().includes('Owner reputation'));
+  assert.equal(S.owner.standingLog,undefined);
+});
+test('earned reputation repeated home complaints compound, a cheaper game can repair trust',()=>{
+  const {api:a,S}=decisionSetup(),G=S.finance.gameDay,base={...G.seats};
+  for(const k in base)G.seats[k]=Math.round(base[k]*1.5);
+  const home=()=>a.afterHomeGame(S,a.gate(S,S.club));
+  home();home();assert.equal(a.ownerStanding(S).fans,49);
+  a.cur(S).tick++;home();a.cur(S).tick++;home();
+  assert.equal(a.ownerStanding(S).fans,46);
+  for(const k in base)G.seats[k]=Math.round(base[k]*.75);
+  a.cur(S).tick++;home();assert.equal(a.ownerStanding(S).fans,47);
+});
+test('earned reputation sponsor preview equals signing, future bid influence fades',()=>{
+  const {api:a,S,click,html}=decisionSetup();
+  const o={company:'CoinHarbor Exchange',category:'crypto',annual:22,years:12};
+  S.finance.naming={status:'awaiting',offer:o,expiresWeek:5};
+  const factor=a.sponsorFactor(S);click({reviewdeal:'naming'});
+  assert(html().includes('Fan trust 50 → 40'));assert.equal(a.ownerStanding(S).fans,50);
+  click({},'confirmGo');assert.deepEqual(a.ownerStanding(S),{fans:40,city:50,league:46});
+  assert(Math.abs(a.sponsorFactor(S)-factor*.98)<.00001);
+  const saved=JSON.parse(JSON.stringify(S));assert.deepEqual(a.ownerStanding(saved),a.ownerStanding(S));
+  const year=a.cur(S).number;a.cur(S).number=year+2;assert.equal(a.ownerStanding(S).fans,45);
+  a.cur(S).number=year+4;assert.equal(a.ownerStanding(S).fans,50);
+});
+test('earned reputation breaking a signed agreement costs city and league confidence',()=>{
+  const {api:a,S,click}=decisionSetup(),site=a.focusSite(S,'away');
+  const city=()=>a.cityWillingness(S,'partner',()=>.5);
+  const old=city();assert.equal(a.openTalks(S,site.id),'ok');
+  click({dealsign:site.id});click({briefdeal:'sign'});
+  click({brief:'city',location:site.id});click({briefdeal:'walk'});
+  assert.equal(a.ownerStanding(S).city,44);assert(a.standingEffects(S).vote<0);assert(city()<old);
+  assert.deepEqual(a.validateSave(S),[]);
+});
+test('earned reputation belongs to the owner and invalid history is rejected',()=>{
+  const {api:a,S}=decisionSetup();a.record(S,'stadiumHonored',{now:'Memorial Stadium'});
+  assert.equal(a.ownerStanding(S).fans,53);
+  const saved=JSON.parse(JSON.stringify(S));saved.owner.standingLog[0].fans=999;
+  assert(a.validateSave(saved).includes('Invalid ownership record.'));
+  S.owner.succession={status:'planned',heir:'Robin Morgan'};a.handOver(S);
+  assert.equal(S.owner.name,'Robin Morgan');assert.equal(a.ownerStanding(S).fans,50);
+});
+
 test('decision review compares suppliers without mutating the menu and remembers the last home game',()=>{
   const {api,S,click,html}=decisionSetup(),G=S.finance.gameDay;
   const before=JSON.stringify([S.finance,S.rng]);

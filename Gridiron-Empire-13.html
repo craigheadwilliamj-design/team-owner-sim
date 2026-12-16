@@ -1512,7 +1512,7 @@ main:has(.dk-dashboard) #app{padding-top:16px}
  .dk-division abbr{display:inline}
  .dk-division .crest{width:24px}
 }
-.proj{border:1px solid var(--line);padding:16px;border-radius:8px;background:var(--surface);scroll-margin-top:100px}.proj h2,.proj p{margin:5px 0}.projnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.projnav [aria-selected=true]{font-weight:800;border-bottom:3px solid currentColor}.projpage[hidden]{display:none!important}.projpage{min-width:0}.projpage .wide{overflow:auto;max-height:55vh}
+.proj{border:1px solid var(--line);padding:16px;border-radius:8px;background:var(--surface);scroll-margin-top:100px}.proj h2,.proj p{margin:5px 0}.projnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.projnav [aria-selected=true]{font-weight:800;border-bottom:3px solid currentColor}.projpage[hidden]{display:none!important}.projpage{min-width:0}.projpage .study-directory td:first-child div{margin-top:5px}.projpage .study-directory [data-study]{font-size:.86rem;padding:4px 8px}.study-panel>div{margin-top:12px}.projpage .wide{overflow:auto;max-height:55vh}
 .dk-dashboard .office-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin:0 0 16px;background:var(--panel)}
 .office-stats button{background:none;border:0;border-radius:0;border-right:1px solid var(--rule);padding:13px 16px;text-align:left;display:grid;gap:4px;color:var(--fg);font:600 .89rem var(--body)}
 .office-stats button:hover{background:var(--surface)}.office-stats b{font-size:clamp(1rem,1.6vw,1.4rem)}.office-stats small,.office-stats span,.office-brief small,.office-settings small{color:var(--muted)}.office-stats small{font-weight:400}
@@ -4771,20 +4771,41 @@ function projectTimeline(S,site,H=null){
   return '<ol class="build-progress" aria-label="Stadium project">'+steps.map(([label,value,page])=>'<li>'+(H?'<span>':'<button data-ppage="'+page+'">')+'<small>'+label+'</small><strong>'+esc(value)+'</strong>'+(H?'</span>':'</button>')+'</li>').join('')+'</ol>'+
     (!H&&signed&&!pub?'<p class="setup-note">This plan uses private money. Choose public funding under Financing &amp; approval to put the signed amount on the ballot.</p>':'');
 }
+function siteStudyAction(S,o,detail=false){
+  const study=S.stadium.studies.find(x=>x.siteId===o.id);
+  const ready=o.infraKnown&&o.issueKnown;
+  const id=esc(o.id);
+  if(study?.status==='underway'){
+    const left=Math.max(0,study.due-cur(S).tick);
+    const status=left?'Report in '+left+' week'+(left===1?'':'s'):'Report due this week';
+    return detail?'<strong>'+status+'</strong> · Consultants are checking site costs and potential problems.':'<button data-psite="'+id+'">'+status+'</button>';
+  }
+  if(ready){
+    if(!detail)return '<button data-psite="'+id+'">'+(study?'View report':'View findings')+'</button>';
+    const delta=round2(o.infraTrue-o.infraEstimate);
+    return '<strong>Verified site work · '+m1(o.infraTrue)+'</strong> · '+(delta?m1(Math.abs(delta))+(delta>0?' above ':' below '):'Matches the ')+m1(o.infraEstimate)+' estimate<p>'+(o.issue?'Site issue · '+esc(o.issue.text):'No site issues found.')+'</p>';
+  }
+  if(o.status!=='open'||buildOf(S)||pendingApplication(S))return detail?'Studies are unavailable at this stage.':'';
+  return '<button'+(detail?' class="primary"':'')+' data-study="'+id+'">Commission study · 2 weeks</button>'+(detail?'<p>Verify site work costs and check for hidden problems. There’s no fee, but word of your interest could leak.</p>':'');
+}
+const studiesOnly={home:false,away:false};
 function projectWorkspace(S,scope,finance){
   const home=scope==='home',site=focusSite(S,scope),u=home?stadiumUi.home:stadiumUi.reloc;
   if(!site)return focusPanel(S,scope)+finance;
   const D=designChoice(S,u.design)||'standard',d=designOf(D),m=marketById(S,site.marketId);
   const c=home?homeBuildCosts(S,u,true):relocationCosts(S,site,true,S.club,D);
   const share=home?c.owner:round2(c.total+RELOCATION_FILING+(u.nickname!=='keep'?REBRAND_COST:0));
-  const pages=[['sites',home?'Site selection':'Markets'],['scout','Scouting'],['terms','Negotiations'],['design','Design'],['finance',home?'Financing & approval':'Costs & application']];
+  const pages=[['sites',home?'Site selection':'Markets'],['scout','Scouting & studies'],['terms','Negotiations'],['design','Design'],['finance',home?'Financing & approval':'Costs & application']];
   const summary='<section class="proj"'+(home?' id="new-stadium"':'')+'><small>'+esc(m.name)+' · '+(site.infraKnown?'Site costs verified':'Site costs estimated')+(signedDeal(S,site.id)||site.expiresWeek==null?'':' · Offer expires after '+esc(weekLabel(site.expiresWeek)))+'</small><h2>'+esc(site.name)+'</h2><p>'+esc(d.label)+' · '+designSeats(site,D).toLocaleString('en-US')+' seats · '+(home?c.seasons:BUILD_SEASONS+d.seasons)+' seasons to build</p>'+
     statRow([[m1(share),'Estimated share'],[m1(c.publicMoney),'Public funding'],[m1(S.finance.ownerCash),'Owner cash'],[m1(filingCash(c,share).owner),'Est. due now']])+'</section>';
   const rows=(home?homeOffersOf(S):offersOf(S)).filter(o=>o.status==='open').map(o=>({o,market:marketById(S,o.marketId).name,cost:o.infraKnown?o.infraTrue:o.infraEstimate}));
   rows.sort((a,b)=>projectOrder[scope]==='offer'?b.o.publicOffer-a.o.publicOffer:projectOrder[scope]==='cost'?a.cost-b.cost:projectOrder[scope]==='seats'?b.o.maxSeats-a.o.maxSeats:a.market.localeCompare(b.market));
-  const directory='<div class="wide"><table class="compare"><thead><tr>'+[['market','Market & site'],['seats','Max seats'],['offer','Public offer'],['cost','Site work']].map(([k,l])=>'<th><button data-psort="'+k+'">'+l+(projectOrder[scope]===k?(['offer','seats'].includes(k)?' ↓':' ↑'):'')+'</button></th>').join('')+'<th>Expires</th></tr></thead><tbody>'+
-    rows.map(({o,market,cost})=>'<tr><td><button data-psite="'+esc(o.id)+'">'+(o.id===site.id?'✓ ':'')+esc(market+' · '+o.name)+'</button></td><td>'+o.maxSeats.toLocaleString('en-US')+'</td><td>'+m1(o.publicOffer)+(signedDeal(S,o.id)?' · Signed':'')+'</td><td>'+m1(cost)+(o.infraKnown?' verified':' est.')+'</td><td>'+esc(signedDeal(S,o.id)?signedDeadline(dealOf(S,o.id)):o.expiresWeek==null?'—':weekLabel(o.expiresWeek))+'</td></tr>').join('')+'</tbody></table></div>';
-  const bodies={sites:directory+comparePanel(S,scope),scout:focusPanel(S,scope)+'<h3>Scout the site</h3><div class="fcards rcards">'+visitPanel(S,scope)+'</div>'+stadiumParts(S).knows,terms:'<div class="fcards rcards">'+talksPanel(S,scope)+landPanel(S,scope)+'</div>',design:designerPanel(S,site),finance};
+  const tracked=rows.filter(({o})=>S.stadium.studies.some(x=>x.siteId===o.id));
+  const filtered=tracked.length>0&&studiesOnly[scope];
+  const studyPanel='<section class="proj study-panel"><small>'+esc(site.name)+'</small><h3>Feasibility study</h3>'+siteStudyAction(S,site,true)+'<div><button data-ppage="sites">← '+(home?'Site selection':'Markets')+'</button></div></section>';
+  const directory=(tracked.length?'<p><button data-studiesonly="'+scope+'" aria-pressed="'+!!filtered+'">'+(filtered?'Show all sites':'My studies ('+tracked.length+')')+'</button></p>':'')+'<div class="wide study-directory"><table class="compare"><thead><tr>'+[['market','Market & site'],['seats','Max seats'],['offer','Public offer'],['cost','Site work']].map(([k,l])=>'<th><button data-psort="'+k+'">'+l+(projectOrder[scope]===k?(['offer','seats'].includes(k)?' ↓':' ↑'):'')+'</button></th>').join('')+'<th>Expires</th></tr></thead><tbody>'+
+    (filtered?tracked:rows).map(({o,market,cost})=>'<tr><td><button data-psite="'+esc(o.id)+'">'+(o.id===site.id?'✓ ':'')+esc(market+' · '+o.name)+'</button><div>'+siteStudyAction(S,o)+'</div></td><td>'+o.maxSeats.toLocaleString('en-US')+'</td><td>'+m1(o.publicOffer)+(signedDeal(S,o.id)?' · Signed':'')+'</td><td>'+m1(cost)+(o.infraKnown?' verified':' est.')+'</td><td>'+esc(signedDeal(S,o.id)?signedDeadline(dealOf(S,o.id)):o.expiresWeek==null?'—':weekLabel(o.expiresWeek))+'</td></tr>').join('')+'</tbody></table></div>';
+  const bodies={sites:directory+comparePanel(S,scope),scout:studyPanel+focusPanel(S,scope)+'<h3>Scout the site</h3><div class="fcards rcards">'+visitPanel(S,scope)+'</div>'+stadiumParts(S).knows,terms:'<div class="fcards rcards">'+talksPanel(S,scope)+landPanel(S,scope)+'</div>',design:designerPanel(S,site),finance};
   return summary+(home?'':hostPanel(S,site))+(home?projectTimeline(S,site):'<button class="primary" data-brief="markets" data-location="'+esc(site.id)+'">Compare relocation costs & risks</button>')+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
     pages.map(([k,l])=>'<section class="projpage" aria-label="'+l+'"'+(k===projectPages[scope]?'':' hidden')+'>'+bodies[k]+'</section>').join('');
 }
@@ -4848,10 +4869,7 @@ function comparePanel(S,scope='away'){
     ['Known problems',x=>x.issueKnown?esc(x.issue?x.issue.text[0].toUpperCase()+x.issue.text.slice(1):'None found'):S.stadium.studies.some(y=>y.siteId===x.id&&y.status==='underway')?'Study underway':'Not studied'],
     ['Status',x=>x.status==='taken'?'No longer available':x.status==='expired'?'Off the table until the league year':signedDeal(S,x.id)?'Signed':'Open'],
     ['Sponsor',x=>{const o=officialById(S,x.sponsor);return esc(o.title+' '+o.name)+'<small>'+stance(o.warmth)+' ('+o.warmth+'/100)</small>';}],
-    ['',x=>{
-      const studied=x.infraKnown&&x.issueKnown||S.stadium.studies.some(y=>y.siteId===x.id);
-      return x.status!=='open'||!open?'':studied?'<small>Study ordered</small>':'<button data-study="'+esc(x.id)+'">Commission study · 2 weeks</button>';
-    }],
+    ['Feasibility study',x=>x.status==='open'?siteStudyAction(S,x):''],
   ];
   const head=x=>'<th>'+esc(x.name)+(x.id===focus?.id?'<small>Working on</small>':x.status==='open'&&!buildOf(S)&&!pendingApplication(S)?' <button data-'+(home?'homefocus':'focus')+'="'+esc(x.id)+'">Work on this site</button>':'')+'</th>';
   return '<div class="grouphead"><h2>Compare sites</h2>'+whyBox('Put any two sites side by side. These two pickers are only for comparing: they do not change the site you are working on above. Use Work on this site for that.')+'</div>'+
@@ -20051,6 +20069,10 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
   }
   if(b.dataset.focus){stadiumUi.focus=b.dataset.focus;keepPlan(false);stadiumUi.notice='';draw();}
   if(b.dataset.homefocus){stadiumUi.homeFocus=b.dataset.homefocus;keepPlan(true);stadiumUi.notice=stadiumUi.home.notice='';draw();}
+  if(b.dataset.studiesonly){
+    const scope=b.dataset.studiesonly;
+    studiesOnly[scope]=!studiesOnly[scope];draw();
+  }
   if(b.dataset.ppage||b.dataset.psite||b.dataset.psort){
     const home=tab==='newstadium',scope=home?'home':'away';
     if(b.dataset.psort)projectOrder[scope]=b.dataset.psort;
@@ -20061,7 +20083,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
       }
       projectPages[scope]=b.dataset.ppage||'scout';
     }
-    draw();if(!b.dataset.psort)document.querySelector('.proj')?.scrollIntoView?.();return;
+    draw();if(!b.dataset.psort)document.querySelector(projectPages[scope]==='scout'?'.study-panel':'.proj')?.scrollIntoView?.();return;
   }
   if(b.dataset.dealgo){projectPages[homeOfferOf(save,b.dataset.dealgo)?'home':'away']='terms';const home=!!homeOfferOf(save,b.dataset.dealgo);stadiumUi[home?'homeFocus':'focus']=b.dataset.dealgo;keepPlan(home);stadiumUi.notice='';navigate(home?'newstadium':'relocation');}
   if(b.dataset.id&&byId.has(b.dataset.id)){selected=b.dataset.id;clubTab='schedule';navigate('club');window.scrollTo(0,0);}
@@ -20183,7 +20205,14 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     const p=brandPlan(save,brandDraft(save)),retired=brandBlock(save)||p.error||save.finance.ownerCash<p.cost?[]:artRetired(save,save.club,brandDraft(save));
     if(retired.length){ui.confirm={kind:'art',via:'brand',club:save.club,retired};draw();$('#confirmGo')?.focus?.();}else unveilBrand();
   }
-  if(b.dataset.study){commissionStudy(save,b.dataset.study);commit();}
+  if(b.dataset.study){
+    const list=document.querySelector('.study-directory'),top=list?.scrollTop,left=list?.scrollLeft;
+    if(commissionStudy(save,b.dataset.study)==='ok'){
+      commit();
+      const next=document.querySelector('.study-directory');
+      if(list&&next){next.scrollTop=top;next.scrollLeft=left;}
+    }
+  }
   if(b.dataset.fund){
     const [project,funding,mode]=b.dataset.fund.split(':'),result=fundProject(save,project,funding,mode);
     financeUi.notice={clubShort:'The club account cannot cover that.',ownerShort:'You do not have that much cash on hand.',debtLimit:'That would put the club over the league debt limit.'}[result]??'';

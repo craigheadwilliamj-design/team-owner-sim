@@ -1024,6 +1024,11 @@ button.wlink.watched{color:var(--warn)}
 .venue-fair{background:#f7d117;color:#17201b}
 .venue-worn{background:#a32332;color:#fff}
 .venue-dilapidated{background:#ff3434;color:#160000}
+.cstanding{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.cstanding .tags{margin:0}
+.cstanding .cpower{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cstanding .cpower small{margin:0}
+.cstanding .cpower b{font:800 1.4rem/1 var(--display)}
 .cvenue{border-top:1px solid var(--rule);padding-top:10px;font-size:.85rem}
 .cvenue summary{cursor:pointer;color:var(--link);font-weight:600;margin-top:5px}
 .cvenue div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;overflow-wrap:anywhere}
@@ -17210,12 +17215,16 @@ function claimVenueHtml(S,id){
     '<p>'+esc((v.opened?'Opened '+v.opened+' · ':'')+v.capacity.toLocaleString('en-US')+' seats')+'</p>'+
     '<details><summary><span class="'+venueGrade(venueRating(score))+'">'+esc(label)+'</span> · View breakdown</summary>'+rows+'</details></div>';
 }
+// Preseason strength. Equal weights, with ties in the same league order as unit ranks.
+function preseasonPowerOrder(units){
+  return [...units].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).map(t=>t.id);
+}
 function claimScoutHtml(S,id){
   if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its stadium, roster, cap space and division rivals.</p></aside>';
   const t=byId.get(id),all=clubs.map(c=>({id:c.id,...ovr(S,c.id)}));
   const rank=key=>[...all].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.id===id)+1;
-  const off=rank('offense'),def=rank('defense'),both=[...all].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).findIndex(x=>x.id===id)+1;
-  const tier=both<=8?['Contender','up']:both<=20?['Middle of the pack','~']:['Rebuild','!'];
+  const off=rank('offense'),def=rank('defense'),power=preseasonPowerOrder(all).indexOf(id)+1;
+  const tier=power<=8?['Contender','up']:power<=20?['Middle of the pack','~']:['Rebuild','!'];
   const qb=S.rosters[id].filter(p=>p.pos==='QB').sort((a,b)=>b.rating-a.rating)[0];
   const stars=S.rosters[id].filter(p=>p.pos!=='QB').sort((a,b)=>b.rating-a.rating).slice(0,3);
   const metro=HOME_METRO[t.marketId]??KNOWN_MARKETS.get(t.marketId)?.metro,share=clubs.filter(c=>c.marketId===t.marketId).length>1;
@@ -17224,7 +17233,7 @@ function claimScoutHtml(S,id){
   const logo=logoSrc(id);
   return '<aside class="cscout" style="--c1:'+esc(teamInk(t.primary).bg)+';--c1-fg:'+esc(teamInk(t.primary).fg)+';--c2:'+esc(color(t.secondary))+'">'+
     '<header>'+(logo?'<img src="'+esc(logo)+'" alt="">':chipHtml(id,'claim'))+'<div><small>'+esc(t.market)+'</small><h2>'+esc(t.nickname)+'</h2><span>'+esc(divisionName(t))+'</span></div></header>'+
-    '<div class="cbody">'+tagRow([(tier[1]==='up'?'':tier[1])+tier[0],...(home?['Your hometown: fans +'+HOMETOWN_MOOD]:[]),...(share?['~Shares its market']:[])])+
+    '<div class="cbody"><div class="cstanding"><div class="cpower" title="Preseason league rank based equally on offense and defense"><small>Power Rank</small><b>#'+power+'</b></div>'+tagRow([(tier[1]==='up'?'':tier[1])+tier[0],...(home?['Your hometown: fans +'+HOMETOWN_MOOD]:[]),...(share?['~Shares its market']:[])])+'</div>'+
     statRow([['#'+off,'Offense'],['#'+def,'Defense'],[metro?metro+'M':'—','Metro'],['$'+capRoom(S,id)+'M','Cap room']])+
     claimVenueHtml(S,id)+
     (qb?'<div class="cqb"><small>Quarterback</small>'+ratingBadge(qb.rating)+'<b>'+esc(qb.name)+'</b><span>'+esc(qb.age+' yrs')+'</span></div>':'')+

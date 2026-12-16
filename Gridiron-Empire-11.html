@@ -1025,9 +1025,11 @@ button.wlink.watched{color:var(--warn)}
 .cpick .claim-grid{margin-top:0}
 .cscout{position:sticky;top:12px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 .venue-grade{display:inline-block;border-radius:4px;padding:1px 6px;font-weight:700}
+.venue-excellent{background:#00ff69;color:#032612}
 .venue-good{background:#17633b;color:#fff}
 .venue-fair{background:#f7d117;color:#17201b}
 .venue-worn{background:#a32332;color:#fff}
+.venue-dilapidated{background:#ff3434;color:#160000}
 .cvenue{border-top:1px solid var(--rule);padding-top:10px;font-size:.85rem}
 .cvenue summary{cursor:pointer;color:var(--link);font-weight:600;margin-top:5px}
 .cvenue div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;overflow-wrap:anywhere}
@@ -4501,7 +4503,7 @@ function operationsPanel(S){
   const advice=stadiumAdvice(S);
   const brief=rcard('From the team president',advice.length?'<ul class="plain">'+advice.map(a=>'<li><span class="tag '+(a.level==='bad'?'neg':a.level==='warn'?'down':'info')+'">'+esc(a.level==='bad'?'Act':a.level==='warn'?'Watch':'Note')+'</span> '+esc(a.text)+'</li>').join('')+'</ul>':'<p class="dk-empty">Nothing about the building needs you right now.</p>');
   const rows=WEAR_PARTS.filter(k=>k!=='roof'||st.components.roof!=='none').map(k=>'<tr><th>'+esc(PART_LABELS[k])+'</th><td class="'+(W.parts[k]<FAILURE_AT?'neg':W.parts[k]<45?'down':'')+'">'+esc(String(Math.round(W.parts[k])))+'</td><td>'+esc(String(M[k]))+'</td></tr>').join('');
-  const cond=rcard('Condition',statRow([[conditionLabel(conditionWord(conditionOf(st))),'Condition '+Math.round(conditionOf(st))+'/100'],[String(modernityOf(st,year)),'Modernity /100']])+
+  const cond=rcard('Condition',statRow([[conditionLabel(venueRating(conditionOf(st))),'Condition '+conditionOf(st)+'/100'],[String(modernityOf(st,year)),'Modernity /100']])+
     '<div class="wide"><table class="compare"><thead><tr><th></th><th>Condition</th><th>Up to date</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     (W.failures.length?'<ul class="plain">'+W.failures.slice(-3).reverse().map(f=>'<li class="neg">'+esc((2025+f.season)+': '+PART_LABELS[f.part].toLowerCase()+' failed, $'+f.cost+'M to put right'+(f.paidBy==='club'?' (we paid)':' (the owner paid)'))+'</li>').join('')+'</ul>':''));
   const upkeep=rcard('Maintenance',(own?'<label class="rfield"><span>Policy</span><select id="opsMaintenance">'+Object.entries(MAINTENANCE).map(([k,x])=>option(k,x.label,k===pol)).join('')+'</select></label>':
@@ -4797,7 +4799,7 @@ function stadiumParts(S){
 
   const B0=buildOf(S),T=byId.get(id),home=homeOf(S,id);
   const summary='<section class="st-hero" style="'+esc(teamVars(T.primary,T.secondary))+'"><div class="st-main"><p class="dk-kick">'+esc('Home of the '+teamName(id))+'</p><p class="st-name">'+esc(lease.stadium)+'</p>'+
-    '<div class="tagrow"><span class="tag info">'+esc('Opened '+lease.opened)+'</span><span class="'+(lease.condition==='Temporary'?'tag info':venueGrade(lease.condition))+'">'+esc(conditionLabel(lease.condition))+'</span>'+
+    '<div class="tagrow"><span class="tag info">'+esc('Opened '+lease.opened)+'</span><span class="'+(lease.condition==='Temporary'?'tag info':venueGrade(venueRating(conditionOf(home))))+'">'+esc(venueLabel(homeOf(S,S.club),lease.condition))+'</span>'+
     (home&&modernityOf(home,2025+s.number)<30?'<span class="tag down">'+esc('Dated · modernity '+modernityOf(home,2025+s.number))+'</span>':'')+'</div></div>'+
     '<div class="st-figs"><div><small>Capacity</small><b>'+lease.capacity.toLocaleString('en-US')+'</b><span>seats</span></div>'+(lease.owned?'<div><small>Lease</small><b>None</b><span>the club owns it</span></div>':'<div><small>Lease</small><b>'+lease.yearsLeft+'</b><span>'+esc('years left of '+leaseTerm(homeLease(S,id)))+'</span></div>')+
     (B0?'<div><small>'+esc(T.market+' fans')+'</small><b>'+st.homeMood+'</b><span>'+(B0.moved?'mood, waiting on the new stadium':'mood, with the club leaving')+'</span></div>':
@@ -4811,7 +4813,7 @@ function stadiumParts(S){
   const PP=projectParts(S);
   // Boards, lounges, the plaza and the upper deck are parts in Renovate; only the full renovation, which the city
   // can help pay for, keeps its own card.
-  const improve='<div class="grouphead"><h2>Full renovation</h2><span>'+esc('Bring '+lease.stadium+' up to modern standard, with or without the city’s money. '+conditionLabel(lease.condition)+' now.')+'</span></div>'+PP.notice+
+  const improve='<div class="grouphead"><h2>Full renovation</h2><span>'+esc('Bring '+lease.stadium+' up to modern standard, with or without the city’s money. '+venueLabel(homeOf(S,S.club),lease.condition)+' now.')+'</span></div>'+PP.notice+
     PP.group('stadium',['renovation']).replace(/<\/div>$/,cityPanel(S)+'</div>');
   return {summary,improve,get compare(){return comparePanel(S);},get visit(){return visitPanel(S);},knows};
 }
@@ -5097,7 +5099,7 @@ function newStadiumSection(S){
   const rules=whyBox('No league vote is needed to build at home. Scout '+market+'’s sites as you would any city’s: visits warm up the official behind a site, a study finds the true cost of the ground, talks raise the public money, and land follows approval. Built with your own money, the stadium is the club’s: no rent beyond upkeep and no strings, but you buy your way out of the years left on the old lease. Ask the public for the site’s money and it goes on the ballot: the voters decide after '+REFERENDUM_WEEKS+' weeks, swayed by how they feel about the club, how much you ask, your campaign, and whether they fear losing the club. With public money the city owns it, you sign a long lease, and the league will not hear a move from you for '+HOME_BOND_SEASONS+' seasons after it opens. Either way the club plays in the old building until the new one opens.');
   const hero=(label,title,sub,stats,tags)=>'<section class="rtarget"><div class="rt-top"><div><small class="rt-label">'+esc(label)+'</small><h2>'+esc(title)+'</h2><span>'+esc(sub)+'</span></div></div>'+statRow(stats)+tagRow(tags)+rules+'</section>';
   const build=(body,foot='',cls='')=>rcard('The build',body,foot,' rmove'+cls);
-  const was='Replacing '+lease.stadium+' (opened '+lease.opened+', '+conditionLabel(lease.condition).toLowerCase()+')';
+  const was='Replacing '+lease.stadium+' (opened '+lease.opened+', '+venueLabel(homeOf(S,S.club),lease.condition).toLowerCase()+')';
   if(H?.status==='land')return siteDesk(S,H);
   if(H?.status==='building')return head('Under construction. The club moves in when it opens.')+
     hero('Under construction',H.stadium,designOf(H.design).label+' build, '+homePlanPlace(S,H)+' · '+was,
@@ -10286,7 +10288,7 @@ function rivalBuildingsPanel(S){
     const next=buildOf(S,t.id)??aiHomeBuildOf(S,t.id)??aiMoveInOf(S,t.id);
     return {t,st,L,work,next,age:st?year-(st.opened??year):0};}).filter(x=>x.st).sort((a,b)=>b.age-a.age||a.t.id.localeCompare(b.t.id));
   const body=!u.open?'':'<ul class="plain">'+rows.map(({t,st,L,work,next,age})=>'<li><b>'+esc(teamName(t.id))+'</b> '+esc('· '+st.name+' · '+capacityOf(st).toLocaleString('en-US')+' seats · '+
-    (st.opened?age+' years old · ':'')+conditionLabel(st.condition).toLowerCase()+' · modernity '+modernityOf(st,year)+' · '+(L?.temporary?'temporary':clubStake(S,st,t.id)>0?'club-owned':'leased')+
+    (st.opened?age+' years old · ':'')+venueLabel(st,L?.temporary?'Temporary':st.condition).toLowerCase()+' · modernity '+modernityOf(st,year)+' · '+(L?.temporary?'temporary':clubStake(S,st,t.id)>0?'club-owned':'leased')+
     (work?' · renovating':'')+(next?' · '+(next.stadium?'building '+next.stadium:'moving'):''))+'</li>').join('')+'</ul>';
   return '<div class="grouphead"><h2>Around the league</h2><span>Rivals’ buildings: age, condition, and what their owners are doing.</span></div><div class="flife narrow">'+
     rcard('Rival buildings','<button data-rivals>'+(u.open?'Hide':'Show')+' all '+rows.length+'</button>'+body)+'</div>';
@@ -17202,16 +17204,19 @@ function pickClaim(id){
   const note=$('#claimPicked');if(note)note.textContent=teamName(id);
 }
 // A scouting card for the club you are looking at: how good the roster is, how big the market, what you would inherit.
-const venueGrade=word=>'venue-grade '+(word==='Serviceable'?'venue-fair':word==='Modern'?'venue-good':'venue-worn');
+// Display tiers only. Simulation and saved condition codes retain their existing thresholds.
+const venueRating=score=>score>=88?'Excellent':score<35?'Dilapidated':conditionWord(score);
+const venueGrade=word=>'venue-grade '+({Excellent:'venue-excellent',Modern:'venue-good',Serviceable:'venue-fair',Worn:'venue-worn',Dilapidated:'venue-dilapidated'}[word]??'tag info');
+const venueLabel=(st,word)=>conditionLabel(st&&word!=='Temporary'?venueRating(conditionOf(st)):word);
 function claimVenueHtml(S,id){
   const st=homeOf(S,id),v=venueOf(S,id);
   if(!st||!v)return '<div class="cvenue"><small>Stadium</small>Venue unavailable</div>';
-  const score=conditionOf(st),label=conditionLabel(conditionWord(score)),parts=wearOf(st).parts;
+  const score=conditionOf(st),label=conditionLabel(venueRating(score)),parts=wearOf(st).parts;
   const rows=WEAR_PARTS.filter(k=>k!=='roof'||st.components?.roof!=='none').sort((a,b)=>parts[a]-parts[b])
-    .map(k=>'<div><span>'+esc(PART_LABELS[k])+'</span><b class="'+venueGrade(conditionWord(parts[k]))+'">'+Math.round(parts[k])+'/100</b></div>').join('');
-  return '<div class="cvenue"><small>Stadium</small><div><b>'+esc(v.stadium)+'</b><strong class="'+venueGrade(conditionWord(score))+'">'+Math.round(score)+'/100</strong></div>'+
+    .map(k=>'<div><span>'+esc(PART_LABELS[k])+'</span><b class="'+venueGrade(venueRating(parts[k]))+'">'+Math.round(parts[k])+'/100</b></div>').join('');
+  return '<div class="cvenue"><small>Stadium</small><div><b>'+esc(v.stadium)+'</b><strong class="'+venueGrade(venueRating(score))+'">'+score+'/100</strong></div>'+
     '<p>'+esc((v.opened?'Opened '+v.opened+' · ':'')+v.capacity.toLocaleString('en-US')+' seats')+'</p>'+
-    '<details><summary><span class="'+venueGrade(conditionWord(score))+'">'+esc(label)+'</span> · View breakdown</summary>'+rows+'</details></div>';
+    '<details><summary><span class="'+venueGrade(venueRating(score))+'">'+esc(label)+'</span> · View breakdown</summary>'+rows+'</details></div>';
 }
 function claimScoutHtml(S,id){
   if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its stadium, roster, cap space and division rivals.</p></aside>';

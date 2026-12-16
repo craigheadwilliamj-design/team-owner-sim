@@ -1018,6 +1018,13 @@ button.wlink.watched{color:var(--warn)}
 .cpick{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 .cpick .claim-grid{margin-top:0}
 .cscout{position:sticky;top:12px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.cvenue{border-top:1px solid var(--rule);padding-top:10px;font-size:.85rem}
+.cvenue summary{cursor:pointer;color:var(--link);font-weight:600;margin-top:5px}
+.cvenue div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;overflow-wrap:anywhere}
+.cvenue div strong{font:800 1.25rem var(--display);white-space:nowrap}
+.cvenue p{margin:0;color:var(--muted)}
+.cvenue details div{border-top:1px solid var(--rule);padding:4px 0;font-size:.8rem}
+.cvenue details b{white-space:nowrap}
 .cscout.empty{padding:22px 18px;text-align:center;color:var(--muted)}.cscout.empty b{font:800 1.3rem var(--display);text-transform:uppercase;color:var(--fg)}
 .cscout header{display:flex;align-items:center;gap:12px;padding:16px;background:var(--c1);color:var(--c1-fg);border-bottom:5px solid var(--c2)}
 .cscout header img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -17183,8 +17190,18 @@ function pickClaim(id){
   const note=$('#claimPicked');if(note)note.textContent=teamName(id);
 }
 // A scouting card for the club you are looking at: how good the roster is, how big the market, what you would inherit.
+function claimVenueHtml(S,id){
+  const st=homeOf(S,id),v=venueOf(S,id);
+  if(!st||!v)return '<div class="cvenue"><small>Stadium</small>Venue unavailable</div>';
+  const score=conditionOf(st),label=conditionLabel(conditionWord(score)),parts=wearOf(st).parts;
+  const rows=WEAR_PARTS.filter(k=>k!=='roof'||st.components?.roof!=='none').sort((a,b)=>parts[a]-parts[b])
+    .map(k=>'<div><span>'+esc(PART_LABELS[k])+'</span><b class="'+(parts[k]<45?'neg':'')+'">'+Math.round(parts[k])+'/100</b></div>').join('');
+  return '<div class="cvenue"><small>Stadium</small><div><b>'+esc(v.stadium)+'</b><strong class="'+(score<45?'neg':'')+'">'+Math.round(score)+'/100</strong></div>'+
+    '<p>'+esc((v.opened?'Opened '+v.opened+' · ':'')+v.capacity.toLocaleString('en-US')+' seats')+'</p>'+
+    '<details><summary>'+esc(label)+' · View breakdown</summary>'+rows+'</details></div>';
+}
 function claimScoutHtml(S,id){
-  if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its roster, cap space and division rivals.</p></aside>';
+  if(!byId.has(id))return '<aside class="cscout empty"><b>Franchise profile</b><p>Select a team to see its stadium, roster, cap space and division rivals.</p></aside>';
   const t=byId.get(id),all=clubs.map(c=>({id:c.id,...ovr(S,c.id)}));
   const rank=key=>[...all].sort((a,b)=>b[key]-a[key]).findIndex(x=>x.id===id)+1;
   const off=rank('offense'),def=rank('defense'),both=[...all].sort((a,b)=>(b.offense+b.defense)-(a.offense+a.defense)).findIndex(x=>x.id===id)+1;
@@ -17199,6 +17216,7 @@ function claimScoutHtml(S,id){
     '<header>'+(logo?'<img src="'+esc(logo)+'" alt="">':chipHtml(id,'claim'))+'<div><small>'+esc(t.market)+'</small><h2>'+esc(t.nickname)+'</h2><span>'+esc(divisionName(t))+'</span></div></header>'+
     '<div class="cbody">'+tagRow([(tier[1]==='up'?'':tier[1])+tier[0],...(home?['Your hometown: fans +'+HOMETOWN_MOOD]:[]),...(share?['~Shares its market']:[])])+
     statRow([['#'+off,'Offense'],['#'+def,'Defense'],[metro?metro+'M':'—','Metro'],['$'+capRoom(S,id)+'M','Cap room']])+
+    claimVenueHtml(S,id)+
     (qb?'<div class="cqb"><small>Quarterback</small>'+ratingBadge(qb.rating)+'<b>'+esc(qb.name)+'</b><span>'+esc(qb.age+' yrs')+'</span></div>':'')+
     (stars.length?'<div class="cstars"><small>Best players</small>'+stars.map(p=>'<span>'+ratingBadge(p.rating)+esc(p.pos+' '+p.name)+'</span>').join('')+'</div>':'')+
     '<div class="crivals"><small>Division rivals</small>'+rivals.map(c=>'<span>'+chipHtml(c.id)+esc(c.abbr)+'</span>').join('')+'</div></div></aside>';

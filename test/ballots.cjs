@@ -1,4 +1,4 @@
-const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-10.html');
+const {loadGame}=require('./harness'),file=require('path').join(__dirname,'..','Gridiron-Empire-11.html');
 const exportNames='save newSave claimClub advance cur SEASON_TICKS homeOffersOf signDeal openTalks homeBuildTerms announceHomeBuild validateSave ballotDate stadiumView'.split(' ');
 const load=embedded=>loadGame(file,{exportNames,embedded}).api;
 const a=load(),S=a.save;
@@ -25,9 +25,9 @@ function run(t){
      game.advance(game.save);
    }
    const H=game.save.stadium.homeBuild;
-   ok(H?.status===(i===3?'building':'vote'),'result '+t+' '+i);
+   ok(H?.status===(i===3?'land':'vote'),'result '+t+' '+i);
    ok(!game.validateSave(game.save).length,game.validateSave(game.save).join());
-   if(i===3)ok(H.opens===year+Number(t+4>a.SEASON_TICKS)+T.costs.seasons,'opening');
+   if(i===3)ok(H.opens===null&&game.cur(game.save).number===year+Number(t+4>a.SEASON_TICKS),'opening');
  }
  console.log('Vote from '+t+' after '+b.ballotDate(T.voteWeek));
 }

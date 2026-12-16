@@ -1,5 +1,5 @@
 // node test/stadium-agreements.cjs
-const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-10.html');
+const {loadGame}=require('./harness'),page=require('path').join(__dirname,'..','Gridiron-Empire-11.html');
 const exportNames='save newSave claimClub start:()=>menuOpen=false ui cur homeOffersOf offersOf stadiumUi projectPages homeBuildTerms homeBuildBlock openTalks signDeal walkDeal cityBlock askCity retentionOffer acceptCity processCity processTalks processHomeBuild validateSave waitingItems navigate stadiumView ownershipDesk relocationView financesView advance upgrade venueOf'.split(' ');
 const load=(embedded=null)=>loadGame(page,{exportNames,embedded});
 let checks=0;
@@ -71,6 +71,15 @@ lost.stadium.homeMood=0;b.cur(lost).tick=H.voteWeek;b.processHomeBuild(lost,()=>
 check(!lost.stadium.homeBuild&&lost.finance.ownerCash===cash-H.costs.campaign&&lost.stadium.deals[id].status==='signed','failed vote refunds all but campaign');
 R.stadium.homeMood=100;
 for(let n=0;n<4;n++)b.advance(R);
+check(H.status==='land'&&R.stadium.deals[id].status==='signed'&&H.opens===null,'approved before ground');
+check(b.stadiumView('newstadium').includes('Public access agreement')&&b.waitingItems(R).some(x=>x.id==='site-control'),'land on desk');
+const funds=R.finance.ownerCash;
+for(const choice of ['fast','fast','start']){
+ restored.clickButton({sitecheck:'open'});check(b.ui.confirm?.kind==='sitecheck','review');
+ restored.clickButton({siteact:choice});
+ if(choice!=='start')b.advance(R);
+}
+check(R.finance.ownerCash===funds-6&&H.landPlan.extra===6,'only extras charged');
 check(H.status==='building'&&R.stadium.deals[id].status==='used','approved project consumes agreement');
 check(R.world.projects[H.projectId].funding.public===490&&b.stadiumView('newstadium').includes('approved'),'funds follow construction');
 check(!b.validateSave(R).length,b.validateSave(R).join(', '));

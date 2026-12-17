@@ -14171,12 +14171,16 @@ function pickCollege(r,band){
 const positionWeights=positions.flatMap(([pos,count])=>Array(count).fill(pos));
 // How boards value positions: a great kicker is still not a first-round grade.
 const DRAFT_POSITION_VALUE={QB:4,DE:2,OT:2,WR:1,CB:1,K:-14,P:-14,LS:-18};
+// A class's ceilings, best first: about a dozen who can become stars (90+), a few dozen who can reach the
+// Pro Bowl (85+), then a deep middle. This keeps the league's top end as full as the one it started with.
+const ceilingAt=k=>k<12?96-k*.55:k<40?89.5-(k-12)*.2:k<90?84-(k-40)*.12:k<160?78-(k-90)*.08:k<260?72.5-(k-160)*.06:66.5-(k-260)*.07;
 function makeDraft(r,season){
+  const depth=randInt(r,5)-2;  // some classes are deeper than others
   const prospects=Array.from({length:400},(_,i)=>{
-    const pos=positionWeights[randInt(r,positionWeights.length)];
-    const rating=44+randInt(r,20)+(i<48?randInt(r,12):0);
-    const potential=Math.min(97,rating+5+randInt(r,22)+(i<48?randInt(r,6):0));
-    return {id:'d'+season+'-'+(i+1),name:personName(r),pos,college:'',age:21+randInt(r,3),
+    const pos=positionWeights[randInt(r,positionWeights.length)],age=21+randInt(r,3);
+    const potential=Math.max(50,Math.min(99,Math.round(ceilingAt(i)+depth+randInt(r,7)-3)));
+    const rating=Math.max(42,potential-6-randInt(r,16)-(23-age)*2);
+    return {id:'d'+season+'-'+(i+1),name:personName(r),pos,college:'',age,
       rating,potential,grade:Math.round(.55*potential+.45*rating+randInt(r,9)-4+(DRAFT_POSITION_VALUE[pos]??0))};
   });
   // The school follows the talent, so tiers never change how good a class is.

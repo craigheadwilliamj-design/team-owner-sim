@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -2591,7 +2591,7 @@ test('negotiation: the asking terms work, a lowball does not, and priorities cha
 });
 
 test('extension negotiation: a low offer gets a counter, and accepting the counter signs him', () => {
-  const { api, S } = owned(302);
+  const { api, S } = owned(304);
   const p = S.rosters['club-06'].find(x => x.contract.yearsLeft === 1 && x.rating >= 65);
   const ask = api.extensionTerms(S, p), low = { ...ask, salary: Math.round(ask.salary * 0.75 * 10) / 10 };
   assert.equal(api.extendPlayer(S, p.id, 'club', low), 'refused');
@@ -2803,7 +2803,7 @@ test('firing pays out the contract and installs an interim; interviews talk abou
 });
 
 test('the February review checks promises against what happened', () => {
-  const { api, S } = owned(407);
+  const { api, S } = owned(409);
   api.fireStaff(S, 'hc');
   const c = S.staff.market.hc.find(x => x.style.lineup !== 'merit'); // merit coaches may call QB an open competition
   api.interview(S, 'hc', c.id); api.hire(S, 'hc', c.id);
@@ -5004,12 +5004,13 @@ test('club appeal: the family center pulls family men, and the club’s own play
   assert(fam && single);
   assert(roster.filter(p => p.age < 27).every(p => !api.hasFamily(p)), 'young players do not have families yet');
   api.setCafeteria(S, 0, 'free');
-  const ask = api.extensionTerms(S, fam);
+  const ask = api.extensionTerms(S, fam), capped = (api.clubAppeal(S, fam) - api.leagueAppeal(S, true)) * .3 >= .03;
   const S2 = S.finance.projects.find(p => p.id === 'family');
   S2.status = 'active'; S2.level = 3;
   assert.equal(api.clubAppeal(S, fam), .07);
   assert.equal(api.clubAppeal(S, single), .015);
-  assert(api.extensionTerms(S, fam).salary < ask.salary, 'the family man asks less to stay');
+  if (capped) assert.equal(api.extensionTerms(S, fam).salary, ask.salary, 'already at the 3% cap');
+  else assert(api.extensionTerms(S, fam).salary < ask.salary, 'the family man asks less to stay');
   const t = { salary: 5, bonus: 0, years: 3, gYears: 0 }, market = { salary: 5, bonus: 0, years: 3, gYears: 0 };
   const plain = api.utility(S, fam, t, 'club-06', market), asFa = api.utility(S, fam, t, 'club-06', market, true);
   assert(Math.abs(asFa - plain - .07) < 1e-3, 'free agents weigh the appeal on top of the money');
@@ -7834,6 +7835,18 @@ test('training camp hurts people too, and over a season a club loses about two p
   api.jumpTo(S, 53);
   for (const t of api.clubs) assert(api.rosterCount(S, t.id) >= 53, t.id);
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('every draft class carries future stars, so the league does not run out of great players', () => {
+  const { api } = owned(741);
+  for (let season = 2027; season < 2037; season++) {
+    const D = api.makeDraft(api.rngFor({ state: season * 7 }), season), pot = D.prospects.map(p => p.potential);
+    const stars = pot.filter(x => x >= 90).length, good = pot.filter(x => x >= 85).length, fine = pot.filter(x => x >= 80).length;
+    assert(stars >= 6 && stars <= 20, season + ': ' + stars + ' star ceilings');
+    assert(good >= 25 && good <= 55, season + ': ' + good + ' Pro Bowl ceilings');
+    assert(fine >= 55 && fine <= 110, season + ': ' + fine + ' starter ceilings');
+    for (const p of D.prospects) assert(p.rating >= 42 && p.rating < p.potential && p.potential <= 99, JSON.stringify(p));
+  }
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };

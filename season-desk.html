@@ -1576,6 +1576,16 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 @media(max-width:1150px){.build-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.build-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #confirmPane>div.decision-wide{max-width:900px}
+.sponsor-logo{display:block;max-width:100%;height:auto}
+.logo-card{background:#fff;border-radius:8px;padding:8px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.logo-card.offer{max-width:280px;margin:4px 0 10px}
+.bid-logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.bid-logos button{background:#fff;color:#222;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.15);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;cursor:pointer}
+.bid-logos button.picked{box-shadow:0 0 0 3px var(--accent)}
+.bid-logos button small{color:#555}
+.offer-preview{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.offer-preview .logo-card{flex:0 1 260px}
+.offer-preview .logo-card.patch{flex:0 0 116px}
 #confirmPane .market-grid .decision-scroll{max-height:30vh}
 #confirmPane .market-grid thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 #confirmPane .market-grid thead th:first-child{z-index:2}
@@ -4935,7 +4945,8 @@ function projectWorkspace(S,scope,finance){
   return summary+(home?'':hostPanel(S,site))+(home?projectTimeline(S,site):'<button class="primary" data-brief="markets" data-location="'+esc(site.id)+'">Compare relocation costs & risks</button>')+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
     pages.map(([k,l])=>'<section class="projpage" aria-label="'+l+'"'+(k===projectPages[scope]?'':' hidden')+'>'+bodies[k]+'</section>').join('');
 }
-function relocationView(){
+function relocationView(){return (save.club?relocationMemo(save):'')+relocationWorkspace();}
+function relocationWorkspace(){
   const S=save;
   if(!S.club)return heading('RELOCATION','Choose a club first')+'<p>Take ownership on the Owner desk to open your relocation file.</p>';
   const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S);
@@ -5311,9 +5322,27 @@ const STUDIO_HTML=["\u003c!doctype html>\u003chtml lang=en>\u003cmeta charset=ut
 "img.onerror=()=>{URL.revokeObjectURL(url);alert('Choose a PNG or JPG image.')};",
 "img.onload=()=>{URL.revokeObjectURL(url);if(catalog(d)[id]!==old)return;",
 "let c=document.createElement('canvas'),r=Math.min(1,1600/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*r));c.height=Math.max(1,Math.round(img.height*r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);revise(id,{png:c.toDataURL('image/png')})};img.src=url}",
-"function badge(b){return '\u003cspan class=brandChip style=\"background:'+b.tone+'\">'+(b.png?'\u003cimg alt=\"\" src=\"'+b.png+'\">':esc(b.name))+'\u003c/span>'}",
+"function badge(b){let src=companyArt(b);return '\u003cspan class=brandChip style=\"background:'+b.tone+'\">'+(src?'\u003cimg alt=\"\" src=\"'+src+'\">':esc(b.name))+'\u003c/span>'}",
+"// Only the partner name and custom overrides go into the blueprint.",
+"function companyArt(b){return b.png||context?.brands?.find(x=>x.name===b.name)?.src||''}",
+"function companyPicker(){",
+" let items=context?.brands||[];",
+" return '\u003clabel class=brandLabel>League sponsors\u003cselect class=ftext onchange=\"chooseCompany(this.value)\">\u003coption value=\"\">Choose a company…\u003c/option>'+items.map(x=>'\u003coption>'+esc(x.name)+'\u003c/option>').join('')+'\u003c/select>\u003c/label>'",
+"}",
+"function chooseCompany(name){",
+" let x=context.brands.find(v=>v.name===name);if(!x)return;",
+" let list=catalog(d).slice(),i=list.findIndex(b=>b?.name===name);",
+" if(i\u003c0){i=list.length;list.push({name,sector:x.sector,tone:'#ffffff',rate:1})}",
+" editingBrand=i;",
+" if(brandMode===1){save({partners:list});return}",
+" let change={partners:list,slots:{...d.slots,[placement]:i}};",
+" if(placement===3)change.ad=1;",
+" if(placement===4)change.paint={...pitchDesign(d),spot:pitchDesign(d).spot||3};",
+" save(change)",
+"}",
 "function brandUI(){",
 "let list=catalog(d),id=assigned(d,placement),out='\u003cdiv class=gameNav>'+buttons(['Placements','Logo library','Revenue'],brandMode,'brandPage')+'\u003c/div>';",
+"if(brandMode!==2)out+=companyPicker();",
 "if(brandMode===0){",
 "out+='\u003cdiv class=locs>'+buttons(['Stadium','Gates','Boards','Ribbons','Field'],placement,'openSlot')+'\u003c/div>';",
 "out+='\u003cdiv class=brandTitle>\u003csmall>'+inventory[placement]+'\u003c/small>\u003cb>'+millions(income(d,placement))+' / yr\u003c/b>\u003c/div>';",
@@ -5327,7 +5356,7 @@ const STUDIO_HTML=["\u003c!doctype html>\u003chtml lang=en>\u003cmeta charset=ut
 "if(brandMode===1){",
 "let b=list[editingBrand]||list[1];if(!list[editingBrand])editingBrand=1;",
 "let used=inventory.filter((_,k)=>assigned(d,k)===editingBrand);",
-"out+='\u003cdiv class=brandLibrary>'+list.map((v,i)=>i?'\u003cbutton aria-label=\"'+esc(v.name)+'\" aria-pressed=\"'+(i===editingBrand)+'\" onclick=\"editPartner('+i+')\">'+badge(v)+'\u003c/button>':'').join('')+'\u003cbutton onclick=\"newPartner()\">+ Company\u003c/button>\u003c/div>\u003clabel class=brandLabel>Company name\u003cinput class=ftext maxlength=26 value=\"'+esc(b.name)+'\" oninput=\"renameCompany(this)\" onkeydown=\"if(event.key===&quot;Enter&quot;)this.blur()\">\u003c/label>\u003clabel class=brandLabel>Sign background \u003cinput type=color value=\"'+b.tone+'\" onchange=\"revise(editingBrand,{tone:this.value})\">\u003c/label>\u003cdiv class=brandProof>'+badge(b)+'\u003c/div>\u003clabel class=fupload>'+(b.png?'Replace':'Upload')+' logo · PNG / JPG\u003cinput type=file accept=\"image/png,image/jpeg\" onchange=\"logoUpload(this,editingBrand)\">\u003c/label>'+(b.png?'\u003cbutton class=wide onclick=\"revise(editingBrand,{png:null})\">Restore text logo\u003c/button>':'')+'\u003cp>Linked to '+(used.join(', ')||'no placements yet')+'. A transparent, wide PNG works best.\u003c/p>\u003cbutton class=\"wide gold\" onclick=\"brandMode=0;allocate(editingBrand)\">Use for '+inventory[placement].toLowerCase()+' →\u003c/button>'}",
+"out+='\u003cdiv class=brandLibrary>'+list.map((v,i)=>i?'\u003cbutton aria-label=\"'+esc(v.name)+'\" aria-pressed=\"'+(i===editingBrand)+'\" onclick=\"editPartner('+i+')\">'+badge(v)+'\u003c/button>':'').join('')+'\u003cbutton onclick=\"newPartner()\">+ Company\u003c/button>\u003c/div>\u003clabel class=brandLabel>Company name\u003cinput class=ftext maxlength=26 value=\"'+esc(b.name)+'\" oninput=\"renameCompany(this)\" onkeydown=\"if(event.key===&quot;Enter&quot;)this.blur()\">\u003c/label>\u003clabel class=brandLabel>Sign background \u003cinput type=color value=\"'+b.tone+'\" onchange=\"revise(editingBrand,{tone:this.value})\">\u003c/label>\u003cdiv class=brandProof>'+badge(b)+'\u003c/div>\u003clabel class=fupload>'+(b.png?'Replace':'Upload')+' logo · PNG / JPG\u003cinput type=file accept=\"image/png,image/jpeg\" onchange=\"logoUpload(this,editingBrand)\">\u003c/label>'+(b.png?'\u003cbutton class=wide onclick=\"revise(editingBrand,{png:null})\">Restore default logo\u003c/button>':'')+'\u003cp>Linked to '+(used.join(', ')||'no placements yet')+'. A transparent, wide PNG works best.\u003c/p>\u003cbutton class=\"wide gold\" onclick=\"brandMode=0;allocate(editingBrand)\">Use for '+inventory[placement].toLowerCase()+' →\u003c/button>'}",
 "if(brandMode===2)out+=inventory.map((n,k)=>'\u003cbutton class=\"wide fxline\" onclick=\"openSlot('+k+')\">'+n+'\u003cspan>'+millions(income(d,k))+'\u003c/span>\u003c/button>\u003csmall>'+esc(ownerOf(d,k)?.name||'Unsold')+'\u003c/small>').join('')+'\u003cp>Annual estimates include ribbon ads once. They do not reduce construction costs or change a franchise save.\u003c/p>';",
 "return out+'\u003chr>'+line('Annual sponsor revenue',millions(annualAds(d)))+'\u003cbutton class=wide onclick=\"brandFile()\">Save sponsor kit\u003c/button>\u003clabel class=fupload>Load sponsor kit\u003cinput type=file accept=\".json\" onchange=\"loadBrands(this)\">\u003c/label>'}",
 "function setSuffix(i){save({suffix:['Stadium','Field','Park'][i]})}",
@@ -5347,7 +5376,7 @@ const STUDIO_HTML=["\u003c!doctype html>\u003chtml lang=en>\u003cmeta charset=ut
 "if(w\u003c5||h\u003c1)return;",
 "ctx.save();ctx.translate((x+u)/2,(y+v)/2);ctx.rotate(Math.atan2(v-y,u-x)+(u\u003cx?Math.PI:0));",
 "if(back){ctx.fillStyle=b.tone;ctx.fillRect(-w/2,-h/2,w,h);ctx.strokeStyle='#ffffff88';ctx.lineWidth=.7;ctx.strokeRect(-w/2,-h/2,w,h)}",
-"let img;if(b.png){img=artMap.get(b.png);if(!img){img=new Image();artMap.set(b.png,img);img.onload=()=>{textureKey=\"\";draw()};img.src=b.png}}",
+"let img,src=companyArt(b);if(src){img=artMap.get(src);if(!img){img=new Image();artMap.set(src,img);img.onload=()=>{textureKey=\"\";draw()};img.src=src}}",
 "if(img?.naturalWidth){let f=Math.min(w*.94/img.width,h*.9/img.height);ctx.drawImage(img,-img.width*f/2,-img.height*f/2,img.width*f,img.height*f)}",
 "else{ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(2,h*.73)+'px Arial';ctx.fillStyle='#fff';ctx.fillText(k===0?venue(a).toUpperCase():b.name.toUpperCase(),0,0,w*.92)}",
 "ctx.restore()}",
@@ -5884,7 +5913,7 @@ const STUDIO_HTML=["\u003c!doctype html>\u003chtml lang=en>\u003cmeta charset=ut
 "img.onload=()=>{URL.revokeObjectURL(url);if(d!==original)return;let c=document.createElement('canvas'),r=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.max(1,img.width*r);c.height=Math.max(1,img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);paintChange(k==='art'?{art:c.toDataURL(),center:3}:{adArt:c.toDataURL(),spot:pitchDesign(d).spot||3})};img.src=url}",
 "function exportField(){let link=document.createElement('a');link.download='field-design.png';link.href=fieldImage(d).toDataURL();link.click()}",
 "function fieldImage(a){",
-"let p=pitchDesign(a),sponsor=ownerOf(a,4);if(sponsor)p={...p,sponsor:sponsor.name,adArt:sponsor.png||''};let key=JSON.stringify([a.i,p]);if(textureKey===key)return texture;",
+"let p=pitchDesign(a),sponsor=ownerOf(a,4);if(sponsor)p={...p,sponsor:sponsor.name,adArt:companyArt(sponsor)||''};let key=JSON.stringify([a.i,p]);if(textureKey===key)return texture;",
 "textureKey=key;let c=texture=document.createElement('canvas');c.width=2520;c.height=1200;",
 "let g=c.getContext('2d'),team=presets[a.i][3];g.scale(20,20);g.translate(63,30);",
 "function fill(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}",
@@ -6012,6 +6041,11 @@ function studioQuote(S,site,s,pledge){
  const E=costEstimate(p,site),error=blocked||stadiumChecks({components:E.parts},site.acres).errors[0]||'';
  return {error,seats:s.seats,suites:s.suites,build:money(E.total),extra:money(E.lines.find(x=>x[0]==='Studio features')?.[1]||0),share:money(Math.max(0,E.total-pledge)),years:BUILD_SEASONS+designOf(p).seasons+(site.home?1:0)};
 }
+const companyDirectory=()=>SPONSOR_POOL.slice().sort((a,b)=>a.company.localeCompare(b.company));
+function studioBrands(){
+  return companyDirectory().map(x=>({name:x.company,sector:CATEGORY_LABEL[x.category]||x.category,
+    src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sponsorLogo(x.company).replace(/<svg[^>]*>/,tag=>tag+'<rect width="240" height="72" fill="white"/>'))}));
+}
 function openStadiumStudio(viewer=false){
  const S=save,u=stadiumUi.designer,home=tab==='newstadium'||(tab==='stadium'&&stadiumUi.view==='newstadium'),scope=home?'home':'away',team=byId.get(S.club),st=homeOf(S,S.club);
  const site=viewer?{name:st.name,maxSeats:MAX_DESIGN_SEATS,marketId:team.marketId}:designerPlaces(S).find(x=>x.key===u.at)?.site;
@@ -6047,7 +6081,7 @@ function openStadiumStudio(viewer=false){
  }
  window.addEventListener('message',receive);
  dialog.addEventListener('cancel',e=>{e.preventDefault();send({studio:'leave'})});
- const initial={studio:'start',viewer,site:site.name,city:team.market,nickname:team.nickname,team:team.market+' '+team.nickname,color:color(team.primary),logo:logo?new URL(logo,document.baseURI).href:'',name:p.studio?p.name:team.nickname+' '+(S.stadium.designs.length+1),limit:Math.min(MAX_DESIGN_SEATS,site.maxSeats),fundingLabel:signed?'Signed pledge':'Signed funding',funding:money(pledge),base:p.base,roof:p.roof,surface:p.surface,model:p.studio?.model};
+ const initial={studio:'start',brands:studioBrands(),viewer,site:site.name,city:team.market,nickname:team.nickname,team:team.market+' '+team.nickname,color:color(team.primary),logo:logo?new URL(logo,document.baseURI).href:'',name:p.studio?p.name:team.nickname+' '+(S.stadium.designs.length+1),limit:Math.min(MAX_DESIGN_SEATS,site.maxSeats),fundingLabel:signed?'Signed pledge':'Signed funding',funding:money(pledge),base:p.base,roof:p.roof,surface:p.surface,model:p.studio?.model};
  dialog.append(frame);document.body.append(dialog);dialog.showModal();frame.srcdoc=STUDIO_HTML.replace('/*STUDIO_START*/',()=>embeddableJson(initial));
 }
 function designerPanel(S,site=null){
@@ -6751,9 +6785,66 @@ function refundRelocation(S,A){
 // A is the move being voted on: the owner's application, or an AI club's proposal.
 // Relations and lobbying only count for the owner's own application.
 const SHARE_RESIST=.6;
+// Keep the score and the requests together. Only the player's application
+// carries a negotiated stadium plan. AI move ballots use their own rules.
+function relocationReview(S,id,A=S.stadium.application){
+  const o=S.league.owners[id],t=byId.get(id),d=A.destination,site=offerById(S,A.siteId);
+  const metro=sharedMetro(d,A.mover),ratio=metro/A.fromMetro,guard=o.style==='old guard',operator=o.style==='operator';
+  const seats=designSeats(site,A.design),target=aiSeatTarget(metro);
+  const low=Math.min(62000,target-(operator?5500:9000)),high=Math.min(95000,target+(guard?7500:12000));
+  const budget=Math.round((operator?1.45:guard?1.65:1.9)*stadiumCost(site,'standard')/5)*5;
+  const fmt=n=>n.toLocaleString('en-US'),issues=[];
+  let score=.23-.38*o.tradition+.22*o.sponsorAffinity;
+  function objection(weight,request){
+    if(weight>0){score-=weight;issues.push({weight,request});}
+  }
+  if(ratio<1){
+    objection(Math.min(.94,-Math.log2(ratio)*(guard?.52:.36)),
+      'Protect the TV audience. '+d.name+' offers '+round2(metro)+'M people per club. Seek at least '+round2(A.fromMetro)+'M per club to match '+A.from.market+'.');
+  }else score+=Math.min(.38,Math.log2(ratio)*.19);
+  if(seats<low)objection(.23+(low-seats)/30000,'Increase capacity from '+fmt(seats)+' to at least '+fmt(low)+' seats. Choose a larger site if needed.');
+  if(seats>high)objection(.22+(seats-high)/30000,'Reduce capacity from '+fmt(seats)+' to '+fmt(high)+' seats or fewer to limit empty seats.');
+  if(A.costs.build>budget)objection(.24+(A.costs.build-budget)/1500,'Trim construction from $'+A.costs.build+'M to $'+budget+'M or less. Simplify the design.');
+  const miles=milesBetween([d.lat,d.lon],marketCoords(t.marketId));
+  if(t.marketId===d.id)objection(1.5,'Keep our home market exclusive. Choose another metro.');
+  else if(miles<350)objection((1-miles/350)*.9,'Protect our fan base. Choose a market at least 350 miles from '+t.market+' (currently '+Math.round(miles)+' miles).');
+  if(S.league.markets[d.id]?.holder===id)objection(.5,'Protect our broadcast rights in '+d.name+'. Wait until we no longer hold them or change markets.');
+  if(A.realign?.swap===id)objection(.6,'Keep us in our division. Choose a destination that avoids our realignment.');
+  if(A.vacates&&guard)objection(.13,'Keep a team in '+A.from.market+'. I oppose leaving its fans without a club.');
+  const standing=standingEffects(S).vote;
+  if(standing<0)objection(-standing,'Restore your league standing to 50 before refiling.');
+  else score+=standing;
+  if(S.owner?.rival===id)objection(RIVAL_VOTE,'Personal feud. Pursue reconciliation through rival outreach.');
+  // Only a small minority will oppose a sound plan on personal grounds.
+  if(o.relation<=-40&&o.tradition>.3)objection(.55,'Personal opposition. Repair our relationship above −40. Stadium changes alone will not settle this.');
+  score+=Math.max(-.05,Math.min(.05,o.relation*.001))+allyLean(S,id)+(S.league.meeting?.lobby?.[id]??0);
+  const lean=round2(score);
+  if(lean<=0&&!issues.length)issues.push({weight:0,request:'Personal opposition. Call me before the vote to secure my support.'});
+  return {lean,requests:lean>0?[]:issues.sort((a,b)=>b.weight-a.weight).map(i=>i.request)};
+}
+function relocationMemo(S,desk=false){
+  const V=S.league.meeting,R=S.stadium.lastRelocationVote;
+  if(desk&&V?.kind==='relocation'&&V.status==='scheduled'){
+    return '<section class="dk-panel"><h2>Relocation vote · '+esc(S.stadium.application.destination.name)+'</h2><p>Owners vote after '+esc(weekLabel(V.week))+' · '+(2025+V.season)+'. You need '+VOTE_THRESHOLD+' of 32. <button data-tab="owners">Call owners</button></p></section>';
+  }
+  if(!S.club||!R||R.club!==S.club||(desk&&R.read))return '';
+  const grouped=new Map();
+  for(const row of R.dissent)for(const request of row.requests){
+    if(!grouped.has(request))grouped.set(request,[]);
+    grouped.get(request).push(row.name);
+  }
+  const items=[...grouped].sort((a,b)=>b[1].length-a[1].length).map(([request,names])=>
+    '<li><b>'+esc(request)+'</b><br>'+esc(names.join(' · '))+'</li>').join('');
+  return '<section class="dk-panel"><h2>'+esc(R.from+' → '+R.to)+' · '+(R.passed?'Approved':'Denied')+' · '+R.yes+' yes, '+R.dissent.length+' no</h2>'+
+    '<p>Office of the Commissioner · After '+esc(weekLabel(R.week))+' · '+(2025+R.season)+' · '+VOTE_THRESHOLD+' required. '+
+    (R.passed?'The move is authorized.':'You fell '+(VOTE_THRESHOLD-R.yes)+' short. Eligible to refile in '+(2025+R.retry)+'.')+'</p>'+
+    (items?'<details><summary>'+(R.passed?'Dissenting owners':'Before you refile · requested changes')+'</summary><p>Owners may have several objections. Addressing one does not guarantee a yes.</p><ul>'+items+'</ul></details>':'<p>Unanimous approval.</p>')+
+    (desk?'<button id="archiveMoveVote">Dismiss · keep in Relocation</button>':'')+'</section>';
+}
 function relocationLean(S,clubId,A=S.stadium.application){
-  const L=S.league,mine=A===S.stadium.application,o=L.owners[clubId],t=byId.get(clubId),dest=A.destination;
-  let x=.02-o.tradition*.7+o.sponsorAffinity*.5+(mine?o.relation/100*.9:0);
+  if(A===S.stadium.application)return relocationReview(S,clubId,A).lean;
+  const L=S.league,o=L.owners[clubId],t=byId.get(clubId),dest=A.destination;
+  let x=.02-o.tradition*.7+o.sponsorAffinity*.5;
   x+=(A.costs.fee-110)/320;
   x+=Math.max(-.3,Math.min(.3,Math.log2(sharedMetro(dest,A.mover)/A.fromMetro)*.2));
   if(t.marketId===dest.id&&clubId!==A.mover)x-=SHARE_RESIST; // a club already there does not want a neighbor
@@ -6762,13 +6853,17 @@ function relocationLean(S,clubId,A=S.stadium.application){
   if(L.markets[dest.id]?.holder===clubId)x-=.5;
   if(A.realign?.swap===clubId)x-=.6;
   if(milesBetween(A.fromCoords,marketCoords(t.marketId))<250)x+=A.vacates?.25:.3;
-  if(mine)x+=standingEffects(S).vote+allyLean(S,clubId);
-  if(mine&&clubId===S.owner?.rival)x-=RIVAL_VOTE;
-  return round2(x+(mine?S.league.meeting?.lobby?.[clubId]??0:0));
+  return round2(x);
 }
 function resolveRelocationVote(S){
   const L=S.league,V=L.meeting,A=S.stadium.application,F=S.finance,s=cur(S),me=byId.get(S.club),dest=A.destination;
-  const votes=Object.fromEntries(clubs.map(t=>[t.id,t.id===S.club?'yes':relocationLean(S,t.id)>0?'yes':'no']));
+  const dissent=[],votes={};
+  for(const t of clubs){
+    if(t.id===S.club){votes[t.id]='yes';continue;}
+    const review=relocationReview(S,t.id,A);
+    votes[t.id]=review.lean>0?'yes':'no';
+    if(votes[t.id]==='no')dissent.push({id:t.id,name:L.owners[t.id].name+' ('+teamName(t.id)+')',requests:review.requests});
+  }
   const yes=Object.values(votes).filter(v=>v==='yes').length,passed=yes>=VOTE_THRESHOLD;
   Object.assign(V,{status:'decided',votes,yes,passed});
   let b=null;
@@ -6797,6 +6892,8 @@ function resolveRelocationVote(S){
     S.stadium.coolingUntil=s.number+RELOCATION_COOLING;
     S.stadium.homeMood=Math.min(60,S.stadium.homeMood+15);
   }
+  S.stadium.lastRelocationVote={club:S.club,from:A.from.market,to:dest.name,season:V.season,week:V.week,
+    passed,yes,dissent,retry:passed?null:S.stadium.coolingUntil};
   record(S,'relocationVote',{yes,no:32-yes,passed,marketName:dest.name,homeMarket:A.from.market,opens:b?.opens??null,stadium:b?.stadium??null,coolingUntil:passed?null:S.stadium.coolingUntil});
   news(S,passed?'Owners approve '+A.from.market+' move to '+dest.name+', '+yes+'–'+(32-yes):'Owners reject '+A.from.market+' move to '+dest.name+', '+yes+'–'+(32-yes));
 }
@@ -8165,12 +8262,11 @@ const setOk=(x,named=true)=>!!x&&typeof x==='object'&&canon(cleanSet(x,null,name
 const NUM_COLORS=['nfill','nsecondary','ntrim','nouter','wfill','wsecondary','wtrim','wouter'];
 function resolve(o,keys){const r={...o};for(const k of keys)r[k]=col(o[k]);return r;}
 const logoSrc=(ctx,kind)=>LOGO_KINDS.includes(kind)?ctx.logos?.[kind]??null:null;
-// The jersey patch: a white tag on the wearer's left chest with the sponsor's first word.
+// The jersey patch, on the wearer's left chest: the sponsor's patch logo (sponsorLogo's 'patch' variant, 116×54),
+// scaled to the patch's 24-wide spot at (104, 34).
 function patchSvg(company){
   if(!company)return '';
-  const word=String(company).split(/\s+/)[0].replace(/'s$/,'').toUpperCase().slice(0,9);
-  return '<g class="kit-patch"><rect x="104" y="34" width="24" height="11" rx="2" fill="#fff" stroke="#202326" stroke-width=".8"/>'+
-    '<text x="116" y="42" text-anchor="middle" font-size="'+(word.length>6?4.6:5.6)+'" font-weight="700" fill="#111" font-family="Arial,Helvetica,sans-serif">'+esc(word)+'</text></g>';
+  return '<g class="kit-patch" transform="translate(104 33.9) scale('+(24/116)+')">'+sponsorLogoBody(String(company),'patch')+'</g>';
 }
 function jerseyMarkup(J,{lettering=true,id='j',ctx={}}={}){
   const st=resolve(J,['base','collarColor','collarTrim',...NUM_COLORS]);
@@ -8667,13 +8763,26 @@ function ueSection(d,K,ui,a,piece,key,logos){
   return '';
 }
 // The set being dressed, large, with the piece being worked on outlined.
+// Sponsor trials belong to this editor only. Matchday and saved kits use the contract.
+const patchTrials=new WeakMap();
+function previewLogos(ui,clubId,logos){
+  const trial=patchTrials.get(ui);
+  return trial&&trial.clubId===clubId?{...logos,patch:trial.company}:logos;
+}
+function patchPicker(ui,clubId,signed,where){
+  const trial=patchTrials.get(ui),active=trial&&trial.clubId===clubId,company=active?trial.company:signed;
+  const options=companyDirectory().map(x=>'<option'+(active&&company===x.company?' selected':'')+'>'+esc(x.company)+'</option>').join('');
+  return '<div style="padding:10px"><label>Jersey patch · preview only<select style="display:block;width:100%;margin:6px 0" data-patch-trial="'+where+'">'+
+    '<option value="">Current · '+esc(signed||'No sponsor')+'</option><option value="-"'+(active&&!company?' selected':'')+'>No patch</option>'+options+'</select></label>'+
+    (company?'<div style="text-align:center">'+sponsorLogo(company,'patch')+'</div>':'')+'</div>';
+}
 function ueFigureHtml(S,clubId,d,ui){
   const set=ui.kitSet,name=kitSetLabel(d.kits,set);
-  return kitSvg(d,d.kits,set,{logos:kitLogos(clubId,S,d),label:name+' uniform',highlight:ui.kitPiece,preview:ui.kitPreview??undefined});
+  return kitSvg(d,d.kits,set,{logos:previewLogos(ui,clubId,kitLogos(clubId,S,d)),label:name+' uniform',highlight:ui.kitPiece,preview:ui.kitPreview??undefined});
 }
 function ueEditorHtml(S,clubId,d,ui,forWhat,dis){
   const K=d.kits[ui.kitSet],a=' data-uefor="'+forWhat+'"'+dis,piece=ui.kitPiece,open=ui.kitSection[piece],logos=kitLogos(clubId,S,d);
-  return '<h3>'+esc(kitSetLabel(d.kits,ui.kitSet)+' · '+KIT_PIECES[piece])+'</h3>'+KIT_SECTIONS[piece].map(([k,n])=>{const on=k===open;
+  return '<h3>'+esc(kitSetLabel(d.kits,ui.kitSet)+' · '+KIT_PIECES[piece])+'</h3>'+(piece==='jersey'||patchTrials.get(ui)?.clubId===clubId?patchPicker(ui,clubId,logos.patch,forWhat):'')+KIT_SECTIONS[piece].map(([k,n])=>{const on=k===open;
     return '<section class="ue-sec'+(on?' open':'')+'"><button class="ue-sech" data-ue="section" data-key="'+k+'" aria-expanded="'+on+'"'+a.replace(' disabled','')+'><b>'+esc(n)+'</b><small>'+esc(ueSummary(d,K,piece,k))+'</small><i>'+(on?'▾':'▸')+'</i></button>'+
       (on?'<div class="ue-body">'+ueSection(d,K,ui,a,piece,k,logos)+'</div>':'')+'</section>';}).join('');
 }
@@ -9740,6 +9849,297 @@ function pickBidders(S,r,sizes,term,also=[]){
   });
 }
 const sponsorOf=company=>SPONSOR_POOL.find(x=>x.company===company);
+// Sponsor logos. Every company in SPONSOR_POOL gets a logo drawn from its row: its line of business sets the look
+// (colors, lettering, layouts, the shapes it reaches for), a motif in its name sets its symbol where there is one
+// (a Northstar gets a star, an Oakmere a tree), and its place in its category turns the dials so two companies in
+// the same business do not match. Hand-drawn art in SPONSOR_ART replaces the drawn logo, variant by variant.
+// Variants: 'full' (240×72 lockup), 'mark' (72×72 symbol), 'patch' (116×54, the jersey tag). Pure: a company's logo
+// depends on the pool only, never the save.
+const SPONSOR_ART={}; // company → {full, mark, patch}: SVG markup in that variant's box (see LOGO_BOX)
+const LOGO_BOX={full:[240,72],mark:[72,72],patch:[116,54]};
+const lgN=v=>Math.round(v*100)/100;
+const lgStar=(n,R,r,cx=12,cy=12)=>Array.from({length:n*2},(_,i)=>{const t=Math.PI*i/n-Math.PI/2,d=i%2?r:R;return lgN(cx+d*Math.cos(t))+','+lgN(cy+d*Math.sin(t));}).join(' ');
+const lgStroke=(c,w,extra='')=>' fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"'+extra;
+// Symbols in a 24×24 box, in two colors: p (the body) and a (the accent). c carries the company's initials and
+// lettering for the symbols made of letters.
+const LOGO_GLYPHS={
+  star5:(p,a)=>'<polygon points="'+lgStar(5,11.5,4.7)+'" fill="'+p+'"/><polygon points="'+lgStar(5,4.6,1.9)+'" fill="'+a+'"/>',
+  star4:(p,a)=>'<polygon points="'+lgStar(4,11.5,2.4)+'" fill="'+p+'"/><polygon points="'+lgStar(4,6.5,1.3)+'" fill="'+a+'" transform="rotate(45 12 12)"/>',
+  burst:(p,a)=>'<polygon points="'+lgStar(10,11.5,6.6)+'" fill="'+p+'"/><circle cx="12" cy="12" r="4" fill="'+a+'"/>',
+  mountain:(p,a)=>'<polygon points="1,21 9,5.5 14,14 16.5,10 23,21" fill="'+p+'"/><polygon points="9,5.5 11.6,10.5 9.9,9.6 8.3,10.9 6.4,10.5" fill="'+a+'"/>',
+  tree:(p,a)=>'<circle cx="12" cy="9.5" r="8" fill="'+p+'"/><rect x="10.7" y="14" width="2.6" height="8.5" fill="'+p+'"/><path d="M12 16V7M12 11.5 8.8 8.8M12 10l3.2-2.7"'+lgStroke(a,1.3)+'/>',
+  pine:(p,a)=>'<polygon points="12,1 18,9 15.5,9 20,15 16.5,15 21,20.5 3,20.5 7.5,15 4,15 8.5,9 6,9" fill="'+p+'"/><rect x="10.7" y="20.5" width="2.6" height="3" fill="'+a+'"/>',
+  leaf:(p,a)=>'<path d="M12 1.5C4 7 4 17 12 22.5 20 17 20 7 12 1.5Z" fill="'+p+'"/><path d="M12 5v17M12 10 8.6 7.6M12 10l3.4-2.4M12 15l-4-3M12 15l4-3"'+lgStroke(a,1.2)+'/>',
+  wheat:(p,a)=>'<path d="M12 23V4"'+lgStroke(p,1.6)+'/>'+[7,11.5,16].map(y=>'<ellipse cx="9.2" cy="'+y+'" rx="2.1" ry="3.5" transform="rotate(-35 9.2 '+y+')" fill="'+p+'"/><ellipse cx="14.8" cy="'+y+'" rx="2.1" ry="3.5" transform="rotate(35 14.8 '+y+')" fill="'+a+'"/>').join('')+'<ellipse cx="12" cy="3.4" rx="1.8" ry="3" fill="'+p+'"/>',
+  wave:(p,a)=>[[6.5,p],[12,a],[17.5,p]].map(([y,c])=>'<path d="M1 '+y+'c3.7-3.6 7.3-3.6 11 0s7.3 3.6 11 0"'+lgStroke(c,2.6)+'/>').join(''),
+  sun:(p,a)=>'<circle cx="12" cy="12" r="5.4" fill="'+a+'"/>'+Array.from({length:12},(_,i)=>{const t=i*Math.PI/6,c=Math.cos(t),s=Math.sin(t);return '<path d="M'+lgN(12+8*c)+' '+lgN(12+8*s)+'L'+lgN(12+11*c)+' '+lgN(12+11*s)+'"'+lgStroke(p,1.8)+'/>';}).join(''),
+  sunrise:(p,a)=>'<path d="M4 16.5a8 8 0 0 1 16 0Z" fill="'+a+'"/>'+[-60,-30,0,30,60].map(d=>'<path d="M12 6.2V2.6" transform="rotate('+d+' 12 16.5)"'+lgStroke(p,1.8)+'/>').join('')+'<path d="M1.5 18.5h21M5 21.5h14"'+lgStroke(p,1.8)+'/>',
+  moon:(p,a)=>'<path d="M15.5 2.2A10.2 10.2 0 1 0 21.8 17 8.3 8.3 0 1 1 15.5 2.2Z" fill="'+p+'"/><polygon points="'+lgStar(4,3.6,1,17.5,8.5)+'" fill="'+a+'"/>',
+  crown:(p,a)=>'<polygon points="2,18.5 2.8,6.5 8,12 12,3.5 16,12 21.2,6.5 22,18.5" fill="'+p+'"/><rect x="2" y="19.8" width="20" height="2.7" rx=".6" fill="'+a+'"/><circle cx="12" cy="3.5" r="1.7" fill="'+a+'"/><circle cx="2.8" cy="6.5" r="1.4" fill="'+a+'"/><circle cx="21.2" cy="6.5" r="1.4" fill="'+a+'"/>',
+  bird:(p,a)=>'<circle cx="18.5" cy="5.5" r="2.6" fill="'+a+'"/><path d="M1 14C6 7.5 10.5 8.5 12 13 13.5 8.5 18 7.5 23 14 18 11 14.5 12.5 12 18 9.5 12.5 6 11 1 14Z" fill="'+p+'"/>',
+  flame:(p,a)=>'<path d="M12 1.5C14 6 19 8.5 19 14.5A7 7 0 0 1 5 14.5C5 11 7 9 8.5 7.5 8.5 10.5 10 12 11 12 10 8.5 10.5 5 12 1.5Z" fill="'+p+'"/><path d="M12 12.5C13.5 14.5 15 15.5 15 17.5A3 3 0 0 1 9 17.5C9 15.5 11 14.5 12 12.5Z" fill="'+a+'"/>',
+  bolt:(p,a)=>'<circle cx="12" cy="12" r="11"'+lgStroke(a,1.6)+'/><polygon points="13.5,3 6,13.5 11.2,13.5 9.8,21 18,10.2 12.8,10.2" fill="'+p+'"/>',
+  keystone:(p,a)=>'<path d="M1.5 22.5V13a10.5 10.5 0 0 1 21 0v9.5h-4.6V13a5.9 5.9 0 0 0-11.8 0v9.5Z" fill="'+p+'"/><polygon points="8.6,1.8 15.4,1.8 14,8 10,8" fill="'+a+'"/>',
+  shield:(p,a)=>'<path d="M12 1.5 21 4.8V11c0 6-4 9.6-9 11.5C7 20.6 3 17 3 11V4.8Z" fill="'+p+'"/><path d="M6.5 9.5l5.5 3.8 5.5-3.8V13l-5.5 3.8L6.5 13Z" fill="'+a+'"/>',
+  umbrella:(p,a)=>'<path d="M1.5 12a10.5 9.5 0 0 1 21 0c-1.7-1.6-3.6-1.6-5.2 0-1.7-1.6-3.6-1.6-5.3 0-1.7-1.6-3.6-1.6-5.3 0-1.6-1.6-3.5-1.6-5.2 0Z" fill="'+p+'"/><path d="M12 2.5v9.5"'+lgStroke(a,1.1)+'/><path d="M12 12v7.5a2.2 2.2 0 0 1-4.4 0"'+lgStroke(p,1.8)+'/>',
+  gem:(p,a)=>'<polygon points="5,3 19,3 23,9 12,22 1,9" fill="'+p+'"/><path d="M1 9h22M8 3 6.5 9 12 22l5.5-13L16 3M6.5 9 12 3l5.5 6"'+lgStroke(a,1)+'/>',
+  grid:(p,a)=>[0,1,2].map(i=>[0,1,2].map(j=>'<rect x="'+(1.5+i*7.3)+'" y="'+(1.5+j*7.3)+'" width="6" height="6" rx="1" fill="'+((i+j)%4===0||i===j?a:p)+'"/>').join('')).join(''),
+  cube:(p,a)=>'<polygon points="12,1.5 21.5,7 12,12.5 2.5,7" fill="'+a+'"/><polygon points="2.5,7 12,12.5 12,22.5 2.5,17" fill="'+p+'"/><polygon points="21.5,7 12,12.5 12,22.5 21.5,17" fill="'+p+'" opacity=".72"/>',
+  layers:(p,a)=>[[15.5,p],[11,a],[6.5,p]].map(([y,c])=>'<polygon points="12,'+(y-5)+' 22,'+y+' 12,'+(y+5)+' 2,'+y+'" fill="'+c+'" stroke="#fff" stroke-width=".8"/>').join(''),
+  anchor:(p,a)=>'<circle cx="12" cy="4.6" r="2.4"'+lgStroke(a,2)+'/><path d="M12 7v15M7 11h10M3.5 14.5a8.5 8 0 0 0 17 0M3.5 14.5l-1.5 2.2M20.5 14.5l1.5 2.2"'+lgStroke(p,2.2)+'/>',
+  cloud:(p,a)=>'<circle cx="17" cy="7.5" r="4.5" fill="'+a+'"/><path d="M6.5 20A4.5 4.5 0 0 1 6 11.1 6.5 6.5 0 0 1 18.3 10 5 5 0 0 1 18 20Z" fill="'+p+'"/>',
+  compass:(p,a)=>'<circle cx="12" cy="12" r="10.3"'+lgStroke(p,1.6)+'/><polygon points="12,2.5 14.3,12 12,21.5 9.7,12" fill="'+p+'"/><polygon points="2.5,12 12,9.7 21.5,12 12,14.3" fill="'+a+'"/>',
+  horseshoe:(p,a)=>'<path d="M2 3h6.2l-.4 2.4A6.4 6.4 0 0 0 7.6 11a4.4 4.4 0 0 0 8.8 0 6.4 6.4 0 0 0-.2-5.6L15.8 3H22l-.6 2.6C22.2 8 22.5 9.6 22.5 11a10.5 10.5 0 0 1-21 0c0-1.4.3-3 1.1-5.4Z" fill="'+p+'"/>'+[[4.2,7],[4.6,12],[6.6,16.6],[19.8,7],[19.4,12],[17.4,16.6]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r=".95" fill="'+a+'"/>').join(''),
+  columns:(p,a)=>'<polygon points="12,1.5 22.5,7 1.5,7" fill="'+p+'"/><rect x="2" y="7.6" width="20" height="1.6" fill="'+a+'"/>'+[3.4,8.1,12.9,17.6].map(x=>'<rect x="'+x+'" y="10" width="3" height="8.8" fill="'+p+'"/>').join('')+'<rect x="1.5" y="19.6" width="21" height="2.6" fill="'+p+'"/>',
+  plane:(p,a)=>'<circle cx="12" cy="12" r="11"'+lgStroke(a,1.4)+'/><path d="M12 3c.9 0 1.4 1 1.4 2.6v4.2l7 4.3v1.8l-7-2.2v4.1l2.1 1.6v1.4l-3.5-1-3.5 1v-1.4l2.1-1.6v-4.1l-7 2.2v-1.8l7-4.3V5.6C10.6 4 11.1 3 12 3Z" fill="'+p+'"/>',
+  tail:(p,a)=>'<path d="M3.5 22.5 12.5 1.5H20.5L16 22.5Z" fill="'+p+'"/><path d="M10 8.5h9.2l-.9 3.6H8.5Z" fill="'+a+'"/><path d="M7.6 14.6h10.2l-.5 2.2H6.7Z" fill="'+a+'" opacity=".6"/>',
+  globe:(p,a)=>'<circle cx="12" cy="12" r="10.5" fill="'+p+'"/><path d="M1.5 12h21M12 1.5c-4.2 5.6-4.2 15.4 0 21M12 1.5c4.2 5.6 4.2 15.4 0 21M3.5 6.5h17M3.5 17.5h17"'+lgStroke(a,1.1)+'/>',
+  signal:(p,a)=>'<circle cx="12" cy="18" r="2.5" fill="'+p+'"/><path d="M7.4 13.4a6.5 6.5 0 0 1 9.2 0"'+lgStroke(p,2.3)+'/><path d="M4 10a11.3 11.3 0 0 1 16 0"'+lgStroke(a,2.3)+'/><path d="M.8 6.6a15.8 15.8 0 0 1 22.4 0"'+lgStroke(p,2.3)+'/>',
+  broadcast:(p,a)=>'<circle cx="12" cy="12" r="3" fill="'+p+'"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9"'+lgStroke(a,2.2)+'/><path d="M4 4a11.3 11.3 0 0 0 0 16M20 4a11.3 11.3 0 0 1 0 16"'+lgStroke(p,2.2)+'/>',
+  dice:(p,a)=>'<rect x="2" y="2" width="20" height="20" rx="4.5" fill="'+p+'"/>'+[[7,7],[17,7],[12,12],[7,17],[17,17]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2" fill="'+a+'"/>').join(''),
+  chip:(p,a)=>'<circle cx="12" cy="12" r="11" fill="'+p+'"/><circle cx="12" cy="12" r="8.2"'+lgStroke(a,2.6,' stroke-dasharray="3.2 2.2" stroke-linecap="butt"')+'/><circle cx="12" cy="12" r="4.6" fill="'+a+'"/>',
+  spade:(p,a)=>'<path d="M12 1.5C9 7 3 9.5 3 14a4.2 4.2 0 0 0 7.7 2.3L9.4 22h5.2l-1.3-5.7A4.2 4.2 0 0 0 21 14c0-4.5-6-7-9-12.5Z" fill="'+p+'"/><polygon points="'+lgStar(4,2.6,.8,12,11.5)+'" fill="'+a+'"/>',
+  coin:(p,a)=>'<circle cx="12" cy="12" r="11" fill="'+a+'"/><circle cx="12" cy="12" r="8.4"'+lgStroke(p,1.6)+'/><polygon points="'+lgStar(3,4.8,4.8)+'" fill="'+p+'" transform="rotate(30 12 12)"/>',
+  hexblock:(p,a)=>'<polygon points="'+lgStar(3,11,11)+'" transform="rotate(30 12 12)"'+lgStroke(p,2.2)+'/><path d="M12 6.5l5 2.9v5.2L12 17.5l-5-2.9V9.4Z M7 9.4l5 2.9 5-2.9M12 12.3v5.2"'+lgStroke(a,1.5)+'/>',
+  drop:(p,a)=>'<path d="M12 1.5C16 7.5 19.5 11.5 19.5 15.5a7.5 7.5 0 0 1-15 0C4.5 11.5 8 7.5 12 1.5Z" fill="'+p+'"/><path d="M8 15.5a4 4 0 0 0 4 4"'+lgStroke(a,1.8)+'/>',
+  snowflake:(p,a)=>[0,60,120].map(d=>'<path d="M12 1.5v21M12 5l-2.5-2.5M12 5l2.5-2.5M12 19l-2.5 2.5M12 19l2.5 2.5" transform="rotate('+d+' 12 12)"'+lgStroke(p,1.8)+'/>').join('')+'<circle cx="12" cy="12" r="2.4" fill="'+a+'"/>',
+  cart:(p,a)=>'<path d="M1.5 3.5H5l3 11.5h11.5L22 7H6"'+lgStroke(p,2.1)+'/><path d="M7.5 9.5h12.5l-1.4 3.8H8.5Z" fill="'+a+'"/><circle cx="9.5" cy="19.5" r="2" fill="'+p+'"/><circle cx="17.5" cy="19.5" r="2" fill="'+p+'"/>',
+  basket:(p,a)=>'<path d="M6 10 10 3M18 10 14 3"'+lgStroke(p,1.8)+'/><rect x="1.5" y="9.5" width="21" height="3" rx="1" fill="'+p+'"/><path d="M3 13.5h18l-2 8H5Z" fill="'+p+'"/><path d="M8 14.5v6M12 14.5v6M16 14.5v6"'+lgStroke(a,1.3)+'/>',
+  cheese:(p,a)=>'<polygon points="2,10 21.5,4.5 22,19 2,19" fill="'+p+'"/><polygon points="2,10 21.5,4.5 22,8 2,13" fill="'+a+'"/><circle cx="8" cy="15.5" r="1.7" fill="'+a+'"/><circle cx="15.5" cy="13" r="1.3" fill="'+a+'"/><circle cx="18" cy="16.5" r="1" fill="'+a+'"/>',
+  gear:(p,a)=>Array.from({length:8},(_,i)=>'<rect x="10" y=".8" width="4" height="5" rx=".8" fill="'+p+'" transform="rotate('+i*45+' 12 12)"/>').join('')+'<circle cx="12" cy="12" r="8" fill="'+p+'"/><circle cx="12" cy="12" r="3.4" fill="'+a+'"/>',
+  tire:(p,a)=>'<circle cx="12" cy="12" r="11" fill="'+p+'"/><circle cx="12" cy="12" r="11"'+lgStroke(a,1.4,' stroke-dasharray="1.6 2.2" stroke-linecap="butt"')+'/><circle cx="12" cy="12" r="6" fill="'+a+'"/><circle cx="12" cy="12" r="2.3" fill="'+p+'"/>',
+  car:(p,a)=>'<path d="M1.5 17v-4l3.2-1.1 3.6-4.6h7.4l4.1 4.6 2.7.8V17Z" fill="'+p+'"/><path d="M9.2 8.6h2.8v3.2H6.6ZM13.4 8.6h1.9l2.8 3.2h-4.7Z" fill="'+a+'"/><circle cx="7" cy="17.2" r="2.7" fill="'+p+'" stroke="#fff" stroke-width="1"/><circle cx="17.3" cy="17.2" r="2.7" fill="'+p+'" stroke="#fff" stroke-width="1"/>',
+  wrench:(p,a)=>'<g transform="rotate(45 12 12)"><path d="M9.6 1.5v5.2h4.8V1.5a6 6 0 1 1-4.8 0Z" fill="'+p+'"/><rect x="10" y="11" width="4" height="12" rx="2" fill="'+p+'"/><circle cx="12" cy="20.6" r="1" fill="'+a+'"/></g>',
+  hops:(p,a,c)=>'<path d="M12 5V1.5"'+lgStroke(a,1.2)+'/><path d="M12 2.5c2-1.6 5-1.6 7 0-2 1.8-5 1.8-7 0Z" fill="'+a+'"/>'+[[12,21.2],[9.4,17.4],[14.6,17.4],[7.8,12.8],[12,13.2],[16.2,12.8],[9.4,8.4],[14.6,8.4]].map(([x,y])=>'<path d="M'+(x-3)+' '+(y-2.6)+'h6v1.8a3 3 0 0 1-6 0Z" fill="'+p+'" stroke="'+c.ground+'" stroke-width=".8"/>').join(''),
+  mug:(p,a)=>'<path d="M15.5 9h3a3 3 0 0 1 3 3v4.5a3 3 0 0 1-3 3h-3"'+lgStroke(p,2.4)+'/><path d="M4 7.5h11.5l-.8 14.2a1.4 1.4 0 0 1-1.4 1.3H6.2a1.4 1.4 0 0 1-1.4-1.3Z" fill="'+p+'"/><path d="M7.4 11v9M11.8 11v9"'+lgStroke(a,1.3)+'/><path d="M3 8.5C2 5.5 4 3.5 6 4c.8-2.2 4-2.8 5.5-.8 1.8-1.2 4.8 0 4.5 2.5 1.6.6 1.4 2.8 0 2.8Z" fill="'+a+'"/>',
+  bottle:(p,a)=>'<path d="M10 1.5h4V6c0 1.5 3 3 3 6.5V22a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9.5C7 9 10 7.5 10 6Z" fill="'+p+'"/><rect x="7" y="13" width="10" height="5.5" fill="'+a+'"/>',
+  can:(p,a)=>'<rect x="6" y="2.5" width="12" height="19.5" rx="2.4" fill="'+p+'"/><path d="M6 9.5c4-2 8 2 12 0v4.5c-4 2-8-2-12 0Z" fill="'+a+'"/><rect x="7.5" y="1.2" width="9" height="1.8" rx=".9" fill="'+p+'"/>',
+  burger:(p,a)=>'<path d="M2.5 10.5a9.5 7.5 0 0 1 19 0Z" fill="'+p+'"/><path d="M2 12.4c2 1.6 3.4-.6 5 .4s3-1 5 0 3.4-1 5 0 3-1.6 5-.4"'+lgStroke(a,2.2)+'/><rect x="2.5" y="14.5" width="19" height="2.8" rx="1.4" fill="'+p+'"/><path d="M3 18.6h18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="'+p+'"/>'+[[8,6.5],[12,5],[16,6.5]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx=".9" ry=".55" fill="'+a+'"/>').join(''),
+  drumstick:(p,a)=>'<g transform="rotate(-40 12 12)"><ellipse cx="12" cy="8.5" rx="6.6" ry="7.6" fill="'+p+'"/><rect x="10.6" y="14.5" width="2.8" height="6" fill="'+a+'"/><circle cx="10.7" cy="21" r="1.9" fill="'+a+'"/><circle cx="13.3" cy="21" r="1.9" fill="'+a+'"/></g>',
+  pizza:(p,a)=>'<path d="M12 22.5 2 5a17 17 0 0 1 20 0Z" fill="'+p+'"/><path d="M3.3 6.3a15.5 15.5 0 0 1 17.4 0"'+lgStroke(a,2.4)+'/>'+[[9,10.2],[14.6,11],[11.9,15.6]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="1.7" fill="'+a+'"/>').join(''),
+  cup:(p,a)=>'<path d="M7.5 2.5c-1 1.5 1 2.5 0 4M11.5 2c-1 1.5 1 2.5 0 4.5M15.5 2.5c-1 1.5 1 2.5 0 4"'+lgStroke(a,1.4)+'/><path d="M3.5 9h14v6.5a7 7 0 0 1-14 0Z" fill="'+p+'"/><path d="M17.5 11H19a2.6 2.6 0 0 1 0 5.2h-2"'+lgStroke(p,1.8)+'/><rect x="1.5" y="21.2" width="18" height="1.6" rx=".8" fill="'+a+'"/>',
+  fish:(p,a)=>'<path d="M1.5 12C5.5 5 14 5 18 12c-4 7-12.5 7-16.5 0Z" fill="'+p+'"/><polygon points="16.5,12 23,6 23,18" fill="'+p+'"/><circle cx="6" cy="11" r="1.4" fill="'+a+'"/><path d="M9.5 8.5c1.2 2 1.2 5 0 7"'+lgStroke(a,1.2)+'/>',
+  crab:(p,a)=>'<path d="M6 7 4.5 11.5M18 7l1.5 4.5M7 17.5 3.5 20M17 17.5l3.5 2.5M6 15 2 15.5M18 15l4 .5"'+lgStroke(p,1.6)+'/><path d="M2 3.5a3 3 0 1 0 6 1l-2.8-.3Z M22 3.5a3 3 0 1 1-6 1l2.8-.3Z" fill="'+p+'"/><ellipse cx="12" cy="14" rx="7.5" ry="5.2" fill="'+p+'"/><circle cx="9.8" cy="10" r="1.1" fill="'+a+'"/><circle cx="14.2" cy="10" r="1.1" fill="'+a+'"/>',
+  hotdog:(p,a)=>'<rect x="1.5" y="8.8" width="21" height="8.6" rx="4.3" fill="'+p+'"/><rect x=".4" y="10.6" width="23.2" height="4.8" rx="2.4" fill="'+a+'"/><path d="M3.5 13c1.2-1.6 2.4 1.6 3.6 0s2.4 1.6 3.6 0 2.4 1.6 3.6 0 2.4 1.6 3.6 0 2.4 1.6 3.6 0"'+lgStroke(p,1)+'/>',
+  bowl:(p,a)=>'<path d="M8 2.5c-1 1.5 1 2.5 0 4M12 2c-1 1.5 1 2.5 0 4.5M16 2.5c-1 1.5 1 2.5 0 4"'+lgStroke(a,1.4)+'/><path d="M1.5 9.5h21a10.5 9.5 0 0 1-21 0Z" fill="'+p+'"/><rect x="1" y="8.2" width="22" height="2.3" rx="1.1" fill="'+a+'"/><rect x="8" y="20" width="8" height="2.5" rx="1" fill="'+p+'"/>',
+  taco:(p,a)=>'<path d="M1 19a11 11 0 0 1 22 0"'+lgStroke(a,3.2,' stroke-dasharray="2.6 1.2" stroke-linecap="butt"')+'/><path d="M2.8 19.5a9.2 9.2 0 0 1 18.4 0Z" fill="'+p+'"/>',
+  tag:(p,a)=>'<path d="M1.8 12.5 11.5 2.8H21.2v9.7l-9.7 9.7Z" fill="'+p+'"/><circle cx="16.4" cy="7.6" r="1.9" fill="'+a+'"/>',
+  house:(p,a)=>'<polygon points="12,1.8 23,11 20,11 20,22 4,22 4,11 1,11" fill="'+p+'"/><rect x="9.5" y="14" width="5" height="8" fill="'+a+'"/>',
+  barn:(p,a)=>'<polygon points="12,1.5 20,6 22,12 22,22 2,22 2,12 4,6" fill="'+p+'"/><rect x="7.5" y="13" width="9" height="9" fill="'+a+'"/><path d="M7.5 13l9 9M16.5 13l-9 9"'+lgStroke(p,1.2)+'/><rect x="10" y="6.5" width="4" height="3.5" fill="'+a+'"/>',
+  chipset:(p,a)=>'<path d="M8 1.5v4M12 1.5v4M16 1.5v4M8 18.5v4M12 18.5v4M16 18.5v4M1.5 8h4M1.5 12h4M1.5 16h4M18.5 8h4M18.5 12h4M18.5 16h4"'+lgStroke(p,1.5)+'/><rect x="5" y="5" width="14" height="14" rx="2" fill="'+p+'"/><rect x="9" y="9" width="6" height="6" rx="1" fill="'+a+'"/>',
+  nodes:(p,a)=>'<path d="M5 6 12 12 19 6M12 12v8M5 6h14"'+lgStroke(a,1.6)+'/>'+[[5,6,3],[19,6,3],[12,12,3.4],[12,20,2.6]].map(([x,y,r])=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+p+'"/>').join(''),
+  helix:(p,a)=>'<path d="M7 1.5c0 5.5 10 5.5 10 10.5S7 17 7 22.5"'+lgStroke(p,2.2)+'/><path d="M17 1.5c0 5.5-10 5.5-10 10.5s10 5 10 10.5"'+lgStroke(a,2.2)+'/><path d="M9 4.5h6M9 19.5h6M10.8 9h2.4M10.8 15h2.4"'+lgStroke(p,1.3)+'/>',
+  pixels:(p,a)=>[[2,14],[8,14],[14,14],[8,8],[14,8],[14,2]].map(([x,y],i)=>'<rect x="'+x+'" y="'+y+'" width="5.6" height="5.6" rx=".6" fill="'+(i===5?a:p)+'"/>').join('')+'<rect x="2" y="20" width="20" height="2.4" fill="'+p+'"/>',
+  card:(p,a)=>'<rect x="1.5" y="4.5" width="21" height="15" rx="2.5" fill="'+p+'"/><rect x="1.5" y="8" width="21" height="3" fill="'+a+'"/><rect x="4" y="13.5" width="4.6" height="3.3" rx=".7" fill="'+a+'"/>',
+  tap:(p,a)=>[[5,p],[9.5,a],[14,p],[18.5,a]].map(([x,c],i)=>'<path d="M'+x+' '+(9-i*2)+'a'+(4+i*3)+' '+(4+i*3)+' 0 0 1 0 '+(6+i*4)+'"'+lgStroke(c,2.2)+'/>').join(''),
+  dollar:(p,a,c)=>'<circle cx="12" cy="12" r="11" fill="'+p+'"/><circle cx="12" cy="12" r="8.6"'+lgStroke(a,1.1)+'/><text x="12" y="17.6" text-anchor="middle" font-size="15.5" font-weight="900" font-family="'+LOGO_TYPE.heavy.f+'" fill="'+a+'">$</text>',
+  cross:(p,a)=>'<circle cx="12" cy="12" r="11"'+lgStroke(a,1.4)+'/><path d="M9.3 3.5h5.4v5.8h5.8v5.4h-5.8v5.8H9.3v-5.8H3.5V9.3h5.8Z" fill="'+p+'"/>',
+  pulse:(p,a)=>'<rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="'+p+'"/><path d="M3.5 12.5H8l2-5.5 3.2 10.5 2.1-5h5.2"'+lgStroke(a,2)+'/>',
+  heart:(p,a)=>'<path d="M12 21.5C5 16.5 1.5 12.5 1.5 8.2A5.3 5.3 0 0 1 12 5.6a5.3 5.3 0 0 1 10.5 2.6c0 4.3-3.5 8.3-10.5 13.3Z" fill="'+p+'"/><path d="M4 11h4.2l1.6-3 2.6 6 1.8-3H20"'+lgStroke(a,1.6)+'/>',
+  tooth:(p,a)=>'<path d="M6.5 2.5c2 0 3.4 1.3 5.5 1.3S15.5 2.5 17.5 2.5c3 0 4.8 2.6 4 6.5-.6 3-2 4.3-2.4 7.5-.4 3-1 5.5-2.6 5.5-2.2 0-2-6.4-4.5-6.4S9.7 22 7.5 22c-1.6 0-2.2-2.5-2.6-5.5C4.5 13.3 3.1 12 2.5 9c-.8-3.9 1-6.5 4-6.5Z" fill="'+p+'"/><path d="M15.8 5.4c1.7.2 2.8 1.4 2.8 3.3"'+lgStroke(a,1.4)+'/>',
+  box:(p,a)=>'<polygon points="12,1.5 22,6.5 12,11.5 2,6.5" fill="'+a+'"/><polygon points="2,6.5 12,11.5 12,22.5 2,17.5" fill="'+p+'"/><polygon points="22,6.5 12,11.5 12,22.5 22,17.5" fill="'+p+'" opacity=".78"/><path d="M7 4 17 9v4"'+lgStroke('#fff',1.4)+'/>',
+  arrows:(p,a)=>'<polygon points="1.5,4 10.5,12 1.5,20 1.5,15 5,12 1.5,9" fill="'+a+'"/><polygon points="9,4 22.5,12 9,20 9,15 14,12 9,9" fill="'+p+'"/>',
+  palm:(p,a)=>'<path d="M12.5 22.5c.5-5 .5-9-1-13"'+lgStroke(p,2.2)+'/><path d="M11.5 9.5C9 5 5 4.5 1.5 6.5c3.5-.2 6 .8 10 3ZM11.5 9.5C14 5 18 4.5 22.5 6.5c-3.5-.2-6.5.8-11 3ZM11.5 9.5C10.5 5 12 2.5 15 1.5c-1.5 2-2.5 4.5-3.5 8ZM11.5 9.5C7 9 4 11 3 14.5 5.5 12 8 11 11.5 9.5ZM11.5 9.5c4.5-.5 7.5 1.5 8.5 5-2.5-2.5-5-3.5-8.5-5Z" fill="'+a+'"/><rect x="2" y="21.5" width="20" height="1.6" rx=".8" fill="'+p+'"/>',
+  play:(p,a)=>'<circle cx="12" cy="12" r="11" fill="'+p+'"/><polygon points="9.5,6.5 18,12 9.5,17.5" fill="'+a+'"/>',
+  mic:(p,a)=>'<rect x="8.3" y="1.5" width="7.4" height="12.5" rx="3.7" fill="'+p+'"/><path d="M10 5.5h4M10 8h4"'+lgStroke(a,1.1)+'/><path d="M4.8 10.5a7.2 7.2 0 0 0 14.4 0"'+lgStroke(a,2)+'/><path d="M12 17.8v4.2M8 22.3h8"'+lgStroke(p,2)+'/>',
+  screen:(p,a)=>'<rect x="1.5" y="3" width="21" height="14.5" rx="2" fill="'+p+'"/><rect x="3.5" y="5" width="17" height="10.5" rx="1" fill="'+a+'"/><path d="M8 22h8M12 17.5V22"'+lgStroke(p,2)+'/>',
+  scales:(p,a)=>'<path d="M12 2.5v18.5M6.5 21h11M3.5 6.5h17M5 6.5 2.2 13.5M5 6.5l2.8 7M19 6.5l-2.8 7M19 6.5l2.8 7"'+lgStroke(p,1.6)+'/><path d="M1.2 13.5h7.6a3.8 3 0 0 1-7.6 0ZM15.2 13.5h7.6a3.8 3 0 0 1-7.6 0Z" fill="'+a+'"/><circle cx="12" cy="3.2" r="1.6" fill="'+a+'"/>',
+  arch:(p,a)=>'<path d="M3 22.5C3 9 7 2.5 12 2.5S21 9 21 22.5h-3.6C17.4 11 15 6.4 12 6.4S6.6 11 6.6 22.5Z" fill="'+p+'"/><rect x="1" y="21.6" width="22" height="1.6" fill="'+a+'"/>',
+  letter:(p,a,c)=>'<text x="12" y="'+(12+c.size*.36)+'" text-anchor="middle" font-size="'+c.size+'" font-weight="'+c.w+'"'+(c.it?' font-style="italic"':'')+' font-family="'+c.f+'" fill="'+p+'">'+esc(c.letter)+'</text><rect x="5" y="21" width="14" height="1.8" fill="'+a+'"/>',
+  monogram:(p,a,c)=>'<rect x="1" y="1" width="22" height="22"'+lgStroke(a,1.2,' stroke-linecap="butt" stroke-linejoin="miter"')+'/><text x="12" y="'+(12+c.msize*.36)+'" text-anchor="middle" font-size="'+c.msize+'" font-weight="700" font-family="'+LOGO_TYPE.serif.f+'" fill="'+p+'"'+(c.mono.length>2?' textLength="18" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(c.mono)+'</text>'
+};
+// Lettering: font stacks that are on most machines, and roughly how wide a letter runs in each (capitals, lower
+// case), so a name can be sized to fit its space.
+const LOGO_TYPE={
+  serif:{f:"Georgia,'Times New Roman',serif",uw:.74,lw:.5},
+  didone:{f:"Didot,'Bodoni 72','Bodoni MT',Georgia,serif",uw:.74,lw:.48},
+  sans:{f:"'Helvetica Neue',Helvetica,Arial,sans-serif",uw:.7,lw:.55},
+  geo:{f:"Futura,'Century Gothic','Avenir Next',Avenir,'Trebuchet MS',sans-serif",uw:.72,lw:.56},
+  heavy:{f:"'Arial Black','Helvetica Neue',Arial,sans-serif",uw:.84,lw:.7},
+  cond:{f:"Impact,Haettenschweiler,'Arial Narrow Bold','Franklin Gothic Medium',sans-serif",uw:.52,lw:.47},
+  slab:{f:"Rockwell,'Rockwell Nova','Roboto Slab',Arvo,Georgia,serif",uw:.74,lw:.58},
+  round:{f:"'Arial Rounded MT Bold','Varela Round',Nunito,'Trebuchet MS',sans-serif",uw:.74,lw:.6}
+};
+// A line of business: its color pairs [body, accent], the lettering it uses ([type, weight, italic, case, tracking]),
+// its layouts, the frames its mark sits in, and the symbols it falls back on when the name has no motif.
+const LOGO_STYLES={
+  bank:{pal:[['#0b2d5b','#c8a24a'],['#12452f','#b8975a'],['#6d1a2a','#c9a96e'],['#23395b','#4f93cf'],['#0f4c5c','#d9a441'],['#1d3f8f','#7fa7e0'],['#1a1a1a','#b08d57'],['#1f6b45','#8cc47a']],
+    type:[['serif',400,0,'upper',2.2],['serif',700,0,'title',0],['sans',600,0,'upper',1.2]],lay:['lockup','word','stack','lockup'],frame:['none','circle','ring','square'],sym:['columns','keystone','letter','compass']},
+  insurance:{pal:[['#003a70','#e3a400'],['#00704a','#8cc63f'],['#c8102e','#1d2a44'],['#1b5e93','#f2a900'],['#4b2e83','#ffb81c'],['#00594f','#ff8f1c'],['#22313f','#e94b3c'],['#0062a8','#79c4e8']],
+    type:[['sans',700,0,'title',0],['serif',700,0,'title',0],['geo',600,0,'upper',1.4]],lay:['lockup','stack','word'],frame:['none','circle','square'],sym:['umbrella','shield','letter']},
+  airline:{pal:[['#002f6c','#e31837'],['#0067b1','#ffc72c'],['#1b365d','#6cace4'],['#8b1e3f','#f2b134'],['#00788a','#f9a03f'],['#3c1053','#e4002b'],['#102a43','#33b5e5'],['#d3122a','#0f1e3d']],
+    type:[['sans',700,1,'upper',1],['geo',500,0,'upper',3.2],['heavy',900,1,'title',0]],lay:['lockup','word','plate'],frame:['none','tail','circle'],sym:['plane','tail','globe']},
+  telecom:{pal:[['#e20074','#2b2b2b'],['#6a1b9a','#00b8f0'],['#00a3e0','#1d1d1b'],['#ff5f00','#2a2a2a'],['#0033a0','#00b2a9'],['#c8102e','#2a2a2a'],['#009639','#0b2a4a'],['#5b2c83','#f0b323']],
+    type:[['geo',600,0,'lower',0],['sans',700,0,'lower',-.3],['round',700,0,'lower',0]],lay:['lockup','word','plate'],frame:['none','circle','square'],sym:['signal','globe','broadcast']},
+  sportsbook:{pal:[['#0b0f1a','#39e639'],['#1a0b2e','#ffd400'],['#0d1b2a','#ff3c38'],['#111111','#00d9f5'],['#00332a','#b6f000'],['#2b0a3d','#ff2fa0']],
+    type:[['heavy',900,1,'upper',0],['cond',400,1,'upper',1]],lay:['plate','lockup','word'],frame:['square','circle','none'],sym:['dice','chip','burst','horseshoe']},
+  crypto:{pal:[['#0d0d2b','#f7931a'],['#101820','#00d1b2'],['#1b1340','#9f7aea'],['#002b36','#2ee6a0'],['#14151a','#5b8cff']],
+    type:[['geo',700,0,'lower',0],['sans',800,0,'upper',2]],lay:['plate','lockup','word'],frame:['none','square','circle'],sym:['coin','hexblock','cube']},
+  energy:{pal:[['#0f4c81','#f2c14e'],['#1e5631','#8cc800'],['#c8102e','#ffd100'],['#d97706','#1f2937'],['#003865','#7ac143'],['#5c2d91','#ffb81c'],['#00539b','#ef3340'],['#1f2a37','#f97316']],
+    type:[['sans',800,0,'upper',.6],['geo',600,0,'title',0],['heavy',900,0,'upper',0]],lay:['lockup','word','stack'],frame:['none','circle','square'],sym:['bolt','drop','sun']},
+  grocery:{pal:[['#c8102e','#2e7d32'],['#1b7a3e','#f4b400'],['#e35205','#4a7c2a'],['#00843d','#ffd100'],['#a6192e','#f2a900'],['#2d6a4f','#e76f51']],
+    type:[['round',700,0,'title',0],['serif',700,1,'title',0],['heavy',900,0,'title',0]],lay:['oval','lockup','stack'],frame:['circle','none','square'],sym:['cart','basket','leaf']},
+  auto:{pal:[['#111111','#c8102e'],['#1c2b39','#8d99a6'],['#00205b','#a2aaad'],['#b5121b','#1c1c1c'],['#003da5','#ffcc00'],['#0a0a0a','#ff6b00'],['#2f3640','#00a8e8'],['#5a0f14','#c9a227']],
+    type:[['heavy',900,1,'upper',0],['sans',700,0,'upper',3],['cond',400,0,'upper',1.5]],lay:['plate','oval','lockup','word'],frame:['none','circle','shield'],sym:['car','gear','tire','wrench']},
+  beer:{pal:[['#7a1f1f','#d4a537'],['#0b3d2e','#e6b34a'],['#1a2a4f','#c41e3a'],['#4a2c13','#e0a92e'],['#00205b','#8ec3ee'],['#2c1810','#cc5500']],
+    type:[['serif',700,0,'upper',1],['slab',700,0,'upper',.5],['cond',400,0,'upper',1.5]],lay:['oval','badge','stack'],frame:['circle','shield','none'],sym:['hops','mug','wheat']},
+  beverage:{pal:[['#e4002b','#ffc72c'],['#0057b8','#7fd3f7'],['#111111','#a4e700'],['#ff6a13','#1f1f1f'],['#6a0dad','#ff2fa0']],
+    type:[['heavy',900,1,'lower',0],['round',700,0,'title',0],['cond',400,1,'upper',1]],lay:['word','oval','plate'],frame:['none','circle','square'],sym:['bottle','can','drop']},
+  restaurant:{pal:[['#c8102e','#ffc72c'],['#da291c','#27251f'],['#e35205','#5b2c06'],['#006341','#f2a900'],['#7b2d26','#f2c14e'],['#d62e2e','#1e3a5f'],['#3b1f0e','#e8a33d'],['#0072ce','#f5a623'],['#6f4e37','#e6c08f']],
+    type:[['heavy',900,0,'title',0],['round',700,0,'title',0],['slab',700,0,'upper',.5],['serif',700,1,'title',0]],lay:['oval','badge','plate','lockup'],frame:['circle','none','square'],sym:['flame','burger','cup']},
+  retail:{pal:[['#0046be','#ffe000'],['#f96302','#333333'],['#e31837','#003da5'],['#00a3ad','#ffb500'],['#4b2e83','#ffcd00'],['#1a1a1a','#c5a572'],['#2e5e4e','#e8c07d']],
+    type:[['heavy',900,0,'upper',0],['serif',400,0,'title',0],['geo',600,0,'lower',0]],lay:['word','plate','lockup'],frame:['square','none','circle'],sym:['tag','house','barn']},
+  tech:{pal:[['#1e40af','#38bdf8'],['#7c3aed','#22d3ee'],['#0f172a','#f97316'],['#047857','#34d399'],['#db2777','#0f172a'],['#2563eb','#f59e0b'],['#111827','#6366f1']],
+    type:[['geo',500,0,'lower',0],['sans',700,0,'lower',-.4],['geo',600,0,'upper',3]],lay:['lockup','word'],frame:['none','square','circle'],sym:['chipset','nodes','grid','cube']},
+  payments:{pal:[['#1a1f71','#f7b600'],['#00754a','#c9a227'],['#6b21a8','#f472b6'],['#0e7490','#fbbf24'],['#111111','#d4af37'],['#e11d48','#1e1b4b']],
+    type:[['geo',700,0,'lower',0],['sans',700,0,'title',0],['serif',400,0,'upper',3]],lay:['word','lockup','plate'],frame:['none','square','circle'],sym:['card','tap','letter']},
+  lending:{pal:[['#00843d','#ffd100'],['#e4002b','#ffd100'],['#ff6600','#003366'],['#0055a5','#ff3b30'],['#1b1b1b','#f5c400'],['#6a1b9a','#ffd600']],
+    type:[['heavy',900,1,'title',0],['heavy',900,0,'upper',0]],lay:['plate','word','lockup'],frame:['circle','none','square'],sym:['dollar','coin','bolt']},
+  health:{pal:[['#0067a0','#7ac143'],['#00857c','#7fc8be'],['#5c2d91','#00a3e0'],['#d50032','#2c2a29'],['#1d4f91','#e87722'],['#0f766e','#5eead4'],['#3f51b5','#80cbc4']],
+    type:[['sans',600,0,'title',0],['geo',500,0,'title',0],['serif',400,0,'title',0]],lay:['lockup','stack','word'],frame:['none','circle','square'],sym:['cross','pulse','heart']},
+  logistics:{pal:[['#1f3b73','#f26722'],['#b31b1b','#222222'],['#00467f','#a5cd39'],['#2b2b2b','#ffcc00'],['#005a70','#f4a300'],['#6d1e21','#d9c38c']],
+    type:[['heavy',900,1,'upper',0],['cond',400,0,'upper',1.5],['sans',800,0,'upper',.5]],lay:['plate','lockup','word'],frame:['none','square','circle'],sym:['box','arrows','globe']},
+  casino:{pal:[['#0a0a0a','#d4af37'],['#4b0d2b','#e5c07b'],['#0b1f4b','#c9a227'],['#1d0b36','#f5d06f'],['#062b1f','#d4af37'],['#7a0019','#f3d27a']],
+    type:[['didone',400,0,'upper',3.2],['serif',700,0,'upper',2]],lay:['stack','plate','word'],frame:['none','circle','ring'],sym:['chip','spade','crown','gem']},
+  media:{pal:[['#111827','#ef4444'],['#1e1b4b','#a78bfa'],['#0369a1','#fde047'],['#be123c','#0f172a'],['#0f766e','#fbbf24'],['#ea580c','#1f2937']],
+    type:[['heavy',900,0,'lower',-.5],['geo',700,0,'upper',2],['sans',800,0,'lower',-.4]],lay:['lockup','plate','word'],frame:['none','square','circle'],sym:['play','broadcast','mic','screen']},
+  tobacco:{pal:[['#7a1f1f','#d6b36a'],['#3b2a1a','#c8102e']],
+    type:[['serif',700,0,'upper',2],['slab',700,0,'upper',1]],lay:['badge','stack'],frame:['shield','circle'],sym:['leaf','shield']},
+  law:{pal:[['#0b1f3a','#c9a227'],['#1c1c1c','#d4af37'],['#5a0f1b','#c9a227'],['#0d3b66','#f4d35e'],['#14213d','#fca311'],['#2f2f2f','#b22222']],
+    type:[['serif',700,0,'upper',1],['heavy',900,0,'upper',0],['didone',400,0,'upper',1.5]],lay:['billboard','lawlock'],frame:['none'],sym:['monogram','scales','columns']}
+};
+// Symbols a name calls for, checked in order (food first, so a Palace that sells pierogi gets a bowl). Where two
+// companies in one business share a motif, the second takes the motif's next form.
+const LOGO_MOTIFS=[
+  [/burger|tenderloin/,['burger']],[/chicken|wing|cluck/,['drumstick']],[/taco|cantina/,['taco']],[/pizza|slice|deep dish/,['pizza']],
+  [/coffee|cortadito|roaster/,['cup']],[/clam|crab|sponge/,['crab']],[/seafood|quahog|orca|bluefin/,['fish']],[/coney|half smoke|kielbasa|wit wiz/,['hotdog']],[/bbq|smoke|pit |grill/,['flame']],
+  [/chili|hotdish|pierogi/,['bowl']],[/buffet|neon/,['burst']],[/dairy|curd/,['cheese']],
+  [/bakery|sourdough|harvest|prairie|wheat/,['wheat']],[/\bhop|brew/,['hops','mug']],[/kettle|lager/,['mug','hops']],[/arch city/,['arch']],
+  [/dental/,['tooth']],[/bio/,['helix']],[/ ai\b|loop/,['nodes']],[/software|systems/,['chipset']],[/podcast/,['mic']],[/radio/,['broadcast']],[/cable/,['screen']],
+  [/stream/,['play']],[/\brail|express|overland/,['arrows']],[/box|parcel|courier|delivery/,['box']],[/title loan/,['car']],[/tire|tread/,['tire']],
+  [/glass|collision|body/,['wrench','car']],[/hammer|nail|hardware/,['wrench']],[/barn/,['barn']],[/mattress|sleep/,['cloud']],[/furniture/,['house']],
+  [/hollywood/,['star4']],[/horse|corral|mule|lucky|stampede/,['horseshoe']],[/moon|crescent/,['moon']],[/north|polar|lodestar|altair|star(?!board)|galaxy/,['star4','star5','burst']],
+  [/summit|ridge|peak|altitude|mesa|allegheny|copper state/,['mountain']],[/frost|glacier|snow/,['snowflake','mountain']],
+  [/oak|wood|longleaf|pine|leaf/,['tree','pine','leaf']],[/tallgrass|larkspur|magnolia|thistle|bramble|green|marigold|mile marker/,['leaf','wheat']],
+  [/\bport|starboard|pier|anchor|wayfarer/,['anchor']],[/signal|beacon|relay|wavelength/,['signal']],
+  [/river|water|wave|tide|bay|gulf|lake|harbor|fathom|shore|pools/,['wave']],[/sun|helio|bright|sunset/,['sun','sunrise']],
+  [/crown|royal|king|palace/,['crown']],[/bird|kestrel|cardinal|pelican|contrail|skyway|swift|hopper/,['bird']],
+  [/hot streak|fire|flame|red rock|redrock|red mesa/,['flame']],[/volt|power|kick|rampage|fast|quick|zing|pronto|rocket/,['bolt']],
+  [/keystone|vault|key/,['keystone']],[/iron|granite|clad/,['shield']],[/gold|gem|jewel|gilded|diamond/,['gem']],
+  [/grid|lattice|block|stack/,['grid','layers','cube']],[/pixel/,['pixels']],[/cloud|nimbus|sky/,['cloud']],
+  [/point|meridian|compass|pilot|trinity/,['compass']],[/paradise|palm|resort|dune/,['palm']],[/coin|penny|cash|buck|fifty|pay/,['coin','dollar']]
+];
+// The generic word at the end of a name, set apart under or beside the name the way real marks do it.
+const LOGO_TAILS=['Attorneys at Law','Injury Attorneys','Injury Lawyers','Accident Lawyers','Accident Law','Injury Law','Law Group','Law',
+  'Credit Union','Savings Bank','Bank','Savings','Trust','Financial','Wealth','Federal','Insurance','Mutual','Life','Airlines','Airways','Air',
+  'Communications','Wireless','Telecom','Mobile','Sportsbook','Bets','Bet','Exchange','Gas & Electric','Oil & Gas','Petroleum','Power','Energy','Solar','Oil',
+  'Markets','Foods','Grocers','Dairy','Bakery','Kielbasa','Motor Co.','Automotive','Motors','Trucks','Tire','Used Cars','Auto Glass','Auto Body','Auto Mall','Auto Group','Collision',
+  'Pale Ale','Lager','Brewing','Brewery','Light','Cola','Spring Water','Burgers','Chicken','Fried Chicken','Hot Chicken','BBQ','Pit BBQ','Seafood','Coffee Co.','Coffee Roasters','Coffee',
+  'Clam Shack','Wing Shack','Shack','Grill','Buffet','Steaks','Hut','Chili House','Famous Slice','Home Centers','Mattress','Outlet','Jewelers','Furniture Gallery','Furniture','Hardware','Outfitters','Pools',
+  'Cloud','Software','Systems','AI','Bio-Tech','Credit','Card','Title Loans','Loans','Pawn','Health Partners','Health','Medical','Orthopedics','Dental','Physical Therapy','Cosmetic Surgery',
+  'Express Freight','Freight','Delivery','Rail','Shipping','Couriers','Casino Resort','Casinos','Casino','Hotel','Inns','Resorts','Streaming','Cable','Radio','Sports Network','Podcast Network','Cigarettes','Tobacco'];
+const lgHash=s=>{let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h;};
+const lgOnBody=new Set(['play','dice','pulse','dollar','card','screen','chipset','chip','tire','globe','coin','gear','grid','pixels','cube','box','layers','bottle','can','car','letter']);
+const lgContrast=(x,y)=>{const [h,l]=[lgLum(x),lgLum(y)].sort((u,v)=>v-u);return (h+.05)/(l+.05);};
+const lgLum=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+const lgCase=(s,c)=>c==='upper'?s.toUpperCase():c==='lower'?s.toLowerCase():s;
+// One company's design, worked out once: symbol, colors, lettering, layout, frame and the words.
+const logoDesigns=new Map();
+function logoDesign(company){
+  if(logoDesigns.has(company))return logoDesigns.get(company);
+  const x=sponsorOf(company)??{company,category:'retail',size:'mid',markets:[],reputation:'neutral'};
+  const St=LOGO_STYLES[x.category]??LOGO_STYLES.retail,peers=SPONSOR_POOL.filter(y=>y.category===x.category);
+  const k=Math.max(0,peers.findIndex(y=>y.company===company)),h=lgHash(company),lower=company.toLowerCase();
+  // The motif: the first one the name calls for; a peer earlier in the line of business with the same motif pushes
+  // this one to the motif's next form.
+  const motifOf=name=>LOGO_MOTIFS.find(([re])=>re.test(name.toLowerCase()));
+  const m=motifOf(company),same=m?peers.slice(0,k).filter(y=>motifOf(y.company)===m).length:0;
+  let sym=m?m[1][same%m[1].length]:St.sym[k%St.sym.length];
+  if(x.category==='law')sym=St.sym[k%St.sym.length];
+  const tail=LOGO_TAILS.find(t=>company.endsWith(' '+t)&&company.length>t.length+2);
+  const main=(tail?company.slice(0,-tail.length-1):company).replace(/,$/,'');
+  const nl=St.lay.length,local=x.size==='local';
+  let lay=St.lay[k%nl];
+  if(local&&['restaurant','grocery','auto','beer','retail'].includes(x.category)&&k%3!==2)lay=k%2?'badge':'oval';
+  const T=St.type[(k+Math.floor(k/nl))%St.type.length];
+  // Colors: the next pair no earlier company in the business already wears with this symbol and layout.
+  const before=peers.slice(0,k).map(y=>logoDesign(y.company)),np=St.pal.length;
+  let pi=(k*3+(h&1))%np;
+  for(let i=0;i<np*nl&&before.some(B=>B.sym===sym&&B.lay===lay&&B.pal===St.pal[pi]);i++){pi=(pi+1)%np;if(i%np===np-1)lay=St.lay[(St.lay.indexOf(lay)+1)%nl];}
+  const pal=St.pal[pi];
+  const frame=St.frame[(k+Math.floor(k/2))%St.frame.length];
+  const words=main.split(/[\s-]+/).filter(w=>/^[A-Za-z]/.test(w)&&!/^(of|the|and|at)$/i.test(w));
+  const amp=main.includes('&')?main.split('&').map(s=>s.trim()[0]).join('&'):null;
+  const D={x,sym,main,tail:tail??'',lay,T,pal,frame,k,h,local,
+    mono:amp??(words.length>1?words.slice(0,3).map(w=>w[0]).join(''):main[0]).toUpperCase(),
+    year:1905+h%85,market:(x.markets[0]??'').split('-').join(' ').toUpperCase()};
+  logoDesigns.set(company,D);
+  return D;
+}
+// A line of text sized to fit: at most `max` high, shrunk to fit `w`, squeezed only past the smallest size.
+function lgText(s,{x,y,w,max,min=7,t,weight,italic,ls=0,fill,anchor='start',kase='title'}){
+  const L=LOGO_TYPE[t],txt=lgCase(s,kase),n=[...txt].length;
+  const caps=kase==='upper'?n:txt.replace(/[^A-Z]/g,'').length,per=(caps*L.uw+(n-caps)*L.lw)*(weight>=800&&t!=='heavy'?1.06:1);
+  let size=Math.min(max,w/(per+ls/max*n*.9));size=Math.max(size,min);
+  const est=size*per+ls*n,squeeze=est>w*.7?' textLength="'+lgN(Math.min(est,w))+'" lengthAdjust="spacingAndGlyphs"':'';
+  return '<text x="'+lgN(x)+'" y="'+lgN(y)+'" font-family="'+L.f+'" font-size="'+lgN(size)+'" font-weight="'+weight+'"'+(italic?' font-style="italic"':'')+(ls?' letter-spacing="'+ls+'"':'')+
+    ' text-anchor="'+anchor+'" fill="'+fill+'"'+squeeze+'>'+esc(txt)+'</text>';
+}
+// The symbol at (x,y), s across. On a dark ground (rev) the body turns white.
+function lgSymbol(D,x,y,s,{rev=false,frame=D.frame}={}){
+  const [p,a]=D.pal,c={ground:rev||frame!=='none'&&frame!=='ring'?p:'#fff',letter:D.main[0].toUpperCase(),size:19,w:D.T[1]>=700?800:700,f:LOGO_TYPE[D.T[0]==='serif'||D.T[0]==='didone'?'serif':'sans'].f,it:D.T[2],mono:D.mono,msize:D.mono.length>2?9:D.mono.length>1?11:15};
+  const g=LOGO_GLYPHS[D.sym]??LOGO_GLYPHS.star5,place=(inner,pad)=>'<g transform="translate('+lgN(x+s*pad)+' '+lgN(y+s*pad)+') scale('+lgN(s*(1-2*pad)/24)+')">'+inner+'</g>';
+  const aOn=bg=>lgContrast(a,bg)>=2?a:lgOnBody.has(D.sym)?bg:'#fff';
+  if(rev)return place(g('#fff',aOn(p),c),.04);
+  if(frame==='none')return place(g(p,a,c),0);
+  const r=s/2,cx=x+r,cy=y+r;
+  if(frame==='circle')return '<circle cx="'+lgN(cx)+'" cy="'+lgN(cy)+'" r="'+lgN(r)+'" fill="'+p+'"/>'+place(g('#fff',aOn(p),c),.2);
+  if(frame==='ring')return '<circle cx="'+lgN(cx)+'" cy="'+lgN(cy)+'" r="'+lgN(r-1)+'"'+lgStroke(p,Math.max(1.2,s/30))+'/><circle cx="'+lgN(cx)+'" cy="'+lgN(cy)+'" r="'+lgN(r-s*.1)+'"'+lgStroke(a,Math.max(.6,s/70))+'/>'+place(g(p,a,c),.22);
+  if(frame==='square')return '<rect x="'+lgN(x)+'" y="'+lgN(y)+'" width="'+lgN(s)+'" height="'+lgN(s)+'" rx="'+lgN(s*.2)+'" fill="'+p+'"/>'+place(g('#fff',aOn(p),c),.18);
+  if(frame==='shield')return '<path d="M'+lgN(cx)+' '+lgN(y)+'l'+lgN(r*.92)+' '+lgN(s*.13)+'v'+lgN(s*.34)+'c0 '+lgN(s*.27)+' '+lgN(-r*.4)+' '+lgN(s*.42)+' '+lgN(-r*.92)+' '+lgN(s*.53)+'c'+lgN(-r*.52)+' '+lgN(-s*.11)+' '+lgN(-r*.92)+' '+lgN(-s*.26)+' '+lgN(-r*.92)+' '+lgN(-s*.53)+'v'+lgN(-s*.34)+'Z" fill="'+p+'"/>'+place(g('#fff',aOn(p),c),.24);
+  if(frame==='tail')return '<path d="M'+lgN(x+s*.08)+' '+lgN(y+s)+'L'+lgN(x+s*.5)+' '+lgN(y)+'H'+lgN(x+s*.92)+'L'+lgN(x+s*.7)+' '+lgN(y+s)+'Z" fill="'+p+'"/>'+place(g('#fff',aOn(p),c),.26);
+  return place(g(p,a,c),0);
+}
+// The small words: the generic tail, or for a hometown business its town and year.
+const lgSub=D=>D.tail?D.tail.toUpperCase():D.local&&D.market?D.market:'';
+function logoFull(D){
+  const [p,a]=D.pal,[t,weight,italic,kase,ls]=D.T,W=240,H=72,sub=lgSub(D),aInk=lgLum(a)>.45?p:a;
+  const name=o=>lgText(D.main,{t,weight,italic,kase,ls,...o}),small=(s,o)=>lgText(s,{t:t==='cond'?'sans':t,weight:t==='heavy'?800:600,italic:false,kase:'upper',ls:2,max:10,min:6,...o});
+  switch(D.lay){
+    case 'word':return name({x:W/2,y:sub?40:46,w:224,max:34,fill:p,anchor:'middle'})+
+      (sub?'<rect x="20" y="56" width="40" height="1.6" fill="'+a+'"/><rect x="180" y="56" width="40" height="1.6" fill="'+a+'"/>'+small(sub,{x:W/2,y:60.5,w:110,fill:aInk,anchor:'middle'}):'<rect x="'+(W/2-30)+'" y="56" width="60" height="3" rx="1.5" fill="'+a+'"/>');
+    case 'stack':return lgSymbol(D,W/2-15,2,30)+name({x:W/2,y:sub?55:60,w:220,max:20,fill:p,anchor:'middle'})+(sub?small(sub,{x:W/2,y:68,w:200,max:8,fill:aInk,anchor:'middle'}):'');
+    case 'plate':return '<rect x="1" y="1" width="'+(W-2)+'" height="'+(H-2)+'" rx="10" fill="'+p+'"/>'+lgSymbol(D,14,14,44,{rev:true})+
+      name({x:70,y:sub?42:47,w:158,max:28,fill:'#fff'})+(sub?small(sub,{x:71,y:57,w:150,fill:lgLum(a)>.08?a:'#fff'}):'');
+    case 'oval':return '<ellipse cx="'+W/2+'" cy="'+H/2+'" rx="'+(W/2-2)+'" ry="'+(H/2-2)+'" fill="'+p+'"/><ellipse cx="'+W/2+'" cy="'+H/2+'" rx="'+(W/2-6)+'" ry="'+(H/2-6)+'"'+lgStroke(lgLum(a)>.08?a:'#fff',1.6)+'/>'+
+      name({x:W/2,y:sub?40:44,w:170,max:26,fill:'#fff',anchor:'middle'})+(sub?small(sub,{x:W/2,y:54,w:120,max:9,fill:lgLum(a)>.08?a:'#fff',anchor:'middle'}):'');
+    case 'badge':{const top=D.local?'SINCE '+D.year:'EST. '+D.year;
+      return '<rect x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="6" fill="#fff" stroke="'+p+'" stroke-width="2.5"/><rect x="6" y="6" width="'+(W-12)+'" height="'+(H-12)+'" rx="3"'+lgStroke(p,.8)+'/>'+
+        lgSymbol(D,12,14,36,{frame:'none'})+small(top,{x:56,y:20,w:120,max:8,fill:aInk})+name({x:56,y:sub?44:50,w:172,max:24,fill:p})+
+        (sub?'<rect x="56" y="50" width="'+Math.min(172,sub.length*7.4+14)+'" height="13" fill="'+(lgLum(a)>.45?p:a)+'"/>'+small(sub,{x:63,y:59.8,w:Math.min(160,sub.length*7.4),max:8.5,fill:'#fff'}):'');}
+    case 'billboard':return name({x:6,y:36,w:228,max:30,fill:p})+'<rect x="6" y="44" width="228" height="20" fill="'+a+'"/>'+
+      small(sub||'ATTORNEYS',{x:W/2,y:58.5,w:200,max:12,fill:lgLum(a)>.45?p:'#fff',anchor:'middle'});
+    case 'lawlock':return lgSymbol(D,6,10,52,{frame:'none'})+name({x:68,y:sub?38:44,w:166,max:22,fill:p})+(sub?'<rect x="68" y="46" width="166" height="1.2" fill="'+a+'"/>'+small(sub,{x:68,y:60,w:166,fill:aInk}):'');
+    default:return lgSymbol(D,6,8,56)+name({x:72,y:sub?40:46,w:160,max:28,fill:p})+(sub?small(sub,{x:73,y:57,w:150,fill:aInk}):'');
+  }
+}
+function logoMark(D){
+  const [p,a]=D.pal;
+  if(D.x.category==='law'||D.sym==='monogram')return '<rect x="2" y="2" width="68" height="68" fill="'+p+'"/>'+lgSymbol({...D,pal:['#fff',a]},10,10,52,{frame:'none'});
+  return lgSymbol(D,4,4,64,{frame:D.frame==='none'?'circle':D.frame});
+}
+function logoPatch(D){
+  const [p,a]=D.pal,[t,weight,italic,kase,ls]=D.T,word=D.main.length>12?D.main.split(/\s+/)[0]:D.main;
+  return '<rect x="1" y="1" width="114" height="52" rx="5" fill="#fff" stroke="'+p+'" stroke-width="2"/>'+lgSymbol(D,7,9,36,{frame:D.frame==='none'?'circle':D.frame})+
+    lgText(word,{x:49,y:33,w:60,max:20,min:6,t,weight:Math.max(weight,600),italic,kase,ls:0,fill:p});
+}
+// A sponsor's logo as an SVG element: hand-drawn art where there is some, the drawn logo otherwise.
+// The logo's markup alone, in its variant's box, to draw inside another SVG (the jersey patch).
+const sponsorLogoBody=(company,variant='full')=>SPONSOR_ART[company]?.[variant]??(variant==='mark'?logoMark:variant==='patch'?logoPatch:logoFull)(logoDesign(company));
+function sponsorLogo(company,variant='full'){
+  const [w,h]=LOGO_BOX[variant]??LOGO_BOX.full,body=sponsorLogoBody(company,variant);
+  return '<svg class="sponsor-logo '+variant+'" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+esc(company)+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';
+}
 // Fans notice who the club sells itself to: a shady sponsor on the stadium or the jersey costs goodwill at home.
 const SHADY_MOOD_HIT=4;
 
@@ -12926,7 +13326,7 @@ function namingPanel(S){
     naming+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endNaming">Call off talks</button>';
   }else if(N.status==='awaiting'){
     const o=N.offer;
-    naming+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms'])+
+    naming+='<div class="logo-card offer">'+sponsorLogo(o.company,'full')+'</div><div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms'])+
       '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'. The stadium would become '+sponsoredName(o.company,lease.stadium)+'.')+'</p><div class="controls"><button id="signNaming" class="primary">Compare offers</button></div>';
   }else{
     const value=namingValue(S);
@@ -12983,7 +13383,7 @@ function patchPanel(S){
     h+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endPatch">Call off talks</button>';
   }else if(N.status==='awaiting'){
     const o=N.offer,shady=sponsorOf(o.company)?.reputation==='shady';
-    h+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
+    h+='<div class="logo-card offer">'+sponsorLogo(o.company,'full')+'</div><div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
       '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'.')+'</p><div class="controls"><button id="signPatch" class="primary">Compare offers</button></div>';
   }else{
     const value=patchValue(S);
@@ -13888,6 +14288,8 @@ function ownersView(){
       '<div class="oname"><b>'+esc(o.name)+'</b><span class="tag soft">'+esc(o.style)+'</span></div>'+
       '<div class="ometer" role="img" aria-label="'+esc(relationLabel(o.relation)+' toward you')+'"><span class="'+relCls(o.relation)+'" style="'+(rv>=0?'left:50%;width:'+rv/2:'right:50%;width:'+(-rv)/2)+'%"></span></div>'+
       '<small class="orelabel '+relCls(o.relation)+'">'+esc(relationLabel(o.relation)+' toward you')+'</small>'+
+      (reloc&&scheduled&&t.id in V.revealed?'<p class="omem">'+esc(relocationReview(S,t.id).requests.join(' ')||'Supports this proposal.')+'</p>':'')+
+      (reloc&&decided&&st==='No'?'<p class="omem">'+esc(S.stadium.lastRelocationVote?.dissent.find(x=>x.id===t.id)?.requests.join(' ')??'')+'</p>':'')+
       '<p class="omem">'+esc(politicalProfile(o))+'</p>'+
       '<div class="pbtns"><button data-politics="'+t.id+'">'+(allied(S,t.id)?'Ally · ':owes(S,t.id)?'Vote owed · ':'')+'Meet &amp; review</button></div>'+
       '<p class="omem">'+(m?esc(m.text):'<span>Nothing in particular</span>')+'</p>'+
@@ -19973,8 +20375,11 @@ function sponsorReview(S,c){
     return [briefButton('choosebid',v.company,(o.company===v.company?'✓ ':'')+v.company,o.company===v.company)+(v.reason?'<br><small>Outside instructions</small>':''),esc(CATEGORY_LABEL[v.category]),m1(v.annual),v.years+' yr',m1(round2(v.annual*v.years)),choiceDelta(b.change),v.category==='crypto'?'High':rep==='shady'?'Elevated':rep==='clean'?'Low':'Moderate'];
   });
   return '<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>Commercial operations · through '+esc(weekLabel(N.expiresWeek))+'</small><h2 id="confirmTitle">'+(k==='naming'?'Stadium naming rights':'Jersey sponsorship')+'</h2>'+
+    (bids.length>1?'<div class="bid-logos">'+bids.map(v=>'<button data-choosebid="'+esc(v.company)+'" aria-pressed="'+(o.company===v.company)+'"'+(o.company===v.company?' class="picked"':'')+'>'+
+      sponsorLogo(v.company,'full')+'<small>'+esc(m1(v.annual)+' a year · '+v.years+' yr')+'</small></button>').join('')+'</div>':'')+
     (rows.length>1?briefTable(['Bidder','Industry','Annual','Term','Gross','Mood','Failure risk'],rows):'')+
     (rows.length>1?briefNote('Commercial operations','Highest annual bid · '+bids[0].company+'. Smallest immediate fan backlash · '+[...bids].sort((a,b)=>brandImpact(S,k,b).change-brandImpact(S,k,a).change)[0].company+'.'):'')+'<h3>'+esc(o.company+' · '+CATEGORY_LABEL[o.category])+'</h3>'+
+    '<div class="offer-preview"><div class="logo-card">'+sponsorLogo(o.company,'full')+'</div>'+(k==='patch'?'<div class="logo-card patch">'+sponsorLogo(o.company,'patch')+'</div><small>On the jersey</small>':'')+'</div>'+
     (o.reason?briefNote('Outside your instructions',o.reason):'')+agreementSummary(S,k,o)+
     '<div class="controls"><button id="confirmBack">Decide later</button><button data-sponsorpass="1">Decline all offers</button><button class="primary" id="confirmGo">'+(o.reason?'Override and sign':'Sign agreement')+'</button></div></div>';
 }
@@ -20161,7 +20566,7 @@ function ownershipDesk(){
   const schedule=deskSchedule(S),lead=officeEntry(S,'lead');
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
   const tiles='<div class="dk-tiles">'+gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
-  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+championCardHtml(S)+officeSummary(S,items,waiting)+
+  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+relocationMemo(S,true)+championCardHtml(S)+officeSummary(S,items,waiting)+
     '<div class="desk owner-overview"><section><section class="dk-panel"><div class="dk-heading"><h2>Pending decisions · '+n+'</h2>'+
     (S.owner?'<button data-tab="owner">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</button>':'')+'</div>'+
     (n?inboxHtml(S,items):'<p class="dk-empty">No pending decisions.</p>')+
@@ -21904,6 +22309,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     u.notice=typeof T==='string'?relocationNotice(save,T):'';
     if(typeof T!=='string'){ui.confirm={kind:'relocate'};draw();$('#confirmGo')?.focus?.();}else draw();
   }
+  if(b.id==='archiveMoveVote'){save.stadium.lastRelocationVote.read=true;commit();return;}
   if(b.id==='withdrawRelocation'){withdrawRelocation(save);commit();}
   if(b.id==='buyLand'){const u=stadiumUi.land,res=buyLand(save,u.site);
     u.notice={short:'You do not have the cash for that closing.',busy:'One closing a week.',public:'That site is public land; it comes on a lease.',moving:'You are already moving.',done:'You hold all of it.',unavailable:'That offer is no longer open.'}[res]??'';
@@ -22121,6 +22527,12 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
 app.oninput=e=>{if(e.target.dataset?.uepath){if(e.target.dataset.kind!=='bool')kitInput(e.target.dataset.uefor,e.target.dataset.uepath,e.target.value,e.target.dataset.kind);return;}brandInput(e.target.id,e.target.value)||teamInput(e.target.id,e.target.value);};
 app.onchange=function ownerChange(e,reviewed=false){
   if(e.target.dataset?.gd?.startsWith('seat:')){previewTickets(e.target);return;}
+  if(e.target.dataset?.patchTrial){
+    const where=e.target.dataset.patchTrial,ui=kitUiOf(where),v=e.target.value;
+    if(!v)patchTrials.delete(ui);
+    else if(v==='-'||sponsorOf(v))patchTrials.set(ui,{clubId:kitClubOf(where),company:v==='-'?null:v});
+    kitRefresh(where);return;
+  }
   if(!reviewed&&startMoney(e.target,true,()=>ownerChange(e,true)))return;
   if(e.target.dataset?.uepath){const k=e.target.dataset.kind;if(k==='bool')kitInput(e.target.dataset.uefor,e.target.dataset.uepath,e.target.checked,k);else if(k==='color'||k==='accent')kitRefresh(e.target.dataset.uefor,true);return;}
   if(TEAM_FIELDS[e.target.id]){if(e.target.id==='teamAbbr')e.target.value=cleanAbbr(e.target.value);teamInput(e.target.id,e.target.value);return;}

@@ -8354,7 +8354,7 @@ function ueChips(K,a,label,path,opts,typ=''){
 }
 function ueCards(K,a,label,path,opts,cls=''){
   const v=String(kitGet(K,path));
-  return '<div class="ue-row ue-tall"><span class="ue-lab">'+esc(label)+'</span><div class="ue-cards '+cls+'">'+opts.map(([x,l,art])=>'<button class="ue-card" data-ue="val" data-path="'+path+'" data-v="'+esc(x)+'" data-t="n" aria-pressed="'+(v===String(x))+'"'+a+'><i>'+art+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></div>';
+  return '<div class="ue-row ue-tall"><span class="ue-lab">'+esc(label)+'</span><div class="ue-cards '+cls+'">'+opts.map(([x,l,art])=>'<button class="ue-card" data-ue="val" data-path="'+path+'" data-v="'+esc(x)+'" data-t="'+(typeof x==='number'?'n':'s')+'" aria-pressed="'+(v===String(x))+'"'+a+'><i>'+art+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></div>';
 }
 function ueSlider(K,a,label,path,[lo,hi,step]){
   const v=kitGet(K,path);

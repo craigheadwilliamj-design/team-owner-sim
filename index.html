@@ -19224,7 +19224,7 @@ function aroundLeague(S,weeks=4){
 function aroundLeagueHtml(S){
   const list=aroundLeague(S);
   return '<section class="dk-panel"><div class="dk-heading"><h2>Around the league</h2><button data-tab="news">All news ›</button></div>'+
-    (list.length?'<ul class="aleague">'+list.map(n=>'<li><span class="nkind k-'+(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[n.major.kind]??'News')+'</span><span>'+esc(n.text)+'</span><small>'+
+    (list.length?'<ul class="aleague">'+list.map(n=>'<li><span class="nkind k-'+(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[n.major.kind]??'News')+'</span><span>'+esc(n.text.replace(/^Blockbuster: /,''))+'</span><small>'+
       esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></li>').join('')+'</ul>':'<p class="dk-empty">No major news around the league in the last month.</p>')+'</section>';
 }
 function deskFeedHtml(S){

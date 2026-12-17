@@ -65,6 +65,13 @@
 - A new league's stadiums and leases come from `STARTING_STADIUMS` (William's approved table: design, last renovation,
   owned, built for two, lease signed and term), read by `startingSpec`/`startingLease` in `makeWorld` and finished by
   `fitStartingStadium` (install dates and wear). `RECORD_BUILDS` and `REAL_HOMES` capacities/leases only serve old-save migrations.
+- Roster economics (v76): pay follows its own steep curve (`salaryRaw2`, `SALARY_WEIGHT`; the league scale from
+  `salaryScale`), so a lineup of 90s costs about twice the cap. Trades price picks by projected slot (`pickWorth`,
+  `pickSlots`, `slotValue`) and stars with `starPremium`; AI clubs charge more for `franchiseIds` (`sellerPremium`) and
+  contenders hold starters in season (`heldStarter`). Packages run to three picks (`pickPackage`; `S.offer.picks`).
+  Players have a say: `stayVerdict` (a star wanting the market or a winner will not extend), `underpaid` stars get a
+  `p.demand`, hold out from camp (`p.holdout`, out of the lineup) and ask for a trade after Week `HOLDOUT_WEEKS`;
+  `reworkContract` pays them. Contracts signed before v76 never trigger a demand (`cap.agencySince`).
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

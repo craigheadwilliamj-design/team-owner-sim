@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -248,9 +248,9 @@ const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
 // v73 gave every lease its term; unV73 takes it off again so older upgrade tests compare their own step.
 // v74 turned talks into negotiations; unV74 puts the old empty talks back so older upgrade tests compare their own step.
-// v76 recalibrated the salary scale to its steeper curve; unV75 sets the scale aside on both sides so older upgrade
+// v76 recalibrated the salary scale to its steeper curve and dated player agency (cap.agencySince); unV75 sets both aside on both sides so older upgrade
 // tests compare their own step.
-const unV75 = y => { if (y?.cap) delete y.cap.scale; return y; };
+const unV75 = y => { if (y?.cap) { delete y.cap.scale; delete y.cap.agencySince; } return y; };
 const unV74 = y => {
   y = unV75(y);
   if (!(y?.migrations ?? []).some(m => m.from === 73) || !y.stadium) return y;
@@ -7564,7 +7564,7 @@ test('v75 save upgrades to v76: the salary scale is recalibrated to the steep cu
   assert.notEqual(S.cap.scale, old.cap.scale);
   assert.deepEqual([S.cap.limit, S.cap.minSalary], [old.cap.limit, old.cap.minSalary]);
   for (const id of Object.keys(old.rosters)) for (const p of old.rosters[id]) assert.deepEqual(S.rosters[id].find(x => x.id === p.id).contract, p.contract, p.id + ' keeps his contract');
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.cap.agencySince; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old));
   // The league's market values still come to about its cap (94% before the minimum salary lifts the depth players).
   const all = Object.values(S.rosters).flat(), share = all.reduce((a, p) => a + api.marketValue(S, p), 0) / (Object.keys(S.rosters).length * S.cap.limit);
@@ -7677,6 +7677,102 @@ test('v75 trade talks upgrade: an open offer’s pick becomes a list', () => {
   assert.deepEqual(S.offer.draftPicks, ['club-06/3', 'none', 'none']);
   assert(!('origin' in S.offer) && !('round' in S.offer) && !('draftPick' in S.offer));
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('players know the market: a good club gets at most 3% off to stay, a club behind the league pays the gap', () => {
+  const { api, S } = owned(721);
+  const p = S.rosters['club-06'].filter(x => x.rating >= 75).sort((a, b) => b.rating - a.rating)[0];
+  const ask = api.askFor(S, p).salary, k = api.extensionTerms(S, p).salary / ask, gm = api.extensionTerms(S, p, 'club-07').salary / ask;
+  const diff = api.clubAppeal(S, p) - api.leagueAppeal(S, api.hasFamily(p));
+  if (diff > 0) assert(k >= gm * .97 - .01, 'at most 3% off: ' + k + ' against ' + gm);
+  else assert(k >= gm - .01, 'a club behind pays at least the ask');
+  assert(k < gm * 1.07 + .01);
+});
+
+test('a star in his last year may want the market, or a winner: he will not extend, the GM does not re-sign him, the tag still works', () => {
+  const { api, S } = owned(722);
+  const roster = S.rosters['club-06'];
+  let testing = null;
+  for (let i = 0; i < 40 && !testing; i++) {
+    const p = { ...roster[0], id: 'club-06-agency-' + i, pos: 'WR', rating: 90, age: 26, contract: { ...roster[0].contract, yearsLeft: 1, kind: 'veteran' } };
+    if (api.priorityFor(p) === 'money' && api.stayVerdict(S, p, 'club-06') === 'testing') testing = p;
+  }
+  assert(testing, 'some money-first stars want the market');
+  roster.push(testing);
+  assert.equal(api.extendPlayer(S, testing.id, 'club'), 'testing');
+  assert.equal(api.stayVerdict(S, testing, 'club-06'), 'testing', 'decided once a season');
+  // A player who wants a winner will not stay on with a loser.
+  const w = { ...testing, id: 'club-06-agency-win' };
+  let winner = null;
+  for (let i = 0; i < 40 && !winner; i++) { const q = { ...w, id: 'club-06-w' + i }; if (api.priorityFor(q) === 'winning') winner = q; }
+  for (const g of api.cur(S).weeks.slice(0, 6).flat()) g.score = g.home === 'club-06' ? [0, 30] : g.away === 'club-06' ? [30, 0] : [10, 7];
+  api.cur(S).completed = 6;
+  assert.equal(api.stayVerdict(S, winner, 'club-06'), 'leaving');
+  assert.equal(api.stayVerdict(S, { ...winner, contract: { ...winner.contract, yearsLeft: 2 } }, 'club-06'), null, 'only in his last year');
+});
+
+test('an underpaid star wants a new deal; unpaid at camp he holds out and does not play; after Week 8 he asks for a trade and sells for less', () => {
+  const { api, S } = ownedLive(723);
+  api.setGmHandles(S, false);
+  const p = S.rosters['club-06'].filter(x => !['K', 'P', 'LS'].includes(x.pos)).sort((a, b) => b.rating - a.rating)[0];
+  Object.assign(p, { rating: 92, age: 26 });
+  p.contract = { salary: 2, prorated: 0, yearsLeft: 3, length: 4, gYears: 0, kind: 'veteran', signedSeason: api.cur(S).number };
+  assert(api.underpaid(S, p));
+  assert(!api.underpaid(S, { ...p, contract: { ...p.contract, kind: 'rookie' } }), 'a rookie deal waits for its third season');
+  assert(!api.underpaid(S, { ...p, rating: 80 }), 'only stars');
+  api.contractDemands(S);
+  assert(p.demand && !p.holdout);
+  assert(S.events.some(e => e.type === 'contractDemand' && e.player.id === p.id));
+  assert.match(api.contractsView(), /Wants a new deal/);
+  api.jumpTo(S, api.MILESTONES.camp - 1);
+  api.advance(S);
+  assert(p.holdout, 'holding out of camp');
+  assert(S.events.some(e => e.type === 'holdout'));
+  assert(!api.activesFor(S, 'club-06').some(x => x.id === p.id), 'a holdout does not dress');
+  assert(!Object.values(api.clubUnits(S, 'club-06').chart).flat().some(x => x.id === p.id));
+  // He reports after Week 8 and asks out; other clubs pay a fifth less for him than they would.
+  const full = api.sellerPremium(S, 'club-06', { ...p, demand: null });
+  while (api.cur(S).tick !== api.HOLDOUT_WEEKS) api.advance(S);
+  assert(!p.holdout && p.demand.trade, 'reported, wants a trade');
+  assert(S.events.some(e => e.type === 'tradeRequest'));
+  assert.equal(api.sellerPremium(S, 'club-06', p), .8);
+  assert(api.sellerPremium(S, 'club-06', p) < full + 1e-9);
+  // Paying him ends it: a new deal from now, his old bonus spread over it.
+  S.cap.carry['club-06'] = 100;
+  assert.equal(api.extendPlayer(S, p.id, 'club'), 'ok');
+  assert(!p.demand && !p.holdout);
+  assert(p.contract.salary > 2 && p.contract.signedSeason === api.cur(S).number);
+  assert(S.events.some(e => e.type === 'contractReworked'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('staff-run clubs pay their underpaid stars when they have the room; the league sees holdouts but not many', () => {
+  const { api, S } = owned(724);
+  let demands = 0, holdouts = 0, requests = 0;
+  const seen = new Set();
+  for (let i = 0; i < 52 * 3; i++) {
+    api.advance(S);
+    for (const p of Object.values(S.rosters).flat()) {
+      if (p.demand && !seen.has('d' + p.id + p.demand.season)) { seen.add('d' + p.id + p.demand.season); demands++; }
+      if (p.holdout && !seen.has('h' + p.id)) { seen.add('h' + p.id); holdouts++; }
+      if (p.demand?.trade && !seen.has('t' + p.id)) { seen.add('t' + p.id); requests++; }
+    }
+  }
+  assert(demands >= 3, demands + ' demands in three seasons');
+  assert(holdouts < demands, holdouts + ' holdouts');
+  assert(requests <= holdouts);
+  api.jumpTo(S, 53); // the opener, when every club must be under the cap
+  for (const t of api.clubs) assert(api.capRoom(S, t.id) >= -0.01, t.id);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('v75 contracts were signed on the flat scale: nobody demands a new deal over them after the upgrade', () => {
+  const { api } = load();
+  const S = api.upgrade(JSON.parse(v75Save)).save;
+  assert.equal(S.cap.agencySince, api.cur(S).number);
+  const stars = Object.values(S.rosters).flat().filter(p => p.rating >= 85 && p.contract.kind !== 'rookie' && p.contract.yearsLeft >= 2);
+  assert(stars.length > 0);
+  assert(stars.every(p => !api.underpaid(S, p)));
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };

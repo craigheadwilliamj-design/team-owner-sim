@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -2259,7 +2259,7 @@ test('postseason: seven seeds a conference, thirteen games, no ties, a champion'
 });
 
 test('a home playoff game shows up in the books', () => {
-  for (let seed = 102; seed < 140; seed++) {
+  for (let seed = 102; seed < 240; seed++) {
     const { api, S } = owned(seed);
     regular(api, S);
     const seeds = api.seedsFor(S), i = seeds[api.clubs.find(t => t.id === 'club-06').conference].indexOf('club-06');
@@ -7773,6 +7773,67 @@ test('v75 contracts were signed on the flat scale: nobody demands a new deal ove
   const stars = Object.values(S.rosters).flat().filter(p => p.rating >= 85 && p.contract.kind !== 'rookie' && p.contract.yearsLeft >= 2);
   assert(stars.length > 0);
   assert(stars.every(p => !api.underpaid(S, p)));
+});
+
+test('injuries come in kinds: most are a week or two, some are long, a few end the season and take something with them', () => {
+  const { api, S } = owned(731);
+  assert(Math.abs(api.INJURIES.reduce((a, x) => a + x.share, 0) - 1) < 1e-9);
+  const tiers = {}, r = api.rngFor({ state: 731 });
+  api.jumpTo(S, 6);
+  for (let i = 0; i < 2000; i++) {
+    const p = { id: 'x' + i, pos: 'WR', rating: 85, potential: 88, age: 31 };
+    const I = api.injure(S, 'club-07', p, r);
+    tiers[I.tier] = (tiers[I.tier] ?? 0) + 1;
+    if (I.tier === 'season') { assert.equal(p.out, api.seasonLeft(S)); assert(p.rating < 85 && p.rating >= 81, 'a 31-year-old loses 1 to 4'); assert.equal(I.loss, 85 - p.rating); }
+    else if (I.tier === 'minor') assert(p.out >= 1 && p.out <= 2);
+    else if (I.tier === 'serious') assert(p.out >= 6 && p.out <= 12);
+    assert(api.INJURIES.find(x => x.tier === I.tier).names.includes(I.name));
+  }
+  assert(tiers.minor > tiers.moderate && tiers.moderate > tiers.serious && tiers.serious > tiers.season && tiers.season > 100, JSON.stringify(tiers));
+  const young = { id: 'y', pos: 'WR', rating: 85, age: 23 };
+  for (let i = 0; i < 200; i++) { api.injure(S, 'club-07', young, r); assert.equal(young.rating, 85, 'a young player comes back whole'); }
+  assert.equal(api.seasonLeft(S), 20 - api.cur(S).completed + 4, 'the rest of the regular season and the playoffs');
+});
+
+test('nobody is exempt: a club with one healthy quarterback can lose him, and the owner hears who has what', () => {
+  const { api, S } = owned(732);
+  S.rosters['club-06'] = S.rosters['club-06'].filter(p => p.pos !== 'QB' || p === S.rosters['club-06'].find(x => x.pos === 'QB'));
+  const qb = S.rosters['club-06'].find(p => p.pos === 'QB');
+  const units = Object.fromEntries(api.clubs.map(t => [t.id, api.clubUnits(S, t.id)]));
+  const games = [{ home: 'club-06', away: 'club-07' }];
+  api.finishMedicalWeek(S, units, () => 0, games); // every roll comes up hurt
+  assert(qb.out > 0 && qb.injury, 'the only quarterback is hurt');
+  const e = S.events.find(x => x.type === 'injury' && x.player.id === qb.id);
+  assert(e && e.name === qb.injury.name);
+  assert.match(api.describeEvent(e, S), new RegExp(qb.injury.name.replace(/[()]/g, '.')));
+  assert.match(api.describeEvent(e, S), /Nobody healthy is left behind him at QB/);
+  // Healing clears the injury.
+  qb.out = 1; units['club-06'] = api.clubUnits(S, 'club-06');
+  api.finishMedicalWeek(S, units, () => .99, games);
+  assert(!qb.out && !qb.injury);
+});
+
+test('training camp hurts people too, and over a season a club loses about two players for the year', () => {
+  const { api, S } = owned(733);
+  let camp = 0, ending = 0, long = 0;
+  const seen = new Set();
+  for (let i = 0; i < 52 * 2; i++) {
+    const before = new Map(Object.values(S.rosters).flat().map(p => [p.id, p.out ?? 0]));
+    api.advance(S);
+    for (const p of Object.values(S.rosters).flat()) {
+      if (!p.out || !(p.out > (before.get(p.id) ?? 99)) || seen.has(p.id + ':' + p.out)) continue;
+      seen.add(p.id + ':' + p.out);
+      if (api.now(S) > 24) camp++;
+      if (p.injury?.tier === 'season') ending++;
+      if (p.out >= 6) long++;
+    }
+  }
+  assert(camp >= 20, camp + ' camp injuries across the league');
+  assert(ending / 64 > 1 && ending / 64 < 4, (ending / 64) + ' season-ending injuries a club a season');
+  assert(long / 64 > 3, (long / 64) + ' long injuries a club a season');
+  api.jumpTo(S, 53);
+  for (const t of api.clubs) assert(api.rosterCount(S, t.id) >= 53, t.id);
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };

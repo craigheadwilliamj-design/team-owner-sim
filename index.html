@@ -2810,30 +2810,70 @@ function playWeek(S){
   afterTick(S,r,{games,units,regularIndex:s.completed-1});
   if(s.completed===s.weeks.length)floorPlanning(S);
 }
+// What a player gets hurt with, by how long it keeps him out; shares of all injuries. Season-ending ones run to the end
+// of the season, and cost a player of 26 or more some of his game for good, more the older he is.
+const INJURIES=[
+  {tier:'minor',share:.5,weeks:[1,2],names:['ankle sprain','hamstring tightness','concussion','bruised ribs','sore knee','shoulder sprain']},
+  {tier:'moderate',share:.27,weeks:[2,5],names:['high ankle sprain','hamstring strain','MCL sprain','turf toe','broken finger','groin strain']},
+  {tier:'serious',share:.14,weeks:[6,12],names:['broken hand','knee ligament sprain','broken ribs','fractured fibula','torn pectoral','dislocated elbow']},
+  {tier:'season',share:.09,weeks:null,names:['torn ACL','torn Achilles','broken leg','torn labrum','Lisfranc fracture']}];
+// Per game: a starter takes about 70 snaps, a backup a handful. Players past 29 get hurt more often.
+const INJURY_RATE={starter:.04,backup:.01,camp:.005};
+const injuryRisk=(S,id,p)=>(id===S.club?injuryFactor(S):1)*(p.durability?1.3-p.durability/250:1)*(1+Math.max(0,p.age-29)*.06);
+// Weeks left until the season is over: the regular season and the playoffs; from camp, all of next season too.
+function seasonLeft(S){
+  const s=cur(S),t=now(S);
+  return t>CUP_WEEK?SEASON_TICKS-t+REGULAR_WEEKS+4:Math.max(IR_THRESHOLD,REGULAR_WEEKS-s.completed+4);
+}
+function injure(S,id,p,r){
+  let roll=r(),I=INJURIES.at(-1);
+  for(const x of INJURIES){if((roll-=x.share)<0){I=x;break;}}
+  const name=I.names[randInt(r,I.names.length)],ending=I.tier==='season';
+  p.out=ending?seasonLeft(S):I.weeks[0]+randInt(r,I.weeks[1]-I.weeks[0]+1);
+  if(!ending&&id===S.club&&tierOf(S,'facility')&&p.out>1&&r()<FACILITY_SHORTEN[tierOf(S,'facility')])p.out--;
+  if(!ending&&id===S.club&&tierOf(S,'rehab')&&p.out>1&&r()<REHAB_SHORTEN[tierOf(S,'rehab')])p.out--;
+  p.injury={name,tier:I.tier};
+  if(ending){
+    const loss=p.age>=30?1+randInt(r,4):p.age>=26?randInt(r,3):0;
+    if(loss){p.rating=Math.max(40,p.rating-loss);p.potential=Math.max(p.rating,(p.potential??p.rating)-loss);p.injury.loss=loss;}
+    if(id!==S.club&&p.rating>=85)news(S,teamName(id)+' lose '+p.pos+' '+p.name+' for the season: '+name);
+  }
+  return p.injury;
+}
+// The owner hears about a starter, and about anyone of note lost for the season.
+function reportInjury(S,id,p,starter,camp=false){
+  if(id!==S.club||!(starter||p.injury.tier==='season'&&p.rating>=70))return;
+  const n=startersAt(p.pos),next=personnel(S.rosters[id]).chart[p.pos].filter(x=>!x.out&&x.id!==p.id)[n-1]??null;
+  record(S,'injury',{player:snap(p),weeks:p.out,backup:next&&snap(next),name:p.injury.name,seasonEnding:p.injury.tier==='season',loss:p.injury.loss??0,camp,starter});
+}
+function healWeek(S,id){
+  for(const p of S.rosters[id])if(p.out&&--p.out<=0){
+    delete p.out;delete p.injury;
+    if(id===S.club&&cur(S).tick<=CUP_WEEK)record(S,'cleared',{player:snap(p)});
+  }
+}
 function finishMedicalWeek(S,units,r,games){
   const played=new Set(games.flatMap(g=>[g.home,g.away]));
   for(const t of clubs){
     const active=Object.values(units[t.id].chart).flat().filter(p=>!p.out);
-    for(const p of S.rosters[t.id]){
-      if(p.out&&--p.out===0){
-        delete p.out;
-        if(t.id===S.club)record(S,'cleared',{player:snap(p)});
-      }
-    }
+    healWeek(S,t.id);
     if(!played.has(t.id))continue;
     for(const p of shuffled(r,active)){
-      const depth=units[t.id].chart[p.pos],starters=startersAt(p.pos);
-      const starter=depth.indexOf(p)<starters;
-      if(r()>(starter?.024:.006)*(t.id===S.club?injuryFactor(S):1)*(p.durability?1.3-p.durability/250:1))continue;
-      const healthy=S.rosters[t.id].filter(other=>other.pos===p.pos&&!other.out);
-      if(healthy.length<=starters)continue;
-      p.out=r()<.12?IR_THRESHOLD+randInt(r,11):1+randInt(r,5);
-      if(t.id===S.club&&tierOf(S,'facility')&&p.out>1&&r()<FACILITY_SHORTEN[tierOf(S,'facility')])p.out--;
-      if(t.id===S.club&&tierOf(S,'rehab')&&p.out>1&&r()<REHAB_SHORTEN[tierOf(S,'rehab')])p.out--;
-      if(t.id===S.club&&starter){
-        const backup=personnel(S.rosters[t.id]).chart[p.pos][starters-1];
-        record(S,'injury',{player:snap(p),weeks:p.out,backup:snap(backup)});
-      }
+      const depth=units[t.id].chart[p.pos],starter=depth.indexOf(p)<startersAt(p.pos);
+      if(r()>(starter?INJURY_RATE.starter:INJURY_RATE.backup)*injuryRisk(S,t.id,p))continue;
+      injure(S,t.id,p,r);
+      reportInjury(S,t.id,p,starter);
+    }
+  }
+}
+// Training camp: full-speed practice through the weeks before final cuts, for everyone in camp.
+function campInjuries(S,r){
+  for(const t of clubs){
+    const starters=starterSet(S.rosters[t.id]);
+    for(const p of S.rosters[t.id]){
+      if(p.out||p.holdout||r()>INJURY_RATE.camp*injuryRisk(S,t.id,p))continue;
+      injure(S,t.id,p,r);
+      reportInjury(S,t.id,p,starters.has(p.id),true);
     }
   }
 }
@@ -14251,7 +14291,7 @@ function afterTick(S,r,{games=null,units=null,regularIndex=null}={}){
     if(S.practice){manageRoster(S,r);poachPractice(S,r);}
     const hc=S.club&&S.staff?.clubs?.[S.club]?.hc;if(hc)hc.trust=Math.min(80,(hc.trust??70)+.5);
   }
-  else for(const p of Object.values(S.rosters).flat())if(p.out&&--p.out<=0)delete p.out;
+  else for(const t of clubs)healWeek(S,t.id);
   if(S.offer){record(S,'quoteExpired',{seller:S.offer.seller});S.offer=null;}
   expireProposals(S);
   processTradeTalk(S,r);
@@ -14313,6 +14353,7 @@ function offseasonWeek(S,r){
   if(t===MILESTONES.minicamp){campWork(S,r);record(S,'calendarNote',{text:'Mandatory minicamp wrapped up. The coaches liked what they saw from the young players.'});}
   if(t===MILESTONES.camp){s.nextPreseason=makePreseason(r,s.number+1);campWork(S,r);campWork(S,r);record(S,'calendarNote',{text:'Training camp is open. Position battles start now.'});}
   if(t===RESIGN_TICK){resignExpiring(S,r);contractDemands(S);}
+  if(t>=MILESTONES.camp&&t<MILESTONES.cuts)campInjuries(S,r);
   if(PRESEASON_TICKS.includes(t))playPreseasonWeek(S,r);
   if(t===MILESTONES.cuts){
     fillRosters(S,r);
@@ -15272,7 +15313,7 @@ function turnCapYear(S){
     });
   }
   if(S.practice)for(const t of clubs){for(const p of S.practice[t.id])if(p.age<=26&&p.rating>=55)addToPool(S,p);S.practice[t.id]=[];} // filler leaves the league
-  for(const t of clubs)for(const p of S.rosters[t.id]){delete p.ir;delete p.out;}
+  for(const t of clubs)for(const p of S.rosters[t.id]){delete p.ir;delete p.out;delete p.injury;}
   for(const p of S.fa.pool)p.ask=askFor(S,p);
   for(const t of clubs)if(t.id!==S.club)comply(S,t.id);
   const room=capRoom(S,S.club);
@@ -17230,7 +17271,8 @@ const weeksText=n=>n+' week'+(n===1?'':'s');
 const playerText=p=>(p.pos?p.pos+' ':'')+p.name;
 function describeEvent(e,S=save){
   switch(e.type){
-    case 'injury':return esc(e.player.name+' ('+e.player.pos+', '+e.player.rating+') is out '+weeksText(e.weeks)+'. '+e.backup.name+' ('+e.backup.rating+') moves into the starting group.');
+    case 'injury':return esc(e.player.name+' ('+e.player.pos+', '+e.player.rating+')'+(e.camp?' was hurt in camp':'')+(e.name?(e.camp?': '+e.name+'.':' has a '+e.name+'.'):'')+(e.name||e.camp?' '+(e.seasonEnding?'He is out for the season.':'He is out '+weeksText(e.weeks)+'.'):(e.seasonEnding?' is out for the season.':' is out '+weeksText(e.weeks)+'.'))+
+      (e.loss?' The doctors expect him to lose a step.':'')+(e.starter===false?'':e.backup?' '+e.backup.name+' ('+e.backup.rating+') moves into the starting group.':' Nobody healthy is left behind him at '+e.player.pos+'.'));
     case 'cleared':return esc(e.player.name+' ('+e.player.pos+') is cleared to play. The staff has updated the depth chart.');
     case 'trade':return esc((e.by==='gm'?'I traded for ':'Acquired ')+playerText(e.incoming)+' from '+teamName(e.seller)+' for '+[e.outgoing&&playerText(e.outgoing),...(e.picks??(e.pick?[e.pick]:[])).map(pickLabel)].filter(Boolean).join(' and ')+'.');
     case 'quoteExpired':return esc('The trade quote'+(e.seller?' from '+teamName(e.seller):'')+' expired when the week advanced.');
@@ -20084,7 +20126,7 @@ function tradesView(){
 function medicalHtml(S){
   const injuries=S.rosters[S.club].filter(p=>p.out);
   return '<h2>Medical report</h2>'+(injuries.length?'<div class="medrow">'+injuries.map(p=>'<article class="medcard'+(p.ir?' ir':'')+'"><span class="medpos">'+esc(p.pos)+'</span><div>'+plink(p)+
-    '<small>'+esc((p.ir?'Injured reserve · ':'')+'out '+p.out+' wk')+'</small></div><button data-scout="'+esc(p.pos)+'">Ask GM for options</button></article>').join('')+'</div>':'<p class="dk-empty">All players available.</p>');
+    '<small>'+esc((p.ir?'Injured reserve · ':'')+(p.injury?p.injury.name+' · ':'')+(p.injury?.tier==='season'?'out for the season':'out '+p.out+' wk'))+'</small></div><button data-scout="'+esc(p.pos)+'">Ask GM for options</button></article>').join('')+'</div>':'<p class="dk-empty">All players available.</p>');
 }
 function scoreboard(){
   const s=cur(),P=s.postseason;

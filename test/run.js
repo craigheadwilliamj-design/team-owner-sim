@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -105,7 +105,7 @@ NAMES.push('siteWeek', 'answerSiteIssue', 'recoverTime', 'recoverable', 'setSite
 NAMES.push('aiHomeBuilds', 'aiHomeNeed', 'aiHomeBuildOf', 'processAiHomeBuilds', 'openAiHomeStadiums', 'delayAiHomeBuilds', 'clubStadiumText', 'AI_HOME_FROM', 'newStadiumSection', 'homeBuildTerms', 'announceHomeBuild', 'withdrawHomeBuild', 'homeBuildCosts', 'homeBuildBlock', 'ballotLean', 'openHomeStadium', 'delayHomeBuild', 'HOME_SITES', 'HOME_BOND_SEASONS', 'REFERENDUM_WEEKS', 'leaseRent');
 NAMES.push('menuActionsHtml', 'menuPanelHtml', 'menuUi', 'hasSave', 'startNewGame', 'openMenu', 'closeMenu', 'menu:()=>menuOpen', 'pending:()=>pendingImport',
   'possessive', 'V32_BY_NAME', 'CHAMPIONSHIP', 'CLUB_ART', 'defaultArt', 'logoSrc', 'wordmarkHtml', 'franchiseArt', 'artRetired', 'artNoteHtml', 'claimPickerHtml', 'pickClaim', 'matchupHtml', 'championCardHtml', 'brandPreviewHtml', 'teamInk', 'teamVars',
-  'kitsOf', 'kitsOk', 'kitSvg', 'kitSheetHtml', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'KIT_FIELDS', 'KIT_OPTIONS', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'kitDigitPath', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'CUP_WEEK', 'PRESEASON_TICKS', 'scheduleBody', 'makePreseason', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
+  'kitsOf', 'kitsOk', 'kitSvg', 'kitHex', 'gameKits', 'defaultKits', 'brandDraftOf', 'syncKits', 'cleanKits', 'cloneKits', 'altFrom', 'kitInput', 'kitAction', 'brandUi', 'BRAND_KIT_COST', 'ALT_KIT_LIFT', 'ALT_KIT_LIFTS', 'nextOwnerGame', 'confirmHtml', 'setWear:v=>{wearPick=v}', 'broadcastGame:()=>broadcastGame', 'playWeek', 'UNI', 'kitHover', 'cleanKitSet', 'kitNumber', 'subLogoOf', 'kitLogos', 'SCHEMA_VERSION', 'MILESTONES', 'CUP_WEEK', 'PRESEASON_TICKS', 'scheduleBody', 'makePreseason', 'clubView', 'brandBlock', 'CONFERENCES', 'divisionName', 'confName', 'groups', 'teamName', 'byId', 'applyIdentity', 'upgrade', 'validateSave', 'league', 'ROUND_NAMES',
   'startPatch', 'approvePatch', 'declinePatch', 'patchValue', 'patchPanel', 'SPONSOR_POOL', 'CATEGORY_LABEL', 'eligibleSponsors', 'sponsoredName', 'SHADY_MOOD_HIT', 'newLeagueYear', 'sponsorYear', 'processRivalPatches', 'rivalPatchChance', 'leaguePatchesHtml', 'processRivalNaming', 'rivalNamingChance', 'ageRivalNaming', 'sponsorOf', 'REAL_HOMES', 'HONOREES', 'HONOR_FORMATS', 'finalName', 'cupHost', 'finalLabel', 'CUP_HOSTS', 'ngaTitle', 'CLUB_HISTORY', 'recordOf', 'historyBody', 'playedSeasons', 'liveSeason', 'cupOf', 'clubView', 'selectClub:id=>{selected=id;}', 'setClubTab:k=>{clubTab=k;}', 'seasonReview', 'processCollapses', 'collapseSponsor', 'collapseChance', 'sponsorDeals', 'COLLAPSE_SCANDAL_MOOD', 'financeEventText', 'processNaming', 'honorStadium', 'rollHonoree', 'honorName', 'HONOR_MOOD', 'CLUB_RATINGS_2025', 'startingRatings', 'UNIT_BAND', 'STAFF_BAND', 'ratingRows', 'ratingsView', 'setRatings:(k,c)=>{ratingsSort=k;ratingsConf=c;}', 'SECTIONS', 'ownHistoryView', 'navigate', 'tab:()=>tab', 'hashOf', 'esc');
 // The page ships with art for the clubs that have it (CLUB_ART). Tests start from none and add what they need, so
 // they do not shift as more art lands; 'club art: the shipped list' checks the real one.
@@ -209,7 +209,7 @@ const unretire = y => {
 // v55 keeps constant dollars: a save whose cap had grown has its cap money rebased to today's dollars. Upgrade tests
 // that compare whole saves rebase the old copy the same way (a no-op on a save already in today's dollars).
 let capApi = null;
-const rebaseCap = y => { if (y?.cap) (capApi ??= loadGame(GAME, { exportNames: ['rebaseCapMoney'] }).api).rebaseCapMoney(y); return y; };
+const rebaseCap = y => { if (y?.cap) { (capApi ??= loadGame(GAME, { exportNames: ['rebaseCapMoney'] }).api).rebaseCapMoney(y); unV75(y); } return y; };
 // v47 brings in the league's record: real stadium names, opening years and seats, and the record's naming deals.
 // Upgrade tests from before it compare everything else.
 // v54 splits each club's lease record into a stadium and a lease. Upgrade tests from before it compare the club's
@@ -248,7 +248,11 @@ const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
 // v73 gave every lease its term; unV73 takes it off again so older upgrade tests compare their own step.
 // v74 turned talks into negotiations; unV74 puts the old empty talks back so older upgrade tests compare their own step.
+// v76 recalibrated the salary scale to its steeper curve; unV75 sets the scale aside on both sides so older upgrade
+// tests compare their own step.
+const unV75 = y => { if (y?.cap) delete y.cap.scale; return y; };
 const unV74 = y => {
+  y = unV75(y);
   if (!(y?.migrations ?? []).some(m => m.from === 73) || !y.stadium) return y;
   delete y.stadium.deals; delete y.stadium.cities; y.stadium.talks = null;
   return y;
@@ -847,7 +851,7 @@ test('the city calls a bluff: a threat with nowhere to go and no reason to pay g
     const C = S.stadium.city;
     assert(C.status === 'none' || (C.status === 'offer' && C.offer.retention && S.events.some(x => x.type === 'cityRetention')), 'seed ' + seed + ': ' + C.status);
   }
-  const { api, S } = ownedLive(1); // a league where the city does not follow up with a retention offer
+  const { api, S } = ownedLive(2); // a league where the city does not follow up with a retention offer
   bluff(api, S);
   assert(S.events.find(x => x.type === 'cityRefused')?.bluff);
   assert.equal(S.stadium.city.status, 'none');
@@ -1783,11 +1787,11 @@ test('v39 save upgrades to v40: the alternate becomes the first of three, old de
   const was = old.brands.find(b => b.club === 'club-06').to.kits, now = S.brands.find(b => b.club === 'club-06').to.kits;
   assert(was.alt && !('alt' in now) && now.alt2 === null && now.alt3 === null);
   assert.equal(now.alt1.helmet.shell, '#2d6cdf');
-  assert.equal(now.home.helmet.decal, 'flames');
+  assert.equal(now.home.helmet.decal, 'Flames', 'carried on to today’s designs');
   for (const set of ['home', 'away', 'alt1']) {
     assert.equal(now[set].name, '');
-    assert.deepEqual([now[set].helmet.maskStyle, now[set].helmet.decalSize, now[set].jersey.collarStyle, now[set].jersey.numFont, now[set].jersey.numOut2, now[set].jersey.chestLogo, now[set].pants.sockStyle],
-      ['classic', 'standard', 'v', 'block', 'none', 'none', 'solid'], set + ' wears what it wore');
+    assert.deepEqual([now[set].helmet.cage, now[set].helmet.logo.scale, now[set].jersey.collar, now[set].jersey.nf, now[set].jersey.noutline === 'Double', now[set].jersey.logo, now[set].socks.bands],
+      ['Standard (approved)', 100, 0, 0, false, '', 'None'], set + ' wears what it wore');
   }
   const strip = x => { const y = pre71(x); delete y.schemaVersion; delete y.migrations; delete y.subLogos; delete y.brands; delete y.finance.patch; if (y.league) { delete y.league.patches; delete y.league.naming; } return unrecord(unmarket(y)); };
   assert.deepEqual(strip(S), strip(old), 'only brand records change');
@@ -3088,7 +3092,7 @@ test('v73 save upgrades to v74: talks under way become an open sheet, a visit as
   assert.deepEqual(S.stadium.deals, { [T.siteId]: { marketId: site.marketId, status: 'open', round: 0, base: site.publicOffer, sheet: { amount: site.publicOffer, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0 } } });
   assert.deepEqual(S.stadium.cities, {});
   assert.equal(S.stadium.visits[0].ask, 'listen');
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.stadium.talks; delete y.stadium.deals; delete y.stadium.cities; for (const v of y.stadium.visits) delete v.ask; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = unV75(JSON.parse(JSON.stringify(x))); delete y.stadium.talks; delete y.stadium.deals; delete y.stadium.cities; for (const v of y.stadium.visits) delete v.ask; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   api.applyIdentity(S);
@@ -3182,7 +3186,7 @@ test('preseason: two exhibitions in August, home once and away once, that sell c
 });
 
 test('approvals: big GM signings wait for the owner, and approving sends the offer', () => {
-  const { api, S } = owned(409); // about one seed in twelve draws no signing worth asking about
+  const { api, S } = owned(408); // about one seed in six draws no signing worth asking about
   api.setDirective(S, 'approvalOver', 2);
   api.setDirective(S, 'approach', 'win-now'); // so the GM chases veterans too
   api.jumpTo(S, 29);
@@ -7163,6 +7167,10 @@ test('the champion: a card on the desk and with the final once the Leagues’ Cu
 // Uniforms
 const toOffseason = (api, S) => { api.claimClub(S, S.club ?? 'club-06', { name: 'Kit Owner', fortune: 'family' }); while (api.cur(S).tick < api.MILESTONES.review) api.advance(S); return S; };
 const kitDraft = (api, id, f) => { const d = api.brandDraftOf(id); f(d.kits); d.kitsTouched = true; return d; };
+// A design from a spot's gallery, by name, as the designer puts it in.
+const spotOf = (api, piece, spot, name, base = 'p') => api.UNI.newSpot(piece, spot, api.UNI.findNamed(piece, spot, name), null, base);
+// A designer button, as the page would have it.
+const ueBtn = (ds, forWhat = 'brand') => ({ dataset: { uefor: forWhat, ...ds } });
 
 test('uniforms: every club has valid default uniforms that differ around the league', () => {
   const { api } = load();
@@ -7171,67 +7179,63 @@ test('uniforms: every club has valid default uniforms that differ around the lea
     const k = api.kitsOf(t.id);
     assert(api.kitsOk(k), t.id);
     assert(['alt1', 'alt2', 'alt3'].every(a => k[a] === null), 'no alternates by default');
-    seen.add(JSON.stringify([k.home.helmet.stripe, k.home.helmet.mask, k.home.jersey.sleeve, k.home.pants.base, k.home.pants.legs]));
+    assert.equal(k.home.jersey.num, api.kitNumber(t.abbr), 'the number comes from the abbreviation');
+    const H = k.home.helmet, J = k.home.jersey, P = k.home.pants;
+    seen.add(JSON.stringify([H.crown, H.cage, J.spots.sleeves?.preset ?? (J.spots.shoulders ? 'loops' : null), J.nf, P.base, P.spots.stripe?.preset ?? null]));
   }
   assert(seen.size >= 10, 'the defaults vary: ' + seen.size);
 });
 
-test('uniforms: the drawing is an SVG made only of known shapes, with the abbreviation escaped', () => {
+test('uniforms: the drawing is one SVG of the four pieces, every design draws, and nothing from a save reaches it unchecked', () => {
   const { api } = load();
   const t = { primary: '#123456', secondary: '#abcdef', abbr: '<b>' };
   const k = api.kitsOf('club-06');
-  k.home.helmet.decal = 'abbr';
+  k.home.helmet.logo.art = 'abbr';
   const svg = api.kitSvg(t, k, 'home', { mirror: true, label: 'A "quoted" label' });
   assert(svg.startsWith('<svg class="kit"') && svg.endsWith('</svg>'));
   assert(!svg.includes('<b>'), 'the abbreviation is cleaned and escaped');
-  assert(svg.includes('&quot;quoted&quot;'));
-  // Every option of every field draws, with and without logos to put in the logo spots.
-  const logos = { logo: PNG, sub1: PNG, sub2: null };
-  for (const [piece, fields] of Object.entries(api.KIT_FIELDS)) for (const [key, kind] of fields) {
-    if (kind === 'slot' || kind === 'slot?') continue;
-    for (const v of Object.keys(api.KIT_OPTIONS[kind])) {
-      const x = api.cloneKits(k);
-      x.home[piece][key] = v;
-      assert(api.kitsOk(x), piece + '.' + key + ' ' + v);
-      for (const o of [{}, { logos }]) assert(api.kitSvg(t, x, 'home', o).endsWith('</svg>'), piece + '.' + key + ' ' + v);
-    }
+  assert(svg.includes('>B</text>') && svg.includes('&quot;quoted&quot;'));
+  for (const piece of ['helmet', 'jersey', 'pants', 'socks']) assert(svg.includes('data-piece="' + piece + '"'), piece);
+  // Each drawing has ids of its own.
+  const a = api.kitSvg(t, k, 'home'), b = api.kitSvg(t, k, 'home'), id = s => s.match(/id="(k\d+)j-garment"/)[1];
+  assert.notEqual(id(a), id(b));
+  assert.equal(a.replaceAll(id(a), 'X'), b.replaceAll(id(b), 'X'), 'the same drawing otherwise');
+  // Every design in every spot, every crown stripe, decal, facemask, finish and number font draws, and stays valid.
+  const U = api.UNI, logos = { logo: PNG, sub1: PNG, sub2: null };
+  const draws = (x, what) => { assert(api.kitsOk(x), what); for (const o of [{}, { logos }]) assert(api.kitSvg(t, x, 'home', o).endsWith('</svg>'), what); };
+  for (const [piece, defs] of [['jersey', U.JSPOTS], ['pants', U.PSPOTS]]) for (const [spot, def] of Object.entries(defs)) for (const item of def.all) {
+    const x = api.cloneKits(k), l = U.newSpot(piece, spot, item, null, x.home[piece].base);
+    if (def.max) x.home[piece].spots[spot] = [l]; else x.home[piece].spots[spot] = l;
+    draws(x, piece + ' ' + spot + ' ' + item.name);
   }
-  const a = api.kitSvg(t, k, 'home'), b = api.kitSvg(t, k, 'home');
-  assert.notEqual(a.match(/id="(kit\d+)shell"/)[1], b.match(/id="(kit\d+)shell"/)[1], 'each drawing has its own ids');
-  // Every piece is there, as a shape each drawing names for itself.
-  for (const piece of ['shell', 'jersey', 'sleeve', 'pants', 'socks'])
-    assert(new RegExp('<path id="kit\\d+' + piece + '" d="M[\\d.]+,[\\d.]+').test(a), piece);
+  for (const [key, list] of [['crown', U.ENUMS.crown], ['decal', U.ENUMS.decal], ['cage', U.ENUMS.cage], ['finish', U.ENUMS.finish]])
+    for (const v of list) { const x = api.cloneKits(k); x.home.helmet[key] = v; draws(x, 'helmet ' + key + ' ' + v); }
+  for (let f = 0; f < U.FONTS.length; f++) { const x = api.cloneKits(k); x.home.jersey.nf = f; x.home.pants.nf = f; x.home.pants.num = '7'; draws(x, 'font ' + f); }
+  for (const v of U.ENUMS.bands) { const x = api.cloneKits(k); x.home.socks.bands = v; draws(x, 'socks ' + v); }
 });
 
-test('uniforms: the sheet draws each piece from the front, the side and the back; the figure shows stripes edge-on', () => {
+test('uniforms: a set is valid only as the designer makes it: known designs, slots or colors, numbers in range', () => {
   const { api } = load();
-  const t = api.byId.get('club-06'), k = api.kitsOf('club-06');
-  Object.assign(k.home.helmet, { stripe: 'double', stripeC: '#d4af37', stripeC2: '#ffffff', decal: 'stars' });
-  Object.assign(k.home.jersey, { chestLogo: 'none', sleeveLogo: 'none' });
-  Object.assign(k.home.pants, { legs: 'triple', legsC: '#c8102e', legsC2: '#0b3d91', hipLogo: 'logo' });
-  const sheet = api.kitSheetHtml(t, k, 'home', { label: 'Home uniform', piece: 'jersey', logos: { logo: PNG } });
-  const rows = sheet.match(/<svg[^>]*>/g);
-  assert.deepEqual(rows.map(r => r.match(/kit-(\w+)/)[1]), ['helmet', 'jersey', 'pants']);
-  assert.deepEqual(rows.map(r => / on"/.test(r)), [false, true, false], 'the row being worked on is marked');
-  assert(sheet.startsWith('<div class="kit-sheet" role="img" aria-label="Home uniform">'));
-  // The helmet's stripe in full (between color included) and the leg's (both colors) appear in the sheet ...
-  for (const c of ['#d4af37', '#ffffff', '#c8102e', '#0b3d91']) assert(sheet.includes('fill="' + c + '"'), c);
-  // ... while the one-piece figure shows each edge-on: a sliver of the stripe color only.
-  const fig = api.kitSvg(t, k, 'home');
-  assert(fig.includes('stroke="#d4af37"') && fig.includes('stroke="#c8102e"'));
-  assert(!fig.includes('#ffffff') && !fig.includes('#0b3d91'), 'the colors between stripes do not show edge-on');
-  // The hip logo is on the front of the pants only; each row has its own ids.
-  assert.equal((sheet.match(/<image /g) ?? []).length, 1);
-  const ids = [...sheet.matchAll(/<defs><path id="(kit\d+)/g)].map(m => m[1]);
-  assert.equal(new Set(ids).size, 3);
-  // Every option draws in the sheet too.
-  for (const [piece, fields] of Object.entries(api.KIT_FIELDS)) for (const [key, kind] of fields) {
-    if (kind === 'slot' || kind === 'slot?') continue;
-    for (const v of Object.keys(api.KIT_OPTIONS[kind])) {
-      const x = api.cloneKits(k); x.home[piece][key] = v;
-      assert(api.kitSheetHtml(t, x, 'home').endsWith('</svg></div>'), piece + '.' + key + ' ' + v);
-    }
-  }
+  const k = api.kitsOf('club-06'), U = api.UNI;
+  const bad = [x => { x.home.helmet.decal = 'Skull'; }, x => { x.home.jersey.spots.graphics = [{ cat: 'wings', preset: 99, colors: ['p', 'w'] }]; },
+    x => { x.home.jersey.base = 'url(#x)'; }, x => { x.home.jersey.nsize = 40; }, x => { x.home.jersey.num = '123'; }, x => { x.home.jersey.word = '<script>'; },
+    x => { x.home.helmet.logo.art = 'data:image/png;base64,AAAA'; }, x => { x.home.pants.logo = 'javascript:alert(1)'; }, x => { x.home.extra = 1; },
+    x => { x.home.jersey.spots.sleeves = { ...spotOf(api, 'jersey', 'sleeves', 'Double'), colors: ['w', 'red'] }; }];
+  for (const f of bad) { const x = api.cloneKits(k); f(x); assert.equal(api.kitsOk(x), false, String(f)); }
+  // Cleaning keeps what is good and puts back the rest: out of range is held to the range, unknown designs go.
+  const x = api.cloneKits(k);
+  x.home.jersey.nsize = 40; x.home.jersey.word = 'A<b>C'; x.home.jersey.spots.graphics = [{ cat: 'wings', preset: 99 }, spotOf(api, 'jersey', 'graphics', 'Classic fan')];
+  const c = api.cleanKits(x, k);
+  assert.equal(c.home.jersey.nsize, U.RANGES.jersey.nsize[1]);
+  assert.equal(c.home.jersey.word, 'AbC');
+  assert.deepEqual(c.home.jersey.spots.graphics.map(l => l.cat + '/' + l.preset), ['wings/3']);
+  assert(api.kitsOk(c));
+  // A new design keeps the colors of the one it replaces; graphics take three at most.
+  const old = { ...spotOf(api, 'jersey', 'sleeves', 'Double'), colors: ['a', 'k'] };
+  assert.deepEqual(U.newSpot('jersey', 'sleeves', U.findNamed('jersey', 'sleeves', 'Triple'), old, 'p').colors, ['a', 'k']);
+  const y = api.cloneKits(k); y.home.jersey.spots.graphics = Array.from({ length: 4 }, () => spotOf(api, 'jersey', 'graphics', 'Classic fan'));
+  assert.equal(api.kitsOk(y), false);
+  assert.equal(api.cleanKits(y, k).home.jersey.spots.graphics.length, 3);
 });
 
 test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {
@@ -7239,12 +7243,12 @@ test('uniforms: new uniforms alone are a cheap rebrand, once a season', () => {
   const S = api.newSave(11); S.club = null;
   toOffseason(api, S);
   const cash = S.finance.ownerCash;
-  const d = kitDraft(api, 'club-06', k => { k.home.helmet.decal = 'horns'; k.home.jersey.pattern = 'pinstripe'; });
+  const d = kitDraft(api, 'club-06', k => { k.home.helmet.decal = 'Bull horn'; k.home.jersey.spots.chest = spotOf(api, 'jersey', 'chest', 'Vertical pinstripes'); });
   const p = api.brandPlan(S, d);
   assert.equal(p.kind, 'uniform'); assert.equal(p.cost, api.BRAND_KIT_COST);
   assert.equal(api.rebrandClub(S, d), 'ok');
   assert.equal(S.finance.ownerCash, Math.round((cash - api.BRAND_KIT_COST) * 100) / 100);
-  assert.equal(api.kitsOf('club-06').home.helmet.decal, 'horns');
+  assert.equal(api.kitsOf('club-06').home.helmet.decal, 'Bull horn');
   assert.equal(S.brands.at(-1).kind, 'uniform');
   assert.equal(api.brandBlock(S), 'once', 'uniforms count as the season’s change');
   assert.deepEqual(api.validateSave(S), []);
@@ -7276,15 +7280,15 @@ test('uniforms: bad uniforms are refused, and a save carrying them fails validat
 
 test('uniforms: Customize teams dresses an AI club for free, keeps it through a later recolor that week, and undoes it', () => {
   const { api, S } = owned();
-  const d = kitDraft(api, 'club-01', k => { k.alt1 = api.altFrom(api.byId.get('club-01'), k); k.alt1.helmet.decal = 'wings'; });
+  const d = kitDraft(api, 'club-01', k => { k.alt1 = api.altFrom(api.byId.get('club-01'), k); k.alt1.helmet.decal = 'Wing'; });
   assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
-  assert.equal(api.kitsOf('club-01').alt1.helmet.decal, 'wings');
+  assert.equal(api.kitsOf('club-01').alt1.helmet.decal, 'Wing');
   assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#0b3d91' }), 'ok');
-  assert.equal(api.kitsOf('club-01').alt1.helmet.decal, 'wings', 'the recolor kept the uniforms');
+  assert.equal(api.kitsOf('club-01').alt1.helmet.decal, 'Wing', 'the recolor kept the uniforms');
   assert.equal(api.byId.get('club-01').primary, '#0b3d91');
   assert.equal(api.undoCustom(S, 'club-01'), 'ok');
   assert.equal(api.byId.get('club-01').kits, undefined);
-  assert.equal(api.customizeClub(S, 'club-06', kitDraft(api, 'club-06', k => { k.home.helmet.decal = 'bolt'; })), 'ok', 'the owner’s free setup covers uniforms too');
+  assert.equal(api.customizeClub(S, 'club-06', kitDraft(api, 'club-06', k => { k.home.helmet.decal = 'Zeus bolt'; })), 'ok', 'the owner’s free setup covers uniforms too');
 });
 
 test('uniforms: alternates sell, every season the club has them, each a little less than the one before', () => {
@@ -7342,54 +7346,108 @@ test('uniforms: Watch live asks what to wear, shows the other club answering eac
   assert(!Object.values(next.sets).includes('alt1'));
 });
 
-test('uniforms: the designer edits the draft in place and its buttons add, drop and borrow', () => {
+test('uniforms: the designer dresses the draft in place: spots from the gallery, colors, alternates, undo', () => {
   const { api } = load();
   const S = api.save; api.claimClub(S, 'club-06', { name: 'Kit Owner', fortune: 'family' });
   while (api.cur(S).tick < api.MILESTONES.review) api.advance(S);
-  const html = api.brandView();
-  assert(html.includes('data-kit="helmet.decal"') && html.includes('Add an alternate'));
-  assert.equal(api.kitInput('brand', 'helmet.decal', 'flames'), true);
-  assert.equal(api.kitInput('brand', 'helmet.decal', 'skull'), false, 'only known options');
-  const btn = ds => ({ dataset: { kitfor: 'brand', ...ds } });
-  assert.equal(api.kitAction(btn({ kitalt: 'add' })), true);
-  assert.equal(api.brandUi.kitSet, 'alt1');
-  api.kitInput('brand', 'helmet.decal', 'stars');
-  assert.equal(api.kitAction(btn({ kitcopy: 'helmet' })), true);
-  assert.equal(api.brandUi.draft.kits.alt1.helmet.decal, 'flames', 'the alternate took the home helmet');
-  assert.equal(api.brandPlan(S, api.brandUi.draft).kind, 'uniform');
-  // Three alternates at most, each with a name of its own, cleaned.
-  assert.equal(api.kitInput('brand', 'name', '  Black   <Out>  '), true);
-  assert.equal(api.brandUi.draft.kits.alt1.name, 'Black Out');
-  assert(api.brandView().includes('data-kitname="brand"') && api.brandView().includes('Black Out'));
-  api.kitAction(btn({ kitalt: 'add' }));
-  api.kitInput('brand', 'name', 'Throwback');
-  api.kitAction(btn({ kitalt: 'add' }));
-  assert.equal(api.brandUi.kitSet, 'alt3');
+  const html = api.brandView(), U = api.brandUi;
+  assert(html.includes('data-ue="gallery"') && html.includes('Add an alternate') && html.includes('data-uefig="brand"'));
+  const K = () => U.draft.kits[U.kitSet];
+  // A spot: open its gallery, pick a design, recolor it, take it off, undo.
+  assert.equal(U.kitSection.jersey, 'spots', 'the jersey opens on its spots');
+  assert.equal(api.kitAction(ueBtn({ ue: 'section', key: 'spots' })), true);
+  assert.equal(U.kitSection.jersey, null, 'a second tap closes it');
+  api.kitAction(ueBtn({ ue: 'section', key: 'spots' }));
+  api.kitAction(ueBtn({ ue: 'gallery', id: 'jersey:graphics:0' }));
+  assert(api.brandView().includes('data-ue="pick" data-id="jersey:graphics:0"'), 'the gallery is open');
+  api.kitAction(ueBtn({ ue: 'pick', id: 'jersey:graphics:0', tab: '0', i: '2' }));
+  assert.equal(K().jersey.spots.graphics[0].cat, 'wings');
+  assert.equal(U.kitGallery, null, 'picking closes the gallery');
+  api.kitAction(ueBtn({ ue: 'val', path: 'jersey.spots.graphics.0.colors.0', v: 'a' }));
+  assert.equal(K().jersey.spots.graphics[0].colors[0], 'a');
+  api.kitAction(ueBtn({ ue: 'remove', id: 'jersey:graphics:0' }));
+  assert.deepEqual(K().jersey.spots.graphics, []);
+  api.kitAction(ueBtn({ ue: 'undo' }));
+  assert.equal(K().jersey.spots.graphics[0].colors[0], 'a', 'undo puts it back');
+  api.kitAction(ueBtn({ ue: 'redo' }));
+  assert.deepEqual(K().jersey.spots.graphics, []);
+  // Only what the designer offers goes in.
+  assert.equal(api.kitAction(ueBtn({ ue: 'val', path: 'helmet.decal', v: 'Flames' })), true);
+  assert.equal(K().helmet.decal, 'Flames');
+  api.kitAction(ueBtn({ ue: 'val', path: 'helmet.decal', v: 'Skull' }));
+  assert.equal(K().helmet.decal, 'Flames', 'only known options');
+  api.kitAction(ueBtn({ ue: 'val', path: 'helmet.nothing', v: 'x' }));
+  assert(!('nothing' in K().helmet));
+  // A slider, the number, a toggle; a run of moves on one slider is one step back.
+  assert.equal(api.kitInput('brand', 'jersey.nsize', '0.8', 'num'), true);
+  api.kitInput('brand', 'jersey.nsize', '0.7', 'num');
+  assert.equal(K().jersey.nsize, .7);
+  assert.equal(api.kitInput('brand', 'jersey.nsize', '9', 'num'), false, 'out of range');
+  assert.equal(api.kitInput('brand', 'jersey.num', 'a1b2c', 'text'), true);
+  assert.equal(K().jersey.num, '12');
+  api.kitInput('brand', 'pants.show', false, 'bool');
+  assert.equal(K().pants.show, false);
+  api.kitAction(ueBtn({ ue: 'undo' })); api.kitAction(ueBtn({ ue: 'undo' })); api.kitAction(ueBtn({ ue: 'undo' }));
+  assert.deepEqual([K().pants.show, K().jersey.num, K().jersey.nsize], [true, api.kitNumber(api.byId.get('club-06').abbr), 1]);
+  assert.equal(api.brandPlan(S, U.draft).kind, 'uniform', 'a rejected value takes no step back');
+  // Alternates: add, take the home helmet, name, at most three, dropping moves the others up.
+  assert.equal(api.kitAction(ueBtn({ ue: 'alt', v: 'add' })), true);
+  assert.equal(U.kitSet, 'alt1');
+  api.kitAction(ueBtn({ ue: 'val', path: 'helmet.decal', v: 'Wing' }));
+  api.kitAction(ueBtn({ ue: 'copyhelmet' }));
+  assert.equal(K().helmet.decal, 'Flames', 'the alternate took the home helmet');
+  assert.equal(api.kitInput('brand', 'name', '  Black   <Out>  ', 'name'), true);
+  assert.equal(K().name, 'Black Out');
+  assert(api.brandView().includes('data-kind="name"') && api.brandView().includes('Black Out'));
+  api.kitAction(ueBtn({ ue: 'alt', v: 'add' }));
+  api.kitInput('brand', 'name', 'Throwback', 'name');
+  api.kitAction(ueBtn({ ue: 'alt', v: 'add' }));
+  assert.equal(U.kitSet, 'alt3');
   assert(!api.brandView().includes('Add an alternate'), 'no fourth');
-  assert.equal(api.kitAction(btn({ kitalt: 'add' })), false);
-  api.brandUi.kitSet = 'home';
-  assert.equal(api.kitInput('brand', 'name', 'Home Sweet'), false, 'home and away keep their names');
-  // Dropping the first moves the others up.
-  api.brandUi.kitSet = 'alt1';
-  api.kitAction(btn({ kitalt: 'drop' }));
-  const k = api.brandUi.draft.kits;
+  api.kitAction(ueBtn({ ue: 'alt', v: 'add' }));
+  assert.equal(U.kitSet, 'alt3');
+  U.kitSet = 'home';
+  assert.equal(api.kitInput('brand', 'name', 'Home Sweet', 'name'), false, 'home and away keep their names');
+  U.kitSet = 'alt1';
+  api.kitAction(ueBtn({ ue: 'alt', v: 'drop' }));
+  const k = U.draft.kits;
   assert.deepEqual([k.alt1.name, k.alt2.name, k.alt3], ['Throwback', '', null]);
   assert(api.kitsOk(k));
   assert(api.clubView().includes('kit-row compact'), 'club pages show the uniforms');
+  // Looking around (pieces, sections, sets) changes nothing.
+  const before = JSON.stringify(k);
+  for (const ds of [{ ue: 'piece', v: 'helmet' }, { ue: 'section', key: 'logo' }, { ue: 'set', v: 'away' }, { ue: 'fine', id: 'helmet:logo' }]) api.kitAction(ueBtn(ds));
+  assert.equal(JSON.stringify(U.draft.kits), before);
+  assert(api.brandView().includes('Front / back'), 'the logo’s fine-tuning is open');
+});
+
+test('uniforms: a closed brand page shows the designer but changes nothing', () => {
+  const { api } = load();
+  const S = api.save; api.claimClub(S, 'club-06', { name: 'Kit Owner', fortune: 'family' });
+  api.advance(S);
+  assert(api.brandBlock(S));
+  const html = api.brandView();
+  assert(html.includes('data-ue="gallery"') && /data-ue="gallery" [^>]*disabled/.test(html));
+  const before = JSON.stringify(api.brandUi.draft.kits);
+  api.kitAction(ueBtn({ ue: 'val', path: 'helmet.decal', v: 'Flames' }));
+  api.kitAction(ueBtn({ ue: 'alt', v: 'add' }));
+  assert.equal(api.kitInput('brand', 'jersey.nsize', '0.8', 'num'), false);
+  assert.equal(JSON.stringify(api.brandUi.draft.kits), before);
 });
 
 test('uniforms: any spot can take a color of its own, which stays put when the club recolors', () => {
   const { api, S } = owned();
-  const d = kitDraft(api, 'club-01', k => { k.home.helmet.shell = '#2d6cdf'; k.home.jersey.arms = 'k'; k.home.helmet.stripe = 'triple'; k.home.helmet.stripeC2 = '#ffffff'; k.home.pants.legsC2 = 's'; });
+  const d = kitDraft(api, 'club-01', k => { k.home.helmet.shell = '#2d6cdf'; k.home.jersey.sleeves = 'k'; k.home.helmet.crown = 'Outlined'; k.home.helmet.crownB = '#ffffff'; });
   assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
-  const svg = api.kitSheetHtml(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
-  assert(svg.includes('fill="#2d6cdf"') && svg.includes('fill="#ffffff"'), 'the shell, and between the stripes on the helmet from the front');
+  const svg = api.kitSvg(api.byId.get('club-01'), api.kitsOf('club-01'), 'home');
+  assert(svg.includes('fill="#2d6cdf"') && svg.includes('fill="#ffffff"'), 'the shell, and the crown stripe’s second color');
   assert.equal(api.customizeClub(S, 'club-01', { ...api.brandOf('club-01'), primary: '#0b3d91' }), 'ok');
   const k = api.kitsOf('club-01');
   assert.equal(k.home.helmet.shell, '#2d6cdf', 'a color of its own does not follow the club');
   assert.equal(k.home.jersey.base, 'p', 'a slot does');
+  assert(api.kitSvg(api.byId.get('club-01'), k, 'home').includes('fill="#0b3d91"'));
   assert(api.kitsOk(k));
-  for (const bad of ['#2D6CDF', '#12345', 'red', 'url(#x)']) {
+  for (const bad of ['#12345', 'red', 'url(#x)']) {
     const x = api.cloneKits(k); x.home.helmet.shell = bad;
     assert.equal(api.kitsOk(x), false, bad);
   }
@@ -7399,19 +7457,20 @@ test('uniforms: the designer turns a slot into a color of its own, and back', ()
   const { api } = load();
   const S = api.save; api.claimClub(S, 'club-06', { name: 'Kit Owner', fortune: 'family' });
   while (api.cur(S).tick < api.MILESTONES.review) api.advance(S);
+  api.brandUi.kitPiece = 'helmet'; api.brandUi.kitSection = { ...api.brandUi.kitSection, helmet: 'shell' };
   const html = api.brandView();
-  assert(html.includes('data-kitcolor="helmet.shell"') && html.includes('Custom color') && html.includes('Same as body'));
-  const was = api.kitHex(api.brandUi.draft, api.brandUi.draft.kits, api.brandUi.draft.kits.home.helmet.shell);
-  assert.equal(api.kitInput('brand', 'helmet.shell', 'custom'), true);
-  assert.equal(api.brandUi.draft.kits.home.helmet.shell, was, 'custom keeps today’s color');
-  assert.equal(api.kitInput('brand', 'helmet.shell', '#AABBCC'), true);
+  assert(html.includes('data-uepath="helmet.shell" data-kind="color"') && html.includes('Custom color'));
+  assert.equal(api.kitInput('brand', 'helmet.shell', '#AABBCC', 'color'), true);
   assert.equal(api.brandUi.draft.kits.home.helmet.shell, '#aabbcc');
-  assert.equal(api.kitInput('brand', 'helmet.finish', '#aabbcc'), false, 'only color spots take colors');
-  assert.equal(api.kitInput('brand', 'helmet.shell', 's'), true);
+  assert.equal(api.kitInput('brand', 'helmet.finish', '#aabbcc', 'color'), false, 'only color spots take colors');
+  assert.equal(api.kitInput('brand', 'helmet.shell', 'red', 'color'), false);
+  api.kitAction(ueBtn({ ue: 'val', path: 'helmet.shell', v: 's' }));
   assert.equal(api.brandUi.draft.kits.home.helmet.shell, 's');
+  api.brandUi.kitPiece = 'jersey'; api.brandUi.kitSection = { ...api.brandUi.kitSection, jersey: 'body' };
+  assert(api.brandView().includes('Same as body'));
 });
 
-test('uniforms: two secondary logos per club, for uniform spots and the club page, checked like the logo', () => {
+test('uniforms: two secondary logos per club, for the helmet, chest and hip, checked like the logo', () => {
   const { api, S } = owned();
   assert.equal(api.setLogo(S, 'club-01', PNG, 'sub1'), 'ok');
   assert.equal(api.setLogo(S, 'club-01', PNG, 'sub3'), 'invalid');
@@ -7420,10 +7479,10 @@ test('uniforms: two secondary logos per club, for uniform spots and the club pag
   assert.deepEqual(api.kitLogos('club-01', S), { logo: api.logoSrc('club-01', S), sub1: PNG, sub2: null, patch: null });
   assert.deepEqual(api.validateSave(S), []);
   // On the uniform: a spot set to a logo shows it; one set to a logo not uploaded shows nothing (the helmet, letters).
-  const d = kitDraft(api, 'club-01', k => { k.home.jersey.sleeveLogo = 'sub1'; k.home.pants.hipLogo = 'sub2'; k.home.helmet.decal = 'sub2'; });
+  const d = kitDraft(api, 'club-01', k => { k.home.jersey.logo = 'sub1'; k.home.pants.logo = 'sub2'; k.home.helmet.logo.art = 'sub2'; });
   assert.equal(api.customizeClub(S, 'club-01', d), 'ok');
   const t = api.byId.get('club-01'), svg = api.kitSvg(t, api.kitsOf('club-01'), 'home', { logos: api.kitLogos('club-01', S) });
-  assert.equal(svg.split('<image').length - 1, 2, 'the sleeve logo on both sleeves, nothing at the hip');
+  assert.equal(svg.split('<image').length - 1, 1, 'the chest logo, nothing at the hip');
   assert(svg.includes('>' + t.abbr + '</text>'), 'the helmet shows the letters');
   api.teamsUi().club = 'club-01'; api.teamsUi().key = '';
   assert(api.teamsView().includes('data-logopick="sub2"'));
@@ -7435,21 +7494,189 @@ test('uniforms: two secondary logos per club, for uniform spots and the club pag
   assert.equal(api.clearLogo(S, 'club-01', 'sub1'), 'unchanged');
 });
 
-test('uniforms: numbers are drawn digits in the chosen font, with up to two outlines, and names are checked', () => {
+test('uniforms: numbers are the lab’s digits in the chosen font, with up to two outlines, and names are checked', () => {
   const { api } = load();
   const t = { primary: '#123456', secondary: '#abcdef', abbr: 'CIN' };
   const k = api.kitsOf('club-06');
   assert.match(api.kitNumber('CIN'), /^[1-9]\d$/);
-  for (let d = 0; d <= 9; d++) assert.match(api.kitDigitPath(String(d), 'block', 0, 0, 10, 18), /^M[\d.,MLQZ-]+$/, 'digit ' + d);
-  const fonts = Object.keys(api.KIT_OPTIONS.font).map(f => api.kitDigitPath('8', f, 0, 0, 10, 18));
-  assert.equal(new Set(fonts.slice(0, 3)).size, 3, 'block, collegiate and rounded draw differently');
-  k.home.jersey.numOut = 'k'; k.home.jersey.numOut2 = 'w';
+  const uses = s => (s.match(/<use href="#k\d+j-numShape"/g) ?? []).length;
+  k.home.jersey.noutline = 'Double'; k.home.jersey.nshadow = 'None';
   const svg = api.kitSvg(t, k, 'home', { number: '27' });
-  assert.equal((svg.match(/stroke-width="(6\.4|8\.7|4\.1)0?"/g) ?? []).length, 3, 'the number and its two outlines');
-  k.home.jersey.numOut = 'none';
-  assert.equal((api.kitSvg(t, k, 'home', { number: '27' }).match(/stroke-width="(6\.4|8\.7)0?"/g) ?? []).length, 0, 'no second outline without a first');
+  assert.equal(uses(svg), 3, 'the number and its two outlines');
+  k.home.jersey.noutline = 'None';
+  assert.equal(uses(api.kitSvg(t, k, 'home', { number: '27' })), 1);
+  const fonts = [0, 3, 7].map(f => { const x = api.cloneKits(k); x.home.jersey.nf = f; return api.kitSvg(t, x, 'home').match(/<g id="k\d+j-numShape">([\s\S]*?)<\/g><linear/)[1]; });
+  assert.equal(new Set(fonts).size, 3, 'each font draws its own digits');
+  k.home.jersey.num = '';
+  assert.equal(uses(api.kitSvg(t, k, 'home')), 1, 'no number, nothing drawn but the empty shape');
   for (const bad of ['x'.repeat(21), ' Padded', '<b>']) { const x = api.cloneKits(k); x.alt1 = api.cloneKits(k).home; x.alt1.name = bad; assert.equal(api.kitsOk(x), false, bad); }
   const x = api.cloneKits(k); x.home.name = 'Home'; assert(api.kitsOk(x)); assert.equal(api.cleanKits(x, k).home.name, '', 'home and away carry no name');
+});
+
+const v74Save = fs.readFileSync(path.join(FIX, 'v74-save.json'), 'utf8');
+test('v74 save upgrades to v75: designed uniforms move to the Uniform Lab’s spots, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v74Save), S = api.upgrade(JSON.parse(v74Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 74 && m.to === 75));
+  assert.deepEqual(api.validateSave(S), []);
+  const was = old.brands.find(b => b.club === 'club-06').to.kits, now = S.brands.find(b => b.club === 'club-06').to.kits;
+  assert(api.kitsOk(now));
+  assert.equal(now.accent, was.accent);
+  assert.deepEqual([now.alt1.name, now.alt2.name, now.alt3], ['Black Out', 'Throwback', null]);
+  for (const set of ['home', 'away', 'alt1', 'alt2']) {
+    const o = was[set], n = now[set];
+    assert.deepEqual([n.helmet.shell, n.helmet.mask, n.jersey.base, n.jersey.nfill, n.pants.base], [o.helmet.shell, o.helmet.mask, o.jersey.base, o.jersey.num, o.pants.base], set + ' keeps its colors');
+    assert.equal(n.jersey.num, api.kitNumber(old.brands.find(b => b.club === 'club-06').to.abbr), set + ' keeps its number');
+  }
+  const H = now.home;
+  assert.deepEqual([H.helmet.finish, H.helmet.cage, H.helmet.crown, H.helmet.crownA, H.helmet.crownB, H.helmet.logo.art, H.helmet.logo.scale], ['Chrome', 'Heavy', 'Segmented', 'w', 'a', 'sub1', 120]);
+  assert.deepEqual([H.jersey.collar, H.jersey.nf, H.jersey.noutline, H.jersey.ntrim, H.jersey.nouter, H.jersey.logo], [4, 3, 'Double', 'k', 'w', 'sub1']);
+  assert.equal(H.jersey.spots.shoulders.cat, 'shoulder-yokes', 'the yoke takes the shoulders (the chevron has no room)');
+  assert.deepEqual([H.jersey.spots.pattern.cat, H.jersey.spots.pattern.opacity, H.jersey.spots.pattern.colors[0]], ['body-textures', 85, 'k']);
+  assert.deepEqual([H.pants.spots.graphics[0].cat, H.pants.spots.graphics[0].preset, H.pants.logo], [2, 8, 'logo'], 'the flame leg, the hip logo');
+  assert.deepEqual([H.socks.upper, H.socks.lower], [was.home.pants.socks, 'w'], 'stirrups show the second color beneath');
+  assert.equal(now.alt1.jersey.spots.sleeves.preset, 2, 'three sleeve stripes');
+  assert.equal(now.alt1.jersey.spots.chest.cat, 'torso-striping');
+  assert.deepEqual(now.alt1.pants.spots.stripe.colors.slice(0, 2), [was.alt1.pants.legsC, '#2d6cdf']);
+  assert.equal(now.alt1.socks.bands, 'Triple');
+  assert.equal(now.alt2.helmet.logo.art, 'star');
+  const b = S.brands.find(x => x.club === 'club-01').to.kits;
+  assert.deepEqual([b.home.helmet.shell, b.home.helmet.logo.art, b.home.helmet.crown], ['#2d6cdf', 'abbr', 'Outlined']);
+  assert.deepEqual([b.away.jersey.sleeves, b.away.jersey.spots.pattern.preset, b.away.pants.spots.graphics[0].preset, b.away.socks.bands], ['k', 0, 0, 'Double']);
+  const strip = x => { const y = unV75(JSON.parse(JSON.stringify(x))); for (const r of y.brands) if (r.to) delete r.to.kits; delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  api.applyIdentity(S);
+  assert.deepEqual(api.kitsOf('club-06'), now);
+  assert(api.kitSvg(api.byId.get('club-06'), api.kitsOf('club-06'), 'home', { logos: api.kitLogos('club-06', S) }).includes('<image'));
+  for (let i = 0; i < 3; i++) api.advance(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+const v75Save = fs.readFileSync(path.join(FIX, 'v75-save.json'), 'utf8');
+test('v75 save upgrades to v76: the salary scale is recalibrated to the steep curve, signed contracts keep their terms, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v75Save), S = api.upgrade(JSON.parse(v75Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 75 && m.to === 76));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.equal(S.cap.scale, api.salaryScale(S.rosters, S.cap.limit));
+  assert.notEqual(S.cap.scale, old.cap.scale);
+  assert.deepEqual([S.cap.limit, S.cap.minSalary], [old.cap.limit, old.cap.minSalary]);
+  for (const id of Object.keys(old.rosters)) for (const p of old.rosters[id]) assert.deepEqual(S.rosters[id].find(x => x.id === p.id).contract, p.contract, p.id + ' keeps his contract');
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  // The league's market values still come to about its cap (94% before the minimum salary lifts the depth players).
+  const all = Object.values(S.rosters).flat(), share = all.reduce((a, p) => a + api.marketValue(S, p), 0) / (Object.keys(S.rosters).length * S.cap.limit);
+  assert(share > .9 && share < 1.02, String(share));
+  for (let i = 0; i < 3; i++) api.advance(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('pay climbs steeply with talent: a lineup of 90s costs about twice the cap, a 90 several times an 80, a 99 quarterback under a quarter of it', () => {
+  const { api, S } = owned();
+  const mv = (pos, rating, age = 26) => api.marketValue(S, { pos, rating, age, id: 'x' });
+  let all90 = 0, all80 = 0;
+  for (const [pos, count, starters] of api.positions) { all90 += starters * mv(pos, 90) + (count - starters) * S.cap.minSalary; all80 += starters * mv(pos, 80) + (count - starters) * S.cap.minSalary; }
+  assert(all90 > 1.7 * S.cap.limit && all90 < 2.4 * S.cap.limit, 'all 90s: ' + all90);
+  assert(all80 < S.cap.limit, 'all 80s fit: ' + all80);
+  for (const pos of ['QB', 'DE', 'WR', 'LB', 'OG']) {
+    assert(mv(pos, 90) > 2.3 * mv(pos, 80), pos + ': 90 against 80');
+    assert(mv(pos, 80) > 2.5 * mv(pos, 70), pos + ': 80 against 70');
+    assert(mv(pos, 99) < 1.4 * mv(pos, 90), pos + ': it levels off at the top');
+  }
+  assert(mv('QB', 99) < .25 * S.cap.limit && mv('QB', 99) > .18 * S.cap.limit, 'the best quarterback: ' + mv('QB', 99));
+  assert(mv('QB', 90) > 1.5 * mv('DE', 90) && mv('DE', 90) > 1.5 * mv('RB', 90), 'quarterbacks, then pass rushers, then backs');
+  assert.equal(mv('K', 70), S.cap.minSalary, 'an ordinary kicker plays for the minimum');
+  assert(mv('QB', 90, 33) < .6 * mv('QB', 90), 'age still discounts');
+});
+
+test('picks are worth where they land: the order is known from the end of the regular season, guessed before it, and next year is a guess', () => {
+  const { api, S } = owned(711);
+  const first = id => S.picks.find(k => k.origin === id && k.round === 1);
+  assert(api.slotValue(1) > 2.5 * api.slotValue(16) && api.slotValue(32) < .7 * api.slotValue(16), 'the top of the draft is worth far more');
+  assert(api.slotValue(33) < api.slotValue(32) && api.slotValue(224) < 5, 'a second follows the last first, a late seventh is almost nothing');
+  const early = api.clubs.map(t => api.pickOverall(S, first(t.id)));
+  assert(Math.min(...early) > 6 && Math.max(...early) < 27, 'before a game is played every first is a guess near the middle');
+  api.jumpTo(S, 21);
+  const done = api.clubs.map(t => api.pickOverall(S, first(t.id))).sort((a, b) => a - b);
+  assert.deepEqual(done, api.clubs.map((t, i) => i + 1), 'after the regular season the slots are the draft order');
+  const worst = api.clubs.find(t => api.pickOverall(S, first(t.id)) === 1).id, best = api.clubs.find(t => api.pickOverall(S, first(t.id)) === 32).id;
+  assert(api.pickWorth(S, first(worst)) > 4 * api.pickWorth(S, first(best)), 'the worst club’s first against the best club’s');
+  assert(api.pickWorth(S, first(best)) < api.pickWorth(S, S.picks.find(k => k.origin === worst && k.round === 2)) * 1.4, 'a last first is not far above an early second');
+});
+
+test('stars cost what they are: a 90 runs about a top-twelve pick, franchise players half again, and a package can be three picks', () => {
+  const { api, S } = owned(712);
+  const v = (pos, rating) => api.playerValue({ pos, rating, age: 26 }, rating);
+  assert(v('WR', 90) > api.slotValue(14) && v('WR', 95) > api.slotValue(6), 'stars against draft slots');
+  assert(v('WR', 90) > 2.5 * v('WR', 80) && v('WR', 80) > 1.6 * v('WR', 70), 'the price climbs faster than the rating');
+  assert(v('QB', 95) > 3 * api.slotValue(16), 'a great quarterback costs several firsts');
+  let checked = 0;
+  for (const t of api.clubs.filter(t => t.id !== 'club-06')) {
+    const F = api.franchiseIds(S, t.id);
+    for (const id of F) {
+      const p = S.rosters[t.id].find(x => x.id === id);
+      assert(!['K', 'P', 'LS'].includes(p.pos), 'no specialist is a franchise player');
+      assert(p.pos === 'QB' ? p.rating >= 80 && p.age <= 32 : p.rating >= 88 && p.age <= 30, t.id + ' ' + p.pos);
+      assert(api.sellerPremium(S, t.id, p) >= 1.15);
+      checked++;
+    }
+    assert(S.rosters[t.id].filter(p => F.has(p.id) && p.pos !== 'QB').length <= 2);
+  }
+  assert(checked > 10, checked + ' franchise players');
+  assert.equal(api.sellerPremium(S, 'club-06', S.rosters['club-06'][0]), 1, 'the owner prices his own players');
+  // The owner's desk: a franchise star costs more than our first, and says so; a counter can name two or three picks.
+  S.cap.carry['club-06'] = 100; // room for any contract, so the price is the question
+  const depthOk = (id, p) => S.rosters[id].filter(x => x.pos === p.pos).length > api.positions.find(x => x[0] === p.pos)[2];
+  const ours = api.ownedPicks(S), firstPick = api.pickWorth(S, ours.find(k => k.round === 1)), most = ours.map(k => api.pickWorth(S, k)).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
+  const others = api.clubs.filter(t => t.id !== 'club-06').flatMap(t => S.rosters[t.id].filter(p => !p.out && depthOk(t.id, p)).map(p => ({ p, seller: t.id, need: api.termsNeeded(p, null, S, t.id) })));
+  const fr = others.find(x => api.franchiseIds(S, x.seller).has(x.p.id) && x.p.pos !== 'QB');
+  assert(fr.need > firstPick, 'one first does not buy a franchise star: ' + fr.need + ' against ' + firstPick);
+  api.tradeQuote(S, fr.seller, fr.p.id);
+  assert.match(api.negotiationView(S), /builds around/);
+  api.resolveOffer(S, false);
+  const mid = others.filter(x => x.need > firstPick * 1.05 && x.need < most * .95).sort((a, b) => a.need - b.need)[0];
+  api.tradeQuote(S, mid.seller, mid.p.id);
+  api.counterTrade(S, 'none', [api.pickKey(ours.find(k => k.round === 7))]);
+  assert.equal(S.offer.status, 'countered');
+  assert(S.offer.firm && S.offer.picks.length >= 2, 'the counter is a package');
+  assert(S.offer.picks.reduce((a, k) => a + api.pickWorth(S, k), 0) >= mid.need);
+  const before = api.ownedPicks(S).length, sent = S.offer.picks.length;
+  api.resolveOffer(S, true);
+  assert(S.rosters['club-06'].some(p => p.id === mid.p.id));
+  assert.equal(api.ownedPicks(S).length, before - sent, 'every pick in the package changes hands');
+  assert.equal(S.events.at(-1).picks.length, sent);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('a club in the race keeps its starters until the deadline, and sells them again in the spring', () => {
+  const { api, S } = owned(713);
+  api.jumpTo(S, 5);
+  const t = api.standings(S).flat().filter(r => r.id !== 'club-06').sort((a, b) => b.w - a.w)[0];
+  const starters = api.starterIds(S, t.id), starter = S.rosters[t.id].find(p => starters.has(p.id) && !p.out && p.pos === 'WR');
+  const backup = S.rosters[t.id].filter(p => p.pos === 'WR' && !starters.has(p.id) && !p.out).sort((a, b) => a.rating - b.rating)[0];
+  assert(api.heldStarter(S, t.id, starter), t.id + ' is ' + t.w + '-' + t.l);
+  api.tradeQuote(S, t.id, starter.id);
+  assert.equal(S.offer.status, 'holding');
+  assert.equal(S.offer.firm, false);
+  assert.match(api.negotiationView(S), /in the race/);
+  api.resolveOffer(S, false);
+  assert(!api.heldStarter(S, t.id, backup), 'backups are for sale');
+  api.jumpTo(S, 30);
+  assert(api.tradeWindow(S));
+  assert(!api.heldStarter(S, t.id, starter), 'after the season the club listens');
+});
+
+test('v75 trade talks upgrade: an open offer’s pick becomes a list', () => {
+  const { api } = load();
+  const old = JSON.parse(v75Save), seller = 'club-17', target = old.rosters[seller][0];
+  old.offer = { seller, targetId: target.id, outId: null, origin: 'club-06', round: 2, week: old.seasons[old.seasonIndex].tick, firm: true, status: 'opening', draftPick: 'club-06/3' };
+  const S = api.upgrade(old).save;
+  assert.deepEqual(S.offer.picks, [{ origin: 'club-06', round: 2 }]);
+  assert.deepEqual(S.offer.draftPicks, ['club-06/3', 'none', 'none']);
+  assert(!('origin' in S.offer) && !('round' in S.offer) && !('draftPick' in S.offer));
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };
@@ -7575,9 +7802,9 @@ test('palettes: the AGC clubs wear their new colors, and every banner reads', ()
     assert.equal(k.fg, '#171717');
   }
   assert.equal(api.defaultKits('club-01').accent, '#d4a017', 'Buffalo\u2019s gold is its uniform accent');
-  assert.equal(api.defaultKits('club-01').home.helmet.stripeC2, 'a');
-  assert.equal(api.defaultKits('club-01', { ...api.byId.get('club-01'), primary: '#226622' }).home.helmet.stripeC2, 'none', 'recolored, the palette accent goes');
-  assert.equal(api.defaultKits('club-20').home.helmet.stripeC2, 'none', 'Washington’s third color is white: no accent');
+  assert.equal(api.defaultKits('club-01').home.helmet.crownB, 'a');
+  assert.equal(api.defaultKits('club-01', { ...api.byId.get('club-01'), primary: '#226622' }).home.helmet.crownB === 'a', false, 'recolored, the palette accent goes');
+  assert.equal(api.defaultKits('club-20').home.helmet.crownB === 'a', false, 'Washington’s third color is white: no accent');
   const bug = api.matchupHtml({ home: 'club-16', away: 'club-01', neutral: false, ot: false, score: [7, 3], plays: [{ score: [7, 3] }] }, 1);
   assert(bug.includes('--c1:#f5d000;--c1-fg:#171717'), 'LA\u2019s banner on Hazard Yellow with dark text');
 });
@@ -7623,7 +7850,7 @@ test('palettes: the NGC clubs wear their new colors, the AGC clubs and everythin
   // Uniforms: the palette accent, never a gold for Tampa Bay, and a white club's two sets differ.
   assert.equal(api.defaultKits('club-24').accent, '#941c34');
   const tb = api.defaultKits('club-28');
-  assert.equal(tb.home.helmet.stripeC2, 'none', 'Tampa Bay carries two colors only');
+  assert.equal(tb.home.helmet.crownB === 'a', false, 'Tampa Bay carries two colors only');
   for (const id of ['club-21', 'club-27']) {
     const k = api.defaultKits(id);
     assert.equal(k.home.jersey.base, 's', id + ' wears its secondary at home');

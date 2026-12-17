@@ -74,6 +74,9 @@
   developer Template Studio (Konva) and a player preview, sharing `uniform-lab/src/model.js` and `render.js`. It
   does not touch `season-desk.html` or saves. `npm test` also runs `test/uniform-lab.js`; `npm run lab:check` runs
   its browser checks (Playwright). After changing the game's uniforms, rerun `npm run lab:export`.
+- Uniforms are drawn by the `UNI` block in `season-desk.html` (the Uniform Lab v0.23 engine, DOM-free: glyph, helmet and
+  garment boxes are measured constants). A set is `{name, helmet, jersey, pants, socks}`; it is valid when cleaning
+  changes nothing (`UNI.setOk`, `kitsOk`). Draw with `kitSvg`; the designer edits drafts through `kitAction`/`kitInput`.
 - `docs/uniform-designer/` is the source of truth for uniform designer art direction: read its DESIGN-SPEC.md,
   ART-STANDARDS.md and IMPLEMENTATION-STATUS.md before touching uniforms. Approved artwork (the front silhouette in
   `templates/`, the sleeve stripe study in `patterns/`) is preserved verbatim; the feature library and helmet backlog

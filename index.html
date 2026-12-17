@@ -7155,12 +7155,11 @@ function kitJersey(x,back=false,dx=0){
     '<path d="'+(back?KIT_COLLAR_BACK:KIT_COLLARS[J.collarStyle]??KIT_COLLARS.v)+'" fill="'+c(J.collar)+'" fill-rule="evenodd" stroke="#111" stroke-width=".9" stroke-linejoin="round"/>'+
     num+(back?'':kitSpot(x,J.chestLogo,'chest')+kitPatch(x))+kitSpot(x,J.sleeveLogo,'sleeve')+x.edge('jersey')+'</g>';
 }
-// The jersey patch, front only: a white tag on the wearer's left chest with the sponsor's first word.
+// The jersey patch, front only: the sponsor's patch logo (sponsorLogo's 'patch' variant, 116×54) on the wearer's left
+// chest, a tenth of its size so it fills the patch's 11.6×5.4 spot.
 function kitPatch(x){
   const co=x.logos?.patch;if(!co)return '';
-  const word=co.split(/\s+/)[0].replace(/'s$/,'').toUpperCase().slice(0,9);
-  return '<g class="kit-patch"><rect x="58.6" y="40.6" width="11.6" height="5.4" rx="1" fill="#fff" stroke="#111" stroke-width=".45"/>'+
-    '<text x="64.4" y="44.4" text-anchor="middle" font-size="'+(word.length>6?2.1:2.6)+'" font-weight="700" fill="#111" font-family="Arial,Helvetica,sans-serif">'+esc(word)+'</text></g>';
+  return '<g class="kit-patch" transform="translate(58.6 40.6) scale(.1)">'+sponsorLogoBody(co,'patch')+'</g>';
 }
 // The side detail, in the sheet's frame: the sleeve with its trim straight along the hem and its logo, and the
 // torso's side under it with the body's pattern.
@@ -8533,9 +8532,10 @@ function logoPatch(D){
     lgText(word,{x:49,y:33,w:60,max:20,min:6,t,weight:Math.max(weight,600),italic,kase,ls:0,fill:p});
 }
 // A sponsor's logo as an SVG element: hand-drawn art where there is some, the drawn logo otherwise.
+// The logo's markup alone, in its variant's box, to draw inside another SVG (the jersey patch).
+const sponsorLogoBody=(company,variant='full')=>SPONSOR_ART[company]?.[variant]??(variant==='mark'?logoMark:variant==='patch'?logoPatch:logoFull)(logoDesign(company));
 function sponsorLogo(company,variant='full'){
-  const [w,h]=LOGO_BOX[variant]??LOGO_BOX.full,art=SPONSOR_ART[company]?.[variant];
-  const body=art??(variant==='mark'?logoMark:variant==='patch'?logoPatch:logoFull)(logoDesign(company));
+  const [w,h]=LOGO_BOX[variant]??LOGO_BOX.full,body=sponsorLogoBody(company,variant);
   return '<svg class="sponsor-logo '+variant+'" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+esc(company)+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';
 }
 // Fans notice who the club sells itself to: a shady sponsor on the stadium or the jersey costs goodwill at home.

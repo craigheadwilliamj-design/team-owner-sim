@@ -1,4 +1,7 @@
 # Changelog
+## 2026-12-17
+- Jersey sponsorship patch shows the sponsor's generated patch logo (or hand-drawn `SPONSOR_ART`) in place of the white tag with the sponsor's first word. Same placement and size; no other geometry changed.
+
 ## 2026-12-11
 - Selected flat vector and VaporFlex reference.
 - Approved front silhouette and contoured sleeve stripes.

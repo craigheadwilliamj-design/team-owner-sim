@@ -1978,7 +1978,7 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 // ---------------------------------------------------------------------------
 // Constants and league data
 // ---------------------------------------------------------------------------
-const SCHEMA_VERSION=75;     // Bump when the save shape changes, and add a migration below.
+const SCHEMA_VERSION=76;     // Bump when the save shape changes, and add a migration below.
 const REGULAR_WEEKS=20;      // 18 games and two byes a club
 const REGULAR_GAMES=18,HOME_GAMES=REGULAR_GAMES/2,PRESEASON_GAMES=2;
 const PLAYOFF_START=REGULAR_WEEKS+1,CUP_WEEK=REGULAR_WEEKS+4,OFFSEASON_START=CUP_WEEK+1; // ticks on the season clock
@@ -14841,7 +14841,13 @@ const PRIORITIES=['money','security','winning'];
 const PRIORITY_LABEL={money:'getting paid the most',security:'guaranteed money',winning:'playing for a winner'};
 function priorityFor(p){let h=0;for(const ch of p.id)h=(h*31+ch.charCodeAt(0))%997;return PRIORITIES[h%3];}
 const nextYearCommitted=(S,id)=>round2(S.rosters[id].filter(p=>p.contract.yearsLeft>=2).reduce((a,p)=>a+capHit(p),0));
-const salaryRaw2=(p,rating=p.rating)=>.9+playerValue(p,rating)*.06;
+// Pay by position, against the quarterback's: the shape of the real league's top contracts.
+const SALARY_WEIGHT={QB:1,DE:.61,WR:.61,OT:.48,CB:.47,DT:.43,LB:.33,S:.33,OG:.33,C:.28,TE:.28,RB:.26,K:.09,P:.06,LS:.03};
+// Pay before the league's scale: it climbs steeply from an average starter to a star and levels off at the top, so a
+// 90 costs several times an 80 and a lineup of 90s costs about twice the cap. A small ramp keeps depth players apart.
+const salaryRaw2=(p,rating=p.rating)=>(SALARY_WEIGHT[p.pos]??.3)*(10/(1+Math.exp(-(rating-84)/4.5))+.6*Math.max(0,(rating-50)/50));
+// The scale that makes the league's market values fill about 94% of the cap.
+const salaryScale=(rosters,limit)=>{const raw=Object.values(rosters).flat().reduce((a,p)=>a+salaryRaw2(p)*ageFactor(p.age),0);return round2(.94*limit*Object.keys(rosters).length/raw*100)/100;};
 const ageFactor=age=>age>=33?.55:age>=31?.75:age>=29?.9:1;
 // What a player is worth on the open market this league year: annual value, before the bonus split.
 // rating defaults to his true rating; asks use the rating his numbers make him look.
@@ -14860,8 +14866,7 @@ function makeContract(S,terms,kind){
 }
 // League-wide calibration: contracts fill about 94% of the cap on average.
 function makeCap(S,r){
-  const raw=Object.values(S.rosters).flat().reduce((a,p)=>a+salaryRaw2(p)*ageFactor(p.age),0);
-  S.cap={limit:CAP_START,scale:round2(.94*CAP_START*clubs.length/raw*100)/100,minSalary:MIN_SALARY_START,dead:{},deadNext:{},carry:{},tags:{},gmHandles:true};
+  S.cap={limit:CAP_START,scale:salaryScale(S.rosters,CAP_START),minSalary:MIN_SALARY_START,dead:{},deadNext:{},carry:{},tags:{},gmHandles:true};
   for(const p of Object.values(S.rosters).flat()){
     const annual=marketValue(S,p),years=1+randInt(r,p.age>=30?2:4);
     p.contract={salary:round2(annual*.9),prorated:round2(annual*.1),yearsLeft:years,length:years+randInt(r,2),gYears:annual>CAP_START*.04&&years>=2?1:0,kind:'veteran',signedSeason:cur(S).number};
@@ -17213,6 +17218,7 @@ const migrations={
   72:migrateV72,
   73:migrateV73,
   74:migrateV74,
+  75:migrateV75,
 };
 // v26 -> v27: the owners vote on AI clubs' moves at a meeting, where the owner casts their own vote. Before, the vote
 // was taken on the spot, so nothing is pending.
@@ -17490,6 +17496,14 @@ function v74KitSet(x,abbr,named){
   const sk=ref(P0.socks)??'p',s2=ref(P0.socksC2)??'w',style=P0.sockStyle;
   const socks={...B.socks,upper:sk,lower:style==='stirrup'?s2:sk,bands:style==='bands'?'Double':style==='hoops'?'Triple':'None',stripe:s2,trim:s2};
   return UNI.cleanSet({name:named?cleanKitName(x.name):'',helmet,jersey,pants,socks},null,named);
+}
+// v75 -> v76: pay climbs steeply with talent (salaryRaw2). The scale is recalibrated to the league as it stands, so
+// market values, asks and tags price on the new curve; contracts already signed keep their terms.
+function migrateV75(old){
+  if(old.cap&&old.rosters)old.cap.scale=salaryScale(old.rosters,old.cap.limit??CAP_START);
+  old.schemaVersion=76;
+  (old.migrations??=[]).push({from:75,to:76,at:new Date().toISOString()});
+  return old;
 }
 function migrateV74(old){
   for(const b of old.brands??[])for(const side of ['from','to']){

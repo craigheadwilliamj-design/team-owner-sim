@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -209,7 +209,7 @@ const unretire = y => {
 // v55 keeps constant dollars: a save whose cap had grown has its cap money rebased to today's dollars. Upgrade tests
 // that compare whole saves rebase the old copy the same way (a no-op on a save already in today's dollars).
 let capApi = null;
-const rebaseCap = y => { if (y?.cap) (capApi ??= loadGame(GAME, { exportNames: ['rebaseCapMoney'] }).api).rebaseCapMoney(y); return y; };
+const rebaseCap = y => { if (y?.cap) { (capApi ??= loadGame(GAME, { exportNames: ['rebaseCapMoney'] }).api).rebaseCapMoney(y); unV75(y); } return y; };
 // v47 brings in the league's record: real stadium names, opening years and seats, and the record's naming deals.
 // Upgrade tests from before it compare everything else.
 // v54 splits each club's lease record into a stadium and a lease. Upgrade tests from before it compare the club's
@@ -248,7 +248,11 @@ const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
 // v73 gave every lease its term; unV73 takes it off again so older upgrade tests compare their own step.
 // v74 turned talks into negotiations; unV74 puts the old empty talks back so older upgrade tests compare their own step.
+// v76 recalibrated the salary scale to its steeper curve; unV75 sets the scale aside on both sides so older upgrade
+// tests compare their own step.
+const unV75 = y => { if (y?.cap) delete y.cap.scale; return y; };
 const unV74 = y => {
+  y = unV75(y);
   if (!(y?.migrations ?? []).some(m => m.from === 73) || !y.stadium) return y;
   delete y.stadium.deals; delete y.stadium.cities; y.stadium.talks = null;
   return y;
@@ -847,7 +851,7 @@ test('the city calls a bluff: a threat with nowhere to go and no reason to pay g
     const C = S.stadium.city;
     assert(C.status === 'none' || (C.status === 'offer' && C.offer.retention && S.events.some(x => x.type === 'cityRetention')), 'seed ' + seed + ': ' + C.status);
   }
-  const { api, S } = ownedLive(1); // a league where the city does not follow up with a retention offer
+  const { api, S } = ownedLive(2); // a league where the city does not follow up with a retention offer
   bluff(api, S);
   assert(S.events.find(x => x.type === 'cityRefused')?.bluff);
   assert.equal(S.stadium.city.status, 'none');
@@ -3088,7 +3092,7 @@ test('v73 save upgrades to v74: talks under way become an open sheet, a visit as
   assert.deepEqual(S.stadium.deals, { [T.siteId]: { marketId: site.marketId, status: 'open', round: 0, base: site.publicOffer, sheet: { amount: site.publicOffer, leaseYears: 30, ownership: 'city', fund: 0, local: false, share: 0 } } });
   assert.deepEqual(S.stadium.cities, {});
   assert.equal(S.stadium.visits[0].ask, 'listen');
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.stadium.talks; delete y.stadium.deals; delete y.stadium.cities; for (const v of y.stadium.visits) delete v.ask; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = unV75(JSON.parse(JSON.stringify(x))); delete y.stadium.talks; delete y.stadium.deals; delete y.stadium.cities; for (const v of y.stadium.visits) delete v.ask; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old));
   assert.deepEqual(api.validateSave(S), []);
   api.applyIdentity(S);
@@ -7540,13 +7544,51 @@ test('v74 save upgrades to v75: designed uniforms move to the Uniform Lab’s sp
   const b = S.brands.find(x => x.club === 'club-01').to.kits;
   assert.deepEqual([b.home.helmet.shell, b.home.helmet.logo.art, b.home.helmet.crown], ['#2d6cdf', 'abbr', 'Outlined']);
   assert.deepEqual([b.away.jersey.sleeves, b.away.jersey.spots.pattern.preset, b.away.pants.spots.graphics[0].preset, b.away.socks.bands], ['k', 0, 0, 'Double']);
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); for (const r of y.brands) if (r.to) delete r.to.kits; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = unV75(JSON.parse(JSON.stringify(x))); for (const r of y.brands) if (r.to) delete r.to.kits; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old));
   api.applyIdentity(S);
   assert.deepEqual(api.kitsOf('club-06'), now);
   assert(api.kitSvg(api.byId.get('club-06'), api.kitsOf('club-06'), 'home', { logos: api.kitLogos('club-06', S) }).includes('<image'));
   for (let i = 0; i < 3; i++) api.advance(S);
   assert.deepEqual(api.validateSave(S), []);
+});
+
+const v75Save = fs.readFileSync(path.join(FIX, 'v75-save.json'), 'utf8');
+test('v75 save upgrades to v76: the salary scale is recalibrated to the steep curve, signed contracts keep their terms, nothing else changes', () => {
+  const { api } = load();
+  const old = JSON.parse(v75Save), S = api.upgrade(JSON.parse(v75Save)).save;
+  assert.equal(S.schemaVersion, api.SCHEMA_VERSION);
+  assert(S.migrations.some(m => m.from === 75 && m.to === 76));
+  assert.deepEqual(api.validateSave(S), []);
+  assert.equal(S.cap.scale, api.salaryScale(S.rosters, S.cap.limit));
+  assert.notEqual(S.cap.scale, old.cap.scale);
+  assert.deepEqual([S.cap.limit, S.cap.minSalary], [old.cap.limit, old.cap.minSalary]);
+  for (const id of Object.keys(old.rosters)) for (const p of old.rosters[id]) assert.deepEqual(S.rosters[id].find(x => x.id === p.id).contract, p.contract, p.id + ' keeps his contract');
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.schemaVersion; delete y.migrations; return y; };
+  assert.deepEqual(strip(S), strip(old));
+  // The league's market values still come to about its cap (94% before the minimum salary lifts the depth players).
+  const all = Object.values(S.rosters).flat(), share = all.reduce((a, p) => a + api.marketValue(S, p), 0) / (Object.keys(S.rosters).length * S.cap.limit);
+  assert(share > .9 && share < 1.02, String(share));
+  for (let i = 0; i < 3; i++) api.advance(S);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('pay climbs steeply with talent: a lineup of 90s costs about twice the cap, a 90 several times an 80, a 99 quarterback under a quarter of it', () => {
+  const { api, S } = owned();
+  const mv = (pos, rating, age = 26) => api.marketValue(S, { pos, rating, age, id: 'x' });
+  let all90 = 0, all80 = 0;
+  for (const [pos, count, starters] of api.positions) { all90 += starters * mv(pos, 90) + (count - starters) * S.cap.minSalary; all80 += starters * mv(pos, 80) + (count - starters) * S.cap.minSalary; }
+  assert(all90 > 1.7 * S.cap.limit && all90 < 2.4 * S.cap.limit, 'all 90s: ' + all90);
+  assert(all80 < S.cap.limit, 'all 80s fit: ' + all80);
+  for (const pos of ['QB', 'DE', 'WR', 'LB', 'OG']) {
+    assert(mv(pos, 90) > 2.3 * mv(pos, 80), pos + ': 90 against 80');
+    assert(mv(pos, 80) > 2.5 * mv(pos, 70), pos + ': 80 against 70');
+    assert(mv(pos, 99) < 1.4 * mv(pos, 90), pos + ': it levels off at the top');
+  }
+  assert(mv('QB', 99) < .25 * S.cap.limit && mv('QB', 99) > .18 * S.cap.limit, 'the best quarterback: ' + mv('QB', 99));
+  assert(mv('QB', 90) > 1.5 * mv('DE', 90) && mv('DE', 90) > 1.5 * mv('RB', 90), 'quarterbacks, then pass rushers, then backs');
+  assert.equal(mv('K', 70), S.cap.minSalary, 'an ordinary kicker plays for the minimum');
+  assert(mv('QB', 90, 33) < .6 * mv('QB', 90), 'age still discounts');
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };

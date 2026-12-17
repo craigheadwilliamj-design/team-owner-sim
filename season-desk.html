@@ -1548,6 +1548,16 @@ main:has(.dk-dashboard) #app{padding-top:16px}
 @media(max-width:1150px){.build-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.build-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #confirmPane>div.decision-wide{max-width:900px}
+.sponsor-logo{display:block;max-width:100%;height:auto}
+.logo-card{background:#fff;border-radius:8px;padding:8px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.logo-card.offer{max-width:280px;margin:4px 0 10px}
+.bid-logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.bid-logos button{background:#fff;color:#222;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.15);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;cursor:pointer}
+.bid-logos button.picked{box-shadow:0 0 0 3px var(--accent)}
+.bid-logos button small{color:#555}
+.offer-preview{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.offer-preview .logo-card{flex:0 1 260px}
+.offer-preview .logo-card.patch{flex:0 0 116px}
 #confirmPane .market-grid .decision-scroll{max-height:30vh}
 #confirmPane .market-grid thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 #confirmPane .market-grid thead th:first-child{z-index:2}
@@ -11706,7 +11716,7 @@ function namingPanel(S){
     naming+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endNaming">Call off talks</button>';
   }else if(N.status==='awaiting'){
     const o=N.offer;
-    naming+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms'])+
+    naming+='<div class="logo-card offer">'+sponsorLogo(o.company,'full')+'</div><div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms'])+
       '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'. The stadium would become '+sponsoredName(o.company,lease.stadium)+'.')+'</p><div class="controls"><button id="signNaming" class="primary">Compare offers</button></div>';
   }else{
     const value=namingValue(S);
@@ -11763,7 +11773,7 @@ function patchPanel(S){
     h+='<span class="tag info">'+esc('Talks · round '+(N.round+1)+' of '+NAMING_ROUNDS)+'</span><p>'+esc(president+' is talking to sponsors. Your terms: at least $'+m.minAnnual+'M a year, no more than '+m.maxYears+' years'+(m.exclude.length?', no '+m.exclude.map(c=>CATEGORY_LABEL[c].toLowerCase()).join(' or ')+' sponsors':'')+'. '+(m.authority==='sign'?'Authorized to sign within those terms.':'Bringing the best offer to you.'))+'</p><button id="endPatch">Call off talks</button>';
   }else if(N.status==='awaiting'){
     const o=N.offer,shady=sponsorOf(o.company)?.reputation==='shady';
-    h+='<div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
+    h+='<div class="logo-card offer">'+sponsorLogo(o.company,'full')+'</div><div class="bignum">'+esc('$'+o.annual+'M')+'<small>'+esc(' a year · '+o.years+' years')+'</small></div>'+tagRow([N.outside?'!Outside your terms: '+o.reason:'Inside your terms',...(shady?['!Fans will grumble: home mood −'+SHADY_MOOD_HIT]:[])])+
       '<p>'+esc(o.company+' ('+CATEGORY_LABEL[o.category].toLowerCase()+'). The offer stands through '+weekLabel(N.expiresWeek)+'.')+'</p><div class="controls"><button id="signPatch" class="primary">Compare offers</button></div>';
   }else{
     const value=patchValue(S);
@@ -18522,8 +18532,11 @@ function sponsorReview(S,c){
     return [briefButton('choosebid',v.company,(o.company===v.company?'✓ ':'')+v.company,o.company===v.company)+(v.reason?'<br><small>Outside instructions</small>':''),esc(CATEGORY_LABEL[v.category]),m1(v.annual),v.years+' yr',m1(round2(v.annual*v.years)),choiceDelta(b.change),v.category==='crypto'?'High':rep==='shady'?'Elevated':rep==='clean'?'Low':'Moderate'];
   });
   return '<div class="decision-wide" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><small>Commercial operations · through '+esc(weekLabel(N.expiresWeek))+'</small><h2 id="confirmTitle">'+(k==='naming'?'Stadium naming rights':'Jersey sponsorship')+'</h2>'+
+    (bids.length>1?'<div class="bid-logos">'+bids.map(v=>'<button data-choosebid="'+esc(v.company)+'" aria-pressed="'+(o.company===v.company)+'"'+(o.company===v.company?' class="picked"':'')+'>'+
+      sponsorLogo(v.company,'full')+'<small>'+esc(m1(v.annual)+' a year · '+v.years+' yr')+'</small></button>').join('')+'</div>':'')+
     (rows.length>1?briefTable(['Bidder','Industry','Annual','Term','Gross','Mood','Failure risk'],rows):'')+
     (rows.length>1?briefNote('Commercial operations','Highest annual bid · '+bids[0].company+'. Smallest immediate fan backlash · '+[...bids].sort((a,b)=>brandImpact(S,k,b).change-brandImpact(S,k,a).change)[0].company+'.'):'')+'<h3>'+esc(o.company+' · '+CATEGORY_LABEL[o.category])+'</h3>'+
+    '<div class="offer-preview"><div class="logo-card">'+sponsorLogo(o.company,'full')+'</div>'+(k==='patch'?'<div class="logo-card patch">'+sponsorLogo(o.company,'patch')+'</div><small>On the jersey</small>':'')+'</div>'+
     (o.reason?briefNote('Outside your instructions',o.reason):'')+agreementSummary(S,k,o)+
     '<div class="controls"><button id="confirmBack">Decide later</button><button data-sponsorpass="1">Decline all offers</button><button class="primary" id="confirmGo">'+(o.reason?'Override and sign':'Sign agreement')+'</button></div></div>';
 }

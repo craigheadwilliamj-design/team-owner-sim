@@ -74,6 +74,10 @@
   `reworkContract` pays them. Contracts signed before v76 never trigger a demand (`cap.agencySince`).
   Draft ceilings follow `ceilingAt` (a dozen 90+ potentials a class), which keeps the league's top end from draining.
   Over a long run, the count of 90+ players should hold near the starting league's.
+  Aging: injury risk rises with age (`injuryAgeRisk`) and durability (`durabilityOf`, fixed from the id when a player has
+  none); `p.missed` counts career weeks lost. Retirement is a yearly chance (`retireChance`: position allowances in
+  `RETIRE_GRACE`, talent mostly for QBs, health, fringe and unsigned veterans), drawn from its own stream in
+  `developPlayers`; a durable great player declines slower. Practice squads age the same way.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

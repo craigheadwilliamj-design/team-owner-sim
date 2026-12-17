@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'injuryRisk', 'ageOneYear', 'durabilityOf', 'retireChance', 'injuryAgeRisk', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -2655,7 +2655,7 @@ test('unused room carries over, up to the limit', () => {
 test('franchise tag: one player, February to March, one year at the top-five average', () => {
   const { api, S } = owned(307);
   api.setGmHandles(S, false);
-  const p = S.rosters['club-06'].filter(x => x.contract.yearsLeft === 1).sort((a, b) => b.rating - a.rating)[0];
+  const p = S.rosters['club-06'].filter(x => x.contract.yearsLeft === 1 && x.age < 30).sort((a, b) => b.rating - a.rating)[0];
   assert.equal(api.tagPlayer(S, 'club-06', p.id), 'closed');
   api.jumpTo(S, 26);
   const amount = api.tagAmount(S, p.pos);
@@ -7849,6 +7849,56 @@ test('every draft class carries future stars, so the league does not run out of 
   }
 });
 
+test('bodies wear: injury risk creeps up after 26 and climbs sharply from 30; every player has a durability', () => {
+  const { api, S } = owned(751);
+  assert.equal(api.injuryAgeRisk(24), 1); assert.equal(api.injuryAgeRisk(26), 1);
+  assert(api.injuryAgeRisk(27) > 1 && api.injuryAgeRisk(29) < 1.2);
+  assert(api.injuryAgeRisk(30) - api.injuryAgeRisk(29) > api.injuryAgeRisk(29) - api.injuryAgeRisk(28), 'the step at 30 is bigger');
+  assert(api.injuryAgeRisk(33) > 1.8 && api.injuryAgeRisk(36) > 3);
+  const vet = S.rosters['club-07'].find(p => p.durability === undefined);
+  const d = api.durabilityOf(vet);
+  assert(d >= 35 && d < 100 && d === api.durabilityOf({ ...vet }), 'a fixed durability from the id');
+  const young = { ...vet, age: 25 }, old = { ...vet, age: 34 };
+  assert(api.injuryRisk(S, 'club-07', old) > 2 * api.injuryRisk(S, 'club-07', young));
+  // Weeks out add up over a career.
+  const p = { id: 'z', pos: 'LB', rating: 70, age: 27 }, r = api.rngFor({ state: 5 });
+  api.jumpTo(S, 4);
+  api.injure(S, 'club-07', p, r); const first = p.out;
+  p.out = 0; api.injure(S, 'club-07', p, r);
+  assert.equal(p.missed, first + p.out);
+});
+
+test('retirement: talent keeps a quarterback going, health adds years, backs leave first, fringe veterans walk', () => {
+  const { api } = owned(752);
+  const P = (pos, age, rating, durability = 60, missed = 3 * (age - 22)) => ({ id: pos + age + rating, pos, age, rating, durability, missed });
+  assert.equal(api.retireChance(P('LB', 29, 80)), 0, 'nobody good retires before 30');
+  assert(api.retireChance(P('QB', 39, 95, 85, 30)) < .35, 'a healthy great quarterback can play at 40');
+  assert(api.retireChance(P('QB', 39, 95, 85, 30)) < api.retireChance(P('QB', 39, 80, 85, 30)), 'talent helps a quarterback');
+  assert(api.retireChance(P('QB', 39, 95, 50, 120)) > api.retireChance(P('QB', 39, 95, 85, 30)), 'a battered body does not');
+  assert(api.retireChance(P('WR', 35, 95)) - api.retireChance(P('WR', 35, 85)) > -.2, 'talent barely helps anyone else');
+  assert(api.retireChance(P('RB', 33, 88)) > api.retireChance(P('WR', 33, 88)), 'backs go first');
+  assert(api.retireChance(P('K', 38, 80)) < api.retireChance(P('LB', 38, 80)), 'kickers last');
+  assert(api.retireChance(P('LB', 31, 55)) > .2, 'a fringe veteran walks');
+  assert(api.retireChance(P('LB', 32, 78), true) - api.retireChance(P('LB', 32, 78)) > .19, 'nobody signed him');
+  assert(api.retireChance(P('LB', 41, 80)) === 1);
+  // From 33, a healthy 95 quarterback usually plays into his late 30s and often to 40; a 90 running back is gone by 36.
+  const r = api.rngFor({ state: 9 }), career = base => { const p = { id: 'c', potential: base.rating, age: 33, ...base }; while (!api.ageOneYear(p, r, 1)) p.missed += 2; return p.age - 1; };
+  const qb = Array.from({ length: 400 }, () => career({ pos: 'QB', rating: 95, durability: 85, missed: 15 }));
+  const rb = Array.from({ length: 400 }, () => career({ pos: 'RB', rating: 90, durability: 60, missed: 30 }));
+  assert(qb.filter(a => a >= 40).length > 150, 'the great quarterback reaches 40 ' + qb.filter(a => a >= 40).length + '/400');
+  assert(rb.every(a => a <= 38) && rb.filter(a => a <= 35).length > 300);
+});
+
+test('practice squad players age, decline and retire like everyone else', () => {
+  const { api, S } = owned(753);
+  const ps = S.practice['club-06'], src = S.rosters['club-06'].slice(-2);
+  ps.push({ ...src[0], id: 'ps-old', age: 44 }, { ...src[1], id: 'ps-vet', age: 33, rating: 75, potential: 75 });
+  const gone = 'ps-old', aging = ps.find(p => p.id === 'ps-vet');
+  api.developPlayers(S, api.rngFor({ state: 3 }));
+  assert(!S.practice['club-06'].some(p => p.id === gone), 'the 45-year-old retired');
+  assert(aging.age === 34 && (aging.rating < 75 || !S.practice['club-06'].includes(aging)), 'a 34-year-old declines');
+});
+
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };
 
 test('v41 save upgrades to v42: Detroit becomes the Voyageurs, and a recolor that kept the Wolves follows', () => {
@@ -8101,7 +8151,8 @@ test('v53 save upgrades to v54: players who should have retired go at the next l
   assert.deepEqual(strip(plain), strip(old), 'a save with no player past the limits is otherwise as it was');
   const n = api.cur(S).number;
   while (api.cur(S).number === n) api.advance(S);
-  assert(oldestAge(api, S) <= 38, 'after the league year the oldest player is ' + oldestAge(api, S));
+  assert(oldestAge(api, S) <= 42, 'after the league year the oldest player is ' + oldestAge(api, S)); // a great quarterback can play past 40, nobody past 42
+  assert(!S.rosters['club-01'].some(p => p.id === ancient.id), 'the 61-year-old retired');
   assert.deepEqual(api.validateSave(S), []);
 });
 

@@ -4829,7 +4829,8 @@ function projectWorkspace(S,scope,finance){
   return summary+(home?'':hostPanel(S,site))+(home?projectTimeline(S,site):'<button class="primary" data-brief="markets" data-location="'+esc(site.id)+'">Compare relocation costs & risks</button>')+'<nav class="pc-tabs projnav" aria-label="Project sections">'+pages.map(([k,l])=>'<button data-ppage="'+k+'" aria-selected="'+(k===projectPages[scope])+'">'+l+'</button>').join('')+'</nav>'+
     pages.map(([k,l])=>'<section class="projpage" aria-label="'+l+'"'+(k===projectPages[scope]?'':' hidden')+'>'+bodies[k]+'</section>').join('');
 }
-function relocationView(){
+function relocationView(){return (save.club?relocationMemo(save):'')+relocationWorkspace();}
+function relocationWorkspace(){
   const S=save;
   if(!S.club)return heading('RELOCATION','Choose a club first')+'<p>Take ownership on the Owner desk to open your relocation file.</p>';
   const P=stadiumParts(S),B=buildOf(S),A=pendingApplication(S);
@@ -6645,9 +6646,66 @@ function refundRelocation(S,A){
 // A is the move being voted on: the owner's application, or an AI club's proposal.
 // Relations and lobbying only count for the owner's own application.
 const SHARE_RESIST=.6;
+// Keep the score and the requests together. Only the player's application
+// carries a negotiated stadium plan. AI move ballots use their own rules.
+function relocationReview(S,id,A=S.stadium.application){
+  const o=S.league.owners[id],t=byId.get(id),d=A.destination,site=offerById(S,A.siteId);
+  const metro=sharedMetro(d,A.mover),ratio=metro/A.fromMetro,guard=o.style==='old guard',operator=o.style==='operator';
+  const seats=designSeats(site,A.design),target=aiSeatTarget(metro);
+  const low=Math.min(62000,target-(operator?5500:9000)),high=Math.min(95000,target+(guard?7500:12000));
+  const budget=Math.round((operator?1.45:guard?1.65:1.9)*stadiumCost(site,'standard')/5)*5;
+  const fmt=n=>n.toLocaleString('en-US'),issues=[];
+  let score=.23-.38*o.tradition+.22*o.sponsorAffinity;
+  function objection(weight,request){
+    if(weight>0){score-=weight;issues.push({weight,request});}
+  }
+  if(ratio<1){
+    objection(Math.min(.94,-Math.log2(ratio)*(guard?.52:.36)),
+      'Protect the TV audience. '+d.name+' offers '+round2(metro)+'M people per club. Seek at least '+round2(A.fromMetro)+'M per club to match '+A.from.market+'.');
+  }else score+=Math.min(.38,Math.log2(ratio)*.19);
+  if(seats<low)objection(.23+(low-seats)/30000,'Increase capacity from '+fmt(seats)+' to at least '+fmt(low)+' seats. Choose a larger site if needed.');
+  if(seats>high)objection(.22+(seats-high)/30000,'Reduce capacity from '+fmt(seats)+' to '+fmt(high)+' seats or fewer to limit empty seats.');
+  if(A.costs.build>budget)objection(.24+(A.costs.build-budget)/1500,'Trim construction from $'+A.costs.build+'M to $'+budget+'M or less. Simplify the design.');
+  const miles=milesBetween([d.lat,d.lon],marketCoords(t.marketId));
+  if(t.marketId===d.id)objection(1.5,'Keep our home market exclusive. Choose another metro.');
+  else if(miles<350)objection((1-miles/350)*.9,'Protect our fan base. Choose a market at least 350 miles from '+t.market+' (currently '+Math.round(miles)+' miles).');
+  if(S.league.markets[d.id]?.holder===id)objection(.5,'Protect our broadcast rights in '+d.name+'. Wait until we no longer hold them or change markets.');
+  if(A.realign?.swap===id)objection(.6,'Keep us in our division. Choose a destination that avoids our realignment.');
+  if(A.vacates&&guard)objection(.13,'Keep a team in '+A.from.market+'. I oppose leaving its fans without a club.');
+  const standing=standingEffects(S).vote;
+  if(standing<0)objection(-standing,'Restore your league standing to 50 before refiling.');
+  else score+=standing;
+  if(S.owner?.rival===id)objection(RIVAL_VOTE,'Personal feud. Pursue reconciliation through rival outreach.');
+  // Only a small minority will oppose a sound plan on personal grounds.
+  if(o.relation<=-40&&o.tradition>.3)objection(.55,'Personal opposition. Repair our relationship above −40. Stadium changes alone will not settle this.');
+  score+=Math.max(-.05,Math.min(.05,o.relation*.001))+allyLean(S,id)+(S.league.meeting?.lobby?.[id]??0);
+  const lean=round2(score);
+  if(lean<=0&&!issues.length)issues.push({weight:0,request:'Personal opposition. Call me before the vote to secure my support.'});
+  return {lean,requests:lean>0?[]:issues.sort((a,b)=>b.weight-a.weight).map(i=>i.request)};
+}
+function relocationMemo(S,desk=false){
+  const V=S.league.meeting,R=S.stadium.lastRelocationVote;
+  if(desk&&V?.kind==='relocation'&&V.status==='scheduled'){
+    return '<section class="dk-panel"><h2>Relocation vote · '+esc(S.stadium.application.destination.name)+'</h2><p>Owners vote after '+esc(weekLabel(V.week))+' · '+(2025+V.season)+'. You need '+VOTE_THRESHOLD+' of 32. <button data-tab="owners">Call owners</button></p></section>';
+  }
+  if(!S.club||!R||R.club!==S.club||(desk&&R.read))return '';
+  const grouped=new Map();
+  for(const row of R.dissent)for(const request of row.requests){
+    if(!grouped.has(request))grouped.set(request,[]);
+    grouped.get(request).push(row.name);
+  }
+  const items=[...grouped].sort((a,b)=>b[1].length-a[1].length).map(([request,names])=>
+    '<li><b>'+esc(request)+'</b><br>'+esc(names.join(' · '))+'</li>').join('');
+  return '<section class="dk-panel"><h2>'+esc(R.from+' → '+R.to)+' · '+(R.passed?'Approved':'Denied')+' · '+R.yes+' yes, '+R.dissent.length+' no</h2>'+
+    '<p>Office of the Commissioner · After '+esc(weekLabel(R.week))+' · '+(2025+R.season)+' · '+VOTE_THRESHOLD+' required. '+
+    (R.passed?'The move is authorized.':'You fell '+(VOTE_THRESHOLD-R.yes)+' short. Eligible to refile in '+(2025+R.retry)+'.')+'</p>'+
+    (items?'<details><summary>'+(R.passed?'Dissenting owners':'Before you refile · requested changes')+'</summary><p>Owners may have several objections. Addressing one does not guarantee a yes.</p><ul>'+items+'</ul></details>':'<p>Unanimous approval.</p>')+
+    (desk?'<button id="archiveMoveVote">Dismiss · keep in Relocation</button>':'')+'</section>';
+}
 function relocationLean(S,clubId,A=S.stadium.application){
-  const L=S.league,mine=A===S.stadium.application,o=L.owners[clubId],t=byId.get(clubId),dest=A.destination;
-  let x=.02-o.tradition*.7+o.sponsorAffinity*.5+(mine?o.relation/100*.9:0);
+  if(A===S.stadium.application)return relocationReview(S,clubId,A).lean;
+  const L=S.league,o=L.owners[clubId],t=byId.get(clubId),dest=A.destination;
+  let x=.02-o.tradition*.7+o.sponsorAffinity*.5;
   x+=(A.costs.fee-110)/320;
   x+=Math.max(-.3,Math.min(.3,Math.log2(sharedMetro(dest,A.mover)/A.fromMetro)*.2));
   if(t.marketId===dest.id&&clubId!==A.mover)x-=SHARE_RESIST; // a club already there does not want a neighbor
@@ -6656,13 +6714,17 @@ function relocationLean(S,clubId,A=S.stadium.application){
   if(L.markets[dest.id]?.holder===clubId)x-=.5;
   if(A.realign?.swap===clubId)x-=.6;
   if(milesBetween(A.fromCoords,marketCoords(t.marketId))<250)x+=A.vacates?.25:.3;
-  if(mine)x+=standingEffects(S).vote+allyLean(S,clubId);
-  if(mine&&clubId===S.owner?.rival)x-=RIVAL_VOTE;
-  return round2(x+(mine?S.league.meeting?.lobby?.[clubId]??0:0));
+  return round2(x);
 }
 function resolveRelocationVote(S){
   const L=S.league,V=L.meeting,A=S.stadium.application,F=S.finance,s=cur(S),me=byId.get(S.club),dest=A.destination;
-  const votes=Object.fromEntries(clubs.map(t=>[t.id,t.id===S.club?'yes':relocationLean(S,t.id)>0?'yes':'no']));
+  const dissent=[],votes={};
+  for(const t of clubs){
+    if(t.id===S.club){votes[t.id]='yes';continue;}
+    const review=relocationReview(S,t.id,A);
+    votes[t.id]=review.lean>0?'yes':'no';
+    if(votes[t.id]==='no')dissent.push({id:t.id,name:L.owners[t.id].name+' ('+teamName(t.id)+')',requests:review.requests});
+  }
   const yes=Object.values(votes).filter(v=>v==='yes').length,passed=yes>=VOTE_THRESHOLD;
   Object.assign(V,{status:'decided',votes,yes,passed});
   let b=null;
@@ -6691,6 +6753,8 @@ function resolveRelocationVote(S){
     S.stadium.coolingUntil=s.number+RELOCATION_COOLING;
     S.stadium.homeMood=Math.min(60,S.stadium.homeMood+15);
   }
+  S.stadium.lastRelocationVote={club:S.club,from:A.from.market,to:dest.name,season:V.season,week:V.week,
+    passed,yes,dissent,retry:passed?null:S.stadium.coolingUntil};
   record(S,'relocationVote',{yes,no:32-yes,passed,marketName:dest.name,homeMarket:A.from.market,opens:b?.opens??null,stadium:b?.stadium??null,coolingUntil:passed?null:S.stadium.coolingUntil});
   news(S,passed?'Owners approve '+A.from.market+' move to '+dest.name+', '+yes+'–'+(32-yes):'Owners reject '+A.from.market+' move to '+dest.name+', '+yes+'–'+(32-yes));
 }
@@ -13778,6 +13842,8 @@ function ownersView(){
       '<div class="oname"><b>'+esc(o.name)+'</b><span class="tag soft">'+esc(o.style)+'</span></div>'+
       '<div class="ometer" role="img" aria-label="'+esc(relationLabel(o.relation)+' toward you')+'"><span class="'+relCls(o.relation)+'" style="'+(rv>=0?'left:50%;width:'+rv/2:'right:50%;width:'+(-rv)/2)+'%"></span></div>'+
       '<small class="orelabel '+relCls(o.relation)+'">'+esc(relationLabel(o.relation)+' toward you')+'</small>'+
+      (reloc&&scheduled&&t.id in V.revealed?'<p class="omem">'+esc(relocationReview(S,t.id).requests.join(' ')||'Supports this proposal.')+'</p>':'')+
+      (reloc&&decided&&st==='No'?'<p class="omem">'+esc(S.stadium.lastRelocationVote?.dissent.find(x=>x.id===t.id)?.requests.join(' ')??'')+'</p>':'')+
       '<p class="omem">'+esc(politicalProfile(o))+'</p>'+
       '<div class="pbtns"><button data-politics="'+t.id+'">'+(allied(S,t.id)?'Ally · ':owes(S,t.id)?'Vote owed · ':'')+'Meet &amp; review</button></div>'+
       '<p class="omem">'+(m?esc(m.text):'<span>Nothing in particular</span>')+'</p>'+
@@ -19873,7 +19939,7 @@ function ownershipDesk(){
   const schedule=deskSchedule(S),lead=officeEntry(S,'lead');
   const items=pendingItems(S),n=items.length,waiting=waitingItems(S),decided=justDecided(S);
   const tiles='<div class="dk-tiles">'+gameDayCard(S)+headCoachCard(S)+comingDue(S)+'</div>';
-  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+championCardHtml(S)+officeSummary(S,items,waiting)+
+  return '<div class="dk-dashboard">'+deskBanner(S,ranking,schedule)+relocationMemo(S,true)+championCardHtml(S)+officeSummary(S,items,waiting)+
     '<div class="desk owner-overview"><section><section class="dk-panel"><div class="dk-heading"><h2>Pending decisions · '+n+'</h2>'+
     (S.owner?'<button data-tab="owner">'+esc(S.owner.name+' · '+FORTUNES[S.owner.fortune].label)+'</button>':'')+'</div>'+
     (n?inboxHtml(S,items):'<p class="dk-empty">No pending decisions.</p>')+
@@ -21616,6 +21682,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
     u.notice=typeof T==='string'?relocationNotice(save,T):'';
     if(typeof T!=='string'){ui.confirm={kind:'relocate'};draw();$('#confirmGo')?.focus?.();}else draw();
   }
+  if(b.id==='archiveMoveVote'){save.stadium.lastRelocationVote.read=true;commit();return;}
   if(b.id==='withdrawRelocation'){withdrawRelocation(save);commit();}
   if(b.id==='buyLand'){const u=stadiumUi.land,res=buyLand(save,u.site);
     u.notice={short:'You do not have the cash for that closing.',busy:'One closing a week.',public:'That site is public land; it comes on a lease.',moving:'You are already moving.',done:'You hold all of it.',unavailable:'That offer is no longer open.'}[res]??'';

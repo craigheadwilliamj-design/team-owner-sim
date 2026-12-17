@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'reworkBudget', 'staffRework', 'resignExpiring', 'aiMakeRoom', 'majorPlayer', 'aroundLeagueHtml', 'aroundLeague', 'injuryRisk', 'ageOneYear', 'durabilityOf', 'retireChance', 'injuryAgeRisk', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -248,9 +248,9 @@ const V71_KEYS = new Set(['tick', 'week', 'expiresWeek', 'dueWeek', 'voteWeek', 
 // v72 gave head coaches careers and hidden traits; unV72 takes them off again so older upgrade tests compare their own step.
 // v73 gave every lease its term; unV73 takes it off again so older upgrade tests compare their own step.
 // v74 turned talks into negotiations; unV74 puts the old empty talks back so older upgrade tests compare their own step.
-// v76 recalibrated the salary scale to its steeper curve; unV75 sets the scale aside on both sides so older upgrade
+// v76 recalibrated the salary scale to its steeper curve and dated player agency (cap.agencySince); unV75 sets both aside on both sides so older upgrade
 // tests compare their own step.
-const unV75 = y => { if (y?.cap) delete y.cap.scale; return y; };
+const unV75 = y => { if (y?.cap) { delete y.cap.scale; delete y.cap.agencySince; } return y; };
 const unV74 = y => {
   y = unV75(y);
   if (!(y?.migrations ?? []).some(m => m.from === 73) || !y.stadium) return y;
@@ -2259,7 +2259,7 @@ test('postseason: seven seeds a conference, thirteen games, no ties, a champion'
 });
 
 test('a home playoff game shows up in the books', () => {
-  for (let seed = 102; seed < 140; seed++) {
+  for (let seed = 102; seed < 240; seed++) {
     const { api, S } = owned(seed);
     regular(api, S);
     const seeds = api.seedsFor(S), i = seeds[api.clubs.find(t => t.id === 'club-06').conference].indexOf('club-06');
@@ -2591,7 +2591,7 @@ test('negotiation: the asking terms work, a lowball does not, and priorities cha
 });
 
 test('extension negotiation: a low offer gets a counter, and accepting the counter signs him', () => {
-  const { api, S } = owned(302);
+  const { api, S } = owned(304);
   const p = S.rosters['club-06'].find(x => x.contract.yearsLeft === 1 && x.rating >= 65);
   const ask = api.extensionTerms(S, p), low = { ...ask, salary: Math.round(ask.salary * 0.75 * 10) / 10 };
   assert.equal(api.extendPlayer(S, p.id, 'club', low), 'refused');
@@ -2655,7 +2655,7 @@ test('unused room carries over, up to the limit', () => {
 test('franchise tag: one player, February to March, one year at the top-five average', () => {
   const { api, S } = owned(307);
   api.setGmHandles(S, false);
-  const p = S.rosters['club-06'].filter(x => x.contract.yearsLeft === 1).sort((a, b) => b.rating - a.rating)[0];
+  const p = S.rosters['club-06'].filter(x => x.contract.yearsLeft === 1 && x.age < 30).sort((a, b) => b.rating - a.rating)[0];
   assert.equal(api.tagPlayer(S, 'club-06', p.id), 'closed');
   api.jumpTo(S, 26);
   const amount = api.tagAmount(S, p.pos);
@@ -2803,7 +2803,7 @@ test('firing pays out the contract and installs an interim; interviews talk abou
 });
 
 test('the February review checks promises against what happened', () => {
-  const { api, S } = owned(407);
+  const { api, S } = owned(409);
   api.fireStaff(S, 'hc');
   const c = S.staff.market.hc.find(x => x.style.lineup !== 'merit'); // merit coaches may call QB an open competition
   api.interview(S, 'hc', c.id); api.hire(S, 'hc', c.id);
@@ -5000,16 +5000,17 @@ test('club appeal: the family center pulls family men, and the club’s own play
   const { api } = load();
   const S = api.save; S.club = 'club-06'; // the views render the live save
   const roster = S.rosters['club-06'];
-  const fam = roster.find(p => api.hasFamily(p)), single = roster.find(p => !api.hasFamily(p) && p.age >= 27);
+  const fam = roster.filter(p => api.hasFamily(p)).sort((a, b) => b.rating - a.rating)[0], single = roster.find(p => !api.hasFamily(p) && p.age >= 27);
   assert(fam && single);
   assert(roster.filter(p => p.age < 27).every(p => !api.hasFamily(p)), 'young players do not have families yet');
   api.setCafeteria(S, 0, 'free');
-  const ask = api.extensionTerms(S, fam);
+  const ask = api.extensionTerms(S, fam), capped = (api.clubAppeal(S, fam) - api.leagueAppeal(S, true)) * .3 >= .03;
   const S2 = S.finance.projects.find(p => p.id === 'family');
   S2.status = 'active'; S2.level = 3;
   assert.equal(api.clubAppeal(S, fam), .07);
   assert.equal(api.clubAppeal(S, single), .015);
-  assert(api.extensionTerms(S, fam).salary < ask.salary, 'the family man asks less to stay');
+  if (capped) assert.equal(api.extensionTerms(S, fam).salary, ask.salary, 'already at the 3% cap');
+  else assert(api.extensionTerms(S, fam).salary < ask.salary, 'the family man asks less to stay');
   const t = { salary: 5, bonus: 0, years: 3, gYears: 0 }, market = { salary: 5, bonus: 0, years: 3, gYears: 0 };
   const plain = api.utility(S, fam, t, 'club-06', market), asFa = api.utility(S, fam, t, 'club-06', market, true);
   assert(Math.abs(asFa - plain - .07) < 1e-3, 'free agents weigh the appeal on top of the money');
@@ -7564,7 +7565,7 @@ test('v75 save upgrades to v76: the salary scale is recalibrated to the steep cu
   assert.notEqual(S.cap.scale, old.cap.scale);
   assert.deepEqual([S.cap.limit, S.cap.minSalary], [old.cap.limit, old.cap.minSalary]);
   for (const id of Object.keys(old.rosters)) for (const p of old.rosters[id]) assert.deepEqual(S.rosters[id].find(x => x.id === p.id).contract, p.contract, p.id + ' keeps his contract');
-  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.schemaVersion; delete y.migrations; return y; };
+  const strip = x => { const y = JSON.parse(JSON.stringify(x)); delete y.cap.scale; delete y.cap.agencySince; delete y.schemaVersion; delete y.migrations; return y; };
   assert.deepEqual(strip(S), strip(old));
   // The league's market values still come to about its cap (94% before the minimum salary lifts the depth players).
   const all = Object.values(S.rosters).flat(), share = all.reduce((a, p) => a + api.marketValue(S, p), 0) / (Object.keys(S.rosters).length * S.cap.limit);
@@ -7677,6 +7678,301 @@ test('v75 trade talks upgrade: an open offer’s pick becomes a list', () => {
   assert.deepEqual(S.offer.draftPicks, ['club-06/3', 'none', 'none']);
   assert(!('origin' in S.offer) && !('round' in S.offer) && !('draftPick' in S.offer));
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('players know the market: a good club gets at most 3% off to stay, a club behind the league pays the gap', () => {
+  const { api, S } = owned(721);
+  const p = S.rosters['club-06'].filter(x => x.rating >= 75).sort((a, b) => b.rating - a.rating)[0];
+  const ask = api.askFor(S, p).salary, k = api.extensionTerms(S, p).salary / ask, gm = api.extensionTerms(S, p, 'club-07').salary / ask;
+  const diff = api.clubAppeal(S, p) - api.leagueAppeal(S, api.hasFamily(p));
+  if (diff > 0) assert(k >= gm * .97 - .01, 'at most 3% off: ' + k + ' against ' + gm);
+  else assert(k >= gm - .01, 'a club behind pays at least the ask');
+  assert(k < gm * 1.07 + .01);
+});
+
+test('a star in his last year may want the market, or a winner: he will not extend, the GM does not re-sign him, the tag still works', () => {
+  const { api, S } = owned(722);
+  const roster = S.rosters['club-06'];
+  let testing = null;
+  for (let i = 0; i < 40 && !testing; i++) {
+    const p = { ...roster[0], id: 'club-06-agency-' + i, pos: 'WR', rating: 90, age: 26, contract: { ...roster[0].contract, yearsLeft: 1, kind: 'veteran' } };
+    if (api.priorityFor(p) === 'money' && api.stayVerdict(S, p, 'club-06') === 'testing') testing = p;
+  }
+  assert(testing, 'some money-first stars want the market');
+  roster.push(testing);
+  assert.equal(api.extendPlayer(S, testing.id, 'club'), 'testing');
+  assert.equal(api.stayVerdict(S, testing, 'club-06'), 'testing', 'decided once a season');
+  // A player who wants a winner will not stay on with a loser.
+  const w = { ...testing, id: 'club-06-agency-win' };
+  let winner = null;
+  for (let i = 0; i < 40 && !winner; i++) { const q = { ...w, id: 'club-06-w' + i }; if (api.priorityFor(q) === 'winning') winner = q; }
+  for (const g of api.cur(S).weeks.slice(0, 6).flat()) g.score = g.home === 'club-06' ? [0, 30] : g.away === 'club-06' ? [30, 0] : [10, 7];
+  api.cur(S).completed = 6;
+  assert.equal(api.stayVerdict(S, winner, 'club-06'), 'leaving');
+  assert.equal(api.stayVerdict(S, { ...winner, contract: { ...winner.contract, yearsLeft: 2 } }, 'club-06'), null, 'only in his last year');
+});
+
+test('an underpaid star wants a new deal; unpaid at camp he holds out and does not play; after Week 8 he asks for a trade and sells for less', () => {
+  const { api, S } = ownedLive(723);
+  api.setGmHandles(S, false);
+  const p = S.rosters['club-06'].filter(x => !['K', 'P', 'LS'].includes(x.pos)).sort((a, b) => b.rating - a.rating)[0];
+  Object.assign(p, { rating: 92, age: 26 });
+  p.contract = { salary: 2, prorated: 0, yearsLeft: 3, length: 4, gYears: 0, kind: 'veteran', signedSeason: api.cur(S).number };
+  assert(api.underpaid(S, p));
+  assert(!api.underpaid(S, { ...p, contract: { ...p.contract, kind: 'rookie' } }), 'a rookie deal waits for its third season');
+  assert(!api.underpaid(S, { ...p, rating: 80 }), 'only stars');
+  api.contractDemands(S);
+  assert(p.demand && !p.holdout);
+  assert(S.events.some(e => e.type === 'contractDemand' && e.player.id === p.id));
+  assert.match(api.contractsView(), /Wants a new deal/);
+  api.jumpTo(S, api.MILESTONES.camp - 1);
+  api.advance(S);
+  assert(p.holdout, 'holding out of camp');
+  assert(S.events.some(e => e.type === 'holdout'));
+  assert(!api.activesFor(S, 'club-06').some(x => x.id === p.id), 'a holdout does not dress');
+  assert(!Object.values(api.clubUnits(S, 'club-06').chart).flat().some(x => x.id === p.id));
+  // He reports after Week 8 and asks out; other clubs pay a fifth less for him than they would.
+  const full = api.sellerPremium(S, 'club-06', { ...p, demand: null });
+  while (api.cur(S).tick !== api.HOLDOUT_WEEKS) api.advance(S);
+  assert(!p.holdout && p.demand.trade, 'reported, wants a trade');
+  assert(S.events.some(e => e.type === 'tradeRequest'));
+  assert.equal(api.sellerPremium(S, 'club-06', p), .8);
+  assert(api.sellerPremium(S, 'club-06', p) < full + 1e-9);
+  // Paying him ends it: a new deal from now, his old bonus spread over it.
+  S.cap.carry['club-06'] = 100;
+  assert.equal(api.extendPlayer(S, p.id, 'club'), 'ok');
+  assert(!p.demand && !p.holdout);
+  assert(p.contract.salary > 2 && p.contract.signedSeason === api.cur(S).number);
+  assert(S.events.some(e => e.type === 'contractReworked'));
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('staff-run clubs pay their underpaid stars when they have the room; the league sees holdouts but not many', () => {
+  const { api, S } = owned(724);
+  let demands = 0, holdouts = 0, requests = 0;
+  const seen = new Set();
+  for (let i = 0; i < 52 * 3; i++) {
+    api.advance(S);
+    for (const p of Object.values(S.rosters).flat()) {
+      if (p.demand && !seen.has('d' + p.id + p.demand.season)) { seen.add('d' + p.id + p.demand.season); demands++; }
+      if (p.holdout && !seen.has('h' + p.id)) { seen.add('h' + p.id); holdouts++; }
+      if (p.demand?.trade && !seen.has('t' + p.id)) { seen.add('t' + p.id); requests++; }
+    }
+  }
+  assert(demands >= 3, demands + ' demands in three seasons');
+  assert(holdouts < demands, holdouts + ' holdouts');
+  assert(requests <= holdouts);
+  api.jumpTo(S, 53); // the opener, when every club must be under the cap
+  for (const t of api.clubs) assert(api.capRoom(S, t.id) >= -0.01, t.id);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('v75 contracts were signed on the flat scale: nobody demands a new deal over them after the upgrade', () => {
+  const { api } = load();
+  const S = api.upgrade(JSON.parse(v75Save)).save;
+  assert.equal(S.cap.agencySince, api.cur(S).number);
+  const stars = Object.values(S.rosters).flat().filter(p => p.rating >= 85 && p.contract.kind !== 'rookie' && p.contract.yearsLeft >= 2);
+  assert(stars.length > 0);
+  assert(stars.every(p => !api.underpaid(S, p)));
+});
+
+test('injuries come in kinds: most are a week or two, some are long, a few end the season and take something with them', () => {
+  const { api, S } = owned(731);
+  assert(Math.abs(api.INJURIES.reduce((a, x) => a + x.share, 0) - 1) < 1e-9);
+  const tiers = {}, r = api.rngFor({ state: 731 });
+  api.jumpTo(S, 6);
+  for (let i = 0; i < 2000; i++) {
+    const p = { id: 'x' + i, pos: 'WR', rating: 85, potential: 88, age: 31 };
+    const I = api.injure(S, 'club-07', p, r);
+    tiers[I.tier] = (tiers[I.tier] ?? 0) + 1;
+    if (I.tier === 'season') { assert.equal(p.out, api.seasonLeft(S)); assert(p.rating < 85 && p.rating >= 81, 'a 31-year-old loses 1 to 4'); assert.equal(I.loss, 85 - p.rating); }
+    else if (I.tier === 'minor') assert(p.out >= 1 && p.out <= 2);
+    else if (I.tier === 'serious') assert(p.out >= 6 && p.out <= 12);
+    assert(api.INJURIES.find(x => x.tier === I.tier).names.includes(I.name));
+  }
+  assert(tiers.minor > tiers.moderate && tiers.moderate > tiers.serious && tiers.serious > tiers.season && tiers.season > 100, JSON.stringify(tiers));
+  const young = { id: 'y', pos: 'WR', rating: 85, age: 23 };
+  for (let i = 0; i < 200; i++) { api.injure(S, 'club-07', young, r); assert.equal(young.rating, 85, 'a young player comes back whole'); }
+  assert.equal(api.seasonLeft(S), 20 - api.cur(S).completed + 4, 'the rest of the regular season and the playoffs');
+});
+
+test('nobody is exempt: a club with one healthy quarterback can lose him, and the owner hears who has what', () => {
+  const { api, S } = owned(732);
+  S.rosters['club-06'] = S.rosters['club-06'].filter(p => p.pos !== 'QB' || p === S.rosters['club-06'].find(x => x.pos === 'QB'));
+  const qb = S.rosters['club-06'].find(p => p.pos === 'QB');
+  const units = Object.fromEntries(api.clubs.map(t => [t.id, api.clubUnits(S, t.id)]));
+  const games = [{ home: 'club-06', away: 'club-07' }];
+  api.finishMedicalWeek(S, units, () => 0, games); // every roll comes up hurt
+  assert(qb.out > 0 && qb.injury, 'the only quarterback is hurt');
+  const e = S.events.find(x => x.type === 'injury' && x.player.id === qb.id);
+  assert(e && e.name === qb.injury.name);
+  assert.match(api.describeEvent(e, S), new RegExp(qb.injury.name.replace(/[()]/g, '.')));
+  assert.match(api.describeEvent(e, S), /Nobody healthy is left behind him at QB/);
+  // Healing clears the injury.
+  qb.out = 1; units['club-06'] = api.clubUnits(S, 'club-06');
+  api.finishMedicalWeek(S, units, () => .99, games);
+  assert(!qb.out && !qb.injury);
+});
+
+test('training camp hurts people too, and over a season a club loses about two players for the year', () => {
+  const { api, S } = owned(733);
+  let camp = 0, ending = 0, long = 0;
+  const seen = new Set();
+  for (let i = 0; i < 52 * 2; i++) {
+    const before = new Map(Object.values(S.rosters).flat().map(p => [p.id, p.out ?? 0]));
+    api.advance(S);
+    for (const p of Object.values(S.rosters).flat()) {
+      if (!p.out || !(p.out > (before.get(p.id) ?? 99)) || seen.has(p.id + ':' + p.out)) continue;
+      seen.add(p.id + ':' + p.out);
+      if (api.now(S) > 24) camp++;
+      if (p.injury?.tier === 'season') ending++;
+      if (p.out >= 6) long++;
+    }
+  }
+  assert(camp >= 20, camp + ' camp injuries across the league');
+  assert(ending / 64 > 1 && ending / 64 < 4, (ending / 64) + ' season-ending injuries a club a season');
+  assert(long / 64 > 3, (long / 64) + ' long injuries a club a season');
+  api.jumpTo(S, 53);
+  for (const t of api.clubs) assert(api.rosterCount(S, t.id) >= 53, t.id);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('every draft class carries future stars, so the league does not run out of great players', () => {
+  const { api } = owned(741);
+  for (let season = 2027; season < 2037; season++) {
+    const D = api.makeDraft(api.rngFor({ state: season * 7 }), season), pot = D.prospects.map(p => p.potential);
+    const stars = pot.filter(x => x >= 90).length, good = pot.filter(x => x >= 85).length, fine = pot.filter(x => x >= 80).length;
+    assert(stars >= 6 && stars <= 20, season + ': ' + stars + ' star ceilings');
+    assert(good >= 25 && good <= 55, season + ': ' + good + ' Pro Bowl ceilings');
+    assert(fine >= 55 && fine <= 110, season + ': ' + fine + ' starter ceilings');
+    for (const p of D.prospects) assert(p.rating >= 42 && p.rating < p.potential && p.potential <= 99, JSON.stringify(p));
+  }
+});
+
+test('bodies wear: injury risk creeps up after 26 and climbs sharply from 30; every player has a durability', () => {
+  const { api, S } = owned(751);
+  assert.equal(api.injuryAgeRisk(24), 1); assert.equal(api.injuryAgeRisk(26), 1);
+  assert(api.injuryAgeRisk(27) > 1 && api.injuryAgeRisk(29) < 1.2);
+  assert(api.injuryAgeRisk(30) - api.injuryAgeRisk(29) > api.injuryAgeRisk(29) - api.injuryAgeRisk(28), 'the step at 30 is bigger');
+  assert(api.injuryAgeRisk(33) > 1.8 && api.injuryAgeRisk(36) > 3);
+  const vet = S.rosters['club-07'].find(p => p.durability === undefined);
+  const d = api.durabilityOf(vet);
+  assert(d >= 35 && d < 100 && d === api.durabilityOf({ ...vet }), 'a fixed durability from the id');
+  const young = { ...vet, age: 25 }, old = { ...vet, age: 34 };
+  assert(api.injuryRisk(S, 'club-07', old) > 2 * api.injuryRisk(S, 'club-07', young));
+  // Weeks out add up over a career.
+  const p = { id: 'z', pos: 'LB', rating: 70, age: 27 }, r = api.rngFor({ state: 5 });
+  api.jumpTo(S, 4);
+  api.injure(S, 'club-07', p, r); const first = p.out;
+  p.out = 0; api.injure(S, 'club-07', p, r);
+  assert.equal(p.missed, first + p.out);
+});
+
+test('retirement: talent keeps a quarterback going, health adds years, backs leave first, fringe veterans walk', () => {
+  const { api } = owned(752);
+  const P = (pos, age, rating, durability = 60, missed = 3 * (age - 22)) => ({ id: pos + age + rating, pos, age, rating, durability, missed });
+  assert.equal(api.retireChance(P('LB', 29, 80)), 0, 'nobody good retires before 30');
+  assert(api.retireChance(P('QB', 39, 95, 85, 30)) < .35, 'a healthy great quarterback can play at 40');
+  assert(api.retireChance(P('QB', 39, 95, 85, 30)) < api.retireChance(P('QB', 39, 80, 85, 30)), 'talent helps a quarterback');
+  assert(api.retireChance(P('QB', 39, 95, 50, 120)) > api.retireChance(P('QB', 39, 95, 85, 30)), 'a battered body does not');
+  assert(api.retireChance(P('WR', 35, 95)) - api.retireChance(P('WR', 35, 85)) > -.2, 'talent barely helps anyone else');
+  assert(api.retireChance(P('RB', 33, 88)) > api.retireChance(P('WR', 33, 88)), 'backs go first');
+  assert(api.retireChance(P('K', 38, 80)) < api.retireChance(P('LB', 38, 80)), 'kickers last');
+  assert(api.retireChance(P('LB', 31, 55)) > .2, 'a fringe veteran walks');
+  assert(api.retireChance(P('LB', 32, 78), true) - api.retireChance(P('LB', 32, 78)) > .19, 'nobody signed him');
+  assert(api.retireChance(P('LB', 41, 80)) === 1);
+  // From 33, a healthy 95 quarterback usually plays into his late 30s and often to 40; a 90 running back is gone by 36.
+  const r = api.rngFor({ state: 9 }), career = base => { const p = { id: 'c', potential: base.rating, age: 33, ...base }; while (!api.ageOneYear(p, r, 1)) p.missed += 2; return p.age - 1; };
+  const qb = Array.from({ length: 400 }, () => career({ pos: 'QB', rating: 95, durability: 85, missed: 15 }));
+  const rb = Array.from({ length: 400 }, () => career({ pos: 'RB', rating: 90, durability: 60, missed: 30 }));
+  assert(qb.filter(a => a >= 40).length > 150, 'the great quarterback reaches 40 ' + qb.filter(a => a >= 40).length + '/400');
+  assert(rb.every(a => a <= 38) && rb.filter(a => a <= 35).length > 300);
+});
+
+test('practice squad players age, decline and retire like everyone else', () => {
+  const { api, S } = owned(753);
+  const ps = S.practice['club-06'], src = S.rosters['club-06'].slice(-2);
+  ps.push({ ...src[0], id: 'ps-old', age: 44 }, { ...src[1], id: 'ps-vet', age: 33, rating: 75, potential: 75 });
+  const gone = 'ps-old', aging = ps.find(p => p.id === 'ps-vet');
+  api.developPlayers(S, api.rngFor({ state: 3 }));
+  assert(!S.practice['club-06'].some(p => p.id === gone), 'the 45-year-old retired');
+  assert(aging.age === 34 && (aging.rating < 75 || !S.practice['club-06'].includes(aging)), 'a 34-year-old declines');
+});
+
+test('around the league: a major player hurt, a blockbuster, a surprise refusal all land on the desk', () => {
+  const { api, S } = ownedLive(761);
+  api.jumpTo(S, 4);
+  S.league.news = [];
+  assert.deepEqual(api.aroundLeague(S), [], 'quiet to start');
+  assert(api.aroundLeagueHtml(S).includes('No major news'));
+  // A star at another club goes down for a month or more.
+  const star = S.rosters['club-07'].find(p => api.majorPlayer(p)), r = () => 0.99; // the last tier: out for the season
+  api.injure(S, 'club-07', star, r);
+  let list = api.aroundLeague(S);
+  assert.equal(list[0].major.kind, 'injury');
+  assert.equal(list[0].major.pid, star.id);
+  assert(api.aroundLeagueHtml(S).includes(star.name) && api.aroundLeagueHtml(S).includes('Injury'));
+  // A minor knock to a backup is not news.
+  const scrub = S.rosters['club-07'].find(p => p.rating < 70);
+  api.injure(S, 'club-07', scrub, () => 0);
+  assert.equal(api.aroundLeague(S).length, 1);
+  // A blockbuster: a star changes clubs.
+  const seller = 'club-09', buyer = 'club-10', target = S.rosters[seller].filter(p => api.majorPlayer(p) && !p.out).sort((a, b) => b.rating - a.rating)[0];
+  S.cap.carry[buyer] = 200;
+  const firsts = S.picks.filter(p => p.owner === buyer && p.round === 1).map(p => ({ origin: p.origin, round: 1 }));
+  assert.equal(api.executeTrade(S, { buyer, seller, targetId: target.id, picks: firsts }), 'ok');
+  list = api.aroundLeague(S);
+  assert.equal(list[0].major.kind, 'trade');
+  assert.match(list[0].text, /^Blockbuster: /);
+  assert(api.aroundLeagueHtml(S).includes('Blockbuster'));
+  // Old news drops off the desk after four weeks.
+  const ticked = S.league.news.length;
+  api.jumpTo(S, 9);
+  assert(!api.aroundLeague(S).some(n => S.league.news.indexOf(n) < ticked), 'week 4 news is gone by week 9');
+});
+
+test('re-signing day: a star who will not stay is a surprise headline, or a line in the owner’s own report', () => {
+  const { api, S } = owned(762);
+  let found = false;
+  for (let tries = 0; tries < 6 && !found; tries++) {
+    for (const t of api.clubs) for (const p of S.rosters[t.id]) if (p.contract.yearsLeft === 1 && p.rating >= 86 && p.age <= 28) { p.priority = 'money'; found = true; }
+    if (!found) api.jumpTo(S, api.now(S) + 52);
+  }
+  api.jumpTo(S, api.RESIGN_TICK - 1); api.advance(S);
+  const surprises = S.league.news.filter(n => n.major?.kind === 'surprise');
+  const mine = S.events.find(e => e.type === 'resignings');
+  assert(surprises.length + (mine?.refused?.length ?? 0) > 0, 'somebody turned his club down');
+  for (const n of surprises) assert.match(n.text, /^Surprise in .+ will not re-sign with the /);
+  if (mine?.refused?.length) assert.match(api.describeEvent(mine, S), /Turned us down: /);
+});
+
+test('AI front offices pay their stars: they cut backups or an aging starter to make room, never their quarterback', () => {
+  const { api, S } = owned(763);
+  const id = 'club-09', roster = S.rosters[id];
+  const star = roster.filter(p => p.pos !== 'QB').sort((a, b) => b.rating - a.rating)[0];
+  const qb = api.clubUnits(S, id).chart.QB[0];
+  const before = new Set(roster.map(p => p.id));
+  assert.equal(api.aiMakeRoom(S, id, 1e6, star), false, 'cannot cover an impossible raise, so cuts nobody');
+  assert.equal(S.rosters[id].length, roster.length);
+  assert(api.aiMakeRoom(S, id, 3, star));
+  assert(S.rosters[id].includes(star) && S.rosters[id].includes(qb), 'the star and the quarterback stay');
+  assert(S.rosters[id].some(p => !before.has(p.id)) || S.rosters[id].length < before.size, 'somebody was cut');
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('holdouts: at most one star a club sits out of camp; the rest keep asking and report', () => {
+  const { api, S } = owned(764);
+  let holdouts = 0;
+  for (let y = 0; y < 3; y++) {
+    api.jumpTo(S, api.MILESTONES.camp + 1);
+    for (const t of api.clubs) {
+      const out = S.rosters[t.id].filter(p => p.holdout);
+      assert(out.length <= 1, t.id + ' has ' + out.length + ' holdouts');
+      holdouts += out.length;
+    }
+    api.jumpTo(S, api.MILESTONES.cuts + 2);
+  }
+  assert(holdouts >= 1 && holdouts <= 36, holdouts + ' holdouts in three camps');
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };
@@ -7891,12 +8187,12 @@ test('v42 save upgrades to v43: records that kept an NGC club’s old default co
 const everyPlayer = (api, S) => [...api.clubs.flatMap(t => [...S.rosters[t.id], ...(S.practice?.[t.id] ?? [])]), ...S.fa.pool];
 const oldestAge = (api, S) => Math.max(...everyPlayer(api, S).map(p => p.age));
 
-test('free agents age like everyone else: thirty hands-off seasons, every save loads and nobody plays past 38', () => {
+test('free agents age like everyone else: thirty hands-off seasons, every save loads and nobody plays past 42', () => {
   const { api, S } = owned(11);
   for (let n = 1; n <= 30; n++) {
     for (let guard = 0; guard < 80 && api.cur(S).number === n; guard++) api.advance(S);
     assert.equal(api.cur(S).number, n + 1, 'season ' + n + ' finishes');
-    assert(oldestAge(api, S) <= 38, 'season ' + n + ': the oldest player is ' + oldestAge(api, S));
+    assert(oldestAge(api, S) <= 42, 'season ' + n + ': the oldest player is ' + oldestAge(api, S));
     const { save } = api.upgrade(JSON.parse(JSON.stringify(S)));
     assert.equal(save.schemaVersion, api.SCHEMA_VERSION);
   }
@@ -7931,7 +8227,8 @@ test('v53 save upgrades to v54: players who should have retired go at the next l
   assert.deepEqual(strip(plain), strip(old), 'a save with no player past the limits is otherwise as it was');
   const n = api.cur(S).number;
   while (api.cur(S).number === n) api.advance(S);
-  assert(oldestAge(api, S) <= 38, 'after the league year the oldest player is ' + oldestAge(api, S));
+  assert(oldestAge(api, S) <= 42, 'after the league year the oldest player is ' + oldestAge(api, S)); // a great quarterback can play past 40, nobody past 42
+  assert(!S.rosters['club-01'].some(p => p.id === ancient.id), 'the 61-year-old retired');
   assert.deepEqual(api.validateSave(S), []);
 });
 

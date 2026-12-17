@@ -65,6 +65,23 @@
 - A new league's stadiums and leases come from `STARTING_STADIUMS` (William's approved table: design, last renovation,
   owned, built for two, lease signed and term), read by `startingSpec`/`startingLease` in `makeWorld` and finished by
   `fitStartingStadium` (install dates and wear). `RECORD_BUILDS` and `REAL_HOMES` capacities/leases only serve old-save migrations.
+- Roster economics (v76): pay follows its own steep curve (`salaryRaw2`, `SALARY_WEIGHT`; the league scale from
+  `salaryScale`), so a lineup of 90s costs about twice the cap. Trades price picks by projected slot (`pickWorth`,
+  `pickSlots`, `slotValue`) and stars with `starPremium`; AI clubs charge more for `franchiseIds` (`sellerPremium`) and
+  contenders hold starters in season (`heldStarter`). Packages run to three picks (`pickPackage`; `S.offer.picks`).
+  Players have a say: `stayVerdict` (a star wanting the market or a winner will not extend), `underpaid` stars get a
+  `p.demand`, hold out from camp (`p.holdout`, out of the lineup) and ask for a trade after Week `HOLDOUT_WEEKS`;
+  `reworkContract` pays them. Contracts signed before v76 never trigger a demand (`cap.agencySince`).
+  Draft ceilings follow `ceilingAt` (a dozen 90+ potentials a class), which keeps the league's top end from draining.
+  Over a long run, the count of 90+ players should hold near the starting league's.
+  Aging: injury risk rises with age (`injuryAgeRisk`) and durability (`durabilityOf`, fixed from the id when a player has
+  none); `p.missed` counts career weeks lost. Retirement is a yearly chance (`retireChance`: position allowances in
+  `RETIRE_GRACE`, talent mostly for QBs, health, fringe and unsigned veterans), drawn from its own stream in
+  `developPlayers`; a durable great player declines slower. Practice squads age the same way.
+  League news about major players (`majorPlayer`: 85+ outside K/P/LS, or a QB 80+) carries a `major` tag (`majorTag`:
+  injury, retire, holdout, demand, paid, request, surprise, trade, signing); `aroundLeague` puts the last four weeks on
+  the desk (Around the league, at most four injuries). AI clubs pay demands by cutting through `aiMakeRoom` (never their
+  QB for anyone else, nobody signed this offseason, dead money under 12% of the cap); one holdout a club at camp.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

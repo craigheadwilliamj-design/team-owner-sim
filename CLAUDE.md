@@ -72,8 +72,8 @@
   Players have a say: `stayVerdict` (a star wanting the market or a winner will not extend), `underpaid` stars get a
   `p.demand`, hold out from camp (`p.holdout`, out of the lineup) and ask for a trade after Week `HOLDOUT_WEEKS`;
   `reworkContract` pays them. Contracts signed before v76 never trigger a demand (`cap.agencySince`).
-  Draft ceilings follow `ceilingAt` (a dozen 90+ potentials a class), which keeps the league's top end from draining;
-  Over a long run the count of 90+ players should hold near the starting league's.
+  Draft ceilings follow `ceilingAt` (a dozen 90+ potentials a class), which keeps the league's top end from draining.
+  Over a long run, the count of 90+ players should hold near the starting league's.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

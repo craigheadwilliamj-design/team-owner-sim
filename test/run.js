@@ -10121,6 +10121,29 @@ test('site files carry over: a v68 save plays two seasons with the owner’s boo
   assert.deepEqual(api.validateSave(B), []);
 });
 
+test('sponsor logos: every company gets one, the same each time, apart from its peers, and hand art wins', () => {
+  const { api } = loadGame(GAME, { exportNames: ['SPONSOR_POOL', 'SPONSOR_ART', 'sponsorLogo', 'logoDesign', 'LOGO_GLYPHS', 'LOGO_STYLES'] });
+  const seen = new Map();
+  for (const x of api.SPONSOR_POOL) {
+    assert(api.LOGO_STYLES[x.category], 'style for ' + x.category);
+    for (const v of ['full', 'mark', 'patch']) {
+      const svg = api.sponsorLogo(x.company, v);
+      assert(svg.startsWith('<svg') && svg.endsWith('</svg>') && !/NaN|undefined/.test(svg), x.company + ' ' + v);
+      assert.equal(api.sponsorLogo(x.company, v), svg);
+    }
+    const D = api.logoDesign(x.company);
+    assert(api.LOGO_GLYPHS[D.sym], x.company + ' symbol ' + D.sym);
+    const key = x.category + '|' + D.sym + '|' + D.pal.join() + '|' + D.lay;
+    assert(!seen.has(key), x.company + ' looks like ' + seen.get(key));
+    seen.set(key, x.company);
+  }
+  const co = api.SPONSOR_POOL[0].company;
+  api.SPONSOR_ART[co] = { mark: '<circle cx="36" cy="36" r="30"/>' };
+  assert(api.sponsorLogo(co, 'mark').includes('<circle cx="36" cy="36" r="30"/>'));
+  assert(!api.sponsorLogo(co, 'full').includes('r="30"'));
+  delete api.SPONSOR_ART[co];
+});
+
 (async () => {
 const only = process.env.ONLY; // ONLY=relocation npm test runs the tests whose names contain it
 for (const [name, fn] of tests) {

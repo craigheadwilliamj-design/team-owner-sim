@@ -14,6 +14,12 @@ Flat vector direction, VaporFlex reference, front silhouette, contoured cuff str
 ## Repository audit
 Repo: craigheadwilliamj-design/team-owner-sim. Inspected main, head observed f4f3dcbb7e2acad5c4b9fb3de11f446fddd6d013 during archive attempt. Existing renderer in season-desk.html, approximately lines 5890–6319 at audit; identifiers KIT_SHAPES, HELMET_ART, KIT_DIGITS, kitCtx, kitHelmetSide/Front/Back, kitJersey, cuffArt, kitPants, kitSvg, kitSheetHtml, kitDesignerHtml, kitInput. Line numbers may drift. kitSvg uses combined 74×170 viewBox; kitSheetHtml uses three 172-wide SVG rows and 1.25 helmet scale. Editor adds drop shadow and mobile row filtering. Both share equipment functions. Add exact kitSvg gameday preview and test relative scale, placement, mirroring. Numbers use stroked skeletons; side detail rectangles; cuffArt uses bars/triangles and one trim color; helmet decals share placement and thick rounded outlines. Uniform Lab is separate, front only, Canvas + Konva with placeholder PNG layers; its real-font approach is worth borrowing, not a mandate to migrate. See uniform-lab/README.md.
 
+## Sponsorship patch — implemented 2026-12-17
+The jersey patch (`patchSvg` in the game's ported renderer, front only, wearer's left chest) draws the sponsor's patch
+logo from `sponsorLogo` (the 'patch' variant, 116×54), scaled to fill the patch's 24×11 spot at (104, 34). Placement,
+size and every other piece of jersey geometry are unchanged; the old white tag with the sponsor's first word is gone.
+Hand-drawn patch art in `SPONSOR_ART` replaces the generated logo. The standalone Uniform Lab has no patch element.
+
 ## Next steps
 1. Verify editor/display parity visually.
 2. Map approved front geometry into production coordinate system while preserving data and interfaces.

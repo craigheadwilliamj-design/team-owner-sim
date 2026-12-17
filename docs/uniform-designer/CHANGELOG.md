@@ -1,4 +1,9 @@
 # Changelog
+## 2026-12-17
+- Built Uniform Lab v0.22 (review fixes) and v0.23 (spot editor: stripes and graphics in named spots with Add / Change / ✕ and a gallery).
+- Ported v0.23 into the game, replacing the old designer and `kitSvg` drawing everywhere; front view only.
+- Save schema 75 converts designed uniforms to the new spots.
+- DESIGN-SPEC decision changed: the integrated designer is replaced instead of retained.
 ## 2026-12-11
 - Selected flat vector and VaporFlex reference.
 - Approved front silhouette and contoured sleeve stripes.

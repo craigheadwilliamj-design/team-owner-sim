@@ -1,4 +1,13 @@
 # Implementation status
+## In the game (December 17, 2026)
+The Gridiron Uniform Lab v0.23 is ported into `season-desk.html` and replaces the old designer and renderer.
+- **Engine.** The `UNI` block holds the lab's garment art (helmet, jersey, pants, socks and cleats), fonts and spot galleries. It runs without a DOM: number glyph boxes, helmet boxes and garment boxes are measured ahead of time in Chrome and stored as constants. `UNI.figure` returns the SVG body for a set. In a pixel comparison with the lab's own DOM renderer, the only differences were 0–9 pixels of anti-aliasing per 120,000.
+- **Data.** Each set is `{name, helmet, jersey, pants, socks}` in the lab's shape. A set is valid only if cleaning it changes nothing (`UNI.setOk`): known designs, color slots (`p s a w k g`) or hex values, and numbers within range. Jersey numbers are stored in the set (`jersey.num`).
+- **Editor.** The Brand page and Customize teams share the spot editor. It has piece tabs and collapsible sections, spot cards with Add / Change / ✕, gallery tabs with hover try-on, color chips with a custom color, fine-tune sliders, dragging the number, wordmark and logo on the figure, undo and redo, and alternates (add, name, copy the home helmet, drop).
+- **Saves.** Schema 75 (`migrateV74`) converts designed uniforms in brand records to the new spots. The nearest equivalents are listed in `V74_KIT`. Old sleeve logos are dropped. A chevron is dropped when the set also has a yoke, because both use the shoulder spot.
+- **Not done.** No back or side views. The helmet backlog and feature-library proposals below are still proposals. The approved front silhouette in `templates/` and the stripe study in `patterns/` are archived unchanged. The game draws the lab's own jersey art.
+- **Tests.** `test/run.js` covers the uniform tests and the v74→v75 upgrade (fixture `test/fixtures/v74-save.json`, made by `test/make-v74-fixture.js`). `npm run lab:export` now maps the new fields onto the jersey-front template.
+
 ## Approved in conversation
 Flat vector direction, VaporFlex reference, front silhouette, contoured cuff stripe study, seam termination correction, independent color channels including five-band triple stripe. User reported multicolor demonstration worked great; not proof of production integration.
 

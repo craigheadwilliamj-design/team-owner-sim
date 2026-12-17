@@ -989,7 +989,8 @@ button.wlink.watched{color:var(--warn)}
 .nkind.k-sign{background:color-mix(in srgb,var(--gain) 22%,var(--surface))}.nkind.k-trade{background:color-mix(in srgb,#3b6fd8 25%,var(--surface))}
 .nkind.k-coach{background:color-mix(in srgb,#8a4fc9 25%,var(--surface))}.nkind.k-title{background:var(--flag);color:#1a1a1a}
 .nkind.k-rights{background:color-mix(in srgb,#d8902b 30%,var(--surface))}.nkind.k-move{background:color-mix(in srgb,var(--loss) 22%,var(--surface))}
-.nkind.k-draft{background:color-mix(in srgb,#2aa3a3 28%,var(--surface))}
+.nkind.k-draft{background:color-mix(in srgb,#2aa3a3 28%,var(--surface))}.nkind.k-player{background:color-mix(in srgb,#c0503a 26%,var(--surface))}
+.aleague{list-style:none;margin:0;padding:0}.aleague li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--rule-soft)}.aleague li:first-child{border-top:0}.aleague small{grid-column:2;color:var(--muted)}
 .ntop.k-title{border-left-color:var(--flag)}.ntop.k-move{border-left-color:var(--loss)}.ntop.k-trade{border-left-color:#3b6fd8}
 .nfilter{margin-bottom:12px;flex-wrap:wrap}.nfilter small{color:inherit;opacity:.7;margin-left:3px}
 .nfeed{display:flex;flex-direction:column;gap:12px}
@@ -2833,8 +2834,9 @@ function injure(S,id,p,r){
   if(ending){
     const loss=p.age>=30?1+randInt(r,4):p.age>=26?randInt(r,3):0;
     if(loss){p.rating=Math.max(40,p.rating-loss);p.potential=Math.max(p.rating,(p.potential??p.rating)-loss);p.injury.loss=loss;}
-    if(id!==S.club&&p.rating>=85)news(S,teamName(id)+' lose '+p.pos+' '+p.name+' for the season: '+name);
   }
+  if(id!==S.club&&majorPlayer(p)&&(ending||p.out>=4))
+    news(S,ending?teamName(id)+' lose '+p.pos+' '+p.name+' for the season: '+name:teamName(id)+' '+p.pos+' '+p.name+' is out '+p.out+' weeks: '+name,majorTag('injury',id,p,{weeks:ending?null:p.out}));
   return p.injury;
 }
 // The owner hears about a starter, and about anyone of note lost for the season.
@@ -13175,7 +13177,11 @@ function remember(S,clubId,text,delta){
   o.memory.push({season:s.number,week:s.tick,text,delta});
   if(o.relation<0&&allied(S,clubId))leaveAlliance(S,clubId,'The relationship fell below neutral.');
 }
-function news(S,text){const s=cur(S);S.league.news.push({season:s.number,week:s.tick,text});}
+function news(S,text,major){const s=cur(S);S.league.news.push({season:s.number,week:s.tick,text,...(major?{major}:{})});}
+// A major player: a star (85+) or a quarterback a club builds around (80+). Their injuries, retirements, holdouts,
+// demands, trades and signings are tagged as major headlines and land on the owner's desk (Around the league).
+const majorPlayer=p=>!['K','P','LS'].includes(p.pos)&&p.rating>=85||p.pos==='QB'&&p.rating>=80;
+const majorTag=(kind,clubId,p,extra)=>({kind,club:clubId,pid:p.id,pos:p.pos,name:p.name,rating:p.rating,...extra});
 
 // Rights renewals. Every deal runs to a renewal season; that season, and every
 // season a market sits unclaimed, the station takes offers from Week 1 and
@@ -13891,11 +13897,11 @@ function ownersView(){
 }
 // The News page: a top story, a feed by week you can filter, and the trades as cards.
 const newsUi={filter:'all',rows:60};
-const NEWS_KINDS=[['sign','Signing',/ signs with /],['trade','Trade',/ acquire /],['coach','Coaching',/\b(hire|fire|part ways)\b/],
+const NEWS_KINDS=[['sign','Signing',/ signs with /],['trade','Trade',/ acquire /],['player','Players',/holds out|retires at|asks to be traded|wants a new deal|for the season:|is out \d+ weeks|will not re-sign| a new deal: /],['coach','Coaching',/\b(hire|fire|part ways)\b/],
   ['title','Title',/ win the /],['draft','Draft',/draft|first overall/i],['rights','TV rights',/rights|TV /],
   ['move','Moves & stadiums',/move|stadium|opens:|Construction|land at|become the|keeps its club|naming deal|are now the/],['league','League',/./]];
 const newsKind=text=>NEWS_KINDS.find(([,,re])=>re.test(text));
-const NEWS_FILTERS=[['all','All'],['mine','Your club'],['moves','Signings & trades',['sign','trade']],['coach','Coaching',['coach']],['business','League business',['rights','move','league','title','draft']]];
+const NEWS_FILTERS=[['all','All'],['mine','Your club'],['moves','Signings & trades',['sign','trade']],['players','Players',['player']],['coach','Coaching',['coach']],['business','League business',['rights','move','league','title','draft']]];
 // Clubs a headline names, by full name first, then by a city only one club calls home.
 function newsClubs(text){
   const found=clubs.filter(t=>text.includes(t.market+' '+t.nickname)).map(t=>t.id);
@@ -14120,7 +14126,7 @@ function developPlayers(S,r){
   for(const t of clubs){
     S.rosters[t.id]=S.rosters[t.id].filter(p=>{
       const before=p.rating;
-      if(ageOneYear(p,r,devFactor(S,t.id),rr)){if(t.id===S.club)retired.push({...snap(p),age:p.age});else if(p.rating>=85)news(S,teamName(t.id)+' '+p.pos+' '+p.name+' ('+p.rating+') retires at '+p.age+'.');S.cap.dead[t.id]=round2((S.cap.dead[t.id]??0)+p.contract.prorated*p.contract.yearsLeft);return false;}
+      if(ageOneYear(p,r,devFactor(S,t.id),rr)){if(t.id===S.club)retired.push({...snap(p),age:p.age});else if(majorPlayer(p))news(S,teamName(t.id)+' '+p.pos+' '+p.name+' ('+p.rating+') retires at '+p.age+'.',majorTag('retire',t.id,p,{age:p.age}));S.cap.dead[t.id]=round2((S.cap.dead[t.id]??0)+p.contract.prorated*p.contract.yearsLeft);return false;}
       if(t.id===S.club&&p.rating-before>=4)risers.push({...snap(p),gain:p.rating-before});
       return true;
     });
@@ -15192,10 +15198,26 @@ function reworkContract(S,clubId,p,funding,terms){
 // What a staff-run club can spend on a new deal this week: its room after the coming draft class and a little slack.
 const reworkBudget=(S,id)=>round2(capRoom(S,id)-(S.draft?.status==='done'?0:draftClassCost(S,id))-4);
 // Staff-run clubs pay the stars they can afford; the owner hears about his own (and the GM pays them if he handles it).
+// An AI front office pays its star by cutting up to three players whose release really saves money: backups, or a
+// starter past 30 (never its quarterback for anyone but a quarterback), the cheapest football loss per dollar first.
+// Nobody signed this offseason is cut. It only cuts when that covers the raise.
+function aiMakeRoom(S,id,need,keep){
+  const starters=starterSet(S.rosters[id]),saves=x=>capHit(x)-releaseCost(S,x).deadNow-S.cap.minSalary;
+  const qb1=clubUnits(S,id).chart.QB?.[0];
+  const pool=S.rosters[id].filter(x=>x!==keep&&!x.demand&&!(now(S)>=MILESTONES.review&&x.contract.signedSeason===cur(S).number)&&saves(x)>.5&&saves(x)>=capHit(x)*.5&&(!starters.has(x.id)||x.age>=30&&(x!==qb1||keep.pos==='QB')))
+    .sort((a,b)=>(a.rating-1.2*saves(a))-(b.rating-1.2*saves(b)));
+  const cut=[];let got=0,dead=(S.cap.dead[id]??0)+(S.cap.deadNext[id]??0);
+  for(const x of pool){if(got>=need||cut.length>=3)break;const c=releaseCost(S,x);if(dead+c.deadNow+c.deadLater>S.cap.limit*.12)continue;cut.push(x);got+=saves(x);dead+=c.deadNow+c.deadLater;}
+  if(got<need)return false;
+  for(const x of cut){releasePlayer(S,id,x.id);if(rosterCount(S,id)<53)signMinimum(S,id,x.pos,steadyRng(S,'room:'+id+':'+x.id),x.id);}
+  return true;
+}
 function staffRework(S,id,p){
   if(!handledByStaff(S,id))return false;
   const t=extensionTerms(S,p,id);
-  if(termsHit(t)-capHit(p)>reworkBudget(S,id)||(id===S.club&&needsApproval(S,termsHit(t))))return false;
+  if(id===S.club&&needsApproval(S,termsHit(t)))return false;
+  const short=round2(termsHit(t)-capHit(p)-reworkBudget(S,id));
+  if(short>0&&(id===S.club||!aiMakeRoom(S,id,short,p)))return false;
   return reworkContract(S,id,p,id===S.club?null:'club')==='ok';
 }
 // March Week 1, with the re-signings: who is underpaid now. A demand that no longer stands (he was paid, or his rating
@@ -15206,26 +15228,31 @@ function contractDemands(S){
     if(p.demand&&!owed){delete p.demand;delete p.holdout;continue;}
     if(!owed||p.demand)continue;
     p.demand={season:cur(S).number};
-    if(staffRework(S,t.id,p))continue;
+    if(staffRework(S,t.id,p)){if(t.id!==S.club&&majorPlayer(p))news(S,teamName(t.id)+' give '+p.pos+' '+p.name+' a new deal: $'+round1(capHit(p))+'M a year',majorTag('paid',t.id,p));continue;}
     if(t.id===S.club)record(S,'contractDemand',{player:snap(p),market:marketValue(S,p),hit:capHit(p)});
+    else if(majorPlayer(p))news(S,p.pos+' '+p.name+' wants a new deal from the '+teamName(t.id)+': he makes $'+round1(capHit(p))+'M, the market says $'+round1(marketValue(S,p))+'M',majorTag('demand',t.id,p));
   }
 }
 // Each week: a staff-run club pays a waiting star once it has the room; at camp the unpaid ones stay away; from Week 1
 // a holdout misses games until he is paid or traded; after Week 8 he reports, and asks to be traded.
+// At camp only the most underpaid star at each club holds out; the others keep asking but report.
 function processAgency(S){
   const t=now(S),camp=t===MILESTONES.camp,report=t===HOLDOUT_WEEKS;
-  for(const c of clubs)for(const p of S.rosters[c.id]){
+  for(const c of clubs){
+  const sitter=camp?S.rosters[c.id].filter(p=>p.demand&&!p.demand.trade).sort((a,b)=>(marketValue(S,b)-capHit(b))-(marketValue(S,a)-capHit(a)))[0]:null;
+  for(const p of S.rosters[c.id]){
     if(!p.demand)continue;
-    if(c.id!==S.club&&staffRework(S,c.id,p))continue;
-    if(camp&&!p.holdout&&!p.demand.trade){
+    if(c.id!==S.club){const was=p.holdout;if(staffRework(S,c.id,p)){if(majorPlayer(p))news(S,teamName(c.id)+' give '+p.pos+' '+p.name+' a new deal: $'+round1(capHit(p))+'M a year'+(was?'; he ends his holdout':''),majorTag('paid',c.id,p));continue;}}
+    if(camp&&p===sitter&&!p.holdout&&!p.demand.trade){
       p.holdout=true;
-      if(c.id===S.club)record(S,'holdout',{player:snap(p)});else if(p.rating>=88)news(S,p.pos+' '+p.name+' holds out of '+possessive(teamName(c.id))+' camp, looking for a new deal');
+      if(c.id===S.club)record(S,'holdout',{player:snap(p)});else if(majorPlayer(p))news(S,p.pos+' '+p.name+' holds out of '+possessive(teamName(c.id))+' camp, looking for a new deal',majorTag('holdout',c.id,p));
     }
     if(report&&p.holdout){
       delete p.holdout;p.demand.trade=true;
-      if(c.id===S.club)record(S,'tradeRequest',{player:snap(p)});else if(p.rating>=88)news(S,p.pos+' '+p.name+' reports to the '+teamName(c.id)+' and asks to be traded');
+      if(c.id===S.club)record(S,'tradeRequest',{player:snap(p)});else if(majorPlayer(p))news(S,p.pos+' '+p.name+' reports to the '+teamName(c.id)+' and asks to be traded',majorTag('request',c.id,p));
     }
   }
+}
 }
 function pendingOfferHits(S){return Object.values(S.fa.offers).reduce((a,o)=>a+termsHit(o),0);}
 function makeOffer(S,playerId,funding,terms){
@@ -15288,7 +15315,10 @@ function resignExpiring(S,r){
     const expiring=S.rosters[t.id].filter(p=>p.contract.yearsLeft===1&&S.cap.tags[t.id]?.playerId!==p.id).sort((a,b)=>b.rating-a.rating);
     for(const p of expiring){
       const ageMax={'win-now':33,balanced:31,rebuild:28}[approachFor(S,t.id)]+(flush?1:0);
-      const worth=(starters.has(p.id)||p.rating>=72||(flush&&p.rating>=64))&&p.age<=ageMax&&r()<(flush?.92:.8)&&!stayVerdict(S,p,t.id);
+      const wanted=(starters.has(p.id)||p.rating>=72||(flush&&p.rating>=64))&&p.age<=ageMax,stay=wanted&&stayVerdict(S,p,t.id);
+      const worth=wanted&&r()<(flush?.92:.8)&&!stay;
+      if(stay&&t.id===S.club)(mine.refused??=[]).push({...snap(p),why:stay});
+      else if(stay&&(majorPlayer(p)||p.rating>=80))news(S,'Surprise in '+byId.get(t.id).market+': '+p.pos+' '+p.name+' will not re-sign with the '+teamName(t.id)+(stay==='testing'?' and heads for the open market':'; he wants to play for a winner'),majorTag('surprise',t.id,p,{why:stay}));
       const raise=flush?1+Math.min(.25,budget/S.cap.limit*.5):1,base=extensionTerms(S,p,t.id);
       const t2={salary:round2(base.salary*raise),years:base.years,bonus:round2(base.bonus*raise),gYears:base.gYears},hit=termsHit(t2);
       if(worth&&hit<=budget&&t.id===S.club&&needsApproval(S,hit)){propose(S,'resign',p,t2);mine.proposed.push(snap(p));}
@@ -15327,6 +15357,7 @@ function turnCapYear(S){
         return true;
       }
       if(t.id===S.club)departed.push(snap(p));
+      p.lastClub=t.id;
       addToPool(S,p);
       return false;
     });
@@ -15440,7 +15471,8 @@ function processFreeAgency(S,r){
     if(best.owner)record(S,'faSigned',{player:snap(p),terms:best.terms,funding:best.funding,priority:priorityFor(p)});
     else if(best.club===S.club)record(S,'faSigned',{player:snap(p),terms:best.terms,byGm:true});
     else if(owner)record(S,'faLost',{player:snap(p),club:best.club,terms:best.terms,priority:priorityFor(p)});
-    if(p.rating>=80)news(S,p.pos+' '+p.name+' signs with '+teamName(best.club)+': '+best.terms.years+' year'+(best.terms.years===1?'':'s')+', $'+round1(termsHit(best.terms)*best.terms.years)+'M');
+    if(p.rating>=80)news(S,p.pos+' '+p.name+(p.lastClub&&p.lastClub!==best.club&&byId.get(p.lastClub)?' leaves the '+teamName(p.lastClub)+' and':'')+' signs with '+teamName(best.club)+': '+best.terms.years+' year'+(best.terms.years===1?'':'s')+', $'+round1(termsHit(best.terms)*best.terms.years)+'M',
+      majorPlayer(p)||termsHit(best.terms)>=S.cap.limit*.06?majorTag('signing',best.club,p,{from:p.lastClub??null,total:round1(termsHit(best.terms)*best.terms.years)}):undefined);
   }
   // Proposals for players who just signed elsewhere are moot.
   if(S.staff?.proposals)S.staff.proposals=S.staff.proposals.filter(P=>P.kind!=='fa'||FA.pool.some(x=>x.id===P.playerId));
@@ -15491,7 +15523,7 @@ function contractEventText(S,e){
     case 'contractDemand':return who(e.player)+' wants a new deal. His cap hit is '+money1(e.hit)+' and the market says '+money1(e.market)+'. If he is not paid by '+weekLabel(MILESTONES.camp)+', he holds out.';
     case 'holdout':return who(e.player)+' is holding out of camp for a new deal. He will not play until he is paid, or until Week '+HOLDOUT_WEEKS+' is done.';
     case 'tradeRequest':return who(e.player)+' has reported, and asked to be traded. Clubs know it, and will not pay full price for him.';
-    case 'resignings':return (e.byGm?'I handled the re-signings. ':'Re-signing window closed. ')+(e.kept.length?'Kept: '+e.kept.map(p=>who(p)+(p.tagged?' (franchise tag)':'')).join(', ')+'. ':'')+(e.proposed?.length?'Waiting on your approval: '+e.proposed.map(who).join(', ')+'. ':'')+(e.leaving.length?'Heading to free agency unless you act: '+e.leaving.map(who).join(', ')+'.':'Nobody else is leaving.');
+    case 'resignings':return (e.byGm?'I handled the re-signings. ':'Re-signing window closed. ')+(e.refused?.length?'Turned us down: '+e.refused.map(p=>who(p)+(p.why==='testing'?' (wants to test the market)':' (wants a winner)')).join(', ')+'. ':'')+(e.kept.length?'Kept: '+e.kept.map(p=>who(p)+(p.tagged?' (franchise tag)':'')).join(', ')+'. ':'')+(e.proposed?.length?'Waiting on your approval: '+e.proposed.map(who).join(', ')+'. ':'')+(e.leaving.length?'Heading to free agency unless you act: '+e.leaving.map(who).join(', ')+'.':'Nobody else is leaving.');
     case 'capYear':return 'New cap year: the limit is '+money1(e.limit)+(e.carry?', plus '+money1(e.carry)+' we carried over':'')+'. '+(e.tagged?.length?'Playing on the franchise tag: '+e.tagged.map(who).join(', ')+'. ':'')+(e.departed.length?'Expired and now free agents: '+e.departed.map(who).join(', ')+'. ':'')+'We have '+money1(e.room)+' of room.';
     case 'capWarning':return 'We are '+money1(e.over)+' over the cap. We have to be compliant by the season opener, or I will make the cuts.';
     case 'capCompliance':return 'We were still over the cap at the opener, so I released '+e.cuts.map(p=>who(p)+(p.dead?' ('+money1(p.dead)+' dead)':'')).join(', ')+'.';
@@ -15579,7 +15611,7 @@ function contractsView(){
       return pcard(p,'Age '+p.age+' · cap hit now '+m1(capHit(p)),[tagged?'Franchise tag · '+m1(tag.amount):keep?'GM: keep':'!GM: let walk',...(stay?[STAY[stay]]:[]),...wants(p)],
         [[t.years+(t.years===1?' yr':' yrs'),'Asking'],[m1(termsHit(t)),'Cap hit a year'],[t.bonus?m1(t.bonus):'—','Bonus']],foot,tagged?' done':keep?'':' soft');}).join('')+'</div>':
       '<p class="empty">No contracts expire this year.</p>')+
-    (demands.length?'<div class="grouphead"><h2>Wants a new deal</h2><span>'+esc('Underpaid stars. Unpaid by '+weekLabel(MILESTONES.camp)+', they hold out; after Week '+HOLDOUT_WEEKS+' they report and ask to be traded.')+'</span></div><div class="fcards">'+
+    (demands.length?'<div class="grouphead"><h2>Wants a new deal</h2><span>'+esc('Underpaid stars. Unpaid by '+weekLabel(MILESTONES.camp)+', the most underpaid holds out; after Week '+HOLDOUT_WEEKS+' he reports and asks to be traded.')+'</span></div><div class="fcards">'+
       demands.map(p=>{const t=extensionTerms(S,p);
         return pcard(p,'Age '+p.age+' · cap hit now '+m1(capHit(p))+' · '+p.contract.yearsLeft+' yrs left',[p.holdout?'!Holding out':p.demand.trade?'!Wants a trade':'!Wants a new deal','~Market value '+m1(marketValue(S,p)),...wants(p)],
           [[t.years+(t.years===1?' yr':' yrs'),'Asking'],[m1(termsHit(t)),'Cap hit a year'],[t.bonus?m1(t.bonus):'—','Bonus']],
@@ -16779,7 +16811,10 @@ function executeTrade(S,T){
   trimAfterTrade(S,T.buyer);trimAfterTrade(S,T.seller);
   if(T.buyer===S.club)record(S,'trade',{seller:T.seller,incoming:snap(target),outgoing:out?snap(out):null,pick:pk[0]??null,picks:pk,by:T.by??'owner'});
   if(T.seller===S.club)record(S,'tradeAway',{buyer:T.buyer,outgoing:snap(target),incoming:out?snap(out):null,picks:pk,by:T.by??'owner'});
-  if(target.rating>=80)news(S,teamName(T.buyer)+' acquire '+target.pos+' '+target.name+' from '+teamName(T.seller));
+  const firsts=pk.filter(k=>k.round===1).length,big=majorPlayer(target)||out&&majorPlayer(out)||firsts>=2;
+  if(big)news(S,'Blockbuster: '+teamName(T.buyer)+' acquire '+target.pos+' '+target.name+' ('+target.rating+') from '+teamName(T.seller)+(out||pk.length?' for '+[out&&out.pos+' '+out.name,...pk.map(pickLabel)].filter(Boolean).join(', '):''),
+    majorTag('trade',T.buyer,target,{seller:T.seller,firsts}));
+  else if(target.rating>=80)news(S,teamName(T.buyer)+' acquire '+target.pos+' '+target.name+' from '+teamName(T.seller));
   return 'ok';
 }
 const authority=S=>S.staff.directives.tradeAuthority??'all';
@@ -19167,6 +19202,23 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
   [/^(visitReport|studyReport|relocation\w*|relocated|clubRelocated|stadiumOpened|buildDelayed|move\w*|land\w*|talks\w*|city\w*|siteExpired|home(BuildAnnounced|Ballot|BuildWithdrawn|BuildDelayed|StadiumOpened)|aiHome\w*)$/,'Stadium','stad'],
   ['rebranded','Brand','stad'],[/^(rivalryEnded|rivalOutreach|healthScare|succession)$/,'Owner','league']];
 const eventTag=e=>EVENT_TAGS.find(([m])=>typeof m==='string'?m===e.type:m.test(e.type))??[null,'Report','league'];
+// Around the league: major players' news (injuries, retirements, holdouts, demands, surprises, blockbusters and big
+// signings) from the last four weeks, newest first.
+const MAJOR_LABEL={injury:'Injury',retire:'Retired',holdout:'Holdout',demand:'Wants a deal',paid:'New deal',request:'Trade request',surprise:'Surprise',trade:'Blockbuster',signing:'Big signing'};
+// Injuries are the most common: they take at most four of the ten places.
+function aroundLeague(S,weeks=4){
+  const c=cur(S),age=n=>(c.number-n.season)*SEASON_TICKS+(c.tick-n.week);
+  const out=[];let hurt=0;
+  for(let i=S.league.news.length-1;i>=0&&out.length<10;i--){const n=S.league.news[i];if(age(n)>weeks)break;
+    if(!n.major||n.major.kind==='injury'&&++hurt>4)continue;out.push(n);}
+  return out;
+}
+function aroundLeagueHtml(S){
+  const list=aroundLeague(S);
+  return '<section class="dk-panel"><div class="dk-heading"><h2>Around the league</h2><button data-tab="news">All news ›</button></div>'+
+    (list.length?'<ul class="aleague">'+list.map(n=>'<li><span class="nkind k-'+(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[n.major.kind]??'News')+'</span><span>'+esc(n.text)+'</span><small>'+
+      esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></li>').join('')+'</ul>':'<p class="dk-empty">No major news around the league in the last month.</p>')+'</section>';
+}
 function deskFeedHtml(S){
   const list=[...S.events].reverse().slice(0,30);
   if(!list.length)return '<p class="dk-empty">No recent reports.</p>';
@@ -20118,7 +20170,7 @@ function ownershipDesk(){
     (waiting.length?'<section class="dk-panel"><h2>In progress</h2>'+waitingHtml(S,waiting)+'</section>':'')+
     (decided.length?'<section class="dk-panel"><h2>Recent decisions</h2>'+decidedHtml(S,decided)+'</section>':'')+
     tiles+officeHistory(S)+'</section><aside>'+deskStandings(S,ranking,schedule.last)+standingDesk(S)+officeControls(S)+
-    '<section class="dk-panel"><div class="dk-heading"><h2>Franchise news</h2><button data-tab="news">League news ›</button></div>'+deskFeedHtml(S)+'</section></aside></div></div>'+projectParts(S).fundDialog();
+    aroundLeagueHtml(S)+'<section class="dk-panel"><div class="dk-heading"><h2>Franchise news</h2><button data-tab="news">League news ›</button></div>'+deskFeedHtml(S)+'</section></aside></div></div>'+projectParts(S).fundDialog();
 }
 // The GM's trade desk: proposals in play, asking for a price, and the picks you hold.
 function tradesView(){

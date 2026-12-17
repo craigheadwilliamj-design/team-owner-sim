@@ -78,6 +78,10 @@
   none); `p.missed` counts career weeks lost. Retirement is a yearly chance (`retireChance`: position allowances in
   `RETIRE_GRACE`, talent mostly for QBs, health, fringe and unsigned veterans), drawn from its own stream in
   `developPlayers`; a durable great player declines slower. Practice squads age the same way.
+  League news about major players (`majorPlayer`: 85+ outside K/P/LS, or a QB 80+) carries a `major` tag (`majorTag`:
+  injury, retire, holdout, demand, paid, request, surprise, trade, signing); `aroundLeague` puts the last four weeks on
+  the desk (Around the league, at most four injuries). AI clubs pay demands by cutting through `aiMakeRoom` (never their
+  QB for anyone else, nobody signed this offseason, dead money under 12% of the cap); one holdout a club at camp.
 - Randomness is seeded from the save (`rngFor(S.rng)`); never use
   `Math.random` in game logic.
 - All text that reaches `innerHTML` goes through `esc()`.

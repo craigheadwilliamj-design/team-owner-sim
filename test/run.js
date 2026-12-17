@@ -5000,7 +5000,7 @@ test('club appeal: the family center pulls family men, and the club’s own play
   const { api } = load();
   const S = api.save; S.club = 'club-06'; // the views render the live save
   const roster = S.rosters['club-06'];
-  const fam = roster.find(p => api.hasFamily(p)), single = roster.find(p => !api.hasFamily(p) && p.age >= 27);
+  const fam = roster.filter(p => api.hasFamily(p)).sort((a, b) => b.rating - a.rating)[0], single = roster.find(p => !api.hasFamily(p) && p.age >= 27);
   assert(fam && single);
   assert(roster.filter(p => p.age < 27).every(p => !api.hasFamily(p)), 'young players do not have families yet');
   api.setCafeteria(S, 0, 'free');

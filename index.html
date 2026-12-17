@@ -2976,12 +2976,70 @@ function statLeaders(S,season,key,count=5){
 // ---------------------------------------------------------------------------
 // Trades
 // ---------------------------------------------------------------------------
-const pickValues=[0,100,55,34,21,13,8,5];
 const pickKey=p=>p?p.origin+'/'+p.round:'none';
+// What a draft slot is worth, in the units players are priced in (the shape of the charts real clubs trade by): the
+// first pick about three mid-first-rounders, the last first-rounder two thirds of one, a late seventh almost nothing.
+const slotValue=n=>195*Math.exp(-(n-1)/7)+108*Math.exp(-(n-1)/68);
+// Where each club's picks are expected to land within a round (1 = first, 32 = last). The real order from the end of
+// the regular season until the draft; otherwise a guess from the record so far and the roster, pulled toward the
+// middle while it is early (next year's picks, after the draft, are the least certain). Kept for the week.
+const slotMemo=new WeakMap();
+function pickSlots(S){
+  const s=cur(S),D=S.draft,key=s.number+':'+s.tick+':'+s.completed+':'+(D?.status??'');
+  const memo=slotMemo.get(S);if(memo?.key===key)return memo.slots;
+  let slots={};
+  if(D?.status==='live'&&D.order?.length)for(const x of D.order.filter(x=>x.round===1))slots[x.origin]=x.overall;
+  else if(D?.status!=='done'&&s.completed>=s.weeks.length)draftOrder(S).filter(x=>x.round===1).forEach(x=>slots[x.origin]=x.overall);
+  else{
+    const next=D?.status==='done',table=next?[]:standings(S).flat();
+    const score=t=>{const r=table.find(x=>x.id===t.id),g=r?r.w+r.l+r.t:0,u=clubUnits(S,t.id);
+      return (g?g/(g+4)*((r.w+.5*r.t)/g-.5)*40:0)+(u.offense+u.defense)/2;};
+    const certainty=next?.4:.5+.45*Math.min(1,s.completed/REGULAR_WEEKS);
+    clubs.map(t=>[t.id,score(t)]).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).forEach(([id],i)=>slots[id]=16.5+(i+1-16.5)*certainty);
+  }
+  slotMemo.set(S,{key,slots});
+  return slots;
+}
+const pickOverall=(S,k)=>(k.round-1)*32+(pickSlots(S)[k.origin]??16.5);
+const pickWorth=(S,k)=>Math.round(slotValue(pickOverall(S,k)));
+const picksWorth=(S,ks)=>ks.reduce((a,k)=>a+pickWorth(S,k),0);
+// A pick as the trade desk shows it: its round and where it is expected to fall.
+const pickTag=(S,k)=>pickLabel(k)+' (~#'+Math.round(pickOverall(S,k))+')';
+// The cheapest one to three picks that cover a price, overpaying by no more than the slack (Infinity: any overpay).
+function pickPackage(S,picks,need,slack=1.25){
+  const hi=need*slack+5,best={v:Infinity,ks:null},w=picks.map(k=>pickWorth(S,k)),n=picks.length;
+  const consider=(v,ks)=>{if(v>=need&&v<=hi&&(v<best.v||v===best.v&&ks.length<best.ks.length)){best.v=v;best.ks=ks;}};
+  for(let i=0;i<n;i++){consider(w[i],[picks[i]]);
+    for(let j=i+1;j<n;j++){consider(w[i]+w[j],[picks[i],picks[j]]);
+      for(let k=j+1;k<n;k++)consider(w[i]+w[j]+w[k],[picks[i],picks[j],picks[k]]);}}
+  return best.ks;
+}
+// Stars are scarce, so their price climbs faster than their rating: past 82 each point adds 9% to the talent curve.
+// A 90 goes for about a top-12 pick, a 95 for a top-five pick, a great quarterback for two of them.
+const starPremium=rating=>1+Math.max(0,rating-82)*.09;
 function playerValue(p,rating=p.rating){
   const weight={QB:1.9,DE:1.25,OT:1.2,WR:1.1,CB:1.1,K:.085,P:.065,LS:.04}[p.pos]??.85;
-  return weight*(Math.pow(Math.max(3,rating-49),1.55)/4)*Math.max(.7,1-(p.age-25)*.022);
+  return weight*(Math.pow(Math.max(3,rating-49),1.55)/4)*Math.max(.7,1-(p.age-25)*.022)*starPremium(rating);
 }
+// The players a club builds around: its starting quarterback if he is good and not old, and its two most valuable
+// other players if they are stars in their prime. Clubs charge half again for them; a club rebuilding, much less.
+function franchiseIds(S,id){
+  const u=clubUnits(S,id),qb=u.chart.QB?.[0],ids=new Set();
+  if(qb&&qb.rating>=80&&qb.age<=32)ids.add(qb.id);
+  S.rosters[id].filter(p=>!['QB','K','P','LS'].includes(p.pos)&&p.rating>=88&&p.age<=30).sort((a,b)=>playerValue(b)-playerValue(a)||a.id.localeCompare(b.id)).slice(0,2).forEach(p=>ids.add(p.id));
+  return ids;
+}
+const sellerPremium=(S,seller,target)=>seller&&seller!==S.club&&S.staff?.clubs&&franchiseIds(S,seller).has(target.id)?(approachFor(S,seller)==='rebuild'?1.15:1.5):1;
+// A club in the race does not sell its starters during the season: from Week 3 to the deadline, a club at .500 or
+// better, or one built to win now.
+function holdsStarters(S,seller){
+  if(!seller||seller===S.club||!S.staff?.clubs)return false;
+  const t=now(S);if(t<1||t>TRADE_DEADLINE)return false;
+  if(approachFor(S,seller)==='win-now')return true;
+  const r=standings(S).flat().find(x=>x.id===seller),g=r?r.w+r.l+r.t:0;
+  return g>=2&&(r.w+.5*r.t)/g>=.5;
+}
+const heldStarter=(S,seller,target)=>holdsStarters(S,seller)&&starterIds(S,seller).has(target.id);
 // What other clubs think a player is worth: his talent as his season's numbers make it look.
 const perceivedValue=(S,p)=>playerValue(p,perceivedRating(S,p));
 // A bargain contract adds trade value; an expensive one subtracts it.
@@ -2997,7 +3055,7 @@ function rivalFactor(a,b){
 }
 const rivalNote=(a,b)=>{const f=rivalFactor(a,b);return f>=1.2?'a division rival':f>1?'a conference rival':'';};
 function termsNeeded(target,out,S=save,sellerId=null){
-  const base=perceivedValue(S,target)*tradeFactor(S)+contractSurplus(S,target);
+  const base=perceivedValue(S,target)*tradeFactor(S)*(S?sellerPremium(S,sellerId,target):1)+contractSurplus(S,target);
   const rf=sellerId&&S?.club?rivalFactor(S.club,sellerId):1;
   return Math.max(0,Math.ceil(base*rf-(out?perceivedValue(S,out)+contractSurplus(S,out):0)));
 }
@@ -3023,36 +3081,34 @@ function tradeQuote(S,seller,targetId){
   if(!S.club||seller===S.club||S.offer||!tradeWindow(S))return;
   const target=S.rosters[seller]?.find(p=>p.id===targetId&&!p.out);
   if(!target)return;
-  const base={seller,targetId,outId:null,origin:null,round:0,week:s.tick};
+  const base={seller,targetId,outId:null,picks:[],week:s.tick};
+  if(heldStarter(S,seller,target)){S.offer={...base,firm:false,status:'holding'};return;}
   if(sellerShort(S,seller,target,null)){S.offer={...base,firm:false,status:'needsDepth'};return;}
   if(tradeCap(S,seller,target,null).buyer<0){S.offer={...base,firm:false,status:'capShort'};return;}
   const gap=termsNeeded(target,null,S,seller);
-  const pick=ownedPicks(S).find(p=>pickValues[p.round]>=gap*1.3+3);
-  S.offer={...base,origin:pick?.origin??null,round:pick?.round??0,firm:!!pick||gap===0,status:pick||gap===0?'opening':'needMore'};
+  const pack=gap===0?[]:pickPackage(S,ownedPicks(S),gap*1.3+3,Infinity);
+  S.offer={...base,picks:(pack??[]).map(k=>({origin:k.origin,round:k.round})),firm:!!pack,status:pack?'opening':'needMore'};
 }
-function counterTrade(S,outId,key){
+const pickRefs=ks=>ks.map(k=>({origin:k.origin,round:k.round}));
+// The owner's picks named in an offer, or null if one is no longer ours.
+const offeredPicks=(S,refs)=>{const mine=ownedPicks(S),ks=(refs??[]).map(r=>mine.find(p=>p.origin===r.origin&&p.round===r.round));return ks.every(Boolean)?ks:null;};
+// keys: the owner's picks offered, by pickKey (one key or a list; 'none' for none).
+function counterTrade(S,outId,keys){
   const q=S.offer;if(!q||q.week!==cur(S).tick)return;
   const target=S.rosters[q.seller].find(p=>p.id===q.targetId&&!p.out);
   const out=outId==='none'?null:S.rosters[S.club].find(p=>p.id===outId&&!p.out);
-  const picks=ownedPicks(S),pick=picks.find(p=>pickKey(p)===key);
-  if(!target||(outId!=='none'&&!out)||(!pick&&key!=='none'))return;
-  if(!out&&!pick){q.status='incomplete';return;}
-  if(sellerShort(S,q.seller,target,out)){
-    Object.assign(q,{outId:out?.id??null,round:0,origin:null,firm:false,status:'needsDepth'});
-    return;
-  }
+  const picks=ownedPicks(S),want=[...new Set([].concat(keys??[]).filter(k=>k&&k!=='none'))],sent=want.map(k=>picks.find(p=>pickKey(p)===k));
+  if(!target||(outId!=='none'&&!out)||sent.some(k=>!k))return;
+  if(!out&&!sent.length){q.status='incomplete';return;}
+  const set=(picksNow,firm,status)=>Object.assign(q,{outId:out?.id??null,picks:pickRefs(picksNow),firm,status});
+  if(heldStarter(S,q.seller,target)){set([],false,'holding');return;}
+  if(sellerShort(S,q.seller,target,out)){set([],false,'needsDepth');return;}
   const cap=tradeCap(S,q.seller,target,out);
-  if(cap.buyer<0||cap.seller<0){Object.assign(q,{outId:out?.id??null,round:0,origin:null,firm:false,status:cap.buyer<0?'capShort':'sellerCap'});return;}
+  if(cap.buyer<0||cap.seller<0){set([],false,cap.buyer<0?'capShort':'sellerCap');return;}
   const needed=termsNeeded(target,out,S,q.seller);
-  const value=pick?pickValues[pick.round]:0;
-  let terms=pick;
-  if(value>=needed){q.firm=true;q.status='accepted';}
-  else{
-    terms=picks.find(p=>pickValues[p.round]>=needed);
-    q.firm=!!terms;
-    q.status=terms?'countered':'declined';
-  }
-  Object.assign(q,{outId:out?.id??null,round:terms?.round??0,origin:terms?.origin??null});
+  if(picksWorth(S,sent)>=needed){set(sent,true,'accepted');return;}
+  const terms=pickPackage(S,picks,needed,Infinity);
+  set(terms??[],!!terms,terms?'countered':'declined');
 }
 function resolveOffer(S,accept){
   const q=S.offer;if(!q)return;
@@ -3062,14 +3118,15 @@ function resolveOffer(S,accept){
   const theirs=S.rosters[q.seller],ours=S.rosters[S.club];
   const i=theirs.findIndex(p=>p.id===q.targetId&&!p.out),j=ours.findIndex(p=>p.id===q.outId&&!p.out);
   const target=theirs[i],out=j>=0?ours[j]:null;
-  const pick=ownedPicks(S).find(p=>p.origin===q.origin&&p.round===q.round);
-  if(i<0||(q.outId&&!out)||(!q.outId&&!pick)||(q.round&&!pick)||q.week!==cur(S).tick||sellerShort(S,q.seller,target,out)||tradeCap(S,q.seller,target,out).buyer<0||tradeCap(S,q.seller,target,out).seller<0){
+  const sent=offeredPicks(S,q.picks);
+  if(i<0||(q.outId&&!out)||!sent||(!q.outId&&!sent.length&&termsNeeded(target,null,S,q.seller)>0)||q.week!==cur(S).tick||heldStarter(S,q.seller,target)||sellerShort(S,q.seller,target,out)||tradeCap(S,q.seller,target,out).buyer<0||tradeCap(S,q.seller,target,out).seller<0){
     S.offer=null;record(S,'termsGone',{seller:q.seller});return;
   }
   if(out){theirs[i]=out;ours[j]=target;}else{theirs.splice(i,1);ours.push(target);}
-  if(pick)pick.owner=q.seller;
+  for(const k of sent)k.owner=q.seller;
   S.offer=null;
-  record(S,'trade',{seller:q.seller,incoming:snap(target),outgoing:out?snap(out):null,pick:pick?{origin:pick.origin,round:pick.round}:null});
+  const pk=pickRefs(sent);
+  record(S,'trade',{seller:q.seller,incoming:snap(target),outgoing:out?snap(out):null,pick:pk[0]??null,picks:pk});
 }
 
 
@@ -16540,19 +16597,6 @@ function depthView(){
 const TRADE_DEADLINE=10,AUTO_HIRE_WEEKS=4;
 const tradeWindow=S=>{const t=now(S);return t<=TRADE_DEADLINE||t>=MILESTONES.leagueYear;};
 const picksOf=(S,id)=>S.picks.filter(p=>p.owner===id).sort((a,b)=>b.round-a.round);
-const pickWorth=k=>pickValues[k.round];
-// The cheapest one or two picks that cover a price without overpaying by more than about a quarter.
-function pickPackage(picks,need,slack=1.25){
-  const hi=need*slack+5,fits=v=>v>=need&&v<=hi;
-  const one=picks.filter(k=>fits(pickWorth(k))).sort((a,b)=>pickWorth(a)-pickWorth(b))[0];
-  if(one)return [one];
-  let best=null;
-  for(let i=0;i<picks.length;i++)for(let j=i+1;j<picks.length;j++){
-    const v=pickWorth(picks[i])+pickWorth(picks[j]);
-    if(fits(v)&&(!best||v<best.v))best={v,ks:[picks[i],picks[j]]};
-  }
-  return best?.ks??null;
-}
 const starterIds=(S,id)=>{const u=clubUnits(S,id),set=new Set();for(const [pos,,n] of positions)u.chart[pos].slice(0,n).forEach(p=>set.add(p.id));return set;};
 // Value a club puts on a player: talent as his numbers make it look, plus contract surplus.
 const tradeValue=(S,p)=>perceivedValue(S,p)+contractSurplus(S,p);
@@ -16616,14 +16660,14 @@ function gmTradeIdea(S){
   }
   ideas.sort((a,b)=>b.gain-a.gain);
   for(const {p,seller,weakest} of ideas.slice(0,25)){
-    if(S.staff.proposals.some(x=>x.trade?.targetId===p.id)||passedOn(S,p.id))continue;
+    if(S.staff.proposals.some(x=>x.trade?.targetId===p.id)||passedOn(S,p.id)||heldStarter(S,seller,p))continue;
     const usable=mine.filter(k=>!(approach==='rebuild'&&k.round<=2));
     for(const out of [null,weakest&&weakest.pos===p.pos&&!weakest.out?weakest:null]){
       if(sellerShort(S,seller,p,out))continue;
       const cap=tradeCap(S,seller,p,out);
       if(cap.buyer<0||cap.seller<0)continue;
       const need=termsNeeded(p,out,S,seller);
-      const pack=need===0?[]:pickPackage(usable,need); // he will not propose an overpay
+      const pack=need===0?[]:pickPackage(S,usable,need); // he will not propose an overpay
       if(!pack)continue;
       return {buyer:id,seller,targetId:p.id,outId:out?.id??null,picks:pack.map(k=>({origin:k.origin,round:k.round})),by:'gm'};
     }
@@ -16642,12 +16686,8 @@ function aiOfferIdea(S,r){
   }
   if(!candidates.length)return null;
   const {p}=candidates.sort((a,b)=>b.gain-a.gain)[randInt(r,Math.min(4,candidates.length))];
-  const want=tradeValue(S,p)*(.88+r()*.32)*rivalFactor(id,buyer),picks=picksOf(S,buyer).sort((a,b)=>pickWorth(a)-pickWorth(b));
-  let offer=picks.find(k=>pickWorth(k)>=want);
-  let package_=offer?[offer]:null;
-  if(!package_){
-    for(const a of picks)for(const b of picks)if(a!==b&&pickWorth(a)+pickWorth(b)>=want&&(!package_||pickWorth(a)+pickWorth(b)<package_.reduce((s,k)=>s+pickWorth(k),0)))package_=[a,b];
-  }
+  const want=tradeValue(S,p)*(.88+r()*.32)*rivalFactor(id,buyer);
+  const package_=pickPackage(S,picksOf(S,buyer),want,Infinity);
   if(!package_)return null;
   return {buyer,seller:id,targetId:p.id,outId:null,picks:package_.map(k=>({origin:k.origin,round:k.round})),by:'club'};
 }
@@ -16656,7 +16696,7 @@ function tradeRead(S,T,{coach=true}={}){
   const incoming=T.buyer===S.club,player=(incoming?S.rosters[T.seller]:S.rosters[S.club]).find(p=>p.id===T.targetId);
   const out=T.outId?S.rosters[S.club].find(p=>p.id===T.outId):null;
   if(!player)return {text:'That player has moved on.',ratio:0};
-  const picks=T.picks.reduce((a,k)=>a+pickWorth(k),0);
+  const picks=picksWorth(S,T.picks);
   if(incoming){
     const need=termsNeeded(player,out,S,T.seller),ratio=(need+5)/(picks+5); // same measure the GM prices with
     const rival=rivalNote(S.club,T.seller);
@@ -16722,7 +16762,7 @@ function processTradeTalk(S,r){
 // the rivalry premium, and the seller's own approach.
 function priceFor(S,buyer,seller,target,out){
   const neg=effRating(S.staff.clubs[buyer].gm,'negotiation'),approach=approachFor(S,seller);
-  let ask=(perceivedValue(S,target)*(1.12-neg*.0016)+contractSurplus(S,target))*rivalFactor(buyer,seller);
+  let ask=(perceivedValue(S,target)*(1.12-neg*.0016)*sellerPremium(S,seller,target)+contractSurplus(S,target))*rivalFactor(buyer,seller);
   if(approach==='rebuild'&&target.age>=29)ask*=.9;
   if(approach==='win-now'&&starterIds(S,seller).has(target.id))ask*=1.15;
   return Math.max(0,Math.ceil(ask-(out?perceivedValue(S,out)+contractSurplus(S,out):0)));
@@ -16745,12 +16785,12 @@ function aiTradeIdea(S,r,buyer){
   if(!ideas.length)return null;
   ideas.sort((a,b)=>b.gain-a.gain);
   const picks=picksOf(S,buyer).filter(k=>!(approach==='rebuild'&&k.round<=2));
-  for(const {p,seller,weakest} of ideas.slice(0,12).sort(()=>r()-.5)){
+  for(const {p,seller,weakest} of ideas.slice(0,40).sort(()=>r()-.5).slice(0,16)){
     for(const out of [null,weakest&&weakest.pos===p.pos&&!weakest.out&&weakest.tradedSeason!==season?weakest:null]){
-      if(sellerShort(S,seller,p,out))continue;
+      if(sellerShort(S,seller,p,out)||heldStarter(S,seller,p))continue;
       if(capRoom(S,buyer)-capHit(p)+(out?capHit(out):0)<0||capRoom(S,seller)+capHit(p)-(out?capHit(out):0)<0)continue;
       const need=priceFor(S,buyer,seller,p,out);
-      const pack=need===0?[]:pickPackage(picks,need,1.3);
+      const pack=need===0?[]:pickPackage(S,picks,need,1.3);
       if(!pack)continue;
       return {buyer,seller,targetId:p.id,outId:out?.id??null,picks:pack.map(k=>({origin:k.origin,round:k.round})),by:'club'};
     }
@@ -17137,6 +17177,7 @@ function offerMessage(S,q){
     case 'countered':return seller+' turned down your price. Their counter is below.';
     case 'declined':return seller+' declined. Your available picks cannot bridge the gap for this player.';
     case 'needsDepth':return seller+' will not leave itself without a healthy '+(target?.pos??'starter')+'. They would need one back in the deal.';
+    case 'holding':return seller+' is in the race and is not moving starters before the deadline.';
     case 'capShort':return 'That deal does not fit under our cap. Clear room first, or send back more salary.';
     case 'sellerCap':return seller+' cannot take that much salary back under their cap.';
     default:return 'Existing offer from '+seller+'.';
@@ -17506,9 +17547,15 @@ function v74KitSet(x,abbr,named){
   return UNI.cleanSet({name:named?cleanKitName(x.name):'',helmet,jersey,pants,socks},null,named);
 }
 // v75 -> v76: pay climbs steeply with talent (salaryRaw2). The scale is recalibrated to the league as it stands, so
-// market values, asks and tags price on the new curve; contracts already signed keep their terms.
+// market values, asks and tags price on the new curve; contracts already signed keep their terms. An open trade
+// offer's pick becomes a list (picks).
 function migrateV75(old){
   if(old.cap&&old.rosters)old.cap.scale=salaryScale(old.rosters,old.cap.limit??CAP_START);
+  // Trade talks offer up to three picks: the one pick of an open offer becomes a list.
+  if(old.offer&&!Array.isArray(old.offer.picks)){
+    const q=old.offer;q.picks=q.origin&&q.round?[{origin:q.origin,round:q.round}]:[];delete q.origin;delete q.round;
+    if('draftPick' in q){q.draftPicks=[q.draftPick,'none','none'];delete q.draftPick;}
+  }
   old.schemaVersion=76;
   (old.migrations??=[]).push({from:75,to:76,at:new Date().toISOString()});
   return old;
@@ -18441,7 +18488,7 @@ function validateSave(S){
       keys.add(pickKey(p));
     }
   }
-  if(S.offer!==null&&(!S.offer||!byId.has(S.offer.seller)||typeof S.offer.targetId!=='string'||!isInt(S.offer.week,0)))fail('The open trade offer is invalid.');
+  if(S.offer!==null&&(!S.offer||!byId.has(S.offer.seller)||typeof S.offer.targetId!=='string'||!isInt(S.offer.week,0)||!Array.isArray(S.offer.picks)||S.offer.picks.some(k=>!byId.has(k?.origin)||!isInt(k?.round,1,7))))fail('The open trade offer is invalid.');
   if(!Array.isArray(S.events))fail('Staff reports are missing.');
   else{
     let max=0;
@@ -18857,13 +18904,15 @@ function negotiationView(S){
   if(!target)return '<p>'+esc(teamName(q.seller))+' no longer has that player.</p><button id="decline">End talks</button>';
   const options=ours.filter(p=>!p.out).sort((a,b)=>b.rating-a.rating);
   const draftOut=q.draftOut==='none'?null:options.find(p=>p.id===q.draftOut)??out;
-  const picks=ownedPicks(S),quoted=picks.find(p=>p.origin===q.origin&&p.round===q.round);
-  const key=q.draftPick??pickKey(quoted),proposed=picks.find(p=>pickKey(p)===key);
+  const picks=ownedPicks(S),quoted=offeredPicks(S,q.picks)??[];
+  const keys=q.draftPicks??quoted.map(pickKey),proposed=keys.map(k=>picks.find(p=>pickKey(p)===k)).filter(Boolean);
   const needed=termsNeeded(target,draftOut,S,q.seller);
-  const fair=[7,6,5,4,3,2,1].find(round=>pickValues[round]>=needed);
-  const value=proposed?pickValues[proposed.round]:0;
-  let advice=sellerShort(S,q.seller,target,draftOut)?'They will not move their last healthy '+target.pos+' unless one comes back. ':
-    value-needed>=20?'That pick is an overpay. ':value<needed?'Expect them to ask for more. ':'That price is defensible. ';
+  const fair=needed>0&&pickPackage(S,picks,needed,Infinity);
+  const value=picksWorth(S,proposed),many=proposed.length>1?'Those picks are':'That pick is';
+  let advice=heldStarter(S,q.seller,target)?teamName(q.seller)+' is in the race and will not move a starter before the deadline. ':
+    sellerShort(S,q.seller,target,draftOut)?'They will not move their last healthy '+target.pos+' unless one comes back. ':
+    !proposed.length&&needed>0?'':value>needed*1.25+5?many+' an overpay. ':value<needed?'Expect them to ask for more. ':'That price is defensible. ';
+  if(S.staff?.clubs&&sellerPremium(S,q.seller,target)>1)advice+=target.name.split(' ')[0]+' is one of the players '+teamName(q.seller)+' builds around, and they price him that way. ';
   if(buyerShort(S,target,draftOut))advice+='That would leave us without a healthy '+draftOut.pos+'. ';
   if(draftOut&&S.staff?.clubs){const hc=hcOf(S,S.club),u=clubUnits(S,S.club);
     if(u.chart[draftOut.pos].filter(x=>!x.out).slice(0,startersAt(draftOut.pos)).some(x=>x.id===draftOut.id))advice+=(hc.interim?'The interim coach':'Coach '+hc.name)+' does not want to lose '+draftOut.name+'; he starts for us. ';}
@@ -18874,23 +18923,27 @@ function negotiationView(S){
   if(surplus<-8)advice+='His contract is expensive ('+m1(capHit(target))+' against a market value near '+m1(marketValue(S,target))+'), which brings the price down. ';
   const cap=tradeCap(S,q.seller,target,draftOut);
   advice+=cap.buyer<0?'We would be '+m1(-cap.buyer)+' over the cap: restructure or release someone first, or send back more salary. ':'This leaves us '+m1(cap.buyer)+' of cap room. ';
-  let estimate=needed===0?'I would try a straight swap.':fair?'I value the gap at a round '+fair+' pick'+(draftOut?' with '+draftOut.name:' alone')+'.':'We probably need a stronger player in the deal.';
-  if(sellerShort(S,q.seller,target,draftOut)){
+  const named=ks=>ks.map(k=>pickTag(S,k)).join(' and ');
+  let estimate=needed===0?'I would try a straight swap.':fair?'I value the gap at '+named(fair)+(draftOut?' with '+draftOut.name:' alone')+'.':'We probably need a stronger player in the deal.';
+  if(heldStarter(S,q.seller,target))estimate='Ask again after the season, or about one of their backups.';
+  else if(sellerShort(S,q.seller,target,draftOut)){
     const swap=options.filter(p=>p.pos===target.pos).sort((a,b)=>a.rating-b.rating)[0];
-    const gap=swap&&termsNeeded(target,swap),round=swap&&[7,6,5,4,3,2,1].find(rd=>pickValues[rd]>=gap);
-    estimate=!swap?'We have no healthy '+target.pos+' to send back.':gap===0?'Sending '+swap.name+' straight up should do it.':round?'If we send '+swap.name+', I value the gap at a round '+round+' pick.':'Even with '+swap.name+' going back, our picks cannot cover the gap.';
+    const gap=swap&&termsNeeded(target,swap,S,q.seller),pack=gap>0&&pickPackage(S,picks,gap,Infinity);
+    estimate=!swap?'We have no healthy '+target.pos+' to send back.':gap===0?'Sending '+swap.name+' straight up should do it.':pack?'If we send '+swap.name+', I value the gap at '+named(pack)+'.':'Even with '+swap.name+' going back, our picks cannot cover the gap.';
   }
   const side=(p,club)=>!p?'<div class="tplayer none">No player</div>':'<div class="tplayer"><div class="tp-h">'+crestHtml(club)+'<div>'+plink(p,p.pos+' '+p.name)+'<small>'+esc('Age '+p.age+' · '+m1(capHit(p))+' · '+p.contract.yearsLeft+' yr')+'</small></div>'+ratingBadge(p.rating)+'</div>'+
     '<p>'+esc(seasonText(S,p)||'No stats yet')+'</p></div>';
-  const deal=[out?.name,quoted&&pickLabel(quoted)].filter(Boolean).join(' and ');
+  const deal=[out?.name,...quoted.map(k=>pickTag(S,k))].filter(Boolean).join(' and ');
+  const pickSelect=i=>'<label>'+(i?'And pick':'Add pick')+' <select id="tradePick'+i+'">'+option('none','No pick',!keys[i])+picks.map(p=>option(pickKey(p),pickTag(S,p),keys[i]===pickKey(p))).join('')+'</select></label>';
+  const same=draftOut?.id===out?.id&&keys.filter(k=>k&&k!=='none').join()===quoted.map(pickKey).join();
   return '<p class="tmsg">'+esc(offerMessage(S,q))+'</p>'+
     '<div class="tdeal"><section><h3>You get</h3>'+side(target,q.seller)+'</section><div class="nswap" aria-hidden="true">⇄</div>'+
-    '<section><h3>You send</h3>'+side(draftOut,S.club)+(proposed?'<div class="pickrow"><span class="pickchip">'+esc('R'+proposed.round)+'<small>'+esc(byId.get(proposed.origin).abbr)+'</small></span>'+esc(pickLabel(proposed))+'</div>':'')+
+    '<section><h3>You send</h3>'+side(draftOut,S.club)+proposed.map(k=>'<div class="pickrow"><span class="pickchip">'+esc('R'+k.round)+'<small>'+esc(byId.get(k.origin).abbr)+'</small></span>'+esc(pickTag(S,k))+'</div>').join('')+
     '<div class="controls"><label>Send player <select id="tradePlayer">'+option('none','No player',!draftOut)+options.map(p=>option(p.id,p.name+' · '+p.pos+' · '+p.rating,p.id===draftOut?.id)).join('')+'</select></label>'+
-    '<label>Add pick <select id="tradePick">'+option('none','No pick',key==='none')+picks.map(p=>option(pickKey(p),pickLabel(p),key===pickKey(p))).join('')+'</select></label></div></section></div>'+
+    [0,1,2].map(pickSelect).join('')+'</div></section></div>'+
     '<div class="gmsay"><b>Your GM</b><p>'+esc(advice+estimate)+'</p></div>'+
     (q.firm!==false?'<p class="tavail"><b>Available deal</b> · '+esc('Receive '+target.name+' for '+deal+'. Expires upon advancing.')+'</p>':'')+
-    '<div class="controls"><button id="counter">Send proposal</button>'+(q.firm!==false?'<button id="accept" class="go" '+(draftOut?.id!==out?.id||key!==pickKey(quoted)?'disabled':'')+'>Authorize this deal</button>':'')+
+    '<div class="controls"><button id="counter">Send proposal</button>'+(q.firm!==false?'<button id="accept" class="go" '+(same?'':'disabled')+'>Authorize this deal</button>':'')+
     '<button id="decline">End talks</button></div>';
 }
 // The nearest stadium deadline, preferring sites the owner has already touched.
@@ -21586,7 +21639,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
   if(b.dataset.scout){scoutPos=b.dataset.scout;navigate('trades');$('#scout')?.focus?.();}
   if(b.dataset.quote){const [seller,target]=b.dataset.quote.split('/');tradeQuote(save,seller,target);commit();return;}
   if(b.id==='quote'){const [seller,target]=$('#target').value.split('/');tradeQuote(save,seller,target);commit();}
-  if(b.id==='counter'){const q=save.offer;if(q){counterTrade(save,$('#tradePlayer').value,$('#tradePick').value);delete q.draftPick;delete q.draftOut;commit();}}
+  if(b.id==='counter'){const q=save.offer;if(q){counterTrade(save,$('#tradePlayer').value,[0,1,2].map(i=>$('#tradePick'+i).value));delete q.draftPicks;delete q.draftOut;commit();}}
   if(b.id==='accept'||b.id==='decline'){resolveOffer(save,b.id==='accept');commit();}
   if(b.id==='importYes'&&pendingImport)applyImport(pendingImport);
   if(b.id==='authorizeVisit'){
@@ -21865,9 +21918,13 @@ app.onchange=function ownerChange(e,reviewed=false){
   }
   if(BRAND_FIELDS[e.target.id]){if(e.target.id==='brandAbbr')e.target.value=cleanAbbr(e.target.value);brandInput(e.target.id,e.target.value);return;}
   if(e.target.id==='bcLog'){bc.showLog=e.target.checked;drawBroadcast();return;}
-  if(e.target.id==='tradePlayer'||e.target.id==='tradePick'){
+  if(e.target.id==='tradePlayer'||/^tradePick[012]$/.test(e.target.id)){
     const q=save.offer;
-    if(q){q[e.target.id==='tradePlayer'?'draftOut':'draftPick']=e.target.value;commit();}
+    if(q){
+      if(e.target.id==='tradePlayer')q.draftOut=e.target.value;
+      else{const i=Number(e.target.id.slice(-1)),ks=q.draftPicks??(offeredPicks(save,q.picks)??[]).map(pickKey);ks[i]=e.target.value;q.draftPicks=[0,1,2].map(j=>ks[j]??'none');}
+      commit();
+    }
     return;
   }
   const planKeys={visitWho:'who',visitDiscretion:'discretion',visitAsk:'ask',visitSignal:'signal'};

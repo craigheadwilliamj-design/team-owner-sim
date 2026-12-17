@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -3186,7 +3186,7 @@ test('preseason: two exhibitions in August, home once and away once, that sell c
 });
 
 test('approvals: big GM signings wait for the owner, and approving sends the offer', () => {
-  const { api, S } = owned(409); // about one seed in twelve draws no signing worth asking about
+  const { api, S } = owned(408); // about one seed in six draws no signing worth asking about
   api.setDirective(S, 'approvalOver', 2);
   api.setDirective(S, 'approach', 'win-now'); // so the GM chases veterans too
   api.jumpTo(S, 29);
@@ -7589,6 +7589,94 @@ test('pay climbs steeply with talent: a lineup of 90s costs about twice the cap,
   assert(mv('QB', 90) > 1.5 * mv('DE', 90) && mv('DE', 90) > 1.5 * mv('RB', 90), 'quarterbacks, then pass rushers, then backs');
   assert.equal(mv('K', 70), S.cap.minSalary, 'an ordinary kicker plays for the minimum');
   assert(mv('QB', 90, 33) < .6 * mv('QB', 90), 'age still discounts');
+});
+
+test('picks are worth where they land: the order is known from the end of the regular season, guessed before it, and next year is a guess', () => {
+  const { api, S } = owned(711);
+  const first = id => S.picks.find(k => k.origin === id && k.round === 1);
+  assert(api.slotValue(1) > 2.5 * api.slotValue(16) && api.slotValue(32) < .7 * api.slotValue(16), 'the top of the draft is worth far more');
+  assert(api.slotValue(33) < api.slotValue(32) && api.slotValue(224) < 5, 'a second follows the last first, a late seventh is almost nothing');
+  const early = api.clubs.map(t => api.pickOverall(S, first(t.id)));
+  assert(Math.min(...early) > 6 && Math.max(...early) < 27, 'before a game is played every first is a guess near the middle');
+  api.jumpTo(S, 21);
+  const done = api.clubs.map(t => api.pickOverall(S, first(t.id))).sort((a, b) => a - b);
+  assert.deepEqual(done, api.clubs.map((t, i) => i + 1), 'after the regular season the slots are the draft order');
+  const worst = api.clubs.find(t => api.pickOverall(S, first(t.id)) === 1).id, best = api.clubs.find(t => api.pickOverall(S, first(t.id)) === 32).id;
+  assert(api.pickWorth(S, first(worst)) > 4 * api.pickWorth(S, first(best)), 'the worst club’s first against the best club’s');
+  assert(api.pickWorth(S, first(best)) < api.pickWorth(S, S.picks.find(k => k.origin === worst && k.round === 2)) * 1.4, 'a last first is not far above an early second');
+});
+
+test('stars cost what they are: a 90 runs about a top-twelve pick, franchise players half again, and a package can be three picks', () => {
+  const { api, S } = owned(712);
+  const v = (pos, rating) => api.playerValue({ pos, rating, age: 26 }, rating);
+  assert(v('WR', 90) > api.slotValue(14) && v('WR', 95) > api.slotValue(6), 'stars against draft slots');
+  assert(v('WR', 90) > 2.5 * v('WR', 80) && v('WR', 80) > 1.6 * v('WR', 70), 'the price climbs faster than the rating');
+  assert(v('QB', 95) > 3 * api.slotValue(16), 'a great quarterback costs several firsts');
+  let checked = 0;
+  for (const t of api.clubs.filter(t => t.id !== 'club-06')) {
+    const F = api.franchiseIds(S, t.id);
+    for (const id of F) {
+      const p = S.rosters[t.id].find(x => x.id === id);
+      assert(!['K', 'P', 'LS'].includes(p.pos), 'no specialist is a franchise player');
+      assert(p.pos === 'QB' ? p.rating >= 80 && p.age <= 32 : p.rating >= 88 && p.age <= 30, t.id + ' ' + p.pos);
+      assert(api.sellerPremium(S, t.id, p) >= 1.15);
+      checked++;
+    }
+    assert(S.rosters[t.id].filter(p => F.has(p.id) && p.pos !== 'QB').length <= 2);
+  }
+  assert(checked > 10, checked + ' franchise players');
+  assert.equal(api.sellerPremium(S, 'club-06', S.rosters['club-06'][0]), 1, 'the owner prices his own players');
+  // The owner's desk: a franchise star costs more than our first, and says so; a counter can name two or three picks.
+  S.cap.carry['club-06'] = 100; // room for any contract, so the price is the question
+  const depthOk = (id, p) => S.rosters[id].filter(x => x.pos === p.pos).length > api.positions.find(x => x[0] === p.pos)[2];
+  const ours = api.ownedPicks(S), firstPick = api.pickWorth(S, ours.find(k => k.round === 1)), most = ours.map(k => api.pickWorth(S, k)).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
+  const others = api.clubs.filter(t => t.id !== 'club-06').flatMap(t => S.rosters[t.id].filter(p => !p.out && depthOk(t.id, p)).map(p => ({ p, seller: t.id, need: api.termsNeeded(p, null, S, t.id) })));
+  const fr = others.find(x => api.franchiseIds(S, x.seller).has(x.p.id) && x.p.pos !== 'QB');
+  assert(fr.need > firstPick, 'one first does not buy a franchise star: ' + fr.need + ' against ' + firstPick);
+  api.tradeQuote(S, fr.seller, fr.p.id);
+  assert.match(api.negotiationView(S), /builds around/);
+  api.resolveOffer(S, false);
+  const mid = others.filter(x => x.need > firstPick * 1.05 && x.need < most * .95).sort((a, b) => a.need - b.need)[0];
+  api.tradeQuote(S, mid.seller, mid.p.id);
+  api.counterTrade(S, 'none', [api.pickKey(ours.find(k => k.round === 7))]);
+  assert.equal(S.offer.status, 'countered');
+  assert(S.offer.firm && S.offer.picks.length >= 2, 'the counter is a package');
+  assert(S.offer.picks.reduce((a, k) => a + api.pickWorth(S, k), 0) >= mid.need);
+  const before = api.ownedPicks(S).length, sent = S.offer.picks.length;
+  api.resolveOffer(S, true);
+  assert(S.rosters['club-06'].some(p => p.id === mid.p.id));
+  assert.equal(api.ownedPicks(S).length, before - sent, 'every pick in the package changes hands');
+  assert.equal(S.events.at(-1).picks.length, sent);
+  assert.deepEqual(api.validateSave(S), []);
+});
+
+test('a club in the race keeps its starters until the deadline, and sells them again in the spring', () => {
+  const { api, S } = owned(713);
+  api.jumpTo(S, 5);
+  const t = api.standings(S).flat().filter(r => r.id !== 'club-06').sort((a, b) => b.w - a.w)[0];
+  const starters = api.starterIds(S, t.id), starter = S.rosters[t.id].find(p => starters.has(p.id) && !p.out && p.pos === 'WR');
+  const backup = S.rosters[t.id].filter(p => p.pos === 'WR' && !starters.has(p.id) && !p.out).sort((a, b) => a.rating - b.rating)[0];
+  assert(api.heldStarter(S, t.id, starter), t.id + ' is ' + t.w + '-' + t.l);
+  api.tradeQuote(S, t.id, starter.id);
+  assert.equal(S.offer.status, 'holding');
+  assert.equal(S.offer.firm, false);
+  assert.match(api.negotiationView(S), /in the race/);
+  api.resolveOffer(S, false);
+  assert(!api.heldStarter(S, t.id, backup), 'backups are for sale');
+  api.jumpTo(S, 30);
+  assert(api.tradeWindow(S));
+  assert(!api.heldStarter(S, t.id, starter), 'after the season the club listens');
+});
+
+test('v75 trade talks upgrade: an open offer’s pick becomes a list', () => {
+  const { api } = load();
+  const old = JSON.parse(v75Save), seller = 'club-17', target = old.rosters[seller][0];
+  old.offer = { seller, targetId: target.id, outId: null, origin: 'club-06', round: 2, week: old.seasons[old.seasonIndex].tick, firm: true, status: 'opening', draftPick: 'club-06/3' };
+  const S = api.upgrade(old).save;
+  assert.deepEqual(S.offer.picks, [{ origin: 'club-06', round: 2 }]);
+  assert.deepEqual(S.offer.draftPicks, ['club-06/3', 'none', 'none']);
+  assert(!('origin' in S.offer) && !('round' in S.offer) && !('draftPick' in S.offer));
+  assert.deepEqual(api.validateSave(S), []);
 });
 
 const DETROIT_RENAME = { 'club-22': ['Wolves', 'Voyageurs'] };

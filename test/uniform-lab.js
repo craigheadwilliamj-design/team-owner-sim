@@ -176,7 +176,7 @@ test('franchise export matches what the game would export now (run npm run lab:e
   for (const c of franchise.clubs) {
     const t = api.clubs.find(x => x.id === c.id), kits = api.kitsOf(c.id);
     assert.equal(c.sets.home.colors.body, api.kitHex(t, kits, kits.home.jersey.base), c.id);
-    assert.equal(c.sets.away.colors.collar, api.kitHex(t, kits, kits.away.jersey.collar), c.id);
+    assert.equal(c.sets.away.colors.collar, api.kitHex(t, kits, kits.away.jersey.collarColor), c.id);
   }
 });
 
@@ -250,14 +250,15 @@ test('every shape in the library is a valid element', () => {
   }
 });
 
-test('the export gives each club the collar style and number font the game draws', () => {
+test('the export gives each club the collar style and number font the game draws, and names the ones the template lacks', () => {
   const styles = new Set(), fonts = new Set();
   for (const c of franchise.clubs) for (const d of Object.values(c.sets)) {
     styles.add(d.styles.collar); fonts.add(d.fonts['front-number']);
-    assert(!d.notDrawn.some(x => /collar style|number font/.test(x)), c.id);
+    assert.equal(!d.fonts['front-number'], d.notDrawn.some(x => /^number font /.test(x)), c.id);
+    assert.equal(!d.styles.collar, d.notDrawn.some(x => /^collar /.test(x)), c.id);
   }
   assert.deepEqual([...styles].sort(), ['crew', 'notch', 'v']);
-  assert.deepEqual([...fonts].sort(), ['graduate', 'italic', 'rounded', 'shoulders']);
+  assert.deepEqual([...fonts].filter(Boolean).sort(), ['graduate', 'italic', 'rounded', 'shoulders']);
 });
 
 (async () => {

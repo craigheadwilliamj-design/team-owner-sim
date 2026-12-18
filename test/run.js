@@ -97,7 +97,7 @@ const NAMES = ['officeEntry','officeAnswer','officeJump','officeState','officeOp
   'fundProject', 'askCity', 'acceptCity', 'declineCity', 'cityBlock', 'cityLeverage', 'projectCost', 'projectBlock', 'projectDef', 'PROJECTS', 'gate', 'declineProject', 'startNaming', 'approveNaming', 'declineNaming', 'financesView', 'facilitiesView', 'financeUi', 'setLossPolicy', 'injuryFactor', 'payroll', 'levelOf', 'tierOf', 'setCafeteria', 'clubAppeal', 'hasFamily', 'cafeteriaNet', 'appealParts', 'canFund', 'investFacilities', 'facilityNamingOffer', 'signFacilityNaming', 'declineFacilityNaming', 'appealStanding', 'leagueAppeal', 'clubTiers', 'setGameDay', 'defaultGameDay', 'ticketsOpen', 'typicalSeat', 'typicalParking', 'parkingSpaces', 'SEAT_TIERS', 'MENU',
   'ensureContest', 'submitBid', 'withdrawBid', 'lockRights', 'unlockRights', 'settleInterim', 'setPlayerVote', 'staffView', 'callOwner', 'setPlayerVote', 'ownerLean', 'coverage', 'coverageText', 'slotFor', 'voronoiCells', 'mapPoints', 'leagueView', 'drawMap',
   'standings', 'advance', 'jumpTo', 'jumpTargets', 'advanceLabel', 'weekLabel', 'now', 'seedsFor', 'playoffStatus', 'draftOrder', 'draftAvailable', 'ownerPick', 'simToMyPick', 'draftView', 'scoreboard', 'bracketView', 'bracketOf', 'bracketUi', 'MILESTONES', 'SEASON_TICKS', 'personnel',
-  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'reworkBudget', 'staffRework', 'resignExpiring', 'aiMakeRoom', 'majorPlayer', 'reportInjury', 'medicalHtml', 'aroundLeagueHtml', 'aroundLeague', 'injuryRisk', 'ageOneYear', 'durabilityOf', 'retireChance', 'injuryAgeRisk', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'nextYearCommitted', 'reworkHit', 'careerWeeksMissed', 'healWeek', 'releasePlayer', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
+  'restructure', 'restructureSavings', 'releaseCost', 'trueGrade', 'scoutProspect', 'toggleWatch', 'setScoutAssign', 'scoutingReport', 'pointsPerWeek', 'rookieFrom', 'draftUi', 'priceFor', 'aiTradeIdea', 'leagueView', 'rivalFactor', 'executeTrade', 'gmTradeIdea', 'aiOfferIdea', 'needsCall', 'tradeRead', 'tradeDispute', 'proposeTrade', 'tradeWindow', 'processTradeTalk', 'starterIds', 'tradeSummary', 'activesFor', 'inactivesFor', 'moveDepth', 'resetDepth', 'toggleActive', 'placeOnIR', 'activateFromIR', 'canReturn', 'promote', 'releasePractice', 'fillPractice', 'poachPractice', 'practiceOf', 'rosterCount', 'rosterAlerts', 'manageRoster', 'depthView', 'staffReview', 'trackStarts', 'evaluateCommitment', 'finishMedicalWeek', 'clubUnits', 'devFactor', 'perceivedGrade', 'fireStaff', 'interview', 'hire', 'staffView', 'setDirective', 'propose', 'expireProposals', 'footballPriorities', 'approveProposal', 'declineProposal', 'bestFor', 'negotiationView', 'carousel', 'fillOpenings', 'hcOf', 'gmOf', 'weekLines', 'tradeFactor', 'developPlayers', 'rngFor', 'utility', 'agentRead', 'counterTerms', 'priorityFor', 'askFor', 'tagPlayer', 'tagAmount', 'exerciseOption', 'optionAmount', 'limitFor', 'prepayToFloor', 'termsNeeded', 'contractSurplus', 'marketValue', 'salaryScale', 'positions', 'pickWorth', 'pickOverall', 'slotValue', 'franchiseIds', 'sellerPremium', 'heldStarter', 'playerValue', 'pickPackage', 'stayVerdict', 'underpaid', 'reworkBudget', 'staffRework', 'resignExpiring', 'aiMakeRoom', 'majorPlayer', 'reportInjury', 'medicalHtml', 'aroundLeagueHtml', 'aroundLeague', 'injuryRisk', 'ageOneYear', 'durabilityOf', 'retireChance', 'injuryAgeRisk', 'makeDraft', 'INJURIES', 'INJURY_RATE', 'injure', 'seasonLeft', 'campInjuries', 'finishMedicalWeek', 'describeEvent', 'contractDemands', 'processAgency', 'nextYearCommitted', 'reworkHit', 'careerWeeksMissed', 'healWeek', 'releasePlayer', 'reworkContract', 'HOLDOUT_WEEKS', 'clubAppeal', 'leagueAppeal', 'hasFamily', 'priorityFor', 'CAP_FLOOR', 'capHit', 'capRoom', 'committed', 'deadIfCut', 'ownerRelease', 'extendPlayer', 'extensionTerms', 'makeOffer', 'withdrawOffer', 'setGmHandles', 'rookieTerms', 'contractsView', 'contractsUi', 'termsHit', 'tradeQuote',
   'playGame', 'rngFor', 'statLine', 'statEdge', 'statText', 'statNote', 'statLeaders', 'perceivedRating', 'tradeValue', 'leadersView', 'broadcastView', 'bcDrive', 'canWatch', 'bc', 'broadcast:()=>broadcastGame',
   'live:()=>({save,saveMessage})', 'inkable', 'contrast', 'setTeamColors', 'routeOf', 'routeFromHash', 'hashOf', 'navHtml', 'SECTIONS', 'VIEWS', 'ownersView', 'marketsView', 'newsView', 'newsUi', 'depthUi', 'DEPTH_PANES', 'dueBy', 'scoreboardCells', 'confirmHtml', 'pendingItems', 'tradesView', 'urgency', 'findPlayer', 'findPlayers', 'playerView', 'showPlayer', 'playerFromHash', 'card:()=>({cardPlayer,cardTab})', 'draftBook', 'corkBoard', 'clipboard', 'draftGroupOf', 'clubView', 'clubsView', 'clubFromHash', 'standingsView', 'setClub:(id,t)=>{selected=id;clubTab=t;}', 'setCard:(id,t)=>{cardPlayer=id;cardTab=t||"overview";}'];
 NAMES.push('MAP', 'MAP_INSETS', 'insetAt', 'project');
@@ -7750,6 +7750,76 @@ test('an underpaid star wants a new deal; unpaid at camp he holds out and does n
   assert(p.contract.salary > 2 && p.contract.signedSeason === api.cur(S).number);
   assert(S.events.some(e => e.type === 'contractReworked'));
   assert.deepEqual(api.validateSave(S), []);
+});
+
+test('ownership experience: contract demands appear on the Desk and open their negotiations directly', () => {
+  const g=load(),api=g.api,S=api.save; S.club='club-06';
+  const p=S.rosters[S.club][0];
+  Object.assign(p,{rating:92,age:26,demand:{season:api.cur(S).number}});
+  p.contract={salary:2,prorated:3,yearsLeft:3,length:4,gYears:0,kind:'veteran',signedSeason:1};
+  api.setGmHandles(S,false);
+  api.cur(S).tick=api.MILESTONES.camp-1;
+  const item=api.pendingItems(S).find(x=>x.id==='demand-'+p.id);
+  assert(item);assert.equal(item.deadline,api.MILESTONES.camp);
+  assert.match(item.detail,/annual cap hit/);
+  assert.deepEqual(item.actions,[['Review contract','contractreview',p.id]]);
+  assert.match(api.ownershipDesk(),/GM report/);
+  g.clickButton({contractreview:p.id});
+  assert.equal(api.contractsUi.neg.playerId,p.id);
+  assert.match(api.contractsView(),/New deal:/);
+  assert.equal(api.contractsUi.pane,'expiring');
+  p.holdout=true; api.cur(S).tick=1;
+  assert.equal(api.pendingItems(S).find(x=>x.id==='demand-'+p.id).deadline,api.HOLDOUT_WEEKS);
+  delete p.demand;delete p.holdout;
+  assert(!api.pendingItems(S).some(x=>x.id==='demand-'+p.id));
+});
+
+test('ownership experience: Staff page centralizes delegation and trade authority respects first-round picks received', () => {
+  const {api,S}=ownedLive(723);
+  const html=api.staffView();
+  assert.match(html,/Front office mandate/);assert.match(html,/data-gmhandles="gm"/);assert.match(html,/data-dir="rosterMoves"/);
+  api.setDirective(S,'tradeAuthority','big');
+  const backup=S.rosters[S.club].find(p=>!api.starterIds(S,S.club).has(p.id));
+  const trade={buyer:'club-07',seller:S.club,targetId:backup.id,outId:null,picks:[{origin:'club-07',round:1}]};
+  assert.equal(api.needsCall(S,trade),true);
+  trade.picks[0].round=5;assert.equal(api.needsCall(S,trade),false);
+});
+
+test('ownership experience: a cap-short approval stays pending until the owner makes room', () => {
+  const {api,S}=ownedLive(723),id=S.club;
+  const p={id:'approval-test',name:'Approval Test',pos:'QB',rating:86,age:25,ask:{salary:12,years:3,bonus:6,gYears:1}};
+  S.fa.pool.push(p);
+  api.propose(S,'fa',p,p.ask);const P=S.staff.proposals.at(-1);
+  S.cap.limit=api.committed(S,id);S.cap.carry[id]=0;
+  const item=api.pendingItems(S).find(x=>x.id==='p'+P.id);
+  assert.match(item.detail,/over cap/);assert.match(api.contractsView(),/GM approvals/);
+  assert.equal(api.approveProposal(S,P.id),'capShort');assert(S.staff.proposals.includes(P));
+  S.cap.carry[id]=100;
+  assert.equal(api.approveProposal(S,P.id),'ok');assert(!S.staff.proposals.includes(P));assert(S.fa.offers[p.id]);
+});
+
+test('ownership experience: one-week proposals from the prior season cannot linger after rollover', () => {
+  const {api,S}=owned(723);
+  const p={id:'expiry-test',name:'Expiry Test',pos:'WR',rating:80,age:25,ask:{salary:6,years:3,bonus:3,gYears:0}};
+  S.fa.pool.push(p);api.cur(S).tick=52;api.propose(S,'fa',p,p.ask);
+  api.cur(S).tick=0;api.expireProposals(S);
+  assert(!S.staff.proposals.some(P=>P.playerId===p.id));
+});
+
+test('ownership experience: renewal deadlines and expensive options respect the owner mandate', () => {
+  const {api,S}=ownedLive(724),id=S.club,p=S.rosters[id][0];
+  Object.assign(p,{rating:92,age:25});
+  p.contract={salary:3,prorated:1,yearsLeft:1,length:4,gYears:0,kind:'rookie',option:true,signedSeason:1};
+  S.cap.limit=1000;
+  api.setGmHandles(S,true);api.setDirective(S,'approvalOver',1);
+  api.cur(S).tick=api.MILESTONES.leagueYear-1;
+  api.resignExpiring(S,()=>.01);
+  assert.equal(p.contract.option,true,'GM did not exercise an expensive option without consent');
+  assert(!S.cap.tags[id],'GM did not apply an expensive tag without consent');
+  api.setGmHandles(S,false);
+  const item=api.pendingItems(S).find(x=>x.id==='renewals-due');
+  assert(item);assert.equal(item.deadline,api.MILESTONES.leagueYear);
+  assert.deepEqual(item.actions,[['Review renewals','renewals','1']]);
 });
 
 test('team-management mechanics: delegated GM uses the complete cap hit and settles eligible holdouts', () => {

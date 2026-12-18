@@ -7724,7 +7724,12 @@ test('an underpaid star wants a new deal; unpaid at camp he holds out and does n
   api.contractDemands(S);
   assert(p.demand && !p.holdout);
   assert(S.events.some(e => e.type === 'contractDemand' && e.player.id === p.id));
-  assert.match(api.contractsView(), /Wants a new deal/);
+  const html = api.contractsView();
+  assert.match(html, /Contract demands/);
+  assert(html.indexOf('Contract demands') < html.indexOf('Expiring contracts'));
+  assert(html.includes('Current cap hit') && html.includes('Requested cap hit'));
+  assert(!html.includes('the most underpaid holds out'));
+  assert.match(api.describeEvent(S.events.find(e => e.type === 'contractDemand' && e.player.id === p.id), S), /A holdout is possible/);
   api.jumpTo(S, api.MILESTONES.camp - 1);
   api.advance(S);
   assert(p.holdout, 'holding out of camp');

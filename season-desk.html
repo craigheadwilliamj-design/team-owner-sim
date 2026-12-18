@@ -990,7 +990,7 @@ button.wlink.watched{color:var(--warn)}
 .nkind.k-coach{background:color-mix(in srgb,#8a4fc9 25%,var(--surface))}.nkind.k-title{background:var(--flag);color:#1a1a1a}
 .nkind.k-rights{background:color-mix(in srgb,#d8902b 30%,var(--surface))}.nkind.k-move{background:color-mix(in srgb,var(--loss) 22%,var(--surface))}
 .nkind.k-draft{background:color-mix(in srgb,#2aa3a3 28%,var(--surface))}.nkind.k-player{background:color-mix(in srgb,#c0503a 26%,var(--surface))}
-.aleague{list-style:none;margin:0;padding:0}.aleague li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--rule-soft)}.aleague li:first-child{border-top:0}.aleague small{grid-column:2;color:var(--muted)}
+.aleague{list-style:none;margin:0;padding:0}.aleague li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--rule-soft)}.aleague li:first-child{border-top:0}.aleague small{grid-column:2;color:var(--muted)}.aleague .al-logo{width:30px;height:30px;object-fit:contain;grid-row:span 2}.aleague .al-copy{min-width:0}.aleague .al-copy small{display:block;margin-top:3px}
 .ntop.k-title{border-left-color:var(--flag)}.ntop.k-move{border-left-color:var(--loss)}.ntop.k-trade{border-left-color:#3b6fd8}
 .nfilter{margin-bottom:12px;flex-wrap:wrap}.nfilter small{color:inherit;opacity:.7;margin-left:3px}
 .nfeed{display:flex;flex-direction:column;gap:12px}
@@ -15922,7 +15922,7 @@ function contractEventText(S,e){
     case 'contractRestructured':return 'Restructured '+who(e.player)+': '+money1(e.amount)+' of salary became bonus'+(e.funding==='owner'?', paid out of your pocket':'')+'. That clears '+money1(e.savings)+' of cap room this year and pushes the rest into later years.';
     case 'contractExtended':return 'Extended '+who(e.player)+': '+terms(e.terms)+(e.funding==='owner'&&e.terms.bonus?', bonus paid personally':'')+'.';
     case 'contractReworked':return (e.byGm?'I gave ':'Gave ')+who(e.player)+' a new deal: '+terms(e.terms)+(e.funding==='owner'&&e.terms.bonus?', bonus paid personally':'')+'.'+(e.holdout?' He ends his holdout.':'');
-    case 'contractDemand':return who(e.player)+' wants a new deal. His cap hit is '+money1(e.hit)+' and the market says '+money1(e.market)+'. If he is not paid by '+weekLabel(MILESTONES.camp)+', he holds out.';
+    case 'contractDemand':return who(e.player)+' wants a new deal. His cap hit is '+money1(e.hit)+' and the market says '+money1(e.market)+'. He may hold out if no agreement is reached by '+weekLabel(MILESTONES.camp)+'.';
     case 'holdout':return who(e.player)+' is holding out of camp for a new deal. He will not play until he is paid, or until Week '+HOLDOUT_WEEKS+' is done.';
     case 'tradeRequest':return who(e.player)+' has reported, and asked to be traded. Clubs know it, and will not pay full price for him.';
     case 'resignings':return (e.byGm?'I handled the re-signings. ':'Re-signing window closed. ')+(e.refused?.length?'Turned us down: '+e.refused.map(p=>who(p)+(p.why==='testing'?' (wants to test the market)':' (wants a winner)')).join(', ')+'. ':'')+(e.kept.length?'Kept: '+e.kept.map(p=>who(p)+(p.tagged?' (franchise tag)':'')).join(', ')+'. ':'')+(e.proposed?.length?'Waiting on your approval: '+e.proposed.map(who).join(', ')+'. ':'')+(e.leaving.length?'Heading to free agency unless you act: '+e.leaving.map(who).join(', ')+'.':'Nobody else is leaving.');
@@ -15965,7 +15965,7 @@ function negotiationPanel(S){
 }
 // Contracts reads like Finances: the cap as one meter, then three panes (Expiring, Cap sheet, Free agents). The calls
 // are player cards with the ask in big numbers; negotiating and releasing open over the page, wherever you clicked.
-const CONTRACT_PANES=[['expiring','Expiring'],['sheet','Cap sheet'],['fa','Free agents']];
+const CONTRACT_PANES=[['demands','Contract demands'],['expiring','Expiring'],['sheet','Cap sheet'],['fa','Free agents']];
 const CAP_GROUPS=[['QB',['QB']],['O-line',['OT','OG','C']],['Receivers',['WR','TE']],['Backs',['RB','FB']],['D-line',['DE','DT']],['Linebackers',['LB']],['Secondary',['CB','S']],['Specialists',['K','P','LS']]];
 const capGroupOf=pos=>CAP_GROUPS.find(([,list])=>list.includes(pos))?.[0]??'Specialists';
 const ratingBadge=r=>'<span class="rbadge'+(r>=80?' hi':r<60?' lo':'')+'" title="Rating">'+r+'</span>';
@@ -15977,7 +15977,7 @@ function contractsView(){
   const pctOf=v=>Math.max(0,Math.min(100,100*v/scale)).toFixed(2)+'%';
   const expiring=roster.filter(p=>p.contract.yearsLeft===1).sort((a,b)=>b.rating-a.rating),asking=roster.filter(p=>p.demand&&p.contract.yearsLeft>1).length;
   const pool=[...S.fa.pool].sort((a,b)=>b.rating-a.rating).slice(0,30);
-  contractsUi.pane??=expiring.length||asking?'expiring':pool.length?'fa':'sheet';
+  contractsUi.pane??=asking?'demands':expiring.length?'expiring':pool.length?'fa':'sheet';
   const pane=contractsUi.pane,shown=k=>k===pane?'':' hidden';
 
   let html=heading('CONTRACTS AND THE CAP',teamName(id))+
@@ -15994,8 +15994,8 @@ function contractsView(){
     (contractsUi.notice?'<p class="fnotice">'+esc(contractsUi.notice)+'</p>':'');
   const gap=round2(floor-used);
   if(gap>0&&now(S)<MILESTONES.review&&now(S)>0)html+='<div class="confirm"><span>'+esc('We are '+m1(gap)+' under the salary floor. Prepaying future salary closes the gap without spending more over the contracts; otherwise the club pays the difference in '+weekLabel(MILESTONES.review)+'.')+'</span><button id="prepay">Prepay salary</button></div>';
-  html+='<div class="fpanes" role="tablist" aria-label="Contracts">'+CONTRACT_PANES.map(([k,l])=>{const n=k==='expiring'?expiring.length:k==='fa'?pool.length:roster.length;
-    return '<button role="tab" data-cpane="'+k+'" aria-selected="'+(k===pane)+'">'+l+' <small>'+(k==='expiring'?n+asking:n)+'</small></button>';}).join('')+'</div>';
+  html+='<div class="fpanes" role="tablist" aria-label="Contracts">'+CONTRACT_PANES.map(([k,l])=>{const n=k==='demands'?asking:k==='expiring'?expiring.length:k==='fa'?pool.length:roster.length;
+    return '<button role="tab" data-cpane="'+k+'" aria-selected="'+(k===pane)+'">'+l+' <small>'+n+'</small></button>';}).join('')+'</div>';
 
   // Expiring: one card per player, the GM's view and the ask up front.
   const starters=starterSet(roster),tag=S.cap.tags[id];
@@ -16006,18 +16006,19 @@ function contractsView(){
   html+='<section class="fpane" id="cp-expiring" role="tabpanel"'+shown('expiring')+'><div class="grouphead"><h2>Expiring contracts</h2><span>'+esc(expiring.length?(S.cap.gmHandles?'The GM re-signs the keepers in '+weekLabel(RESIGN_TICK)+'.':'Extend anyone you want to keep before the new league year.')+' '+(tagWindow(S)?'Tag window open until '+weekLabel(MILESTONES.leagueYear)+'.':'Tag window opens '+weekLabel(TAG_OPEN)+'.'):'')+'</span>'+
     whyBox('These deals end at the new league year. '+(S.cap.gmHandles?'The GM will re-sign the ones worth keeping in '+weekLabel(RESIGN_TICK)+'. ':'Extend anyone you want to keep before then. ')+'The franchise tag keeps one player for a single year at the top salaries for his position.')+'</div>'+
     (expiring.length?'<div class="fcards">'+expiring.map(p=>{const t=extensionTerms(S,p),keep=(starters.has(p.id)||p.rating>=72)&&p.age<=31,tagged=tag?.playerId===p.id;
-      const foot='<div class="pbtns"><button class="go" data-negotiate="extend:'+esc(p.id)+'">Negotiate</button><button class="go alt" data-extend="'+esc(p.id)+'">Extend at ask</button></div>'+
+      const foot='<div class="pbtns"><button class="go" data-negotiate="extend:'+esc(p.id)+'">Negotiate</button><button class="go alt" data-extend="'+esc(p.id)+'">Accept extension</button></div>'+
         (p.contract.option||tagged||tagWindow(S)&&!tag?'<div class="pbtns">'+(p.contract.option?'<button data-option="'+esc(p.id)+'">'+esc('Pick up option · '+m1(optionAmount(S,p)))+'</button>':'')+
         (tagged?'<button data-untag="1">Remove tag</button>':tagWindow(S)&&!tag?'<button data-tag="'+esc(p.id)+'">'+esc('Franchise tag · '+m1(tagAmount(S,p.pos)))+'</button>':'')+'</div>':'');
       const stay=stayVerdict(S,p,id);
       return pcard(p,'Age '+p.age+' · cap hit now '+m1(capHit(p)),[tagged?'Franchise tag · '+m1(tag.amount):keep?'GM: keep':'!GM: let walk',...(stay?[STAY[stay]]:[]),...wants(p)],
         [[t.years+(t.years===1?' yr':' yrs'),'Asking'],[m1(termsHit(t)),'Cap hit a year'],[t.bonus?m1(t.bonus):'—','Bonus']],foot,tagged?' done':keep?'':' soft');}).join('')+'</div>':
-      '<p class="empty">No contracts expire this year.</p>')+
-    (demands.length?'<div class="grouphead"><h2>Wants a new deal</h2><span>'+esc('Underpaid stars. Unpaid by '+weekLabel(MILESTONES.camp)+', the most underpaid holds out; after Week '+HOLDOUT_WEEKS+' he reports and asks to be traded.')+'</span></div><div class="fcards">'+
+      '<p class="empty">No contracts expire this year.</p>')+'</section>';
+  html+='<section class="fpane" id="cp-demands" role="tabpanel"'+shown('demands')+'><div class="grouphead"><h2>Contract demands</h2></div>'+
+    (demands.length?'<div class="fcards">'+
       demands.map(p=>{const t=extensionTerms(S,p);
         return pcard(p,'Age '+p.age+' · cap hit now '+m1(capHit(p))+' · '+p.contract.yearsLeft+' yrs left',[p.holdout?'!Holding out':p.demand.trade?'!Wants a trade':'!Wants a new deal','~Market value '+m1(marketValue(S,p)),...wants(p)],
           [[t.years+(t.years===1?' yr':' yrs'),'Asking'],[m1(termsHit(t)),'Cap hit a year'],[t.bonus?m1(t.bonus):'—','Bonus']],
-          '<div class="pbtns"><button class="go" data-negotiate="extend:'+esc(p.id)+'">Negotiate</button><button class="go alt" data-extend="'+esc(p.id)+'">Pay his ask</button></div>',' soft');}).join('')+'</div>':'')+'</section>';
+          '<div class="pbtns"><button class="go" data-negotiate="extend:'+esc(p.id)+'">Negotiate</button><button class="go alt" data-extend="'+esc(p.id)+'">Accept terms</button></div>',' soft');}).join('')+'</div>':'<p class="empty">No outstanding contract demands.</p>')+'</section>';
 
   // Cap sheet: where the money goes by position group, then every contract, the biggest first.
   const groups=CAP_GROUPS.map(([g])=>[g,round2(roster.filter(p=>capGroupOf(p.pos)===g).reduce((a,p)=>a+capHit(p),0))]).filter(([,v])=>v>0);
@@ -19618,8 +19619,8 @@ function aroundLeague(S,weeks=4){
 function aroundLeagueHtml(S){
   const list=aroundLeague(S);
   return '<section class="dk-panel"><div class="dk-heading"><h2>Around the league</h2><button data-tab="news">All news ›</button></div>'+
-    (list.length?'<ul class="aleague">'+list.map(n=>'<li><span class="nkind k-'+(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[n.major.kind]??'News')+'</span><span>'+esc(n.text.replace(/^Blockbuster: /,''))+'</span><small>'+
-      esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></li>').join('')+'</ul>':'<p class="dk-empty">No major news around the league in the last month.</p>')+'</section>';
+    (list.length?'<ul class="aleague">'+list.map(n=>'<li>'+(logoImg(n.major.club,'al-logo',S)||'<span class="al-logo"></span>')+'<div class="al-copy"><span>'+esc(n.text.replace(/^Blockbuster: /,''))+'</span><small>'+
+      esc((MAJOR_LABEL[n.major.kind]??'News')+' · '+(n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></div></li>').join('')+'</ul>':'<p class="dk-empty">No major news around the league in the last month.</p>')+'</section>';
 }
 function deskFeedHtml(S){
   const list=[...S.events].reverse().slice(0,30);
@@ -20600,9 +20601,9 @@ function tradesView(){
     '<div class="pickrow"><b>Your draft picks</b>'+(picks.map(p=>'<span class="pickchip'+(p.origin!==id?' got':'')+'">'+esc('R'+p.round)+'<small>'+esc(byId.get(p.origin).abbr)+'</small></span>').join('')||'<span>none</span>')+'</div>'+leagueTrades(S);
 }
 function medicalHtml(S){
-  const injuries=S.rosters[S.club].filter(p=>p.out);
+  const injuries=S.rosters[S.club].filter(p=>p.out).sort((a,b)=>Number(b.injury?.tier==='season')-Number(a.injury?.tier==='season')||b.out-a.out||b.rating-a.rating);
   return '<h2>Medical report</h2>'+(injuries.length?'<div class="medrow">'+injuries.map(p=>'<article class="medcard'+(p.ir?' ir':'')+'"><span class="medpos">'+esc(p.pos)+'</span><div>'+plink(p)+
-    '<small>'+esc((p.ir?'Injured reserve · ':'')+(p.injury?p.injury.name+' · ':'')+(p.injury?.tier==='season'?'out for the season':'out '+p.out+' wk'))+'</small></div><button data-scout="'+esc(p.pos)+'">Ask GM for options</button></article>').join('')+'</div>':'<p class="dk-empty">All players available.</p>');
+    '<small>'+esc((p.ir?'Injured reserve · ':'')+(p.injury?p.injury.name+' · ':'')+(p.injury?.tier==='season'?'out for the season':'out '+p.out+' wk'))+'</small></div>'+(p.out>=4||p.injury?.tier==='season'?'<button data-scout="'+esc(p.pos)+'">Review replacements</button>':'')+'</article>').join('')+'</div>':'<p class="dk-empty">No reported injuries.</p>');
 }
 function scoreboard(){
   const s=cur(),P=s.postseason;
@@ -22474,7 +22475,7 @@ document.addEventListener('click',function ownerClick(e,reviewed=false){
   if(b.dataset.dgroup){draftUi.group=b.dataset.dgroup;draftUi.view='list';draw();}
   if(b.dataset.dsort){const k=b.dataset.dsort;if(draftUi.sort===k)draftUi.dir=-draftUi.dir;else{draftUi.sort=k;draftUi.dir=['rank','name','pos','year'].includes(k)?1:-1;}draw();}
   if(b.dataset.dtoggle&&b.dataset.dtoggle in draftUi){draftUi[b.dataset.dtoggle]=!draftUi[b.dataset.dtoggle];draw();}
-  const contractNotice={testing:'He wants to see what the market pays before he signs again. Tag him or let him go.',leaving:'He wants to play for a winner, and will not sign on here. Tag him or let him go.',capShort:'That does not fit under the cap. Clear room first.',ownerShort:'You do not have that much cash on hand.',unavailable:'That move is no longer available.',invalid:'Those terms are not valid.'};
+  const contractNotice={testing:'Player declined to re-sign. Wants to test free agency.',leaving:'Player declined to re-sign. Prefers a contender.',capShort:'Insufficient cap space.',ownerShort:'You do not have that much cash on hand.',unavailable:'That move is no longer available.',invalid:'Those terms are not valid.'};
   if(b.dataset.extend){const res=extendPlayer(save,b.dataset.extend,contractsUi.funding);contractsUi.notice=contractNotice[res]??'';res==='ok'?commit():draw();}
   if(b.dataset.restructure){const res=restructure(save,b.dataset.restructure,contractsUi.funding);contractsUi.notice=contractNotice[res]??'';res==='ok'?commit():draw();}
   if(b.dataset.release){contractsUi.confirm={playerId:b.dataset.release};contractsUi.neg=null;contractsUi.notice='';draw();}

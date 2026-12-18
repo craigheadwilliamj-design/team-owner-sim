@@ -2827,7 +2827,8 @@ const INJURY_RATE={starter:.04,backup:.01,camp:.005};
 const durabilityOf=p=>p.durability??35+strHash(p.id)%65;
 // Bodies wear: risk creeps up from 27, then climbs sharply from 30 (about x1.3 at 30, x1.85 at 33, x3.2 at 36).
 const injuryAgeRisk=age=>age<=26?1:age<=29?1+(age-26)*.06:1.18+(age-29)*.12+(age-29)**2*.025;
-const injuryRisk=(S,id,p)=>(id===S.club?injuryFactor(S):1)*(1.3-durabilityOf(p)/250)*injuryAgeRisk(p.age);
+// Specialists have fewer collision exposures than other starters; age and durability still apply.
+const injuryRisk=(S,id,p)=>(id===S.club?injuryFactor(S):1)*(1.3-durabilityOf(p)/250)*injuryAgeRisk(p.age)*({K:.3,P:.35,LS:.5}[p.pos]??1);
 // Weeks left until the season is over: the regular season and the playoffs; from camp, all of next season too.
 function seasonLeft(S){
   const s=cur(S),t=now(S);
@@ -14702,7 +14703,7 @@ function completeDraft(S){
   const pool=draftAvailable(D);
   const campOrder=[...new Set(D.order.map(x=>x.origin))];
   for(let pass=0;pass<8;pass++)for(const id of campOrder){
-    if(S.rosters[id].length>=60||!pool.length)continue;
+    if(S.rosters[id].length>=60||!pool.length||handledByStaff(S,id)&&capRoom(S,id)<staffReserve(S,id)+S.cap.minSalary)continue;
     const need=positions.map(([pos])=>pos).find(pos=>needAt(S,id,pos)>0);
     const i=need?pool.findIndex(p=>p.pos===need):0;
     const p=pool.splice(i<0?0:i,1)[0];
@@ -15384,7 +15385,8 @@ const capRoom=(S,id)=>round2(limitFor(S,id)-committed(S,id));
 const PRIORITIES=['money','security','winning'];
 const PRIORITY_LABEL={money:'getting paid the most',security:'guaranteed money',winning:'playing for a winner'};
 function priorityFor(p){let h=0;for(const ch of p.id)h=(h*31+ch.charCodeAt(0))%997;return PRIORITIES[h%3];}
-const nextYearCommitted=(S,id)=>round2(S.rosters[id].filter(p=>p.contract.yearsLeft>=2).reduce((a,p)=>a+capHit(p),0));
+// Use the scheduled salary, not today's cap hit: exercised rookie options and prepayments change next year's bill.
+const nextYearCommitted=(S,id)=>round2(S.rosters[id].filter(p=>p.contract.yearsLeft>=2).reduce((a,p)=>a+(p.contract.nextSalary??p.contract.futureSalary??p.contract.salary)+p.contract.prorated,0)+(S.cap.tags[id]?.amount??0));
 // Pay by position, against the quarterback's: the shape of the real league's top contracts.
 const SALARY_WEIGHT={QB:1,DE:.61,WR:.61,OT:.48,CB:.47,DT:.43,LB:.33,S:.33,OG:.33,C:.28,TE:.28,RB:.26,K:.09,P:.06,LS:.03};
 // Pay before the league's scale: it climbs steeply from an average starter to a star and levels off at the top, so a
@@ -15431,7 +15433,12 @@ function rookieTerms(S,overall){
 const minimumTerms=(S,years=1)=>({salary:S.cap.minSalary,years,bonus:0,gYears:0});
 // What a club's coming draft class will cost against the cap, at mid-round slots.
 // Zero once this year's draft is done.
-const draftClassCost=(S,id)=>S.draft?.status==='done'?0:round2(S.picks.filter(k=>k.owner===id).reduce((a,k)=>a+termsHit(rookieTerms(S,(k.round-1)*32+16)),0));
+const draftSlots=(S)=>S.draft?.status==='done'?[]:S.draft?.status==='live'?S.draft.order.slice(S.draft.pick):now(S)>CUP_WEEK?draftOrder(S):S.picks.map(k=>({...k,overall:(k.round-1)*32+16}));
+const draftClassCost=(S,id)=>round2(draftSlots(S).filter(k=>k.owner===id).reduce((a,k)=>a+termsHit(rookieTerms(S,k.overall)),0));
+// Staff leave room for a full practice squad, vacant roster spots and in-season injury replacements.
+const staffReserve=(S,id)=>round2((8+Math.max(0,53-rosterCount(S,id)-draftSlots(S).filter(k=>k.owner===id).length))*S.cap.minSalary+Math.max(0,PRACTICE_LIMIT-practiceOf(S,id).length)*practiceTerms(S).salary);
+const nextYearReserve=(S,id)=>round2((8+Math.max(0,53-S.rosters[id].filter(p=>p.contract.yearsLeft>=2).length-(S.cap.tags[id]?1:0)-draftSlots(S).filter(k=>k.owner===id).length))*S.cap.minSalary+PRACTICE_LIMIT*practiceTerms(S).salary);
+const staffFutureRoom=(S,id)=>round2(S.cap.limit-nextYearCommitted(S,id)-(S.cap.deadNext[id]??0)-draftClassCost(S,id)-nextYearReserve(S,id));
 
 // Cash for the owner's club. Lands in the ledger entry for the current week.
 function postCash(S,line,amount){
@@ -15608,7 +15615,7 @@ function reworkContract(S,clubId,p,funding,terms){
   return 'ok';
 }
 // What a staff-run club can spend on a new deal this week: its room after the coming draft class and a little slack.
-const reworkBudget=(S,id)=>round2(capRoom(S,id)-(S.draft?.status==='done'?0:draftClassCost(S,id))-4);
+const reworkBudget=(S,id)=>round2(Math.min(capRoom(S,id)-draftClassCost(S,id)-staffReserve(S,id),now(S)>CUP_WEEK&&now(S)<MILESTONES.leagueYear?staffFutureRoom(S,id):Infinity));
 // Staff-run clubs pay the stars they can afford; the owner hears about his own (and the GM pays them if he handles it).
 // An AI front office pays its star by cutting up to three players whose release really saves money: backups, or a
 // starter past 30 (never its quarterback for anyone but a quarterback), the cheapest football loss per dollar first.
@@ -15728,11 +15735,11 @@ function resignExpiring(S,r){
       if(t.id===S.club)mine.leaving=S.rosters[t.id].filter(p=>p.contract.yearsLeft===1&&S.cap.tags[t.id]?.playerId!==p.id).map(snap);
       continue;
     }
-    for(const p of S.rosters[t.id])if(p.contract.yearsLeft===1&&p.contract.option&&p.rating>=72)exerciseOption(S,t.id,p.id);
+    for(const p of S.rosters[t.id])if(p.contract.yearsLeft===1&&p.contract.option&&p.rating>=72&&optionAmount(S,p)+p.contract.prorated<=staffFutureRoom(S,t.id))exerciseOption(S,t.id,p.id);
     const starters=starterSet(S.rosters[t.id]);
     // Next year's room after the deals already signed, dead money already booked
     // for next year, the coming draft class, and a little slack.
-    let budget=S.cap.limit-nextYearCommitted(S,t.id)-(S.cap.deadNext[t.id]??0)-draftClassCost(S,t.id)-6;
+    let budget=staffFutureRoom(S,t.id);
     const flush=budget>S.cap.limit*.15;
     const expiring=S.rosters[t.id].filter(p=>p.contract.yearsLeft===1&&S.cap.tags[t.id]?.playerId!==p.id).sort((a,b)=>b.rating-a.rating);
     for(const p of expiring){
@@ -15742,7 +15749,7 @@ function resignExpiring(S,r){
       if(stay&&t.id===S.club)(mine.refused??=[]).push({...snap(p),why:stay});
       else if(stay&&(majorPlayer(p)||p.rating>=80))news(S,'Surprise in '+byId.get(t.id).market+': '+p.pos+' '+p.name+' will not re-sign with the '+teamName(t.id)+(stay==='testing'?' and heads for the open market':'; he wants to play for a winner'),majorTag('surprise',t.id,p,{why:stay}));
       const raise=flush?1+Math.min(.25,budget/S.cap.limit*.5):1,base=extensionTerms(S,p,t.id);
-      const t2={salary:round2(base.salary*raise),years:base.years,bonus:round2(base.bonus*raise),gYears:base.gYears},hit=termsHit(t2);
+      const t2={salary:round2(base.salary*raise),years:base.years,bonus:round2(base.bonus*raise),gYears:base.gYears},hit=round2(t2.salary+round2(t2.bonus/t2.years+p.contract.prorated/t2.years));
       if(worth&&hit<=budget&&t.id===S.club&&needsApproval(S,hit)){propose(S,'resign',p,t2);mine.proposed.push(snap(p));}
       else if(worth&&hit<=budget){
         budget-=hit;
@@ -15788,8 +15795,8 @@ function turnCapYear(S){
   for(const t of clubs)for(const p of S.rosters[t.id]){delete p.ir;clearInjury(p);if(p.contract.yearsLeft<2||p.contract.kind==='tag'){delete p.demand;delete p.holdout;}}
   for(const p of S.fa.pool)p.ask=askFor(S,p);
   for(const t of clubs)if(t.id!==S.club)comply(S,t.id);
-  const room=capRoom(S,S.club);
   if(S.club){
+    const room=capRoom(S,S.club);
     record(S,'capYear',{limit:S.cap.limit,carry:S.cap.carry[S.club]??0,departed,tagged,room});
     if(room<0)record(S,'capWarning',{over:round2(-room)});
   }
@@ -15865,17 +15872,18 @@ function processFreeAgency(S,r){
     const size=rosterCount(S,id),cap=offseason?60:53,hardMax=offseason?75:53;
     if(size>=hardMax)continue;
     for(let n=0;n<(opening?2:0)+(capRoom(S,id)>S.cap.limit*.2?2:1);n++){
-      let room=capRoom(S,id)-(offseason?draftClassCost(S,id):0)-Object.values(bids).flat().filter(b=>b.club===id).reduce((a,b)=>a+termsHit(b.terms),0);
+      let room=capRoom(S,id)-(offseason?draftClassCost(S,id):0)-staffReserve(S,id)-Object.values(bids).flat().filter(b=>b.club===id).reduce((a,b)=>a+termsHit(b.terms),0);
       const needs=positions.map(([pos])=>pos).filter(pos=>slotsOpen(S,id,pos)>0);
       // A free agent is worth a bid if he fills a hole or beats the weakest starter at his position.
       const floorAt=pos=>{const n=startersAt(pos),best=S.rosters[id].filter(x=>x.pos===pos&&!x.out).map(x=>x.rating).sort((a,b)=>b-a);return best[n-1]??0;};
       const approach=approachFor(S,id),focus=focusFor(S,id);
       const gain=p=>(needs.includes(p.pos)?10:p.rating-floorAt(p.pos))+(focus.includes(p.pos)?4:0);
-      const target=FA.pool.filter(p=>(needs.includes(p.pos)||size<cap||gain(p)>=3)&&termsHit(p.ask)<=room&&!(approach==='rebuild'&&p.age>=30)&&!(bids[p.id]??[]).some(b=>b.club===id)&&!(id===S.club&&S.staff.proposals.some(x=>x.playerId===p.id)))
+      const target=FA.pool.filter(p=>(needs.includes(p.pos)||gain(p)>=3)&&termsHit(p.ask)<=room&&!(approach==='rebuild'&&p.age>=30)&&!(bids[p.id]??[]).some(b=>b.club===id)&&!(id===S.club&&S.staff.proposals.some(x=>x.playerId===p.id)))
         .sort((a,b)=>gain(b)-gain(a)||b.rating-a.rating)[0];
       if(!target)break;
       const k=.95+r()*.2+Math.min(.3,Math.max(0,capRoom(S,id)/S.cap.limit-.1))+(approach==='win-now'?.06:0); // clubs with room to burn overpay
       const terms={salary:round2(target.ask.salary*k),years:target.ask.years,bonus:round2(target.ask.bonus*k),gYears:target.ask.gYears??0};
+      if(termsHit(terms)>room)continue;
       if(id===S.club&&needsApproval(S,termsHit(terms))){propose(S,'fa',target,terms);continue;}
       (bids[target.id]??=[]).push({club:id,terms});
     }
@@ -15886,7 +15894,7 @@ function processFreeAgency(S,r){
   const threshold=Math.max(.78,.97-.02*weeksOpen);
   for(const [pid,list] of Object.entries(bids)){
     const p=FA.pool.find(x=>x.id===pid);if(!p)continue;
-    const scored=list.filter(b=>termsHit(b.terms)<=capRoom(S,b.club)).map(b=>({...b,u:utility(S,p,b.terms,b.club,p.ask,true)})).sort((a,b)=>b.u-a.u);
+    const scored=list.filter(b=>termsHit(b.terms)<=capRoom(S,b.club)-(b.owner?0:staffReserve(S,b.club)+(offseason?draftClassCost(S,b.club):0))).map(b=>({...b,u:utility(S,p,b.terms,b.club,p.ask,true)})).sort((a,b)=>b.u-a.u);
     const best=scored[0],owner=list.find(b=>b.owner);
     if(!best||best.u<threshold)continue;
     signPlayer(S,best.club,p,best.terms,'veteran',best.funding??'club');
@@ -17071,8 +17079,8 @@ function releasePractice(S,id,playerId){
 // Fill a practice squad with the best young players available.
 function fillPractice(S,id,r,candidates=[]){
   const young=p=>p.age<=25;
-  for(const p of candidates.filter(young).sort((a,b)=>b.rating-a.rating)){if(!signToPractice(S,id,p))break;}
-  while(practiceOf(S,id).length<PRACTICE_LIMIT){
+  for(const p of candidates.filter(young).sort((a,b)=>b.rating-a.rating)){if(capRoom(S,id)<practiceTerms(S).salary||!signToPractice(S,id,p))break;}
+  while(practiceOf(S,id).length<PRACTICE_LIMIT&&capRoom(S,id)>=practiceTerms(S).salary){
     const p=S.fa.pool.filter(young).sort((a,b)=>b.rating-a.rating)[0];
     if(p){signToPractice(S,id,p);continue;}
     const q={id:'ps'+cur(S).number+'-'+id+'-'+randInt(r,1e9),name:personName(r),pos:positionWeights[randInt(r,positionWeights.length)],rating:46+randInt(r,10),age:22+randInt(r,3)};
@@ -17086,6 +17094,7 @@ function poachPractice(S,r){
   for(const p of [...practiceOf(S,S.club)]){
     if(r()>.015||p.rating<62)continue;
     const club=clubs.filter(t=>t.id!==S.club)[randInt(r,31)];
+    if(capRoom(S,club.id)<S.cap.minSalary)continue;
     S.practice[S.club]=S.practice[S.club].filter(x=>x!==p);
     p.contract=makeContract(S,minimumTerms(S),'minimum');
     S.rosters[club.id].push(p);
@@ -17105,17 +17114,18 @@ function manageRoster(S,r){
   for(const t of clubs){
     const id=t.id;
     if(!rosterMovesByStaff(S,id))continue;
-    for(const p of S.rosters[id])if(!p.ir&&p.out>=IR_THRESHOLD){placeOnIR(S,id,p.id);if(id===S.club)notes.push(p.pos+' '+p.name+' to injured reserve');}
+    let replacementRoom=capRoom(S,id)-Math.max(0,53-rosterCount(S,id))*S.cap.minSalary;
+    for(const p of S.rosters[id])if(!p.ir&&p.out>=IR_THRESHOLD&&replacementRoom>=S.cap.minSalary){placeOnIR(S,id,p.id);replacementRoom=round2(replacementRoom-S.cap.minSalary);if(id===S.club)notes.push(p.pos+' '+p.name+' to injured reserve');}
     for(const p of S.rosters[id].filter(x=>canReturn(S,id,x))){
-      if(rosterCount(S,id)>=53){const cut=weakestBackup(S,id);if(!cut)break;releasePlayer(S,id,cut.id);if(id===S.club)notes.push('released '+cut.pos+' '+cut.name);}
+      if(rosterCount(S,id)>=53){const cut=weakestBackup(S,id);if(!cut||round2(capRoom(S,id)+capHit(cut)-releaseCost(S,cut).deadNow)<0)break;releasePlayer(S,id,cut.id);if(id===S.club)notes.push('released '+cut.pos+' '+cut.name);}
       activateFromIR(S,id,p.id);if(id===S.club)notes.push(p.pos+' '+p.name+' back from injured reserve');
     }
     for(let guard=0;guard<6&&rosterCount(S,id)<53;guard++){
       const healthy=pos=>S.rosters[id].filter(p=>p.pos===pos&&!p.ir&&!p.out).length;
       const short=positions.map(([pos,,n])=>({pos,gap:n+1-healthy(pos)})).sort((a,b)=>b.gap-a.gap)[0];
       const ps=practiceOf(S,id).filter(p=>p.pos===short.pos).sort((a,b)=>b.rating-a.rating)[0]??practiceOf(S,id).sort((a,b)=>b.rating-a.rating)[0];
-      if(ps){promote(S,id,ps.id);if(id===S.club)notes.push('promoted '+ps.pos+' '+ps.name+' from the practice squad');}
-      else{signMinimum(S,id,short.pos,r);const p=S.rosters[id].at(-1);if(id===S.club)notes.push('signed '+p.pos+' '+p.name);}
+      if(ps){if(round2(capRoom(S,id)+capHit(ps)-S.cap.minSalary)<0)break;promote(S,id,ps.id);if(id===S.club)notes.push('promoted '+ps.pos+' '+ps.name+' from the practice squad');}
+      else{if(capRoom(S,id)<S.cap.minSalary)break;signMinimum(S,id,short.pos,r);const p=S.rosters[id].at(-1);if(id===S.club)notes.push('signed '+p.pos+' '+p.name);}
     }
     if(practiceOf(S,id).length<PRACTICE_LIMIT)fillPractice(S,id,r); // keep the practice squad full
   }
@@ -17406,7 +17416,7 @@ function aiTradeIdea(S,r,buyer){
   for(const {p,seller,weakest} of ideas.slice(0,40).sort(()=>r()-.5).slice(0,16)){
     for(const out of [null,weakest&&weakest.pos===p.pos&&!weakest.out&&weakest.tradedSeason!==season?weakest:null]){
       if(sellerShort(S,seller,p,out)||heldStarter(S,seller,p))continue;
-      if(capRoom(S,buyer)-capHit(p)+(out?capHit(out):0)<0||capRoom(S,seller)+capHit(p)-(out?capHit(out):0)<0)continue;
+      if(capRoom(S,buyer)-capHit(p)+(out?capHit(out):0)<staffReserve(S,buyer)||capRoom(S,seller)+capHit(p)-(out?capHit(out):0)<staffReserve(S,seller))continue;
       const need=priceFor(S,buyer,seller,p,out);
       const pack=need===0?[]:pickPackage(S,picks,need,1.3);
       if(!pack)continue;
@@ -17429,14 +17439,14 @@ function processLeagueTrades(S,r){
 function trimAfterTrade(S,id){
   if(now(S)>REGULAR_WEEKS&&now(S)!==MILESTONES.cuts)return; // camp rosters run large, except once final cuts are in
   while(rosterCount(S,id)>53&&rosterMovesByStaff(S,id)){
-    const cut=weakestBackup(S,id);if(!cut)break;
+    const cut=weakestBackup(S,id);if(!cut||round2(capRoom(S,id)+capHit(cut)-releaseCost(S,cut).deadNow)<0)break;
     releasePlayer(S,id,cut.id);
     if(id===S.club)record(S,'rosterMoves',{notes:['released '+cut.pos+' '+cut.name+' to make room after the trade']});
   }
   while(rosterCount(S,id)<53&&rosterMovesByStaff(S,id)){
     const need=positions.map(([pos,,n])=>({pos,gap:n+1-S.rosters[id].filter(p=>p.pos===pos&&!p.ir&&!p.out).length})).sort((a,b)=>b.gap-a.gap)[0].pos;
     const ps=practiceOf(S,id).filter(p=>p.pos===need).sort((a,b)=>b.rating-a.rating)[0]??practiceOf(S,id).sort((a,b)=>b.rating-a.rating)[0];
-    if(ps)promote(S,id,ps.id);else signMinimum(S,id,need,rngFor(S.rng));
+    if(ps){if(round2(capRoom(S,id)+capHit(ps)-S.cap.minSalary)<0)break;promote(S,id,ps.id);}else{if(capRoom(S,id)<S.cap.minSalary)break;signMinimum(S,id,need,rngFor(S.rng));}
     if(id===S.club)record(S,'rosterMoves',{notes:[(ps?'promoted '+ps.pos+' '+ps.name:'signed a replacement')+' to fill the spot after the trade']});
   }
   if(rosterMovesByStaff(S,id)&&practiceOf(S,id).length<PRACTICE_LIMIT)fillPractice(S,id,rngFor(S.rng));

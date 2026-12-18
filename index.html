@@ -592,13 +592,14 @@ ol.pbp li small{display:block}
 .dp-coach p{margin:0;flex:1 1 360px;color:var(--muted);font-size:.92rem}
 .dp-coach .fpolicy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:0;border:0}
 .medcard .plink,.dwho .plink,.ircard .plink{padding:0;margin:0}
-.medrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.medcard{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--loss);border-radius:6px;padding:10px 12px}
+.medrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.medcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--rule-strong);border-radius:6px;padding:12px;align-content:start}
+.medcard.med-season{border-left-color:var(--loss)}.medcard.med-long{border-left-color:var(--warn)}.medidentity{min-width:0;overflow-wrap:anywhere}.medstatus,.medcover{grid-column:1/-1}.medstatus{font-weight:700}.med-season .medstatus,.medurgent{color:var(--loss)}.med-long .medstatus{color:var(--warn)}.medcover{padding:8px 10px;background:var(--rule-soft);border-radius:4px}.medcover .medurgent{display:block;font-weight:700}.medsep{color:var(--muted)}
 .medcard.ir{border-left-color:var(--muted)}
 .medpos{display:grid;place-items:center;width:42px;height:42px;border-radius:6px;background:color-mix(in srgb,var(--loss) 14%,var(--surface));color:var(--loss);font:900 1.05rem var(--display)}
 .medcard .plink{font-weight:700}
 .medcard small{display:block}
-.medcard button{grid-column:1/-1;justify-self:start;width:auto;min-height:32px;padding:4px 10px;font-size:.85rem}
+.medcard .medscout{grid-column:1/-1;justify-self:start;width:auto;min-height:36px;padding:5px 10px;font-size:.85rem}
 .dboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}
 .dpos{background:var(--surface);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .dpos-h{display:flex;align-items:baseline;gap:10px;padding:8px 14px;background:var(--turf);color:#fff}
@@ -996,7 +997,7 @@ button.wlink.watched{color:var(--warn)}
 .nkind.k-coach{background:color-mix(in srgb,#8a4fc9 25%,var(--surface))}.nkind.k-title{background:var(--flag);color:#1a1a1a}
 .nkind.k-rights{background:color-mix(in srgb,#d8902b 30%,var(--surface))}.nkind.k-move{background:color-mix(in srgb,var(--loss) 22%,var(--surface))}
 .nkind.k-draft{background:color-mix(in srgb,#2aa3a3 28%,var(--surface))}.nkind.k-player{background:color-mix(in srgb,#c0503a 26%,var(--surface))}
-.aleague{list-style:none;margin:0;padding:0}.aleague li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--rule-soft)}.aleague li:first-child{border-top:0}.aleague small{grid-column:2;color:var(--muted)}
+.aleague{list-style:none;margin:0;padding:0}.aleague li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--rule-soft)}.aleague li:first-child{border-top:0}.al-crest.club{width:38px;height:38px;min-height:38px;padding:2px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:5px;background:var(--surface)}.al-crest .crest{width:32px;height:32px}.al-story{min-width:0;overflow-wrap:anywhere}.al-meta{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;margin-bottom:4px}.al-meta small,.al-detail{color:var(--muted)}.al-story strong{display:block;font-size:.96rem;line-height:1.3}.al-detail{display:block;margin-top:3px}
 .ntop.k-title{border-left-color:var(--flag)}.ntop.k-move{border-left-color:var(--loss)}.ntop.k-trade{border-left-color:#3b6fd8}
 .nfilter{margin-bottom:12px;flex-wrap:wrap}.nfilter small{color:inherit;opacity:.7;margin-left:3px}
 .nfeed{display:flex;flex-direction:column;gap:12px}
@@ -2843,7 +2844,7 @@ function seasonLeft(S){
 function injure(S,id,p,r){
   let roll=r(),I=INJURIES.at(-1);
   for(const x of INJURIES){if((roll-=x.share)<0){I=x;break;}}
-  const name=I.names[randInt(r,I.names.length)],ending=I.tier==='season';
+  const name=I.names[randInt(r,I.names.length)],ending=I.tier==='season',wasMajor=majorPlayer(p);
   p.out=ending?seasonLeft(S):I.weeks[0]+randInt(r,I.weeks[1]-I.weeks[0]+1);
   if(!ending&&id===S.club&&tierOf(S,'facility')&&p.out>1&&r()<FACILITY_SHORTEN[tierOf(S,'facility')])p.out--;
   if(!ending&&id===S.club&&tierOf(S,'rehab')&&p.out>1&&r()<REHAB_SHORTEN[tierOf(S,'rehab')])p.out--;
@@ -2853,14 +2854,18 @@ function injure(S,id,p,r){
     const loss=p.age>=30?1+randInt(r,4):p.age>=26?randInt(r,3):0;
     if(loss){p.rating=Math.max(40,p.rating-loss);p.potential=Math.max(p.rating,(p.potential??p.rating)-loss);p.injury.loss=loss;}
   }
-  if(id!==S.club&&majorPlayer(p)&&(ending||p.out>=4))
-    news(S,ending?teamName(id)+' lose '+p.pos+' '+p.name+' for the season: '+name:teamName(id)+' '+p.pos+' '+p.name+' is out '+p.out+' weeks: '+name,majorTag('injury',id,p,{weeks:ending?null:p.out}));
+  if(id!==S.club&&wasMajor&&(ending||p.out>=4))
+    news(S,ending?p.pos+' '+p.name+' ('+teamName(id)+') out for the season: '+name:teamName(id)+' '+p.pos+' '+p.name+' is out '+p.out+' weeks: '+name,majorTag('injury',id,p,{weeks:ending?null:p.out}));
   return p.injury;
 }
 // The owner hears about a starter, and about anyone of note lost for the season.
+function availableMedicalDepth(S,id){
+  const available=S.practice?activesFor(S,id):S.rosters[id].filter(p=>!p.ir&&!p.out&&!p.holdout);
+  return personnel(available,lineupCoach(S,id)).chart;
+}
 function reportInjury(S,id,p,starter,camp=false){
   if(id!==S.club||!(starter||p.injury.tier==='season'&&p.rating>=70))return;
-  const n=startersAt(p.pos),next=personnel(S.rosters[id]).chart[p.pos].filter(x=>!x.out&&x.id!==p.id)[n-1]??null;
+  const n=startersAt(p.pos),next=availableMedicalDepth(S,id)[p.pos][n-1]??null;
   record(S,'injury',{player:snap(p),weeks:p.out,backup:next&&snap(next),name:p.injury.name,seasonEnding:p.injury.tier==='season',loss:p.injury.loss??0,camp,starter});
 }
 function healWeek(S,id){
@@ -14319,8 +14324,8 @@ function newsClubs(text){
   return [...new Set(found)].slice(0,2);
 }
 function newsView(){
-  const S=save,u=newsUi,all=[...S.league.news].reverse().map(n=>{const k=newsKind(n.text);return {...n,kind:k[0],kindLabel:k[1],ids:newsClubs(n.text)};});
-  const mine=n=>!!S.club&&(n.ids.includes(S.club)||n.text.includes(byId.get(S.club).market));
+  const S=save,u=newsUi,all=[...S.league.news].reverse().map(n=>{const k=n.major?NEWS_KINDS.find(([key])=>key===(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')):newsKind(n.text);return {...n,kind:k[0],kindLabel:k[1],ids:n.major?[...new Set([n.major.club,n.major.seller,n.major.from].filter(id=>byId.has(id)))]:newsClubs(n.text)};});
+  const mine=n=>!!S.club&&(n.ids.includes(S.club)||!n.major&&n.text.includes(byId.get(S.club).market));
   const keep=n=>u.filter==='all'?true:u.filter==='mine'?mine(n):NEWS_FILTERS.find(f=>f[0]===u.filter)[2].includes(n.kind);
   let html=heading('LEAGUE OFFICE','News');
   if(!all.length)return html+'<div class="grouphead"><h2>Headlines</h2></div><p>Quiet week around the league.</p>'+leagueTrades(S);
@@ -17113,8 +17118,8 @@ function manageRoster(S,r){
 function rosterAlerts(S){
   const id=S.club,alerts=[];
   if(!id)return alerts;
-  const u=personnel(S.rosters[id].filter(p=>!p.ir),lineupCoach(S,id));
-  for(const [pos,,n] of positions)if(u.chart[pos].filter(p=>!p.out).length<n)alerts.push('No healthy starter at '+pos);
+  const depth=availableMedicalDepth(S,id);
+  for(const [pos,,n] of positions)if(depth[pos].length<n)alerts.push('Unfilled starting spot at '+pos);
   const irable=S.rosters[id].filter(p=>!p.ir&&p.out>=IR_MIN_WEEKS);
   if(irable.length)alerts.push(irable.length+' player'+(irable.length===1?'':'s')+' could go on injured reserve');
   const back=S.rosters[id].filter(p=>canReturn(S,id,p));
@@ -17738,8 +17743,8 @@ const weeksText=n=>n+' week'+(n===1?'':'s');
 const playerText=p=>(p.pos?p.pos+' ':'')+p.name;
 function describeEvent(e,S=save){
   switch(e.type){
-    case 'injury':return esc(e.player.name+' ('+e.player.pos+', '+e.player.rating+')'+(e.camp?' was hurt in camp':'')+(e.name?(e.camp?': '+e.name+'.':' has a '+e.name+'.'):'')+(e.name||e.camp?' '+(e.seasonEnding?'He is out for the season.':'He is out '+weeksText(e.weeks)+'.'):(e.seasonEnding?' is out for the season.':' is out '+weeksText(e.weeks)+'.'))+
-      (e.loss?' The doctors expect him to lose a step.':'')+(e.starter===false?'':e.backup?' '+e.backup.name+' ('+e.backup.rating+') moves into the starting group.':' Nobody healthy is left behind him at '+e.player.pos+'.'));
+    case 'injury':return esc(playerText(e.player)+': '+(e.name?e.name+' · ':'')+(e.seasonEnding?'Out for the season':'Out '+weeksText(e.weeks))+(e.camp?' (training camp)':'')+'.'+
+      (e.loss?' Rating reduced by '+e.loss+'.':'')+(e.starter===false?'':e.backup?' Projected starter: '+e.backup.name+' ('+e.backup.rating+').':' No available replacement at '+e.player.pos+'.'));
     case 'cleared':return esc(e.player.name+' ('+e.player.pos+') is cleared to play. The staff has updated the depth chart.');
     case 'trade':return esc((e.by==='gm'?'I traded for ':'Acquired ')+playerText(e.incoming)+' from '+teamName(e.seller)+' for '+[e.outgoing&&playerText(e.outgoing),...(e.picks??(e.pick?[e.pick]:[])).map(pickLabel)].filter(Boolean).join(' and ')+'.');
     case 'quoteExpired':return esc('The trade quote'+(e.seller?' from '+teamName(e.seller):'')+' expired when the week advanced.');
@@ -19617,7 +19622,7 @@ const EVENT_TAGS=[['injury','Injury','inj'],['cleared','Medical','ok'],
 const eventTag=e=>EVENT_TAGS.find(([m])=>typeof m==='string'?m===e.type:m.test(e.type))??[null,'Report','league'];
 // Around the league: major players' news (injuries, retirements, holdouts, demands, surprises, blockbusters and big
 // signings) from the last four weeks, newest first.
-const MAJOR_LABEL={injury:'Injury',retire:'Retired',holdout:'Holdout',demand:'Wants a deal',paid:'New deal',request:'Trade request',surprise:'Surprise',trade:'Blockbuster',signing:'Big signing'};
+const MAJOR_LABEL={injury:'Injury',retire:'Retirement',holdout:'Holdout',demand:'Contract demand',paid:'Extension',request:'Trade request',surprise:'Extension declined',trade:'Blockbuster',signing:'Free agency'};
 // Injuries are the most common: they take at most four of the ten places.
 function aroundLeague(S,weeks=4){
   const c=cur(S),age=n=>(c.number-n.season)*SEASON_TICKS+(c.tick-n.week);
@@ -19629,8 +19634,16 @@ function aroundLeague(S,weeks=4){
 function aroundLeagueHtml(S){
   const list=aroundLeague(S);
   return '<section class="dk-panel"><div class="dk-heading"><h2>Around the league</h2><button data-tab="news">All news ›</button></div>'+
-    (list.length?'<ul class="aleague">'+list.map(n=>'<li><span class="nkind k-'+(n.major.kind==='trade'?'trade':n.major.kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[n.major.kind]??'News')+'</span><span>'+esc(n.text.replace(/^Blockbuster: /,''))+'</span><small>'+
-      esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></li>').join('')+'</ul>':'<p class="dk-empty">No major news around the league in the last month.</p>')+'</section>';
+    (list.length?'<ul class="aleague">'+list.map(n=>{
+      const kind=n.major.kind,id=n.major.club,t=byId.get(id),text=n.text.replace(/^Blockbuster: /,'');
+      // Preserve the stored headline, but separate contract terms and injury details for quicker scanning.
+      const split=['injury','signing','paid','demand'].includes(kind)?text.indexOf(': '):-1;
+      const headline=split>=0?text.slice(0,split):text,detail=split>=0?text.slice(split+2):'';
+      return '<li>'+(t?'<button class="al-crest club" data-id="'+esc(id)+'" aria-label="'+esc(teamName(id))+'">'+crestHtml(id)+'</button>':'<span></span>')+
+        '<div class="al-story"><div class="al-meta"><span class="nkind k-'+(kind==='trade'?'trade':kind==='signing'?'sign':'player')+'">'+esc(MAJOR_LABEL[kind]??'News')+'</span><small>'+
+        esc((n.season!==cur(S).number?'Season '+n.season+' · ':'')+shortLabel(n.week))+'</small></div><strong>'+esc(headline)+'</strong>'+
+        (detail?'<small class="al-detail">'+esc(detail)+'</small>':'')+'</div></li>';
+    }).join('')+'</ul>':'<p class="dk-empty">No major news in the past four weeks.</p>')+'</section>';
 }
 function deskFeedHtml(S){
   const list=[...S.events].reverse().slice(0,30);
@@ -20611,9 +20624,28 @@ function tradesView(){
     '<div class="pickrow"><b>Your draft picks</b>'+(picks.map(p=>'<span class="pickchip'+(p.origin!==id?' got':'')+'">'+esc('R'+p.round)+'<small>'+esc(byId.get(p.origin).abbr)+'</small></span>').join('')||'<span>none</span>')+'</div>'+leagueTrades(S);
 }
 function medicalHtml(S){
-  const injuries=S.rosters[S.club].filter(p=>p.out);
-  return '<h2>Medical report</h2>'+(injuries.length?'<div class="medrow">'+injuries.map(p=>'<article class="medcard'+(p.ir?' ir':'')+'"><span class="medpos">'+esc(p.pos)+'</span><div>'+plink(p)+
-    '<small>'+esc((p.ir?'Injured reserve · ':'')+(p.injury?p.injury.name+' · ':'')+(p.injury?.tier==='season'?'out for the season':'out '+p.out+' wk'))+'</small></div><button data-scout="'+esc(p.pos)+'">Ask GM for options</button></article>').join('')+'</div>':'<p class="dk-empty">No reported injuries.</p>');
+  const id=S.club,roster=S.rosters[id],injuries=roster.filter(p=>p.out).sort((a,b)=>Number(b.injury?.tier==='season')-Number(a.injury?.tier==='season')||b.out-a.out||b.rating-a.rating);
+  const cleared=roster.filter(p=>p.ir&&!p.out);
+  if(!injuries.length&&!cleared.length)return '<h2>Medical report</h2><p class="dk-empty">No reported injuries.</p>';
+  const depth=availableMedicalDepth(S,id),coach=lineupCoach(S,id);
+  // Estimate the normal lineup without injuries; the current lineup always excludes holdouts, IR and forced inactives.
+  const normal=personnel(roster.filter(p=>!p.holdout).map(p=>({...p,out:0})),coach).chart;
+  const needsOptions=new Set(),cards=injuries.map(p=>{
+    const n=startersAt(p.pos),available=depth[p.pos],short=available.length<n;
+    const starter=normal[p.pos].slice(0,n).some(x=>x.id===p.id);
+    const ending=p.injury?.tier==='season',long=ending||p.out>=4;
+    const starters=available.slice(0,n);
+    const cover=(starter||short)?'<div class="medcover">'+(short?'<span class="medurgent">'+esc((n-available.length)+' starting '+(n-available.length===1?'spot':'spots')+' unfilled')+'</span>':'')+
+      (starters.length?'<small>'+esc(n===1?'Projected starter':'Projected starters')+'</small><span>'+starters.map(x=>plink(x,x.name+' · '+x.rating)).join('<span class="medsep">, </span>')+'</span>':'')+'</div>':'';
+    const action=(short||starter&&long)&&!needsOptions.has(p.pos);
+    if(action)needsOptions.add(p.pos);
+    return '<article class="medcard'+(p.ir?' ir':'')+(ending?' med-season':long?' med-long':' med-short')+'"><span class="medpos">'+esc(p.pos)+'</span><div class="medidentity">'+plink(p)+'<small>'+esc(p.injury?.name??'Undisclosed injury')+'</small></div>'+ratingBadge(p.rating)+
+      '<div class="medstatus">'+esc(ending?'Out for season':'Out '+weeksText(p.out))+(p.ir?' <span class="tag soft">IR</span>':'')+'</div>'+cover+
+      (action?'<button class="medscout" data-scout="'+esc(p.pos)+'">Review roster options</button>':'')+'</article>';
+  });
+  for(const p of cleared)cards.push('<article class="medcard ir"><span class="medpos">'+esc(p.pos)+'</span><div class="medidentity">'+plink(p)+'<small>Injured reserve</small></div>'+ratingBadge(p.rating)+
+    '<div class="medstatus">'+esc(canReturn(S,id,p)?'Eligible to return':'Cleared medically · Still on IR')+'</div></article>');
+  return '<div class="grouphead"><h2>Medical report</h2><span>'+esc(injuries.length+' injured'+(cleared.length?' · '+cleared.length+' cleared on IR':''))+'</span></div><div class="medrow">'+cards.join('')+'</div>';
 }
 function scoreboard(){
   const s=cur(),P=s.postseason;
